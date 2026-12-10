@@ -76,7 +76,17 @@ def main():
             keep.append({**c, 'triage': 'error'})
             continue
         if p_scope >= 0.6 and p_note >= 0.3:
-            keep.append({**c, 'triage': f'p_scope={p_scope:.2f} p_notable={p_note:.2f}', 'category': cat})
+            keep.append({**c, 'triage': f'p_scope={p_scope:.2f} p_notable={p_note:.2f}', 'p_notable': p_note, 'category': cat})
+    keep.sort(key=lambda c: -(c.get('p_notable') or 0))
+    cap = int(os.environ.get('ACCEPT_CAP', '30'))
+    if len(keep) > cap:
+        print(f'capping {len(keep)} accepted to the top {cap} by p_notable; the rest stay for next week')
+        later = {c['url'] for c in keep[cap:]}
+        sp = os.path.join(ROOT, 'data', 'state.json')
+        st = json.load(open(sp))
+        st['seen'] = [u for u in st['seen'] if u not in later]
+        json.dump(st, open(sp, 'w'), indent=1)
+        keep = keep[:cap]
     json.dump(keep, open(os.path.join(ROOT, 'data', 'accepted.json'), 'w'), indent=1)
     print(f'{len(keep)}/{len(cands)} accepted')
 

@@ -30,9 +30,14 @@ jobs:
         run: python3 scripts/linkcheck.py
       - name: Count accepted
         id: acc
-        run: echo "n=$(python3 -c 'import json;print(len(json.load(open("data/accepted.json"))))')" >> "$GITHUB_OUTPUT"
+        env:
+          T1: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          T2: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          echo "n=$(python3 -c 'import json;print(len(json.load(open("data/accepted.json"))))')" >> "$GITHUB_OUTPUT"
+          if [ -n "$T1$T2" ]; then echo "claude=true" >> "$GITHUB_OUTPUT"; else echo "claude=false" >> "$GITHUB_OUTPUT"; fi
       - name: Curate new entries with Claude
-        if: steps.acc.outputs.n != '0' && env.HAS_CLAUDE == 'true'
+        if: steps.acc.outputs.n != '0' && steps.acc.outputs.claude == 'true'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -59,4 +64,3 @@ jobs:
           body: 'Automated discover, decision-model triage, link check and Claude curation. Review data/entries.json and data/changelog.md.'
           add-paths: |
             data/**
-            site/**
