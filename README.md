@@ -4,6 +4,8 @@ A benchmarked list of **decision models**: hosted APIs that answer typed questio
 
 **Site:** https://huytieu.github.io/decision-model-leaderboard/
 
+![Map of decision models: each category is a land, each project a castle, town or village](web/assets/map.svg)
+
 ```bash
 npx decision-model-leaderboard pick "dedupe bug reports"
 npx decision-model-leaderboard list --category router
@@ -23,6 +25,10 @@ Same 60 public items per task, one question per call. Accuracy, with Brier score
 | Safety (ToxicChat) | **.917** / .055 | .900 / .060 | .833 / .103 | .783 / .161 |
 
 Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. The run cost USD 0.015 on OpenRouter. Harness, items and raw calls: [`bench/`](bench/). Full write-up: [`data/dossier.md`](data/dossier.md).
+
+## Use cases by team
+
+61 examples across marketing, sales, SEO, support, product, development, QA, DevOps, data, trust and safety, finance, HR, legal and agent building. Each ran live on Snap 1.3 and Gemini Decision 1. Browse them on the site or in [`data/usecases.json`](data/usecases.json); rerun with `python3 scripts/usecase_live.py`.
 
 ## Contents
 

@@ -55,13 +55,29 @@ def main():
     bench = load('bench-results.json', None)
     os.makedirs(SITE, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'web', 'assets'), os.path.join(SITE, 'assets'), dirs_exist_ok=True)
-    for d in ('models', 'tasks'):
+    for d in ('models', 'tasks', 'use-cases'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
     json.dump(entries, open(os.path.join(SITE, 'entries.json'), 'w'))
     json.dump(tasks, open(os.path.join(SITE, 'tasks.json'), 'w'))
     if bench:
         json.dump(bench, open(os.path.join(SITE, 'bench-results.json'), 'w'))
+    usecases = load('usecases.json', [])
+    json.dump(usecases, open(os.path.join(SITE, 'usecases.json'), 'w'))
     urls = [BASE]
+    doms = {}
+    for u in usecases:
+        doms.setdefault((u['domain'], u['domain_name']), []).append(u)
+    for (d, dname), items in doms.items():
+        path = f'use-cases/{d}/'
+        cards = ''.join(f"<h2>{esc(u['title'])}</h2><p>{esc(u['decision'])}</p><p><b>Model:</b> {esc(u['pick'])}. <b>Open source:</b> {esc(u['oss'])}</p>"
+                        f"<pre>{esc(json.dumps({'state': u['state'], 'questions': u['questions']}, indent=1))}</pre>" for u in items)
+        q = f'How can {dname.lower()} teams use decision models?'
+        ans = ' '.join(f"{u['title']}: {u['decision']} Recommended: {u['pick']}." for u in items)
+        ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}}]}
+        write(path + 'index.html', page(f'Decision models for {dname.lower()}: {len(items)} use cases | {NAME}', ans[:300], path,
+                                        f'<h1>Decision models for {esc(dname.lower())}</h1><p class=lede>{len(items)} use cases, each tested live on 2026-12-10.</p>' + cards, ld))
+        write(path + 'index.md', f'# {q}\n\n' + '\n'.join(f"## {u['title']}\n\n{u['decision']}\n\n- Model: {u['pick']}\n- Open source: {u['oss']}\n- Request: `{json.dumps({'state': u['state'], 'questions': u['questions']})}`\n" for u in items))
+        urls.append(BASE + path)
     by_cat = {}
     for e in entries:
         by_cat.setdefault(e.get('category', 'other'), []).append(e)
@@ -103,6 +119,7 @@ def main():
             f'- [Full text for LLMs]({BASE}llms-full.txt)', f'- [All entries as JSON]({BASE}entries.json)', f'- [Best model per task as JSON]({BASE}tasks.json)',
             '- CLI: `npx decision-model-leaderboard pick "<task>"`', '', '## Best model per task']
     llms += [f"- [{t['task']}]({BASE}tasks/{slug(t['task'])}/index.md): {t['best']}" for t in tasks]
+    llms += ['', '## Use cases by team'] + [f"- [{dn}]({BASE}use-cases/{d}/index.md)" for (d, dn) in doms]
     llms += ['', '## Entries'] + [f"- [{e['name']}]({BASE}models/{slug(e['name'])}/index.md): {e.get('what', '')[:160]}" for e in entries]
     write('llms.txt', '\n'.join(llms) + '\n')
     full = [f'# {NAME}: full text', '']

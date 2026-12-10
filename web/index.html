@@ -71,6 +71,17 @@ ol.steps li{margin:0 0 10px}
 pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font-size:14px}
 .status{font-size:14px;color:var(--mute)}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+.mapwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#b9d8e4}
+.mapwrap svg{display:block;width:100%;min-width:900px;height:auto}
+.mapwrap .pin{cursor:pointer}
+.mapwrap .pin:hover path,.mapwrap .pin:hover circle,.mapwrap .pin:hover rect{stroke:#c0392b;stroke-width:2}
+.mapcard{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px;background:var(--bg)}
+.ucs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.uc{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);display:grid;gap:6px;align-content:start}
+.uc h3{margin:0;font-size:17px}
+.uc .q{font-size:14px;color:var(--mute)}
+.uc .ans{font-size:14px;font-variant-numeric:tabular-nums}
+.uc .ans b{font-weight:600}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.crow,.axis{grid-template-columns:5.5em minmax(0,1fr)}}
 </style>
 
@@ -78,7 +89,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   <div>
     <h1>Decision Model Leaderboard</h1>
     <p class="lede">SubQ Snap 1.3 led or tied on 4 of 5 public tasks in a live run of 1,200 calls, and it was the fastest and best calibrated. GPT-6 Luna Decisions won only the star-rating task.</p>
-    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, and names the best pick for 21 tasks.</p>
+    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, names the best pick for 21 tasks, and shows 61 use cases by team.</p>
     <div class="figs">
       <div class="fig"><b id="f-entries">241</b><span>models, tools and benchmarks</span></div>
       <div class="fig"><b>0.900</b><span>Snap pooled accuracy, 300 items</span></div>
@@ -94,7 +105,22 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   </div>
 </div></section>
 
-<section class="band soft" id="pick"><div class="wrap">
+
+<section class="band" id="map"><div class="wrap">
+  <h2>The map of decision models</h2>
+  <p class="note">Each land is a category; its size follows the number of entries. Castles are hosted APIs, houses are open weights or services, dots are libraries, towers are benchmarks and datasets. The red mark is each land's capital. Dotted roads link lands that work together. Select any settlement for details.</p>
+  <div class="mapwrap" id="mapsvg"><p class="status" style="padding:16px">Loading map...</p></div>
+  <div class="mapcard" id="mapcard" hidden></div>
+</div></section>
+
+<section class="band soft" id="usecases"><div class="wrap">
+  <h2>Use cases by team</h2>
+  <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
+  <div class="chips" id="uchips"></div>
+  <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
+</div></section>
+
+<section class="band" id="pick"><div class="wrap">
   <h2>Best model by task</h2>
   <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
   <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
@@ -249,8 +275,48 @@ function catalog(list) {
   q.oninput = render; render();
 }
 
+
+function fmt(a, q) {
+  if (!a) return '-';
+  if ('p' in a) return `p ${a.p.toFixed(2)}`;
+  if ('choice' in a) { const d = q && q.criteria && !Array.isArray(q.criteria) && a.choice.length <= 2 ? ` ${q.criteria[a.choice]}` : ''; return `${a.choice}${d} (${(a.probabilities[a.choice] ?? 0).toFixed(2)})`; }
+  if ('score' in a) { const lv = q && q.criteria; const i = Math.round(Number(a.score)); return lv && lv[i] ? `${lv[i]} (${Number(a.score).toFixed(1)})` : String(a.score); }
+  return JSON.stringify(a);
+}
+function usecases(list) {
+  const doms = [['all', 'All teams'], ...[...new Map(list.map(u => [u.domain, u.domain_name]))]];
+  let dom = 'all';
+  const chips = document.getElementById('uchips'), box = document.getElementById('ucs');
+  chips.innerHTML = doms.map(([d, n]) => `<button type="button" data-d="${esc(d)}" aria-pressed="${d === 'all'}">${esc(n)}</button>`).join('');
+  const render = () => {
+    box.innerHTML = list.filter(u => dom === 'all' || u.domain === dom).map(u => {
+      const keys = Object.keys(u.questions);
+      const row = (m, label) => { const r = u.live[m]; if (!r || r.error) return `<div class="ans">${label}: error</div>`;
+        return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' · ')} <span class="note">${r.latency_s}s</span></div>`; };
+      return `<div class="uc"><span class="note">${esc(u.domain_name)}</span><h3>${esc(u.title)}</h3><div>${esc(u.decision)}</div>
+        <div class="q">${keys.map(k => `${esc(u.questions[k].type)}: ${esc(u.questions[k].instructions)}`).join('<br>')}</div>
+        <div class="q">State: ${esc(Object.values(u.state).join(' / ')).slice(0, 220)}</div>
+        ${row('subq-snap-1.3', 'Snap')}${row('google/gemini-decision-1', 'Gemini')}
+        <div class="q">Pick: <b>${esc(u.pick)}</b>. Open source: ${esc(u.oss)}</div></div>`; }).join('');
+  };
+  chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; dom = b.dataset.d; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+  render();
+}
+function worldmap(svgText, list) {
+  const box = document.getElementById('mapsvg'), card = document.getElementById('mapcard');
+  box.innerHTML = svgText.replace(/^[\s\S]*?<svg/, '<svg');
+  const byName = new Map(list.map(e => [e.name, e]));
+  box.addEventListener('click', ev => {
+    const g = ev.target.closest('.pin'); if (!g) return;
+    const e = byName.get(g.dataset.name); if (!e) return;
+    card.hidden = false;
+    card.innerHTML = `<h3 style="margin:0 0 4px">${esc(e.name)}</h3><div class="note">${esc(e.org)} · ${esc(e.category)} · ${esc(e.license)}</div><p style="margin:8px 0">${esc(e.what)}</p>${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}<a href="${esc(e.url)}" rel="nofollow noopener">Official page</a>`;
+  });
+}
+
 get('bench-results.json').then(chart).catch(() => { document.getElementById('chart').textContent = 'Benchmark data did not load.'; });
 get('tasks.json').then(tasks).catch(() => { document.getElementById('tasks').textContent = 'Task data did not load.'; });
-get('entries.json').then(l => catalog(l.filter(e => e.verify !== 'Falsified'))).catch(() => { document.getElementById('ccount').textContent = 'Catalog data did not load.'; });
+get('usecases.json').then(usecases).catch(() => { document.getElementById('ucs').textContent = 'Use cases did not load.'; });
+get('entries.json').then(l => { l = l.filter(e => e.verify !== 'Falsified'); catalog(l); fetch('assets/map.svg').then(r => r.text()).then(t => worldmap(t, l)).catch(() => { document.getElementById('mapsvg').textContent = 'Map did not load.'; }); return l; }).catch(() => { document.getElementById('ccount').textContent = 'Catalog data did not load.'; });
 }
 </script>

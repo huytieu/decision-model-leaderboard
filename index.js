@@ -24,7 +24,7 @@ async function decide({ state, questions, model = 'google/gemini-decision-1', ap
   if (!apiKey) throw new Error('Set OPENROUTER_API_KEY');
   const r = await fetch('https://openrouter.ai/api/alpha/decisions', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboard', 'X-Title': 'Decision Model Leaderboard' },
     body: JSON.stringify({ model, state, questions }),
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);

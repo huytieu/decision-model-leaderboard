@@ -21,7 +21,7 @@ def ask(state, questions, model=PRIMARY, use_case='unknown', tries=3):
         t0 = time.time()
         try:
             req = urllib.request.Request(URL, data=body, method='POST', headers={
-                'Authorization': 'Bearer ' + os.environ['OPENROUTER_API_KEY'], 'Content-Type': 'application/json'})
+                'Authorization': 'Bearer ' + os.environ['OPENROUTER_API_KEY'], 'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboard', 'X-Title': 'Decision Model Leaderboard', 'Content-Type': 'application/json'})
             with urllib.request.urlopen(req, timeout=120) as r:
                 out = json.loads(r.read())
             ans = out.get('answers', {})

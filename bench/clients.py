@@ -16,7 +16,7 @@ def _post(url, key_env, payload, retries=4):
         if not key:
             return {'error': 'missing-key', 'detail': key_env}
         req = urllib.request.Request(url, data=body, method='POST', headers={
-            'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json', 'User-Agent': 'decision-model-leaderboard/0.1'})
+            'Authorization': 'Bearer ' + key, 'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboard', 'X-Title': 'Decision Model Leaderboard', 'Content-Type': 'application/json', 'User-Agent': 'decision-model-leaderboard/0.1'})
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
                 return json.loads(r.read())
