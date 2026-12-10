@@ -155,7 +155,7 @@ def teams_page(base):
         tier_card(battle, 'By email', '<p>Your use case becomes a public Arena battle next season. Results are published win or lose.</p>', mt(battle, 'Request a battle')),
         tier_card(fast, 'By email', '<p>Review within 48 hours plus a New this week slot. The free listing takes up to 7 days.</p>', mt(fast, 'Request Fast-track'),
                   f'<p class="small"><a href="{base}list/">Free listing instead</a></p>'),
-        tier_card(bounty, 'Public board', '<p>Pay a contributor for work you want. You set the amount and pay them directly; this site holds no money.</p>',
+        tier_card({**bounty, 'billing': 'per bounty'}, 'Public board', '<p>Pay a contributor for work you want. You set the amount and pay them directly; this site holds no money.</p>',
                   f'<a class="btn" data-track="price_click" data-product="bounty" href="{base}requests/#bounties">Open the bounty board</a>'),
     ]
     body = f"""<h1>For teams and vendors</h1>
