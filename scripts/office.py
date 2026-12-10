@@ -20,8 +20,8 @@ SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
 BASE = 'https://decision.land/'
 esc = lambda s: html.escape(str(s or ''), quote=True)
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:60]
-MODELS = [('subq-snap-1.3', 'Snap', '#ff4f7b'), ('typesafe/jev-1.14', 'Jev', '#14b8a6'),
-          ('google/gemini-decision-1', 'Gemini', '#5ec8f2'), ('openai/gpt-6-luna-decisions', 'Luna', '#8b5cf6')]
+MODELS = [('subq-snap-1.3', 'Snap', '#ff7a1a'), ('typesafe/jev-1.14', 'Jev', '#4d6580'),
+          ('google/gemini-decision-1', 'Gemini', '#4285f4'), ('openai/gpt-6-luna-decisions', 'Luna', '#a6a9c2')]
 MI = {m[0]: i for i, m in enumerate(MODELS)}
 # the question each public benchmark asked (same wording as bench/bench.py and bench/media/media_bench.py)
 BENCH_Q = {

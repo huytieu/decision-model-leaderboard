@@ -74,49 +74,69 @@ MOUNTAIN = ['.......KK.......', '......KWWK......', '.....KWWLLK.....', '....KWW
             '...KLLGGGGGGK...', '..KLLLGGGGGGGK..', '..KLLGGGGGGGGK..', '.KLLGGGGGGGGGGK.', '.KLGGGGGGGGGGGK.', 'KLLGGGGGGGGGGGGK',
             'KKKKKKKKKKKKKKKK', '................', '................', '................']
 WINDOW = ['................'] * 6 + ['......KKKK......', '......KYYK......', '......KYYK......', '......KKKK......'] + ['................'] * 6
-KNIGHTS = {  # model -> light, mid, dark (site palette)
-    'snap': ('#ff9db4', '#ff4f7b', '#a8235a'),
-    'jev': ('#7fe3d6', '#14b8a6', '#0b6e64'),
-    'gemini': ('#b5e8fb', '#5ec8f2', '#2f6fd6'),
-    'luna': ('#c9b5fb', '#8b5cf6', '#5a2fb0'),
+KNIGHTS = {  # model -> UI colour (light, mid, dark); the characters below carry their own palettes
+    'snap': ('#ffb27a', '#ff7a1a', '#a8420a'),
+    'jev': ('#a9bfd8', '#4d6580', '#2a3a4f'),
+    'gemini': ('#a8c7fa', '#4285f4', '#1a56c4'),
+    'luna': ('#f4f4fb', '#a6a9c2', '#2b2d3a'),
+}
+# The four characters, two frames each (idle, act). Built from each model's name and its maker's colour family;
+# no company logo is drawn, copied or altered. Different silhouettes so they read apart in greyscale too.
+CK = '#1d1b2e'
+CHARS = {
+    'snap': ({'K': CK, 'o': '#ff7a1a', 'd': '#a8420a', 'W': '#f6f9ff', 'Y': '#ffd23f'}, [  # small, lean, lightning antenna, pincers
+        '.........Y......', '........YY......', '.......YYY......', '........YY......', '........KY......', '.......KKK......',
+        '......KoooK.....', '.....KoWKoK.....', '.....KooooK.....', '.KK...KddK...KK.', 'K.oK.KooooK.Ko.K', '.KoKKKooooKKKoK.',
+        '..K..KooooK..K..', '......KddK......', '......K..K......', '.....KK..KK.....'], [
+        '..........Y.....', '.........YY.....', '........YYY.....', '.........YY.....', '.........KY.....', '........KKK.....',
+        '.......KoooK....', '......KoWKoK....', '......KooooK....', '..KK...KddK..KK.', '.KooKKKooooKKooK', '..KK..KooooK.KK.',
+        '.......KooK.....', '.......KddK.....', '......K...K.....', '.....KK....KK...']),
+    'jev': ({'K': CK, 'm': '#4d6580', 'l': '#a9bfd8', 'N': '#16202e', 'W': '#ffd23f', 'g': '#6ad66a'}, [  # boxy shield, { } visor
+        '................', '..KKKKKKKKKKKK..', '..KmmmmmmmmmmK..', '..KmNWWNNWWNmK..', '..KmNWNNNNWNmK..', '..KmWNNNNNNWmK..',
+        '..KmNWNNNNWNmK..', '..KmNWWNNWWNmK..', '..KmmmmmmmmmmK..', '..KKKKKKKKKKKK..', '.KlKmmmmmmmmKlK.', '.KlKmmllllmmKlK.',
+        '..KKmmlmmlmmKK..', '...KmmllllmmK...', '....KKmmmmKK....', '......KKKK......'], [
+        '................', '................', '..KKKKKKKKKKKK..', '..KmmmmmmmmmmK..', '..KmNWWNNWWNmK..', '..KmNWNNNNWNmK..',
+        '..KmWNNNNNNWmK..', '..KmNWNNNNWNmK..', '..KmNWWNNWWNmK..', '..KKKKKKKKKKKK..', 'KKlKmmmmmmmgKlKK', 'KlKKmmmmmmgmKKlK',
+        '..KKmgmmmgmmKK..', '...KmmgmgmmmK...', '....KKmgmmKK....', '......KKKK......']),
+    'gemini': ({'K': CK, 'b': '#4285f4', 'w': '#9fd3ff', 'W': '#f6f9ff', 'N': '#16202e', 'Y': '#fbbc05', 'y': '#fbbc05', 'r': '#ea4335', 'g': '#34a853'}, [  # round, twin sparkles, lens eye
+        '....Y.....r.....', '...YYY...rrr....', '....Y.....r.....', '.....KKKKKK.....', '....KbbbbbbK....', '...KbbKKKKbbK...',
+        '...KbKwWwwKbK...', '...KbKwwNwKbK...', '...KbbKKKKbbK...', '..KbbbbbbbbbbK..', '..KbgbbbbbbybK..', '..KbbbrbbbbbbK..',
+        '...KbbbbbbbbK...', '....KKbbbbKK....', '.....KK..KK.....', '................'], [
+        '.Y...Y....r...g.', 'YYY.YYY..rrr.ggg', '.Y...Y....r...g.', '.....KKKKKK.....', '....KbbbbbbK....', '...KbbKKKKbbK...',
+        '...KbKWWWWKbK...', '...KbKWWWWKbK...', '...KbbKKKKbbK...', '..KbbbbbbbbbbK..', '..KbgbbbbbbrbK..', '..KbbbbbbbbbbK..',
+        '...KbbbbbbbbK...', '....KKbbbbKK....', '..y...........y.', '.yyy.........yyy']),
+    'luna': ({'K': CK, 'W': '#f4f4fb', 'n': '#2b2d3a', 'N': '#1d1b2e', 'h': '#c9c6ff'}, [  # crescent-moon head, black and white, floats
+        '......KKKK......', '....KKWWWWK.....', '...KWWWKKK......', '..KWWWK.........', '..KWNWK.........', '..KWWWK.........',
+        '...KWWWKKK......', '....KKWWWWK.....', '......KKKK......', '.....KnnnnK.....', '....KnnnnnnK....', '...KnnWnnnnnK...',
+        '...KnnnnnnnnK...', '....KnKnnKnK....', '.....K.KK.K.....', '....h......h....'], [
+        '.......KKKK.....', '.....KKWWWWK....', '....KWWWKKK.....', '...KWWWK...h....', '...KWNWK..hWh...', '...KWWWK...h....',
+        '....KWWWKKK.....', '.....KKWWWWK....', '.......KKKK.....', '......KnnnnK....', '.....KnnnnnnK...', '....KnnnnnWnK...',
+        '....KnnnnnnnnK..', '.....KnKnnKnK...', '......K.KK.K....', '...h.........h..']),
 }
 
 
-# office building art (drawn here, Kenney palette); model colours fill l, m, d
-ROBOT = [
- '.......KK.......',
- '.......KYK......',
- '....KKKKKKKK....',
- '...KllllllllK...',
- '...KlNNNNNNlK...',
- '...KlNwNNwNlK...',
- '...KlNNNNNNlK...',
- '....KKKKKKKK....',
- '..KKmmmmmmmmKK..',
- '.KmKmmLLLLmmKmK.',
- '.KmKmmLYYLmmKmK.',
- '.KKKmmLLLLmmKKK.',
- '...KddddddddK...',
- '....KdK..KdK....',
- '....KKK..KKK....',
- '................']
-ROBOT_UP = [
- '.......KK.......',
- '.KK....KYK....KK',
- '.KmK.KKKKKKK.KmK',
- '.KmKKllllllllKmK',
- '..KmKlNNNNNNlKm.',
- '..KmKlNwNNwNlKK.',
- '...KKlNNNNNNlK..',
- '....KKKKKKKKK...',
- '...KmmmmmmmmK...',
- '...KmmLLLLmmK...',
- '...KmmLYYLmmK...',
- '...KmmLLLLmmK...',
- '...KddddddddK...',
- '....KdK..KdK....',
- '....KKK..KKK....',
- '................']
+def glow(im, rgb, a):
+    """A one-pixel halo around the silhouette (Luna's soft glow; keeps it readable on dark backgrounds)."""
+    out = im.copy()
+    px, op = out.load(), im.load()
+    for y in range(T):
+        for x in range(T):
+            if op[x, y][3]:
+                continue
+            if any(0 <= x + dx < T and 0 <= y + dy < T and op[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                px[x, y] = rgb + (a,)
+    return out
+
+
+def char(name, frame):
+    pal, a, b = CHARS[name]
+    spec = (a, b)[frame]
+    assert len(spec) == 16 and all(len(r) == 16 for r in spec), (name, frame, [len(r) for r in spec])
+    im = rows(spec, pal)
+    return glow(im, (201, 198, 255), 150) if name == 'luna' else im
+
+
+# office building art (drawn here, Kenney palette)
 DESK_L = [
  '................','................','................','................','................','................',
  '................','................',
@@ -206,10 +226,9 @@ def office(dun):
     """web/assets/office.png: robots per model (idle, catching), desk, plant, tray, items, coin, workers, van, villagers."""
     sh = Image.new('RGBA', (16 * T, 2 * T), (0, 0, 0, 0))
     put = lambda im, i: sh.alpha_composite(im, ((i % 16) * T, (i // 16) * T))
-    for k, (light, mid, dark) in enumerate(KNIGHTS.values()):
-        pal = dict(OK, l=light, m=mid, d=dark)
-        put(rows(ROBOT, pal), k)
-        put(rows(ROBOT_UP, pal), 4 + k)
+    for k, name in enumerate(KNIGHTS):  # the same four characters as the arena: idle, then catching
+        put(char(name, 0), k)
+        put(char(name, 1), 4 + k)
     put(tile(dun, 84, 12), 8)  # the senior: Tiny Dungeon wizard
     for i, a in ((9, DESK_L), (10, DESK_R), (11, PLANT), (12, TRAY), (13, PAPER), (14, BUBBLE), (15, MAIL), (16, RECEIPT), (17, PHOTO), (18, STAR), (19, COIN)):
         put(rows(a, OK), i)
@@ -250,12 +269,10 @@ def main():
     put(rows(CROWN, K), 12)
     put(rows(GEM, K), 13)
     put(rows(MOUNTAIN, K), 14)
-    # row 1: knights from Tiny Dungeon tile 96, armour recoloured per model; row 2: the same knights from tile 97
-    for r, src in ((1, 96), (2, 97)):
-        base = tile(dun, src, 12)
-        for k, (light, mid, dark) in enumerate(KNIGHTS.values()):
-            m = {(192, 203, 220): hexrgb(light), (139, 155, 180): hexrgb(mid), (82, 96, 124): hexrgb(dark)}
-            put(recolor(base, m), r * 16 + k)
+    # row 1: the four model characters, idle frame; row 2: their act frame (drawn above in CHARS)
+    for r in (1, 2):
+        for k, name in enumerate(KNIGHTS):
+            put(char(name, r - 1), r * 16 + k)
     sheet.save(os.path.join(A, 'sprites.png'), optimize=True)
     office(dun)
     print('sprites.png', os.path.getsize(os.path.join(A, 'sprites.png')), 'bytes')

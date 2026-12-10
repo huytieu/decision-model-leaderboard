@@ -340,7 +340,8 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .bimg{float:right;width:96px;height:96px;object-fit:cover;border:3px solid var(--ink);margin:0 0 6px 8px;image-rendering:auto}
 .bstage{margin:8px 0;border:3px solid var(--ink);background:#5ec8f2;line-height:0;text-align:center}.bstage canvas{image-rendering:pixelated;max-width:100%}
 .brows{list-style:none;padding:0;margin:0;display:grid;gap:4px}
-.brows li{display:grid;grid-template-columns:5.5em 1fr minmax(60px,30%) 4em;gap:8px;align-items:center;font-size:13px;border-left:8px solid var(--c);padding:2px 6px;background:var(--paper)}
+.brows li b small{display:block;font-family:var(--ui);font-size:10px;color:var(--mute)}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:12px;list-style:none;padding:0}.legend li{display:flex;align-items:center;gap:6px}.legend canvas{width:24px;height:24px;image-rendering:pixelated}.legend small{color:var(--mute)}
+.brows li{display:grid;grid-template-columns:7.5em 1fr minmax(60px,30%) 4em;gap:8px;align-items:center;font-size:13px;border-left:8px solid var(--c);padding:2px 6px;background:var(--paper)}
 .brows li b{font-family:var(--px);font-weight:400;font-size:11px}.brows .bar{display:block;height:10px;border:2px solid var(--ink);background:var(--W)}.brows .bar i{display:block;height:100%;background:var(--c);transition:width .4s}
 .brows li.wrong{background:#ffe1e8}.brows .lat{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
 @media(max-width:600px){.brows li{grid-template-columns:4.5em 1fr 3.5em}.brows .bar{grid-column:1/-1}}
@@ -640,7 +641,8 @@ const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ROOT = document.documentElement.dataset.root || '', ROUTE = document.documentElement.dataset.route || '';
+/* absolute site root, so links and fetches still resolve after the office pushes /office/<place>/<room>/ into the address bar */
+const ROOT = new URL(document.documentElement.dataset.root || './', location.href).href, ROUTE = document.documentElement.dataset.route || '';
 document.documentElement.classList.add('js');
 const get = f => fetch(ROOT + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -650,7 +652,7 @@ const now = () => performance.now();
 const rnd = s => () => (s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 | 0, ((s >>> 0) % 100000) / 100000);
 
 /* ===== palette: 16 colours for every sprite, tile and frame ===== */
-const PAL = {K:'#1d1b2e', W:'#f6f9ff', G:'#8a8aa3', L:'#c9cde0', P:'#ff4f7b', M:'#a8235a', Y:'#ffd23f', O:'#e0883a', B:'#7a4b22', g:'#6ad66a', D:'#2f9e44', w:'#5ec8f2', U:'#2f6fd6', V:'#8b5cf6', T:'#14b8a6', S:'#ffe7a8'};
+const PAL = {sn:'#ff7a1a', sd:'#a8420a', jv:'#4d6580', jd:'#2a3a4f', gm:'#4285f4', gd:'#1a56c4', lu:'#a6a9c2', ld:'#2b2d3a', K:'#1d1b2e', W:'#f6f9ff', G:'#8a8aa3', L:'#c9cde0', P:'#ff4f7b', M:'#a8235a', Y:'#ffd23f', O:'#e0883a', B:'#7a4b22', g:'#6ad66a', D:'#2f9e44', w:'#5ec8f2', U:'#2f6fd6', V:'#8b5cf6', T:'#14b8a6', S:'#ffe7a8'};
 const INK = PAL.K;
 
 /* ===== settings: sound and juice ===== */
@@ -822,7 +824,7 @@ function cardDraw(g, sp, t, W, H) {
       const bw = Math.min(colW * .72, 60 * u), bh = 7 * u, by = ky + ks + 8 * u;
       g.fillStyle = PAL.W; g.fillRect(Math.round(cx - bw / 2 - u), by - u, Math.round(bw + 2 * u), bh + 2 * u); g.fillStyle = PAL.K; g.fillRect(Math.round(cx - bw / 2), by, Math.round(bw), bh);
       g.fillStyle = kc(i); g.fillRect(Math.round(cx - bw / 2), by, Math.round(bw * e(v) * gr / u) * u, bh);
-      txt(sp.names ? sp.names[i] : KN[i].short.toUpperCase(), cx, by + bh + 6 * u, PAL.W, 8); txt(sp.labels[i], cx, by + bh + 17 * u, kc(i), 8);
+      txt(sp.names ? sp.names[i] : KN[i].short.toUpperCase() + ' ' + KN[i].co.toUpperCase(), cx, by + bh + 6 * u, PAL.W, 8); txt(sp.labels[i], cx, by + bh + 17 * u, kc(i), 8);
       if (i === sp.win && t > .6) { const d = e((t - .6) / .12), sq = d >= 1 && t < .7 ? 2 * u : 0; crown(cx, ky - 11 * u - (1 - d) * 50 * u + sq, ks); } });
   }
   if (t > .8) txt('DECISION.LAND', W / 2, H - 34 * u, Math.floor(t * 20) % 4 ? PAL.P : PAL.Y, 16);
@@ -905,13 +907,26 @@ function bake(key, r, map = {}, w = 16) {
 }
 const white = (key, r) => bake(key + '#w', r.map(s => s.replace(/[^.]/g, 'W')));
 
-/* knights: the four decision models, each with its own helmet and colours */
+/* the four decision models as characters: name, maker, colour family, silhouette, motion and voice differ per model.
+   No company logo is drawn; each character is built from the model's name and its maker's colour family. */
 const KN = [
-  {id:'subq-snap-1.3', short:'Snap', full:'SubQ Snap 1.3', a:'P', d:'M', trait:'Fastest blade', helm:['......aa........','.....aaaa.......']},
-  {id:'typesafe/jev-1.14', short:'Jev', full:'TypeSafe Jev 1.14', a:'T', d:'D', trait:'Router', helm:['...Y......Y.....','...YY....YY.....']},
-  {id:'google/gemini-decision-1', short:'Gemini', full:'Gemini Decision 1', a:'w', d:'U', trait:'Sees images, audio, video', helm:['....Y.....Y.....','....a.....a.....']},
-  {id:'openai/gpt-6-luna-decisions', short:'Luna', full:'GPT-6 Luna Decisions', a:'V', d:'M', trait:'Long memory 1M', helm:['.......YY.......','......Y.........']}
+  {id:'subq-snap-1.3', short:'Snap', full:'SubQ Snap 1.3', co:'SubQ', a:'sn', d:'sd', trait:'Fastest: darts in', look:'small orange bot, lightning antenna, snapping pincers'},
+  {id:'typesafe/jev-1.14', short:'Jev', full:'TypeSafe Jev 1.14', co:'TypeSafe', a:'jv', d:'jd', trait:'Type-checked answers', look:'boxy steel shield with a { } visor'},
+  {id:'google/gemini-decision-1', short:'Gemini', full:'Gemini Decision 1', co:'Google', a:'gm', d:'gd', trait:'Sees images, audio, video, PDF', look:'round blue bot, twin sparkles, camera-lens eye'},
+  {id:'openai/gpt-6-luna-decisions', short:'Luna', full:'GPT-6 Luna Decisions', co:'OpenAI', a:'lu', d:'ld', trait:'Calm and slow, long memory', look:'crescent-moon head, black and white, floats'}
 ];
+/* motion per character: how progress p (0 to 1) maps to the move, the idle offset, and the voice */
+const MOVE = [p => Math.min(1, p * 1.8),                       // Snap darts
+  p => Math.floor(p * 4 + .001) / 4,                             // Jev moves in grid steps
+  p => p < .5 ? 0 : 1,                                           // Gemini teleports
+  p => p * p * (3 - 2 * p)];                                     // Luna glides
+const IDLE = (m, T) => m === 0 ? [(Math.floor(T * 10) % 9 === 0 ? 1 : 0), 0] : m === 1 ? [0, Math.floor(T * 1.5) % 2] : m === 2 ? [0, 0] : [0, Math.round(Math.sin(T * 2.2) * 1.5) - 2];
+const IDLEUP = (m, T) => m === 2 && Math.floor(T * 3) % 5 === 0;  // Gemini's sparkles twinkle
+function legend(el) { if (!el) return; el.innerHTML = KN.map((k, i) => `<li><canvas width="16" height="16" data-k="${i}" aria-hidden="true"></canvas><span style="border-bottom:3px solid ${PAL[k.a]}"><b>${esc(k.full)}</b> <small>${esc(k.co)}</small></span></li>`).join('');
+  const go = () => el.querySelectorAll('canvas').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+  SHEET.complete ? go() : SHEET.addEventListener('load', go, {once: true}); }
+const VOICE = [() => beep([1568, 2093], .03, 'square', .035), () => beep([196, 784], .045, 'triangle'), () => beep([1047, 1319, 1568, 2093], .03, 'sine'), () => beep([330, 392], .12, 'sine', .05)];
+
 
 
 /* survival monsters, one per task */
@@ -1094,7 +1109,7 @@ function toDecision(it) {
 const OFS = new Image(); OFS.src = ROOT + 'assets/office.png';
 const imgCache = {};
 const imgOf = u => imgCache[u] || (imgCache[u] = Object.assign(new Image(), {src: ROOT + u}));
-const MCOL = ['#ff4f7b', '#14b8a6', '#5ec8f2', '#8b5cf6'];
+const MCOL = ['#ff7a1a', '#4d6580', '#4285f4', '#a6a9c2'];
 const archOf = set => set.media ? 'conveyor' : set.type === 'score' ? 'stars' : set.type === 'noul' ? (/toxic|harm|spam|inject|violat|block|unsafe|phish|malic|allow/i.test(set.q) ? 'gate' : 'banner') : set.opts.length === 2 ? 'pedestal' : 'scale';
 const ARCH_NAME = {banner: 'Banners', gate: 'Gates', pedestal: 'Pedestals', scale: 'The scale', stars: 'Star track', conveyor: 'Conveyor'};
 const pickOf = d => d.indexOf(Math.max(...d));
@@ -1122,7 +1137,7 @@ function battle(box, o = {}) {
     const acts = it.a.map((a, j) => ({m: a[0], d: a[1], lat: a[2], at: .35 + 2.1 * (a[2] || 1) / mx, pick: pickOf(a[1]), conf: Math.max(...a[1]), x: 34 + j * (172 / Math.max(1, it.a.length - 1)), hp: 1}));
     S = {it, set, arch, acts, t0: performance.now(), T: 0, end: 4.2, reveal: 2.9, done: false};
     box.querySelector('.bitem').innerHTML = itemHTML(it, set);
-    box.querySelector('.brows').innerHTML = acts.map(a => `<li style="--c:${MCOL[a.m]}"><b>${esc(KN[a.m].short)}</b><span class="ans">thinking</span><i class="bar"><i style="width:0"></i></i><span class="lat">${a.lat ? a.lat.toFixed(2) + ' s' : ''}</span></li>`).join('');
+    box.querySelector('.brows').innerHTML = acts.map(a => `<li style="--c:${MCOL[a.m]}"><b>${esc(KN[a.m].short)} <small>${esc(KN[a.m].co)}</small></b><span class="ans">thinking</span><i class="bar"><i style="width:0"></i></i><span class="lat">${a.lat ? a.lat.toFixed(2) + ' s' : ''}</span></li>`).join('');
     box.querySelector('.bres').textContent = '';
     if (RM) S.t0 -= 10000;
     loop();
@@ -1153,14 +1168,18 @@ function battle(box, o = {}) {
   /* drawing in art pixels */
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
   const SP = (i, x, y, w = 16, h = 16) => { if (OFS.complete && OFS.naturalWidth) g.drawImage(OFS, (i % 16) * 16, (i >> 4) * 16, 16, 16, Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
-  const KS = (m, x, y, up, w = 16, h = 16) => { if (robots) SP((up ? 4 : 0) + m, x, y, w, h); else if (SHEET.complete) g.drawImage(SHEET, m * 16, 16, 16, 16, Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
+  const KS = (m, x, y, up, w = 16, h = 16) => { if (robots) SP((up ? 4 : 0) + m, x, y, w, h); else if (SHEET.complete) g.drawImage(SHEET, m * 16, up ? 32 : 16, 16, 16, Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
   const TX = (s, x, y, c = INK, al = 'center', px = 6) => { g.fillStyle = c; g.font = `${px * k}px Silkscreen, monospace`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, Math.round(x * k), Math.round(y * k)); };
   const lbl = (s, x, y, bg, fg = INK) => { g.font = `${6 * k}px Silkscreen, monospace`; const w = g.measureText(s).width / k + 6; R(x - w / 2, y - 5, w, 10, INK); R(x - w / 2 + 1, y - 4, w - 2, 8, bg); TX(s, x, y + .5, fg); };
   const ease = x => x < 0 ? 0 : x > 1 ? 1 : 1 - (1 - x) * (1 - x);
   function chars(T, place) {
-    S.acts.forEach((a, j) => { const on = T >= a.at, p = on ? ease((T - a.at) / .5) : 0, wob = a.conf < .65 && on && T < S.reveal ? Math.sin(T * 18 + j) * 2 : 0;
+    S.acts.forEach((a, j) => { const on = T >= a.at, p0 = on ? Math.min(1, (T - a.at) / (a.m === 3 ? .9 : .5)) : 0, p = MOVE[a.m](a.m === 3 ? p0 : ease(p0)), wob = a.conf < .65 && on && T < S.reveal ? Math.sin(T * 18 + j) * 2 : 0;
+      if (on && !a.said) { a.said = 1; VOICE[a.m](); }
       const [x, y] = place(a, j, p); const hurt = T >= S.reveal && S.it.t != null && !right(a), fl = hurt && T < S.reveal + .6 && Math.floor(T * 12) % 2;
-      if (!fl) KS(a.m, x - 8 + wob, y - 16 - (on && p < 1 ? Math.sin(p * Math.PI) * 10 * (a.conf - .4) * 2 : 0), on && p < 1);
+      const [ix, iy] = IDLE(a.m, T), act = on && p0 < 1, hop = act && a.m === 0 ? Math.sin(p0 * Math.PI) * 10 * (a.conf - .4) * 2 : act && a.m === 1 ? 0 : act && a.m === 3 ? 4 : 0;
+      if (a.m === 2 && act && p0 > .3 && p0 < .7) { SP(18, x - 6, y - 14, 10, 10); SP(18, a.x - 6, y - 14, 8, 8); }   // teleport sparkles at both ends
+      else if (!fl) KS(a.m, x - 8 + wob + ix, y - 16 - hop + iy, act || IDLEUP(a.m, T));
+      TX(KN[a.m].short.toUpperCase(), x, y + 4, INK, 'center', 5); TX(KN[a.m].co, x, y + 9, '#3a4466', 'center', 4);
       if (hurt) TX('-' + Math.round((1 - a.d[S.it.t] || 0) * 10), x, y - 24 - Math.min(6, (T - S.reveal) * 8), '#ff4f7b');
       if (S.win === a && T >= S.reveal + .3) SP(18, x - 6, y - 30 - Math.max(0, 6 - (T - S.reveal - .3) * 20), 12, 12); });
   }
@@ -1994,8 +2013,10 @@ function office(O) {
       for (let j = 0; j < Math.min(6, st.tray[i] || 0); j++) SP(icon, x + 2 + (j % 3) * 5, 88 - Math.floor(j / 3) * 3, 10, 10); });
     SP(8, 214, 64, 22, 22); R(212, 88, 26, 7, '#ffd23f'); for (let j = 0; j < Math.min(5, st.senior); j++) SP(19, 212 + j * 4, 78 - j, 8, 8);
     /* the bots */
-    if (st.phase !== 'pain') room.bots.forEach((m, j) => { const x = 104 + j * 24, a = st.act && st.act.byM[m], up = a && T >= a.at && T < a.at + .5;
-      SP((up ? 4 : 0) + m, x, 72 - (up ? 6 * (a.conf - .4) * 2 : 0), 16, 16); });
+    if (st.phase !== 'pain') room.bots.forEach((m, j) => { const x = 104 + j * 24, a = st.act && st.act.byM[m], up = a && T >= a.at && T < a.at + .5, [ix, iy] = RM ? [0, 0] : IDLE(m, T);
+      if (up && !a.said) { a.said = 1; if (st.qi < 4) VOICE[m](); }
+      const lift = up ? (m === 1 ? 3 : m === 3 ? 4 : 6 * (a.conf - .4) * 2) : 0;
+      if (m === 2 && up && (T - a.at) > .15 && (T - a.at) < .3) SP(18, x + 3, 74, 10, 10); else SP((up || IDLEUP(m, T) ? 4 : 0) + m, x + ix, 72 - lift + iy, 16, 16); });
     if (st.act) { const A = st.act, p = Math.min(1, (T - A.t) / .5); SP(icon, 36 + p * 90, 60 - Math.sin(p * Math.PI) * 24, 14, 14); }
     /* labels */
     g.setTransform(dpr, 0, 0, dpr, 0, 0); const P = (x, y) => [ox + x * k, oy + y * k], fs = Math.max(9, Math.round(k * 4.2));
@@ -2003,6 +2024,7 @@ function office(O) {
       R(x0, sy - fs * .75, w, fs * 1.5, INK); R(x0 + 1, sy - fs * .75 + 1, w - 2, fs * 1.5 - 2, bg); g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 4, sy + 1); };
     room.trays.forEach((lb, i) => tag(lb.toUpperCase().slice(0, 10), 128 + i * (96 / nT) + (96 / nT - 4) / 2, 114, '#f4f8ff'));
     tag('SENIOR $', 225, 124, '#ffd23f');
+    if (st.phase !== 'pain' && W > 520) room.bots.forEach((m, j) => tag(KN[m].short.toUpperCase(), 112 + j * 24, 93, '#f4f8ff', INK));
     if (st.act) Object.values(st.act.byM).forEach(a => { if (T >= a.at) tag(a.conf.toFixed(2), 112 + room.bots.indexOf(a.m) * 24, 64 - 14, MCOL[a.m], INK); });
     tag(adFor(O, 'room-poster-' + room.r.slug).house ? 'YOUR TOOL' : 'SPONSORED', 87, 25, '#ffd23f', INK);
     if (st.phase === 'pain') tag(`STRESS ${Math.round(st.stress * 100)}%`, 6, 33, '#ff4f7b', '#f4f8ff', 'left');
@@ -2129,7 +2151,7 @@ function office(O) {
     const r = room.r, shop = room.place.kind === 'shop', n = room.queue.length;
     panel.innerHTML = `<div class="opl"><h2>${esc(shop ? room.place.name : r.label)}</h2><p class="note">${esc(r.covers || '')}</p>
       <button type="button" class="btn primary big" id="ogo">Let a decision model handle it</button>
-      <div class="hudc" id="octr"></div>
+      <div class="hudc" id="octr"></div><ul class="legend" id="olegend" aria-label="The four decision models"></ul>
       <p class="hrs"><label>Items a week <input id="ovol" type="number" min="1" step="50" value="${shop ? 150 : 500}"></label> <b id="ohrs"></b></p>
       <p class="note">${n ? `${n} real item${n > 1 ? 's' : ''} with each model's real answer from the public runs.` : 'No sample items for these jobs yet: the picks below come from measured results.'} Speed assumes 8 calls in parallel; hours assume 30 seconds per item by hand. Unsure answers (below 0.80) go to the senior, a large chat model assumed at $0.01 and 4 s per item.</p>
       <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
@@ -2140,7 +2162,7 @@ function office(O) {
       if (!room.queue.length) { st.phase = 'done'; showPick(); } setTimeout(() => { if (room && room.r === r) showPick(); }, RM ? 0 : 10000); };
     panel.querySelector('.ojobs').onclick = e => { const b = e.target.closest('[data-job]'); if (!b) return; const j = room.jobs.find(x => x.slug === b.dataset.job); setJob(j);
       panel.querySelectorAll('[data-job]').forEach(x => x.setAttribute('aria-pressed', x === b)); const q = room.queue.find(x => x.job === j); if (q) showItem(q); else card.hidden = true; if ($('opick').dataset.on) { delete $('opick').dataset.on; showPick(); } fillShelf(); };
-    $('ovol').oninput = counters; counters(); fillShelf();
+    $('ovol').oninput = counters; counters(); fillShelf(); legend($('olegend'));
     if (room.queue.length) showItem(room.queue.find(x => x.job === room.job) || room.queue[0]); else card.hidden = true;
   }
   function fillShelf() { const seen = new Set(), oss = []; [room.job, ...room.jobs].forEach(j => (j.oss || []).forEach(o => { if (!seen.has(o.u)) { seen.add(o.u); oss.push(o); } }));
