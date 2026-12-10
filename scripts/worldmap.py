@@ -26,6 +26,27 @@ LANDS = {
     'other': ('Free Towns', 'gateways, runtimes and apps', '#e3d3bd'),
 }
 LEADERS = ('snap', 'jev', 'gemini decision', 'luna')
+CROWNS = [  # (name prefix, short name, specialty); 'measured' means this repo's live run backs it
+    ('SubQ Snap 1.3', 'SubQ Snap 1.3', 'crown of text accuracy (measured)'),
+    ('Gemini Decision 1', 'Gemini Decision 1', 'crown of image, audio, video and PDF'),
+    ('OpenAI Decisions API', 'GPT-6 Luna Decisions', 'crown of long documents and star ratings'),
+    ('TypeSafe Jev', 'TypeSafe Jev', 'crown of routing (OpenRouter Auto)'),
+    ('Base Labs', 'Base Labs Bison 1', 'crown of tool-call gating'),
+    ('Celeris', 'Celeris-1.1', 'crown of speed and price (vendor)'),
+]
+
+
+def crown_of(e):
+    for pre, short, title in CROWNS:
+        if e['name'].startswith(pre) and (e.get('kind') or '').startswith('hosted-api'):
+            return short, title
+    return None
+
+
+def crown(x, y, s):
+    w = 12 * s
+    return (f'<path d="M{x-w/2:.1f} {y:.1f}l{w*0.12:.1f} {-w*0.55:.1f}l{w*0.2:.1f} {w*0.3:.1f}l{w*0.18:.1f} {-w*0.45:.1f}'
+            f'l{w*0.18:.1f} {w*0.45:.1f}l{w*0.2:.1f} {-w*0.3:.1f}l{w*0.12:.1f} {w*0.55:.1f}z" fill="#e8b923" stroke="#6b4e00" stroke-width="1"/>')
 ROUTES = [('decision-api', 'router'), ('decision-api', 'judge-model'), ('judge-model', 'reward-model'),
           ('guard-classifier', 'classifier'), ('benchmark', 'decision-api'), ('benchmark', 'reward-model'),
           ('eval-harness', 'judge-model'), ('typed-output-lib', 'decision-api'), ('reranker', 'classifier'), ('dataset', 'benchmark')]
@@ -125,23 +146,33 @@ def build(entries):
         out.append(f'<path d="{coast(x, y, R * 0.9, 97 + i * 31)}" fill="none" stroke="#5c4a36" stroke-width="0.8" stroke-dasharray="3 5" opacity="0.45"/>')
         g = groups[c]
         n = len(g)
+        crowned = [e for e in g[1:] if crown_of(e)]
         for j, e in enumerate(g):
+            cr = crown_of(e)
             if j == 0:
                 rr, t = 0, 0
-            elif j < 4 and importance(e) >= 3:
+            elif crowned and cr:
+                k = crowned.index(e)
+                rr, t = R * 0.6, math.radians(-90 + 360 / len(crowned) * k)
+            elif not crowned and j < 4 and importance(e) >= 3:
                 rr, t = R * 0.42, math.radians(-150 + 100 * (j - 1))
             else:
                 rr, t = R * (0.24 + 0.52 * math.sqrt((j + 0.5) / n)), j * 2.39996
             sx, sy = x + rr * math.cos(t), y + rr * math.sin(t) * 0.82 + 8
             s = 1.9 if j == 0 else (1.25 if importance(e) >= 3 else 1.0)
             tip = f"{e['name']} ({e.get('org') or 'unknown'}). {e.get('what') or ''}"
-            out.append(f'<g class="pin" data-name="{esc(e["name"])}" data-slug="{slug(e["name"])}"><title>{esc(tip)}</title>{icon(e.get("kind"), sx, sy, s, "#fbf6e9" if j else "#c0392b")}</g>')
-            if j == 0 or (j < 4 and importance(e) >= 3):
+            if cr:
+                s = max(s, 1.5)
+            out.append(f'<g class="pin" data-name="{esc(e["name"])}" data-slug="{slug(e["name"])}"><title>{esc(tip)}</title>{icon(e.get("kind"), sx, sy, s, "#fbf6e9" if j else "#c0392b")}{crown(sx, sy - 12 * s, s) if cr else ""}</g>')
+            if cr:
+                labels.append((sx, sy + 13 * s + 4, cr[0], 13, 700))
+                labels.append((sx, sy + 13 * s + 18, cr[1], 11.5, 400))
+            elif not crowned and (j == 0 or (j < 4 and importance(e) >= 3)):
                 labels.append((sx, sy + 13 * s, e['name'] if len(e['name']) < 28 else e['name'][:26] + '…', 13 if j == 0 else 11, 700 if j == 0 else 400))
         labels.append((x, y - R * 0.86 - 22, name, 26, 700))
         labels.append((x, y - R * 0.86 - 2, f'{n} entries · {motto}', 12.5, 400))
     for lx, ly, text, size, weight in labels:
-        style = 'font-style:italic' if size == 12.5 else ''
+        style = 'font-style:italic' if size in (12.5, 11.5) else ''
         out.append(f'<text x="{lx:.0f}" y="{ly:.0f}" text-anchor="middle" font-size="{size}" font-weight="{weight}" fill="#2b2620" stroke="#f4ecd8" stroke-width="4" paint-order="stroke" style="{style}">{esc(text)}</text>')
     lx, ly = minx + 30, maxy - 30
     leg = [('hosted-api', 'Kingdom: hosted API'), ('open-weights', 'Town: open weights or service'), ('library', 'Village: library'), ('benchmark', 'Watchtower: benchmark or dataset'), ('paper', 'Scroll: paper')]
@@ -150,7 +181,7 @@ def build(entries):
         yy = ly - 26 * (len(leg) - 1 - k) - 6
         out.append(icon(kind, lx + 8, yy + 4, 1.1, '#fbf6e9'))
         out.append(f'<text x="{lx + 28:.0f}" y="{yy:.0f}" font-size="14" fill="#2b2620">{esc(text)}</text>')
-    out.append(f'<text x="{lx + 28:.0f}" y="{ly - 26 * len(leg) - 2:.0f}" font-size="14" font-weight="700" fill="#2b2620">Red mark: capital of each land</text>')
+    out.append(f'<text x="{lx + 28:.0f}" y="{ly - 26 * len(leg) - 2:.0f}" font-size="14" font-weight="700" fill="#2b2620">Red: capital. Gold crown: best at one job</text>')
     out.append('</svg>')
     return '\n'.join(out)
 
