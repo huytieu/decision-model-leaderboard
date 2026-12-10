@@ -35,7 +35,7 @@ def get(key, tries=6):
 
 
 def main():
-    events = list(LABELS) + ['purchase']
+    events = list(LABELS) + ['install_click', 'widget_play', 'vendor_click', 'purchase']
     total = {e: get(f'{e}.all.all') for e in events}
     print('event totals')
     for e in events: print(f'  {e:16} {total[e]}')
@@ -54,6 +54,7 @@ def main():
     print('\nfunnel')
     print('  ask rate      ask / visit             ', rate('ask', 'visit'))
     print('  adopt rate    install_copied / pick   ', rate('install_copied', 'pick_shown'))
+    print('  hero copy     install_click / visit   ', rate('install_click', 'visit'))
     print('  share rate    card_shared / duel      ', rate('card_shared', 'duel_watched'))
     print('  pay intent    price_click / pick      ', rate('price_click', 'pick_shown'))
     print('  waitlist      waitlist / price_click  ', rate('waitlist', 'price_click'))
