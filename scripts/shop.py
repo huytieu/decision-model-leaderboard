@@ -187,6 +187,9 @@ def install_block(task_name, curl_body):
     return out
 
 
+SIZE = {'smb': 'small businesses', 'enterprise': 'large companies', 'any': 'businesses of any size'}
+
+
 def recipe_html(t):
     r = t.get('recipe')
     if not r:
@@ -236,7 +239,7 @@ def use_page(base, t, bench):
     body = f"""<h1>{esc(q)}</h1>
 <div class="pick"><div class="k">Pick</div><div class="v">{esc(t['best'])}</div>
 <div class="k">Runner-up</div><div>{esc(t['runner_up'])}</div><div class="k">Open source</div><div>{esc(t['oss'])}</div>
-<div class="k">Why</div><p>{esc(t['why'])}</p><p class="small">{'Measured on this benchmark.' if t.get('measured') else 'From vendor docs and public benchmarks; not yet measured here.'}</p>
+<div class="k">Why</div><p>{esc(t['why'])}</p>{f'<div class="k">Who runs it</div><div>{esc(t["sector"])}, {SIZE.get(t.get("business_size"), "")}</div>' if t.get('sector') else ''}<p class="small">{'Measured on this benchmark.' if t.get('measured') else 'From vendor docs and public benchmarks; not yet measured here.'}</p>
 <div class="btns"><a class="btn" href="#install">Copy for my agent</a><a class="btn" href="{base}#arena" data-track="duel_watched" data-product="{s}">Watch the duel</a>
 <a class="btn primary" href="{base}pricing/#my_arena" data-track="price_click" data-product="my_arena">Run on my data, $4</a></div></div>
 <div class="proof">Last run 2026-12-10. 60 public items per battle. Results published win or lose.</div>
@@ -247,7 +250,7 @@ def use_page(base, t, bench):
     ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': f'What is the best decision model for {t["task"].lower()}?',
           'acceptedAnswer': {'@type': 'Answer', 'text': f"{t['best']}. Runner-up: {t['runner_up']}. Open source: {t['oss']}. {t['why']}"}}]}
     head = '<script type="application/ld+json">' + json.dumps(ld).replace('</', '<\\/') + '</script>'
-    md = f"# {q}\n\n- Pick: {t['best']}\n- Runner-up: {t['runner_up']}\n- Open source: {t['oss']}\n- Why: {t['why']}\n- Run on your own items: {base}pricing/#my_arena\n" + usecase_md(t)
+    md = f"# {q}\n\n" + (f"- Sector: {t['sector']} ({SIZE.get(t.get('business_size'), '')})\n" if t.get('sector') else '') + f"- Pick: {t['best']}\n- Runner-up: {t['runner_up']}\n- Open source: {t['oss']}\n- Why: {t['why']}\n- Run on your own items: {base}pricing/#my_arena\n" + usecase_md(t)
     return path, shell(base, f'{q} | decision.land', f"{t['best']}. {t['why']}", path, body, head), md
 
 

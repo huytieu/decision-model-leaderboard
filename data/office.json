@@ -1,0 +1,376 @@
+{
+ "updated": "2026-12-10",
+ "note": "Where each decision use case happens. The office building holds company departments by floor; Main Street holds small shops. Slugs match https://decision.land/use/<slug>/. First pass by Gemini Decision 1 and Jev 1.14 (they agreed on 58 of 64 places), then reviewed by hand; a use case can sit in more than one place.",
+ "building": {
+  "name": "Office building",
+  "floors": [
+   {
+    "floor": 1,
+    "name": "Front desk",
+    "rooms": [
+     {
+      "id": "support-desk",
+      "name": "Support desk",
+      "covers": "customer questions, tickets, inbox triage",
+      "use_cases": [
+       "sentiment-and-intent-classification-at-volume",
+       "email-and-message-triage-priority-needs-a-reply",
+       "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+       "e-commerce-return-reason-classification",
+       "insurance-claim-triage"
+      ]
+     },
+     {
+      "id": "trust-and-safety",
+      "name": "Trust and safety",
+      "covers": "moderation, spam, abuse, fraud",
+      "use_cases": [
+       "custom-policy-text-moderation",
+       "standard-harm-moderation-fixed-categories",
+       "image-audio-or-video-moderation",
+       "spam-phishing-and-malicious-link-gating",
+       "product-listing-qa-photo-matches-title-banned-item",
+       "order-fraud-gate"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 2,
+    "name": "Sales and marketing",
+    "rooms": [
+     {
+      "id": "sales-room",
+      "name": "Sales room",
+      "covers": "leads, outreach, quotes",
+      "use_cases": [
+       "lead-and-outreach-scoring",
+       "web-form-quote-request-versus-spam",
+       "real-estate-lead-scoring"
+      ]
+     },
+     {
+      "id": "marketing-studio",
+      "name": "Marketing studio",
+      "covers": "reviews, feeds, content, video",
+      "use_cases": [
+       "personal-feed-filtering-and-ranking",
+       "video-and-transcript-segment-labelling-sponsor-highlight",
+       "restaurant-and-hotel-review-triage-complaint-praise-urgent"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 3,
+    "name": "Finance and legal",
+    "rooms": [
+     {
+      "id": "accounts",
+      "name": "Accounts",
+      "covers": "bookkeeping, invoices, expenses, purchase orders",
+      "use_cases": [
+       "receipt-and-invoice-sorting-for-bookkeeping-category-deductible-duplicate",
+       "hr-leave-and-expense-request-pre-check",
+       "supplier-invoice-matching-against-the-purchase-order"
+      ]
+     },
+     {
+      "id": "legal-and-compliance",
+      "name": "Legal and compliance",
+      "covers": "contracts, KYC, privacy, EU data rules",
+      "use_cases": [
+       "bulk-rubric-hundreds-of-checks-on-one-document",
+       "eu-resident-decisions",
+       "pii-and-secret-detection-gate",
+       "contract-and-terms-clause-checks",
+       "legal-intake-practice-area-conflict-check-needed",
+       "kyc-document-type-and-completeness-check"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 4,
+    "name": "People",
+    "rooms": [
+     {
+      "id": "recruiting",
+      "name": "Recruiting",
+      "covers": "resumes, applicants",
+      "use_cases": [
+       "resume-screening-against-must-haves",
+       "job-applicant-pre-screen-for-shift-work"
+      ]
+     },
+     {
+      "id": "people-ops",
+      "name": "People ops",
+      "covers": "leave, expense requests, task assignment",
+      "use_cases": [
+       "task-dispatch-to-an-agent-or-a-person",
+       "hr-leave-and-expense-request-pre-check"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 5,
+    "name": "Engineering",
+    "rooms": [
+     {
+      "id": "code-review",
+      "name": "Code review",
+      "covers": "pull requests, review findings, commits",
+      "use_cases": [
+       "pr-risk-triage-which-lane-needs-deep-review",
+       "code-review-finding-severity-and-semantic-lint",
+       "commit-and-release-note-classification"
+      ]
+     },
+     {
+      "id": "qa-lab",
+      "name": "QA lab",
+      "covers": "test failures, acceptance checks",
+      "use_cases": [
+       "test-failure-triage-product-bug-flaky-environment-test-defect",
+       "acceptance-criteria-pre-gate"
+      ]
+     },
+     {
+      "id": "bug-desk",
+      "name": "Bug desk",
+      "covers": "duplicate bugs",
+      "use_cases": [
+       "duplicate-bug-and-repeat-finding-merge"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 6,
+    "name": "Operations and security",
+    "rooms": [
+     {
+      "id": "on-call-room",
+      "name": "On-call room",
+      "covers": "logs, alerts, incidents",
+      "use_cases": [
+       "log-and-alert-triage-actionable-severity-owner"
+      ]
+     },
+     {
+      "id": "security-office",
+      "name": "Security office",
+      "covers": "malware, prompt injection, secrets",
+      "use_cases": [
+       "prompt-injection-and-jailbreak-screening",
+       "malware-and-supply-chain-screening-packages-skills-plugins",
+       "pii-and-secret-detection-gate",
+       "news-threat-and-vulnerability-severity-scoring"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 7,
+    "name": "Data and research",
+    "rooms": [
+     {
+      "id": "data-desk",
+      "name": "Data desk",
+      "covers": "annotation, SQL row filters, bulk rubrics",
+      "use_cases": [
+       "bulk-rubric-hundreds-of-checks-on-one-document",
+       "annotation-and-tagging-of-analytics-data-call-notes-customer-feedback",
+       "document-type-routing-and-file-tagging",
+       "plain-language-row-filters-in-sql-and-dataframes"
+      ]
+     },
+     {
+      "id": "search-and-knowledge",
+      "name": "Search and knowledge",
+      "covers": "retrieval, claim checks, long documents, live web, research stop",
+      "use_cases": [
+       "claim-verification-against-a-source",
+       "retrieval-relevance-and-reranking",
+       "very-long-documents-over-256k-tokens",
+       "questions-that-need-live-web-facts",
+       "search-stopping-enough-evidence-to-answer",
+       "clinical-and-biomedical-evidence-screening"
+      ]
+     },
+     {
+      "id": "eval-lab",
+      "name": "Eval lab",
+      "covers": "pairwise judging, rubric scoring, reward models",
+      "use_cases": [
+       "pairwise-preference-judging-a-vs-b",
+       "ordinal-quality-scoring-1-to-5-rubric",
+       "best-of-n-and-rlhf-reward"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 8,
+    "name": "AI platform",
+    "rooms": [
+     {
+      "id": "model-router",
+      "name": "Model router",
+      "covers": "model tiers, effort routing",
+      "use_cases": [
+       "routing-a-prompt-to-a-model-tier",
+       "task-difficulty-and-effort-routing"
+      ]
+     },
+     {
+      "id": "agent-control-room",
+      "name": "Agent control room",
+      "covers": "tool gating, computer use, memory, dispatch, voice",
+      "use_cases": [
+       "agent-next-action-and-tool-call-gating",
+       "agent-memory-and-context-pruning-keep-truncate-or-drop",
+       "voice-agent-turn-taking-end-of-turn-interrupt",
+       "computer-use-next-click-browser-desktop-mobile",
+       "task-dispatch-to-an-agent-or-a-person"
+      ]
+     }
+    ]
+   },
+   {
+    "floor": 9,
+    "name": "Lab",
+    "rooms": [
+     {
+      "id": "robotics-lab",
+      "name": "Robotics lab",
+      "covers": "robots, devices",
+      "use_cases": [
+       "robot-and-device-next-action"
+      ]
+     },
+     {
+      "id": "game-room",
+      "name": "Game room",
+      "covers": "games and simulations",
+      "use_cases": [
+       "game-and-simulation-move-choice"
+      ]
+     },
+     {
+      "id": "trading-desk",
+      "name": "Trading desk",
+      "covers": "trades and orders",
+      "use_cases": [
+       "trade-and-order-gating-buy-sell-hold-block"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "main_street": {
+  "name": "Main Street",
+  "shops": [
+   {
+    "id": "cafe-restaurant",
+    "name": "Cafe and restaurant",
+    "use_cases": [
+     "restaurant-and-hotel-review-triage-complaint-praise-urgent",
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "appointment-and-booking-no-show-risk",
+     "job-applicant-pre-screen-for-shift-work"
+    ]
+   },
+   {
+    "id": "clinic",
+    "name": "Clinic",
+    "use_cases": [
+     "clinical-and-biomedical-evidence-screening",
+     "appointment-and-booking-no-show-risk",
+     "clinic-and-dental-intake-routing-urgency-department"
+    ]
+   },
+   {
+    "id": "law-office",
+    "name": "Law office",
+    "use_cases": [
+     "document-type-routing-and-file-tagging",
+     "contract-and-terms-clause-checks",
+     "legal-intake-practice-area-conflict-check-needed"
+    ]
+   },
+   {
+    "id": "real-estate-agency",
+    "name": "Real-estate agency",
+    "use_cases": [
+     "contract-and-terms-clause-checks",
+     "web-form-quote-request-versus-spam",
+     "real-estate-lead-scoring"
+    ]
+   },
+   {
+    "id": "accounting-firm",
+    "name": "Accounting firm",
+    "use_cases": [
+     "email-and-message-triage-priority-needs-a-reply",
+     "document-type-routing-and-file-tagging",
+     "web-form-quote-request-versus-spam",
+     "receipt-and-invoice-sorting-for-bookkeeping-category-deductible-duplicate",
+     "supplier-invoice-matching-against-the-purchase-order"
+    ]
+   },
+   {
+    "id": "online-shop",
+    "name": "Online shop",
+    "use_cases": [
+     "sentiment-and-intent-classification-at-volume",
+     "spam-phishing-and-malicious-link-gating",
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "e-commerce-return-reason-classification",
+     "product-listing-qa-photo-matches-title-banned-item",
+     "order-fraud-gate"
+    ]
+   },
+   {
+    "id": "hotel",
+    "name": "Hotel",
+    "use_cases": [
+     "restaurant-and-hotel-review-triage-complaint-praise-urgent",
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "appointment-and-booking-no-show-risk",
+     "job-applicant-pre-screen-for-shift-work"
+    ]
+   },
+   {
+    "id": "school",
+    "name": "School",
+    "use_cases": [
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "web-form-quote-request-versus-spam",
+     "school-and-tutoring-enquiry-routing"
+    ]
+   },
+   {
+    "id": "salon",
+    "name": "Salon",
+    "use_cases": [
+     "voice-agent-turn-taking-end-of-turn-interrupt",
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "appointment-and-booking-no-show-risk"
+    ]
+   },
+   {
+    "id": "corner-store",
+    "name": "Corner store",
+    "use_cases": [
+     "customer-message-routing-across-whatsapp-facebook-zalo-and-email",
+     "supplier-invoice-matching-against-the-purchase-order",
+     "retail-shelf-photo-checks-gaps-wrong-price-tag-planogram"
+    ]
+   }
+  ]
+ }
+}

@@ -7,6 +7,7 @@ const tasks = load('tasks.json', []);
 const bench = load('bench-results.json', null);
 const usecases = load('usecases.json', []);
 const offers = load('offers.json', { offers: [] });
+const office = load('office.json', null);
 const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'is', 'my', 'which', 'what', 'vs', 'by', 'at', 'from']);
 const SYN = { ticket: ['intent', 'classif'], support: ['intent', 'classif'], label: ['classif', 'tag'], categor: ['classif'], spam: ['moderat'], toxic: ['moderat', 'harm'], safety: ['moderat', 'harm'], guard: ['moderat', 'injection'], jailbreak: ['injection'], dedupe: ['duplicat'], dedup: ['duplicat'], rank: ['rerank', 'relevance'], search: ['relevance', 'retrieval'], rag: ['retrieval', 'relevance'], grade: ['rubric', 'scor'], rate: ['rubric', 'scor'], review: ['rubric'], judge: ['pairwise', 'preference'], compare: ['pairwise'], fact: ['claim', 'verif'], hallucination: ['claim', 'verif'], llm: ['model', 'rout'], agent: ['tool', 'action'], image: ['image'], video: ['video'], flaky: ['flaky'], test: ['test'] };
 const stem = w => w.replace(/(ations|ation|ings|ing|ers|er|ies|es|ed|s)$/, '') || w;
@@ -64,4 +65,4 @@ function requestService(type, fields = {}) {
   };
 }
 
-module.exports = { entries, tasks, bench, usecases, offers, pick, find, decide, requestService };
+module.exports = { entries, tasks, bench, usecases, offers, office, pick, find, decide, requestService };

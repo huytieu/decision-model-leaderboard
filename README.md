@@ -149,56 +149,74 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 
 ## Best model per use case
 
-46 decision jobs, each with a pick, a recipe (question, threshold, cascade) and 3 to 8 catalog projects that make the same decision. 24 of them were mined from the catalog on 2026-12-10 with Gemini Decision 1 and Jev 1.14 (`scripts/usecase_mine.py`). Picks for mined use cases are inferred from the nearest benchmark task; no benchmark here covers them yet. Full data: [`data/tasks.json`](data/tasks.json).
+64 decision jobs, each with a pick, a recipe (question, threshold, cascade), a sector, a business size and 3 to 8 projects or public tools that make the same decision. 24 were mined from the catalog with Gemini Decision 1 and Jev 1.14 (`scripts/usecase_mine.py`); 18 cover small and traditional businesses: restaurants, clinics, law offices, agencies, shops and schools. Picks for these are inferred from the nearest benchmark task; no benchmark here covers them yet. [`data/office.json`](data/office.json) places every use case on an office floor or a Main Street shop. Full data: [`data/tasks.json`](data/tasks.json).
 
-| Use case | Pick | Seen in |
-|---|---|---|
-| [Duplicate-bug and repeat-finding merge](https://decision.land/use/duplicate-bug-and-repeat-finding-merge/) | SubQ Snap 1.3 | [pi-durable-news-agent](https://github.com/disler/pi-durable-news-agent) |
-| [PR risk triage (which lane, needs deep review)](https://decision.land/use/pr-risk-triage-which-lane-needs-deep-review/) | Snap 1.3 on metadata questions | [DiffJury](https://github.com/raihankhan-rk/diffjury) |
-| [Test-failure triage (product bug, flaky, environment, test defect)](https://decision.land/use/test-failure-triage-product-bug-flaky-environment-test-defect/) | Snap 1.3 choice question with neutral letter labels | [Jev CI triage](https://github.com/tejred213/ci-triage) |
-| [Custom-policy text moderation](https://decision.land/use/custom-policy-text-moderation/) | Snap 1.3 | [mastra-jev-moderation](https://github.com/CodeAlive-AI/mastra-jev-moderation) |
-| [Standard harm moderation (fixed categories)](https://decision.land/use/standard-harm-moderation-fixed-categories/) | OpenAI omni-moderation | [agentgateway](https://github.com/agentgateway/agentgateway) |
-| [Image, audio or video moderation](https://decision.land/use/image-audio-or-video-moderation/) | Gemini Decision 1 | [social-risk-qwen-jev](https://github.com/TianJinWeiBoss520/social-risk-qwen-jev) |
-| [Routing a prompt to a model tier](https://decision.land/use/routing-a-prompt-to-a-model-tier/) | OpenRouter Auto Router | [RouteLLM](https://github.com/lm-sys/RouteLLM) |
-| [Pairwise preference judging (A vs B)](https://decision.land/use/pairwise-preference-judging-a-vs-b/) | Snap 1.3 | [Arena-Hard-Auto](https://github.com/Arena-OSS/arena-hard-auto) |
-| [Claim verification against a source](https://decision.land/use/claim-verification-against-a-source/) | Snap 1.3 | [citation-verifier](https://github.com/MarissaFamularo/citation-verifier) |
-| [Task difficulty and effort routing](https://decision.land/use/task-difficulty-and-effort-routing/) | Snap 1.3 | [Astra-Ares](https://github.com/miuuyy/Astra-Ares) |
-| [Acceptance-criteria pre-gate](https://decision.land/use/acceptance-criteria-pre-gate/) | Snap 1.3 | [OpenWork](https://github.com/different-ai/openwork) |
-| [Retrieval relevance and reranking](https://decision.land/use/retrieval-relevance-and-reranking/) | Cohere Rerank v5.0-pro | [OpenViking](https://github.com/volcengine/OpenViking) |
-| [Ordinal quality scoring (1 to 5 rubric)](https://decision.land/use/ordinal-quality-scoring-1-to-5-rubric/) | GPT-6 Luna Decisions | [jev-test (cgbarlow)](https://github.com/cgbarlow/jev-test) |
-| [Agent next-action and tool-call gating](https://decision.land/use/agent-next-action-and-tool-call-gating/) | Base Labs Bison 1 | [Composio](https://github.com/ComposioHQ/composio) |
-| [Sentiment and intent classification at volume](https://decision.land/use/sentiment-and-intent-classification-at-volume/) | Snap 1.3 | [Jev email intent workflow](https://github.com/GiesN/typesafe-jev-workflow) |
-| [Bulk rubric: hundreds of checks on one document](https://decision.land/use/bulk-rubric-hundreds-of-checks-on-one-document/) | Gemini Decision 1 | [Clean Code Judge](https://github.com/frostney/clean-code-review) |
-| [Very long documents (over 256k tokens)](https://decision.land/use/very-long-documents-over-256k-tokens/) | GPT-6 Luna Decisions | [decision-longctx-evals](https://github.com/subquadratic-ai/decision-longctx-evals) |
-| [Prompt-injection and jailbreak screening](https://decision.land/use/prompt-injection-and-jailbreak-screening/) | Azure Prompt Shields | [claude-code-templates](https://github.com/davila7/claude-code-templates) |
-| [Annotation and tagging of analytics data (call notes, customer feedback)](https://decision.land/use/annotation-and-tagging-of-analytics-data-call-notes-customer-feedback/) | Databricks AI Decide inside the lakehouse | [Databricks AI Decide](https://docs.databricks.com/api/ai-functions/v1/ai-decide.md) |
-| [Best-of-N and RLHF reward](https://decision.land/use/best-of-n-and-rlhf-reward/) | Skywork-Reward-V2-Llama-3.1-8B | [TRL](https://github.com/huggingface/trl) |
-| [Questions that need live web facts](https://decision.land/use/questions-that-need-live-web-facts/) | Parallel Decisions Fast | [Parallel Decisions](https://docs.parallel.ai/decisions/decisions-quickstart) |
-| [EU-resident decisions](https://decision.land/use/eu-resident-decisions/) | Eden AI Clef or Microsoft decision-1 @eu | [Eden AI Decisions](https://www.edenai.co/docs/v3/llms/decisions.md) |
-| [Agent memory and context pruning (keep, truncate or drop)](https://decision.land/use/agent-memory-and-context-pruning-keep-truncate-or-drop/) | Jev 1.14 | [fast-jev-compaction](https://github.com/tamaratran/fast-jev-compaction) |
-| [Email and message triage (priority, needs a reply)](https://decision.land/use/email-and-message-triage-priority-needs-a-reply/) | SubQ Snap 1.3 | [inbox-zero](https://github.com/elie222/inbox-zero) |
-| [Trade and order gating (buy, sell, hold, block)](https://decision.land/use/trade-and-order-gating-buy-sell-hold-block/) | SubQ Snap 1.3 | [QuantDinger](https://github.com/OpenByteInc/QuantDinger) |
-| [Game and simulation move choice](https://decision.land/use/game-and-simulation-move-choice/) | Jev 1.14 | [typesafe-mario](https://github.com/fhshaik/typesafe-mario) |
-| [Robot and device next action](https://decision.land/use/robot-and-device-next-action/) | Gemini Decision 1 | [Embodied Jev](https://github.com/FBddcz/embodied-jev) |
-| [Voice agent turn-taking (end of turn, interrupt)](https://decision.land/use/voice-agent-turn-taking-end-of-turn-interrupt/) | Gemini Decision 1 | [aiavatarkit](https://github.com/uezo/aiavatarkit) |
-| [Computer-use next click (browser, desktop, mobile)](https://decision.land/use/computer-use-next-click-browser-desktop-mobile/) | SubQ Snap 1.3 | [Jev Ultrafast](https://github.com/browser-use/jev-ultrafast) |
-| [Log and alert triage (actionable, severity, owner)](https://decision.land/use/log-and-alert-triage-actionable-severity-owner/) | SubQ Snap 1.3 | [jev-oncall](https://github.com/mingleiw/jev-oncall) |
-| [Malware and supply-chain screening (packages, skills, plugins)](https://decision.land/use/malware-and-supply-chain-screening-packages-skills-plugins/) | Jev 1.14 as an advisory tier only | [Skill Scanner](https://github.com/cisco-ai-defense/skill-scanner) |
-| [Spam, phishing and malicious link gating](https://decision.land/use/spam-phishing-and-malicious-link-gating/) | SubQ Snap 1.3 | [Dub](https://github.com/dubinc/dub) |
-| [PII and secret detection gate](https://decision.land/use/pii-and-secret-detection-gate/) | GLiNER for spans plus Snap 1.3 for the yes/no gate | [GLiNER](https://github.com/urchade/GLiNER) |
-| [Code review finding severity and semantic lint](https://decision.land/use/code-review-finding-severity-and-semantic-lint/) | Gemini Decision 1 on diff pairs | [Perch](https://github.com/lakeday-org/perch) |
-| [Document type routing and file tagging](https://decision.land/use/document-type-routing-and-file-tagging/) | Gemini Decision 1 | [DocJev](https://github.com/jerryjliu/docjev) |
-| [Resume screening against must-haves](https://decision.land/use/resume-screening-against-must-haves/) | SubQ Snap 1.3 | [typesafe-jev CV screener](https://github.com/gtaras7/typesafe-jev) |
-| [Plain-language row filters in SQL and dataframes](https://decision.land/use/plain-language-row-filters-in-sql-and-dataframes/) | Databricks AI Decide or Snowflake Decision inside the warehouse | [pg-jev](https://github.com/realZachi/pg-jev) |
-| [Search stopping (enough evidence to answer)](https://decision.land/use/search-stopping-enough-evidence-to-answer/) | SubQ Snap 1.3 | [deep-searcher](https://github.com/zilliztech/deep-searcher) |
-| [News, threat and vulnerability severity scoring](https://decision.land/use/news-threat-and-vulnerability-severity-scoring/) | GPT-6 Luna Decisions | [WorldMonitor](https://github.com/koala73/worldmonitor) |
-| [Lead and outreach scoring](https://decision.land/use/lead-and-outreach-scoring/) | SubQ Snap 1.3 | [heyreach-jev-bot](https://github.com/matthew004-web/heyreach-jev-bot) |
-| [Commit and release-note classification](https://decision.land/use/commit-and-release-note-classification/) | SubQ Snap 1.3 on the message plus file list | [commit-miner](https://github.com/devanshbatham/commit-miner) |
-| [Personal feed filtering and ranking](https://decision.land/use/personal-feed-filtering-and-ranking/) | Jev 1.14 | [your-signal](https://github.com/MithrilMan/your-signal) |
-| [Task dispatch to an agent or a person](https://decision.land/use/task-dispatch-to-an-agent-or-a-person/) | SubQ Snap 1.3 | [Paca](https://github.com/Paca-AI/paca) |
-| [Video and transcript segment labelling (sponsor, highlight)](https://decision.land/use/video-and-transcript-segment-labelling-sponsor-highlight/) | Gemini Decision 1 | [VideoAdGuard](https://github.com/ZeroTang05/VideoAdGuard) |
-| [Clinical and biomedical evidence screening](https://decision.land/use/clinical-and-biomedical-evidence-screening/) | SubQ Snap 1.3 | [jev-synergy-screening](https://github.com/PistachioAIHQ/jev-synergy-screening) |
-| [Contract and terms clause checks](https://decision.land/use/contract-and-terms-clause-checks/) | SubQ Snap 1.3 | [Jev ToS Checker](https://github.com/shohei81/jev-tos-checker) |
+| Use case | Business size | Pick | Seen in |
+|---|---|---|---|
+| [Duplicate-bug and repeat-finding merge](https://decision.land/use/duplicate-bug-and-repeat-finding-merge/) | any | SubQ Snap 1.3 | [pi-durable-news-agent](https://github.com/disler/pi-durable-news-agent) |
+| [PR risk triage (which lane, needs deep review)](https://decision.land/use/pr-risk-triage-which-lane-needs-deep-review/) | any | Snap 1.3 on metadata questions | [DiffJury](https://github.com/raihankhan-rk/diffjury) |
+| [Test-failure triage (product bug, flaky, environment, test defect)](https://decision.land/use/test-failure-triage-product-bug-flaky-environment-test-defect/) | any | Snap 1.3 choice question with neutral letter labels | [Jev CI triage](https://github.com/tejred213/ci-triage) |
+| [Custom-policy text moderation](https://decision.land/use/custom-policy-text-moderation/) | any | Snap 1.3 | [mastra-jev-moderation](https://github.com/CodeAlive-AI/mastra-jev-moderation) |
+| [Standard harm moderation (fixed categories)](https://decision.land/use/standard-harm-moderation-fixed-categories/) | any | OpenAI omni-moderation | [agentgateway](https://github.com/agentgateway/agentgateway) |
+| [Image, audio or video moderation](https://decision.land/use/image-audio-or-video-moderation/) | any | Gemini Decision 1 | [social-risk-qwen-jev](https://github.com/TianJinWeiBoss520/social-risk-qwen-jev) |
+| [Routing a prompt to a model tier](https://decision.land/use/routing-a-prompt-to-a-model-tier/) | any | OpenRouter Auto Router | [RouteLLM](https://github.com/lm-sys/RouteLLM) |
+| [Pairwise preference judging (A vs B)](https://decision.land/use/pairwise-preference-judging-a-vs-b/) | large | Snap 1.3 | [Arena-Hard-Auto](https://github.com/Arena-OSS/arena-hard-auto) |
+| [Claim verification against a source](https://decision.land/use/claim-verification-against-a-source/) | any | Snap 1.3 | [citation-verifier](https://github.com/MarissaFamularo/citation-verifier) |
+| [Task difficulty and effort routing](https://decision.land/use/task-difficulty-and-effort-routing/) | any | Snap 1.3 | [Astra-Ares](https://github.com/miuuyy/Astra-Ares) |
+| [Acceptance-criteria pre-gate](https://decision.land/use/acceptance-criteria-pre-gate/) | any | Snap 1.3 | [OpenWork](https://github.com/different-ai/openwork) |
+| [Retrieval relevance and reranking](https://decision.land/use/retrieval-relevance-and-reranking/) | any | Cohere Rerank v5.0-pro | [OpenViking](https://github.com/volcengine/OpenViking) |
+| [Ordinal quality scoring (1 to 5 rubric)](https://decision.land/use/ordinal-quality-scoring-1-to-5-rubric/) | any | GPT-6 Luna Decisions | [jev-test (cgbarlow)](https://github.com/cgbarlow/jev-test) |
+| [Agent next-action and tool-call gating](https://decision.land/use/agent-next-action-and-tool-call-gating/) | any | Base Labs Bison 1 | [Composio](https://github.com/ComposioHQ/composio) |
+| [Sentiment and intent classification at volume](https://decision.land/use/sentiment-and-intent-classification-at-volume/) | any | Snap 1.3 | [Jev email intent workflow](https://github.com/GiesN/typesafe-jev-workflow) |
+| [Bulk rubric: hundreds of checks on one document](https://decision.land/use/bulk-rubric-hundreds-of-checks-on-one-document/) | large | Gemini Decision 1 | [Clean Code Judge](https://github.com/frostney/clean-code-review) |
+| [Very long documents (over 256k tokens)](https://decision.land/use/very-long-documents-over-256k-tokens/) | large | GPT-6 Luna Decisions | [decision-longctx-evals](https://github.com/subquadratic-ai/decision-longctx-evals) |
+| [Prompt-injection and jailbreak screening](https://decision.land/use/prompt-injection-and-jailbreak-screening/) | any | Azure Prompt Shields | [claude-code-templates](https://github.com/davila7/claude-code-templates) |
+| [Annotation and tagging of analytics data (call notes, customer feedback)](https://decision.land/use/annotation-and-tagging-of-analytics-data-call-notes-customer-feedback/) | large | Databricks AI Decide inside the lakehouse | [Databricks AI Decide](https://docs.databricks.com/api/ai-functions/v1/ai-decide.md) |
+| [Best-of-N and RLHF reward](https://decision.land/use/best-of-n-and-rlhf-reward/) | large | Skywork-Reward-V2-Llama-3.1-8B | [TRL](https://github.com/huggingface/trl) |
+| [Questions that need live web facts](https://decision.land/use/questions-that-need-live-web-facts/) | any | Parallel Decisions Fast | [Parallel Decisions](https://docs.parallel.ai/decisions/decisions-quickstart) |
+| [EU-resident decisions](https://decision.land/use/eu-resident-decisions/) | any | Eden AI Clef or Microsoft decision-1 @eu | [Eden AI Decisions](https://www.edenai.co/docs/v3/llms/decisions.md) |
+| [Agent memory and context pruning (keep, truncate or drop)](https://decision.land/use/agent-memory-and-context-pruning-keep-truncate-or-drop/) | any | Jev 1.14 | [fast-jev-compaction](https://github.com/tamaratran/fast-jev-compaction) |
+| [Email and message triage (priority, needs a reply)](https://decision.land/use/email-and-message-triage-priority-needs-a-reply/) | any | SubQ Snap 1.3 | [inbox-zero](https://github.com/elie222/inbox-zero) |
+| [Trade and order gating (buy, sell, hold, block)](https://decision.land/use/trade-and-order-gating-buy-sell-hold-block/) | any | SubQ Snap 1.3 | [QuantDinger](https://github.com/OpenByteInc/QuantDinger) |
+| [Game and simulation move choice](https://decision.land/use/game-and-simulation-move-choice/) | any | Jev 1.14 | [typesafe-mario](https://github.com/fhshaik/typesafe-mario) |
+| [Robot and device next action](https://decision.land/use/robot-and-device-next-action/) | large | Gemini Decision 1 | [Embodied Jev](https://github.com/FBddcz/embodied-jev) |
+| [Voice agent turn-taking (end of turn, interrupt)](https://decision.land/use/voice-agent-turn-taking-end-of-turn-interrupt/) | any | Gemini Decision 1 | [aiavatarkit](https://github.com/uezo/aiavatarkit) |
+| [Computer-use next click (browser, desktop, mobile)](https://decision.land/use/computer-use-next-click-browser-desktop-mobile/) | any | SubQ Snap 1.3 | [Jev Ultrafast](https://github.com/browser-use/jev-ultrafast) |
+| [Log and alert triage (actionable, severity, owner)](https://decision.land/use/log-and-alert-triage-actionable-severity-owner/) | any | SubQ Snap 1.3 | [jev-oncall](https://github.com/mingleiw/jev-oncall) |
+| [Malware and supply-chain screening (packages, skills, plugins)](https://decision.land/use/malware-and-supply-chain-screening-packages-skills-plugins/) | large | Jev 1.14 as an advisory tier only | [Skill Scanner](https://github.com/cisco-ai-defense/skill-scanner) |
+| [Spam, phishing and malicious link gating](https://decision.land/use/spam-phishing-and-malicious-link-gating/) | any | SubQ Snap 1.3 | [Dub](https://github.com/dubinc/dub) |
+| [PII and secret detection gate](https://decision.land/use/pii-and-secret-detection-gate/) | any | GLiNER for spans plus Snap 1.3 for the yes/no gate | [GLiNER](https://github.com/urchade/GLiNER) |
+| [Code review finding severity and semantic lint](https://decision.land/use/code-review-finding-severity-and-semantic-lint/) | any | Gemini Decision 1 on diff pairs | [Perch](https://github.com/lakeday-org/perch) |
+| [Document type routing and file tagging](https://decision.land/use/document-type-routing-and-file-tagging/) | any | Gemini Decision 1 | [DocJev](https://github.com/jerryjliu/docjev) |
+| [Resume screening against must-haves](https://decision.land/use/resume-screening-against-must-haves/) | any | SubQ Snap 1.3 | [typesafe-jev CV screener](https://github.com/gtaras7/typesafe-jev) |
+| [Plain-language row filters in SQL and dataframes](https://decision.land/use/plain-language-row-filters-in-sql-and-dataframes/) | any | Databricks AI Decide or Snowflake Decision inside the warehouse | [pg-jev](https://github.com/realZachi/pg-jev) |
+| [Search stopping (enough evidence to answer)](https://decision.land/use/search-stopping-enough-evidence-to-answer/) | any | SubQ Snap 1.3 | [deep-searcher](https://github.com/zilliztech/deep-searcher) |
+| [News, threat and vulnerability severity scoring](https://decision.land/use/news-threat-and-vulnerability-severity-scoring/) | large | GPT-6 Luna Decisions | [WorldMonitor](https://github.com/koala73/worldmonitor) |
+| [Lead and outreach scoring](https://decision.land/use/lead-and-outreach-scoring/) | any | SubQ Snap 1.3 | [heyreach-jev-bot](https://github.com/matthew004-web/heyreach-jev-bot) |
+| [Commit and release-note classification](https://decision.land/use/commit-and-release-note-classification/) | any | SubQ Snap 1.3 on the message plus file list | [commit-miner](https://github.com/devanshbatham/commit-miner) |
+| [Personal feed filtering and ranking](https://decision.land/use/personal-feed-filtering-and-ranking/) | any | Jev 1.14 | [your-signal](https://github.com/MithrilMan/your-signal) |
+| [Task dispatch to an agent or a person](https://decision.land/use/task-dispatch-to-an-agent-or-a-person/) | any | SubQ Snap 1.3 | [Paca](https://github.com/Paca-AI/paca) |
+| [Video and transcript segment labelling (sponsor, highlight)](https://decision.land/use/video-and-transcript-segment-labelling-sponsor-highlight/) | any | Gemini Decision 1 | [VideoAdGuard](https://github.com/ZeroTang05/VideoAdGuard) |
+| [Clinical and biomedical evidence screening](https://decision.land/use/clinical-and-biomedical-evidence-screening/) | any | SubQ Snap 1.3 | [jev-synergy-screening](https://github.com/PistachioAIHQ/jev-synergy-screening) |
+| [Contract and terms clause checks](https://decision.land/use/contract-and-terms-clause-checks/) | any | SubQ Snap 1.3 | [Jev ToS Checker](https://github.com/shohei81/jev-tos-checker) |
+| [Restaurant and hotel review triage (complaint, praise, urgent)](https://decision.land/use/restaurant-and-hotel-review-triage-complaint-praise-urgent/) | small | SubQ Snap 1.3 | [jev-reviews](https://github.com/halfspin-qc/jev-reviews) |
+| [Customer message routing across WhatsApp, Facebook, Zalo and email](https://decision.land/use/customer-message-routing-across-whatsapp-facebook-zalo-and-email/) | small | SubQ Snap 1.3 | [jev-chat](https://github.com/jev-chat/jev-chat-jarvis) |
+| [Web form quote request versus spam](https://decision.land/use/web-form-quote-request-versus-spam/) | small | SubQ Snap 1.3 | [jev-ai-sdk-form-router](https://github.com/vercel-labs/jev-ai-sdk-form-router) |
+| [Receipt and invoice sorting for bookkeeping (category, deductible, duplicate)](https://decision.land/use/receipt-and-invoice-sorting-for-bookkeeping-category-deductible-duplicate/) | small | Gemini Decision 1 | [jev-clerk](https://github.com/stas4000/jev-clerk) |
+| [Appointment and booking no-show risk](https://decision.land/use/appointment-and-booking-no-show-risk/) | small | SubQ Snap 1.3 | [Epic no-show prediction](https://www.epic.com/) |
+| [E-commerce return-reason classification](https://decision.land/use/e-commerce-return-reason-classification/) | small | SubQ Snap 1.3 | [E-commerce after-sales agent](https://github.com/guow7394/ecom-cs-agent) |
+| [Product listing QA (photo matches title, banned item)](https://decision.land/use/product-listing-qa-photo-matches-title-banned-item/) | any | Gemini Decision 1 | [Jev vs Mistral and Gemini for event validation](https://nearhere.events/blog/typesafe-jev-mistral-gemini-event-validation) |
+| [Order fraud gate](https://decision.land/use/order-fraud-gate/) | any | Stripe Radar or Shopify fraud analysis | [Stripe Radar](https://stripe.com/radar) |
+| [Real-estate lead scoring](https://decision.land/use/real-estate-lead-scoring/) | small | SubQ Snap 1.3 | [hearth-jev-rental-search](https://github.com/Nancy-Chauhan/hearth-jev-rental-search) |
+| [Insurance claim triage](https://decision.land/use/insurance-claim-triage/) | large | SubQ Snap 1.3 | [Tractable](https://tractable.ai/) |
+| [Clinic and dental intake routing (urgency, department)](https://decision.land/use/clinic-and-dental-intake-routing-urgency-department/) | small | SubQ Snap 1.3 | [Infermedica](https://infermedica.com/) |
+| [Legal intake (practice area, conflict check needed)](https://decision.land/use/legal-intake-practice-area-conflict-check-needed/) | small | SubQ Snap 1.3 | [Clio Grow](https://www.clio.com/grow/) |
+| [HR leave and expense request pre-check](https://decision.land/use/hr-leave-and-expense-request-pre-check/) | any | SubQ Snap 1.3 | [Expensify](https://www.expensify.com/) |
+| [KYC document type and completeness check](https://decision.land/use/kyc-document-type-and-completeness-check/) | any | Gemini Decision 1 | [Onfido](https://onfido.com/) |
+| [Supplier invoice matching against the purchase order](https://decision.land/use/supplier-invoice-matching-against-the-purchase-order/) | any | SubQ Snap 1.3 | [jev-clerk](https://github.com/stas4000/jev-clerk) |
+| [Retail shelf photo checks (gaps, wrong price tag, planogram)](https://decision.land/use/retail-shelf-photo-checks-gaps-wrong-price-tag-planogram/) | any | Gemini Decision 1 | [Trax](https://traxretail.com/) |
+| [School and tutoring enquiry routing](https://decision.land/use/school-and-tutoring-enquiry-routing/) | small | SubQ Snap 1.3 | [jev-ai-sdk-form-router](https://github.com/vercel-labs/jev-ai-sdk-form-router) |
+| [Job applicant pre-screen for shift work](https://decision.land/use/job-applicant-pre-screen-for-shift-work/) | small | SubQ Snap 1.3 | [Paradox (Olivia)](https://www.paradox.ai/) |
 
 ## Use cases by team
 
@@ -209,8 +227,9 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 <!-- entries-line:start -->
 - [`data/entries.json`](data/entries.json): 2129 entries. 1987 were checked against their source or opened and matched (`verify: Checked`); the rest come from community lists and carry `verify: Listed`.
 <!-- entries-line:end -->
-- [`data/tasks.json`](data/tasks.json): best pick, runner-up, open-source option, recipe and real projects for 46 use cases.
-- [`data/season2.json`](data/season2.json): five Season 2 battle candidates with public labelled datasets on Hugging Face.
+- [`data/tasks.json`](data/tasks.json): best pick, runner-up, open-source option, recipe, sector, business size and real projects for 64 use cases.
+- [`data/office.json`](data/office.json): office floors, rooms and Main Street shops, each listing its use cases.
+- [`data/season2.json`](data/season2.json): 8 Season 2 battle candidates with public labelled datasets on Hugging Face.
 - [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.
 
 ## How the list stays current

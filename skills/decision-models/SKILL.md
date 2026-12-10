@@ -11,7 +11,7 @@ Use a decision model for classify, route, gate, dedupe, triage, moderate, judge 
 
 ## Pick a model
 
-Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pick_model`. Table below comes from `data/tasks.json`. A star means measured on this repo's benchmark. The last 24 rows were mined from real projects in the catalog; their picks are inferred from the nearest benchmark task. `pick_model` also returns a recipe (question, threshold, cascade) and `seen_in_wild` projects for every task.
+Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pick_model`. Table below comes from `data/tasks.json`. A star means measured on this repo's benchmark. Rows after EU-resident decisions were mined from the catalog or added for small and traditional businesses; their picks are inferred from the nearest benchmark task. `pick_model` also returns `sector`, `business_size` (filter with `business_size: "smb"`), a recipe (question, threshold, cascade) and `seen_in_wild` projects for every task.
 
 | Task | Best | Runner-up |
 |---|---|---|
@@ -61,6 +61,24 @@ Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pic
 | Video and transcript segment labelling (sponsor, highlight) | Gemini Decision 1 (accepts video and audio) | Jev 1.14 on subtitle text |
 | Clinical and biomedical evidence screening | SubQ Snap 1.3 (NLI 0.900) | Jev 1.14 (NLI 0.817) |
 | Contract and terms clause checks | SubQ Snap 1.3 (NLI 0.900) | Gemini Decision 1 (reads the PDF, up to 1,000 clause ques... |
+| Restaurant and hotel review triage (complaint, praise, urgent) | SubQ Snap 1.3 (sentiment 1.000, measured on SST-2) | Jev 1.14 (sentiment 0.983) |
+| Customer message routing across WhatsApp, Facebook, Zalo and email | SubQ Snap 1.3 | Jev 1.14 |
+| Web form quote request versus spam | SubQ Snap 1.3 (safety 0.917 as the abuse proxy) | Jev 1.14 |
+| Receipt and invoice sorting for bookkeeping (category, deductible, duplicate) | Gemini Decision 1 (reads the photo or PDF directly) | SubQ Snap 1.3 on OCR text |
+| Appointment and booking no-show risk | SubQ Snap 1.3 (best calibration) | Gemini Decision 1 |
+| E-commerce return-reason classification | SubQ Snap 1.3 | Jev 1.14 |
+| Product listing QA (photo matches title, banned item) | Gemini Decision 1 (images; tied Snap at 0.925 on Food-101) | SubQ Snap 1.3 (images) |
+| Order fraud gate | Stripe Radar or Shopify fraud analysis (trained on networ... | SubQ Snap 1.3 as a second opinion on the order notes |
+| Real-estate lead scoring | SubQ Snap 1.3 | Gemini Decision 1 |
+| Insurance claim triage | SubQ Snap 1.3 (best calibration) | Gemini Decision 1 (reads damage photos) |
+| Clinic and dental intake routing (urgency, department) | SubQ Snap 1.3 | Jev 1.14 |
+| Legal intake (practice area, conflict check needed) | SubQ Snap 1.3 (NLI 0.900) | Gemini Decision 1 |
+| HR leave and expense request pre-check | SubQ Snap 1.3 | Jev 1.14 |
+| KYC document type and completeness check | Gemini Decision 1 (reads images and PDF) | SubQ Snap 1.3 (images) |
+| Supplier invoice matching against the purchase order | SubQ Snap 1.3 (NLI 0.900, Brier 0.163) | Gemini Decision 1 (reads the PDF invoice) |
+| Retail shelf photo checks (gaps, wrong price tag, planogram) | Gemini Decision 1 (images) | SubQ Snap 1.3 (images) |
+| School and tutoring enquiry routing | SubQ Snap 1.3 | Jev 1.14 |
+| Job applicant pre-screen for shift work | SubQ Snap 1.3 (NLI 0.900) | Jev 1.14 |
 
 Default when nothing fits: SubQ Snap 1.3 (best accuracy and calibration in the 2026-12-10 benchmark, fastest median). Fallback through OpenRouter: Gemini Decision 1 (`google/gemini-decision-1`), the only one that accepts audio, video and PDF.
 

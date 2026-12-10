@@ -36,7 +36,8 @@ Money never changes rank, picks, items or wording: `SPONSORS.md`.
 
 ## Data
 
-- `data/tasks.json`: best, runner-up and open-source model for 46 use cases, each with a recipe (question, threshold, cascade) and `seen_in_wild` projects.
+- `data/tasks.json`: best, runner-up and open-source model for 64 use cases, each with a recipe (question, threshold, cascade), `sector`, `business_size` and `seen_in_wild` projects.
+- `data/office.json`: which office room or Main Street shop each use case belongs to.
 - `data/usecases.json`: 61 ready requests by team.
 - `data/entries.json`: the catalog.
 - `data/bench-results.json`: benchmark results.

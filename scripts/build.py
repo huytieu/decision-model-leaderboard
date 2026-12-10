@@ -134,6 +134,9 @@ def main():
         shutil.copy(sc, os.path.join(SITE, 'showcase.json'))
     if os.path.isdir(os.path.join(ROOT, 'showcase', 'media')):
         shutil.copytree(os.path.join(ROOT, 'showcase', 'media'), os.path.join(SITE, 'showcase', 'media'), dirs_exist_ok=True)
+    office = load('office.json', None)
+    if office:
+        json.dump(office, open(os.path.join(SITE, 'office.json'), 'w'))
     usecases = load('usecases.json', [])
     json.dump(usecases, open(os.path.join(SITE, 'usecases.json'), 'w'))
     urls = [BASE]
@@ -196,6 +199,10 @@ def main():
             f'- [Full text for LLMs]({BASE}llms-full.txt)', f'- [All entries as JSON]({BASE}entries.json)', f'- [Best model per task as JSON]({BASE}tasks.json)',
             '- CLI: `npx decision-model-leaderboard pick "<task>"`', '', '## Best model per task']
     llms += [f"- [{t['task']}]({BASE}tasks/{slug(t['task'])}/index.md): {t['best']}" for t in tasks]
+    if office:
+        llms += ['', f'## Where each use case happens ({BASE}office.json)']
+        llms += [f"- Floor {f['floor']} {f['name']}, {r['name']}: " + ', '.join(r['use_cases']) for f in office['building']['floors'] for r in f['rooms']]
+        llms += [f"- Main Street, {x['name']}: " + ', '.join(x['use_cases']) for x in office['main_street']['shops']]
     llms += ['', '## Use cases by team'] + [f"- [{dn}]({BASE}use-cases/{d}/index.md)" for (d, dn) in doms]
     areas = {}
     for e in entries:

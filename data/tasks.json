@@ -40,7 +40,9 @@
    },
    "threshold": "Merge at p >= 0.65 (measured: 0 wrong merges on 122 findings). Below 0.4 keep both.",
    "cascade": "Embed and keep the closest 8 candidates first, ask one pair per call, send 0.4 to 0.65 to a person."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "PR risk triage (which lane, needs deep review)",
@@ -88,7 +90,9 @@
    },
    "threshold": "Deep lane when p(C) >= 0.3; fast lane only when p(A) >= 0.8.",
    "cascade": "Ask about properties of the change, never whether the code has a bug. Send the 0.3 to 0.7 band to a stronger reviewer."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "Test-failure triage (product bug, flaky, environment, test defect)",
@@ -138,7 +142,9 @@
    },
    "threshold": "Act when the top option has p >= 0.7; below that, a person reads it.",
    "cascade": "Neutral letter labels add accuracy. Re-run B and C once before anyone looks."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "Custom-policy text moderation",
@@ -192,7 +198,9 @@
    },
    "threshold": "Block at p >= 0.7, review 0.3 to 0.7, allow below 0.3.",
    "cascade": "Put the policy text in the state. Run cheap local rules first and send only unmatched items."
-  }
+  },
+  "sector": "trust and safety",
+  "business_size": "any"
  },
  {
   "task": "Standard harm moderation (fixed categories)",
@@ -230,7 +238,9 @@
    },
    "threshold": "Use the vendor score per category; start at 0.5 and tune on 200 labelled items.",
    "cascade": "A free harm classifier goes first; send only policy-specific cases to a decision model."
-  }
+  },
+  "sector": "trust and safety",
+  "business_size": "any"
  },
  {
   "task": "Image, audio or video moderation",
@@ -268,7 +278,9 @@
    },
    "threshold": "Block at p >= 0.8 on media; review 0.3 to 0.8.",
    "cascade": "Test the input filter on your own media first: a refusal comes back as an HTTP 400, so log it as review."
-  }
+  },
+  "sector": "trust and safety",
+  "business_size": "any"
  },
  {
   "task": "Routing a prompt to a model tier",
@@ -328,7 +340,9 @@
    },
    "threshold": "Pick the cheapest tier whose cumulative p >= 0.7 from the top tier down; default to B when unsure.",
    "cascade": "Measure cost saved against a fixed mid model on 200 real prompts before switching."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Pairwise preference judging (A vs B)",
@@ -375,7 +389,9 @@
    },
    "threshold": "Average both orders; call a winner at p >= 0.6, otherwise a tie.",
    "cascade": "Always run A/B and B/A. Send ties to a reasoning judge."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "enterprise"
  },
  {
   "task": "Claim verification against a source",
@@ -418,7 +434,9 @@
    },
    "threshold": "Accept at p >= 0.8; reject below 0.3; the band between goes to a stronger model.",
    "cascade": "Run a verbatim-quote string check before the model."
-  }
+  },
+  "sector": "data and research",
+  "business_size": "any"
  },
  {
   "task": "Task difficulty and effort routing",
@@ -467,7 +485,9 @@
    },
    "threshold": "Take the top option at p >= 0.6; otherwise use the next higher level.",
    "cascade": "On D, ask the user one question before spending effort."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Acceptance-criteria pre-gate",
@@ -515,7 +535,9 @@
    },
    "threshold": "Pass at p >= 0.8 per criterion; any criterion below 0.3 fails the task.",
    "cascade": "Order the review queue by the lowest criterion; a full review stays the final gate."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "Retrieval relevance and reranking",
@@ -569,7 +591,9 @@
    },
    "threshold": "Keep passages at p >= 0.5; sort by p.",
    "cascade": "Retrieve 30 to 50 with BM25 or embeddings first; batch one question per passage in one request."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Ordinal quality scoring (1 to 5 rubric)",
@@ -619,7 +643,9 @@
    },
    "threshold": "Use the expected score; treat a difference of one level as noise.",
    "cascade": "Send items where the top two levels are within 0.15 of each other to a reasoning judge."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Agent next-action and tool-call gating",
@@ -680,7 +706,9 @@
    },
    "threshold": "Run destructive tools only at p(A) >= 0.9; otherwise take B.",
    "cascade": "Multi-step planning stays with an LLM; the decision model gates each single step."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Sentiment and intent classification at volume",
@@ -741,7 +769,9 @@
    },
    "threshold": "Auto-route at p >= 0.8; below that, a person picks.",
    "cascade": "Always include a none-of-these option. Price and latency decide between models."
-  }
+  },
+  "sector": "customer support",
+  "business_size": "any"
  },
  {
   "task": "Bulk rubric: hundreds of checks on one document",
@@ -779,7 +809,9 @@
    },
    "threshold": "Flag each rule at p >= 0.5; report rules between 0.3 and 0.7 as unsure.",
    "cascade": "Send all rules in one request so the document is billed once."
-  }
+  },
+  "sector": "legal and compliance",
+  "business_size": "enterprise"
  },
  {
   "task": "Very long documents (over 256k tokens)",
@@ -817,7 +849,9 @@
    },
    "threshold": "Trust p >= 0.85; re-ask on the matching section for 0.3 to 0.85.",
    "cascade": "When the document fits after chunking, chunk and ask per section; long context loses accuracy."
-  }
+  },
+  "sector": "data and research",
+  "business_size": "enterprise"
  },
  {
   "task": "Prompt-injection and jailbreak screening",
@@ -860,7 +894,9 @@
    },
    "threshold": "Block at p >= 0.5 for untrusted fields (tool output, web pages, email).",
    "cascade": "A dedicated guard runs first; a decision model reading untrusted text can itself be steered."
-  }
+  },
+  "sector": "it operations and security",
+  "business_size": "any"
  },
  {
   "task": "Annotation and tagging of analytics data (call notes, customer feedback)",
@@ -905,7 +941,9 @@
    },
    "threshold": "Accept labels at p >= 0.7.",
    "cascade": "Send the rest to an LLM: the cascade matches the LLM at a quarter to half the cost."
-  }
+  },
+  "sector": "data and research",
+  "business_size": "enterprise"
  },
  {
   "task": "Best-of-N and RLHF reward",
@@ -943,7 +981,9 @@
    },
    "threshold": "Compare scores only within one prompt.",
    "cascade": "Use a reward model for the scalar; a decision model can veto candidates that break a hard rule."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "enterprise"
  },
  {
   "task": "Questions that need live web facts",
@@ -981,7 +1021,9 @@
    },
    "threshold": "Act at p >= 0.8 and keep the citations.",
    "cascade": "Fetch the evidence yourself and use an offline model when you need the same answer twice."
-  }
+  },
+  "sector": "data and research",
+  "business_size": "any"
  },
  {
   "task": "EU-resident decisions",
@@ -1019,7 +1061,9 @@
    },
    "threshold": "Same thresholds as the task you run; the region is a deploy setting.",
    "cascade": "Pin the @eu model id and fail closed when the EU route is down."
-  }
+  },
+  "sector": "legal and compliance",
+  "business_size": "any"
  },
  {
   "task": "Agent memory and context pruning (keep, truncate or drop)",
@@ -1094,7 +1138,9 @@
    },
    "threshold": "Drop only at p(C) >= 0.8; keep anything with p(A) >= 0.3.",
    "cascade": "Keep the last N turns unconditionally. Fall back to the native summary when pruning frees too little."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Email and message triage (priority, needs a reply)",
@@ -1164,7 +1210,9 @@
    },
    "threshold": "Auto-file D and E at p >= 0.85; surface A at p >= 0.4.",
    "cascade": "Never delete on the model alone: trash moves need a rule match too."
-  }
+  },
+  "sector": "customer support",
+  "business_size": "any"
  },
  {
   "task": "Trade and order gating (buy, sell, hold, block)",
@@ -1232,7 +1280,9 @@
    },
    "threshold": "Open only at p(A) >= 0.75 and when every hard risk rule passes.",
    "cascade": "Run in shadow mode first and record outcomes; exits and stop-losses never go through the model."
-  }
+  },
+  "sector": "trading and markets",
+  "business_size": "any"
  },
  {
   "task": "Game and simulation move choice",
@@ -1297,7 +1347,9 @@
    },
    "threshold": "Take the top move; when the top two are within 0.1, use the default policy.",
    "cascade": "Offer only legal moves. Cache repeated states."
-  }
+  },
+  "sector": "games",
+  "business_size": "any"
  },
  {
   "task": "Robot and device next action",
@@ -1364,7 +1416,9 @@
    },
    "threshold": "Act at p >= 0.7; below that, hold.",
    "cascade": "The candidate list is pre-filtered by safety code. Hold is always an option."
-  }
+  },
+  "sector": "robotics and iot",
+  "business_size": "enterprise"
  },
  {
   "task": "Voice agent turn-taking (end of turn, interrupt)",
@@ -1419,7 +1473,9 @@
    },
    "threshold": "Reply at p >= 0.7 after 200 ms of silence; at 0.4 to 0.7 wait another 300 ms and ask again.",
    "cascade": "A silence timer is the fallback when the call fails."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Computer-use next click (browser, desktop, mobile)",
@@ -1497,7 +1553,9 @@
    },
    "threshold": "Act at p >= 0.6; at p(E) >= 0.3 stop and ask.",
    "cascade": "Send the accessibility tree when you can; pixels cost more. A writer model fills text fields."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Log and alert triage (actionable, severity, owner)",
@@ -1566,7 +1624,9 @@
    },
    "threshold": "Page when P(SEV1) + P(SEV2) >= 0.5; suppress when P(SEV4) >= 0.8.",
    "cascade": "Collapse repeated lines first. Ask severity, owner and duplicate-of in one request."
-  }
+  },
+  "sector": "it operations and security",
+  "business_size": "any"
  },
  {
   "task": "Malware and supply-chain screening (packages, skills, plugins)",
@@ -1629,7 +1689,9 @@
    },
    "threshold": "Review at p >= 0.3; never auto-allow on the model alone.",
    "cascade": "Static rules block; the model only reorders what a person reviews."
-  }
+  },
+  "sector": "it operations and security",
+  "business_size": "enterprise"
  },
  {
   "task": "Spam, phishing and malicious link gating",
@@ -1693,7 +1755,9 @@
    },
    "threshold": "Block at p >= 0.85, quarantine 0.5 to 0.85.",
    "cascade": "Allow-lists and known-bad lists run first; send only unknown senders and URLs."
-  }
+  },
+  "sector": "trust and safety",
+  "business_size": "any"
  },
  {
   "task": "PII and secret detection gate",
@@ -1757,7 +1821,9 @@
    },
    "threshold": "Block or redact at p >= 0.5; the cost of a leak is higher than the cost of a review.",
    "cascade": "Regex for key formats first; GLiNER for spans; the decision model for the final gate."
-  }
+  },
+  "sector": "legal and compliance",
+  "business_size": "any"
  },
  {
   "task": "Code review finding severity and semantic lint",
@@ -1824,7 +1890,9 @@
    },
    "threshold": "Post A and B at p >= 0.6; drop D at p >= 0.7.",
    "cascade": "A writing model drafts findings; the decision model filters and ranks them before posting."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "Document type routing and file tagging",
@@ -1895,7 +1963,9 @@
    },
    "threshold": "Route at p >= 0.8; E or lower confidence goes to a person.",
    "cascade": "Describe each option in a sentence; with more than 26 options, split into a coarse then a fine question."
-  }
+  },
+  "sector": "back office",
+  "business_size": "any"
  },
  {
   "task": "Resume screening against must-haves",
@@ -1951,7 +2021,9 @@
    },
    "threshold": "Reject only when a hard requirement has p < 0.1; everything else goes to a person.",
    "cascade": "One question per must-have in one request. Remove name, photo and age from the state first."
-  }
+  },
+  "sector": "hr",
+  "business_size": "any"
  },
  {
   "task": "Plain-language row filters in SQL and dataframes",
@@ -2014,7 +2086,9 @@
    },
    "threshold": "Keep rows at p >= 0.8 and store p in a column so the threshold can move later.",
    "cascade": "Filter with plain SQL first; cache answers by row hash."
-  }
+  },
+  "sector": "data and research",
+  "business_size": "any"
  },
  {
   "task": "Search stopping (enough evidence to answer)",
@@ -2064,7 +2138,9 @@
    },
    "threshold": "Stop at p >= 0.85 or at the round limit.",
    "cascade": "Check claim support on the final answer with the claim-verification recipe."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "News, threat and vulnerability severity scoring",
@@ -2118,7 +2194,9 @@
    },
    "threshold": "Alert when the expected score >= 3.5.",
    "cascade": "For CVEs, ask one `Choice` per CVSS metric and compute the score in code."
-  }
+  },
+  "sector": "it operations and security",
+  "business_size": "enterprise"
  },
  {
   "task": "Lead and outreach scoring",
@@ -2171,7 +2249,9 @@
    },
    "threshold": "Send to sales at expected score >= 3; nurture 2 to 3.",
    "cascade": "Enrich the record first; never score on the name alone."
-  }
+  },
+  "sector": "sales and marketing",
+  "business_size": "any"
  },
  {
   "task": "Commit and release-note classification",
@@ -2232,7 +2312,9 @@
    },
    "threshold": "Label at p >= 0.7; C needs p >= 0.5 to flag a major version bump for a person.",
    "cascade": "Send the message and changed paths; include the diff only for C candidates."
-  }
+  },
+  "sector": "software and engineering",
+  "business_size": "any"
  },
  {
   "task": "Personal feed filtering and ranking",
@@ -2290,7 +2372,9 @@
    },
    "threshold": "Hide at p < 0.2, dim 0.2 to 0.5.",
    "cascade": "Batch the posts on screen into one request; cache by post id."
-  }
+  },
+  "sector": "media and content",
+  "business_size": "any"
  },
  {
   "task": "Task dispatch to an agent or a person",
@@ -2354,7 +2438,9 @@
    },
    "threshold": "Assign at p >= 0.7; otherwise the triage queue.",
    "cascade": "Describe each owner by the work they handle."
-  }
+  },
+  "sector": "ai and agents",
+  "business_size": "any"
  },
  {
   "task": "Video and transcript segment labelling (sponsor, highlight)",
@@ -2411,7 +2497,9 @@
    },
    "threshold": "Mark at p >= 0.7; merge adjacent marked segments.",
    "cascade": "Window the transcript into 20 to 40 second segments with one question each, all in one request."
-  }
+  },
+  "sector": "media and content",
+  "business_size": "any"
  },
  {
   "task": "Clinical and biomedical evidence screening",
@@ -2462,7 +2550,9 @@
    },
    "threshold": "Exclude only at p < 0.05; include everything else for human review.",
    "cascade": "Recall matters most in screening. Audit a random 10% of exclusions."
-  }
+  },
+  "sector": "healthcare",
+  "business_size": "any"
  },
  {
   "task": "Contract and terms clause checks",
@@ -2514,6 +2604,1073 @@
    },
    "threshold": "Flag at p >= 0.5; a lawyer reviews every flag.",
    "cascade": "Ask all clause questions in one request; a reasoning model quotes the clause for each flag."
+  },
+  "sector": "legal and compliance",
+  "business_size": "any"
+ },
+ {
+  "task": "Restaurant and hotel review triage (complaint, praise, urgent)",
+  "best": "SubQ Snap 1.3 (sentiment 1.000, measured on SST-2)",
+  "runner_up": "Jev 1.14 (sentiment 0.983)",
+  "oss": "Laya or FastDecider-149M on a laptop",
+  "why": "Inferred, not measured. Praise versus complaint is the measured sentiment task, where every model scores at least 0.967. The new part is \"urgent\" (food safety, injury, a guest still on site), which no benchmark covers, so keep a person on that band.",
+  "measured": false,
+  "keywords": [
+   "restaurant",
+   "hotel",
+   "cafe",
+   "review",
+   "google reviews",
+   "tripadvisor",
+   "yelp",
+   "guest",
+   "complaint",
+   "praise"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "hospitality",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "jev-reviews",
+    "url": "https://github.com/halfspin-qc/jev-reviews",
+    "how": "Pipeline that pulls Google Maps restaurant reviews and labels them."
+   },
+   {
+    "name": "JevPulse",
+    "url": "https://github.com/jaygajera17/JevPulse",
+    "how": "Sorts what an audience says in comments into themes."
+   },
+   {
+    "name": "TrustYou",
+    "url": "https://www.trustyou.com/",
+    "how": "Hotel review platform that scores guest sentiment per topic across review sites.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Birdeye",
+    "url": "https://birdeye.com/",
+    "how": "Review inbox for local businesses with sentiment and alerting on new reviews.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What does this review need from the owner?",
+    "criteria": {
+     "A": "urgent: food safety, injury, discrimination or a guest still on site",
+     "B": "complaint: reply within a day",
+     "C": "praise: thank and share",
+     "D": "mixed or neutral",
+     "E": "spam or not about this business"
+    }
+   },
+   "threshold": "Alert the owner at p(A) >= 0.3; auto-tag C, D and E at p >= 0.8.",
+   "cascade": "Ask the topic (food, service, room, price) in the same request. A person writes every reply to A and B."
+  }
+ },
+ {
+  "task": "Customer message routing across WhatsApp, Facebook, Zalo and email",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "Laya (multilingual, on-device) or DeepOpen (Banking77 94.1%)",
+  "why": "Inferred, not measured. This is intent classification over short chat messages, close to the measured sentiment task (all models >= 0.967). Messages mix languages (Vietnamese on Zalo, English on email), so test your own languages first; one catalog study found confidence falls only half as much as accuracy outside English.",
+  "measured": false,
+  "keywords": [
+   "whatsapp",
+   "facebook",
+   "messenger",
+   "zalo",
+   "instagram",
+   "dm",
+   "inbox",
+   "customer message",
+   "booking",
+   "sales"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "customer support",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "jev-chat",
+    "url": "https://github.com/jev-chat/jev-chat-jarvis",
+    "how": "Reads the visible WhatsApp, X or Lark conversation and asks intent, needs and next action."
+   },
+   {
+    "name": "JevIntent",
+    "url": "https://github.com/Nisaka520/JevIntent",
+    "how": "Reads intent, emotion, urgency and reply posture of a WeChat message."
+   },
+   {
+    "name": "332_lab-jev-chat",
+    "url": "https://github.com/Liyucheng1997/332_lab-jev-chat",
+    "how": "Reads WeChat text on Windows and judges intent before drafting replies."
+   },
+   {
+    "name": "jev.tg",
+    "url": "https://github.com/Wing9897/jev.tg",
+    "how": "Keeps only Telegram messages that match plain-language conditions."
+   },
+   {
+    "name": "respond.io",
+    "url": "https://respond.io/",
+    "how": "One inbox for WhatsApp, Messenger, Zalo and email with rules that assign conversations.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What does this customer want?",
+    "criteria": {
+     "A": "buy or ask a price (sales)",
+     "B": "book, change or cancel an appointment or table",
+     "C": "complaint or problem with an order",
+     "D": "general question",
+     "E": "spam or not a customer"
+    }
+   },
+   "threshold": "Route at p >= 0.75; otherwise the shared inbox.",
+   "cascade": "Pass the channel and the last 3 messages in the state. Never auto-reply to C."
+  }
+ },
+ {
+  "task": "Web form quote request versus spam",
+  "best": "SubQ Snap 1.3 (safety 0.917 as the abuse proxy)",
+  "runner_up": "Jev 1.14",
+  "oss": "Akismet or a TF-IDF filter trained on your own spam",
+  "why": "Inferred, not measured. Spam detection is closest to the measured safety task. A form needs two answers in one request: is it a real enquiry, and is it a quote request worth a call today.",
+  "measured": false,
+  "keywords": [
+   "contact form",
+   "web form",
+   "quote",
+   "estimate",
+   "enquiry",
+   "inquiry",
+   "form spam",
+   "lead form"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "sales and marketing",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "jev-ai-sdk-form-router",
+    "url": "https://github.com/vercel-labs/jev-ai-sdk-form-router",
+    "how": "Routes form submissions to the right people."
+   },
+   {
+    "name": "classifier.dev",
+    "url": "https://github.com/mrmps/classifier-dev",
+    "how": "Zero-shot spam versus not-spam as a URL call."
+   },
+   {
+    "name": "jev-spam-eval",
+    "url": "https://github.com/bitnovus/jev-spam-eval",
+    "how": "Matches a TF-IDF spam classifier trained on 14,800 labels."
+   },
+   {
+    "name": "Akismet",
+    "url": "https://akismet.com/",
+    "how": "Spam filter for WordPress comments and contact forms.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What is this form submission?",
+    "criteria": {
+     "A": "quote or estimate request for our service",
+     "B": "other genuine question",
+     "C": "job seeker or supplier pitch",
+     "D": "spam, SEO offer or bot"
+    }
+   },
+   "threshold": "Discard D only at p >= 0.9; send A to sales at p >= 0.6.",
+   "cascade": "Honeypot field and rate limits first. Keep discarded items for 30 days."
+  }
+ },
+ {
+  "task": "Receipt and invoice sorting for bookkeeping (category, deductible, duplicate)",
+  "best": "Gemini Decision 1 (reads the photo or PDF directly)",
+  "runner_up": "SubQ Snap 1.3 on OCR text",
+  "oss": "Nace Drex Finance (decision model tuned for invoices and receipts)",
+  "why": "Inferred, not measured. Receipts arrive as photos and PDFs, and only Gemini accepted PDF in the live media probe. Duplicate detection reuses the measured merge recipe (Snap: 0 wrong merges at p >= 0.65).",
+  "measured": false,
+  "keywords": [
+   "receipt",
+   "invoice",
+   "bookkeeping",
+   "expense",
+   "category",
+   "deductible",
+   "tax",
+   "accountant",
+   "duplicate invoice"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "finance and accounting",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "jev-clerk",
+    "url": "https://github.com/stas4000/jev-clerk",
+    "how": "Desktop clerk that books supplier invoices, one click decision at a time."
+   },
+   {
+    "name": "Nace.AI Drex",
+    "url": "https://openrouter.ai/nace-ai/drex-max",
+    "how": "Decision models with a finance variant for invoices, receipts and statements."
+   },
+   {
+    "name": "Jev email intent workflow",
+    "url": "https://github.com/GiesN/typesafe-jev-workflow",
+    "how": "Routes each inbound email as invoice or general."
+   },
+   {
+    "name": "Dext",
+    "url": "https://dext.com/",
+    "how": "Captures receipts and invoices and suggests the bookkeeping category.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Hubdoc",
+    "url": "https://www.hubdoc.com/",
+    "how": "Fetches bills and receipts and sends them to Xero with extracted data.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which bookkeeping category fits this receipt?",
+    "criteria": {
+     "A": "meals and entertainment",
+     "B": "travel",
+     "C": "office supplies and software",
+     "D": "stock and materials",
+     "E": "personal or unclear"
+    }
+   },
+   "threshold": "Post at p >= 0.85; E always goes to the accountant. Ask \"deductible?\" and \"same as receipt <id>?\" in the same request.",
+   "cascade": "Exact-match amount, date and vendor before the duplicate question. The accountant signs off on deductibility."
+  }
+ },
+ {
+  "task": "Appointment and booking no-show risk",
+  "best": "SubQ Snap 1.3 (best calibration)",
+  "runner_up": "Gemini Decision 1",
+  "oss": "Gradient-boosted model on your own booking history (usually better than any text model here)",
+  "why": "Inferred, not measured. No-show risk is mostly tabular (lead time, past no-shows, weekday). A decision model helps only with free-text signals such as the booking note or a reply to the reminder. Calibration matters because the action is an extra reminder or a deposit.",
+  "measured": false,
+  "keywords": [
+   "no-show",
+   "appointment",
+   "booking",
+   "reservation",
+   "cancel",
+   "salon",
+   "clinic",
+   "table",
+   "reminder"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "healthcare",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "Epic no-show prediction",
+    "url": "https://www.epic.com/",
+    "how": "EHR vendor that ships a predictive model for patient no-show risk.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Medical Appointment No Shows dataset",
+    "url": "https://www.kaggle.com/datasets/joniarroba/noshowappointments",
+    "how": "110k Brazilian clinic appointments labelled show or no-show.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Hotel booking demand dataset",
+    "url": "https://www.sciencedirect.com/science/article/pii/S2352340918315191",
+    "how": "119k hotel bookings labelled cancelled or not, used for cancellation models.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Given the booking details and the customer messages, will this customer miss the appointment without cancelling?"
+   },
+   "threshold": "Send an extra reminder at p >= 0.3; ask for a deposit at p >= 0.6.",
+   "cascade": "Start with a tabular model; add the decision model only for the text fields."
+  }
+ },
+ {
+  "task": "E-commerce return-reason classification",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "Fine-tuned DeBERTa once you have 1k labelled returns",
+  "why": "Inferred, not measured. Free-text reasons map to a fixed list, the same shape as intent classification (all models >= 0.967 on the sentiment proxy). Price decides at volume.",
+  "measured": false,
+  "keywords": [
+   "return",
+   "refund",
+   "return reason",
+   "rma",
+   "ecommerce",
+   "online shop",
+   "shopify",
+   "size",
+   "damaged"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "retail and e-commerce",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "E-commerce after-sales agent",
+    "url": "https://github.com/guow7394/ecom-cs-agent",
+    "how": "Asks intent plus a separate needs-human question in one call."
+   },
+   {
+    "name": "Vibefilter",
+    "url": "https://github.com/vibefilter/filament",
+    "how": "Filters table rows by a plain-English statement about the customer."
+   },
+   {
+    "name": "Loop Returns",
+    "url": "https://www.loopreturns.com/",
+    "how": "Shopify returns portal that records a reason for every return.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Narvar",
+    "url": "https://corp.narvar.com/",
+    "how": "Returns and post-purchase platform that reports return reasons for retailers.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Why is the customer returning the item?",
+    "criteria": {
+     "A": "wrong size or fit",
+     "B": "damaged or defective",
+     "C": "not as described or pictured",
+     "D": "changed mind",
+     "E": "wrong item sent",
+     "F": "other"
+    }
+   },
+   "threshold": "Tag at p >= 0.7; B and E open a supplier or warehouse ticket.",
+   "cascade": "Group C by product to find bad listings."
+  }
+ },
+ {
+  "task": "Product listing QA (photo matches title, banned item)",
+  "best": "Gemini Decision 1 (images; tied Snap at 0.925 on Food-101)",
+  "runner_up": "SubQ Snap 1.3 (images)",
+  "oss": "Valen-Decision-1.5 or OneJev (open multimodal)",
+  "why": "Inferred, not measured. The image proxy is Food-101, where Gemini and Snap tied at 0.925. Banned items follow a written policy, so it is the custom-policy moderation recipe with a photo in the state.",
+  "measured": false,
+  "keywords": [
+   "listing",
+   "product photo",
+   "marketplace",
+   "title",
+   "banned",
+   "prohibited",
+   "catalog quality",
+   "image matches"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "retail and e-commerce",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "Jev vs Mistral and Gemini for event validation",
+    "url": "https://nearhere.events/blog/typesafe-jev-mistral-gemini-event-validation",
+    "how": "Validates local event listings before they go live."
+   },
+   {
+    "name": "jev-rental",
+    "url": "https://github.com/klauswg/jev-suite/tree/master/jev-rental",
+    "how": "Sorts each claim in a rental listing by how much evidence it needs."
+   },
+   {
+    "name": "S1GHT",
+    "url": "https://github.com/Doga0/S1GHT",
+    "how": "Asks typed questions about an image or each detected object."
+   },
+   {
+    "name": "imajev",
+    "url": "https://huggingface.co/mohit67890/imajev-4b",
+    "how": "Checks a photo against a record, with a trained unknown option."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the photo show the product named in the title, in the stated colour and quantity?"
+   },
+   "threshold": "Publish at p >= 0.8; hold below 0.5. Ask \"Is this item on the prohibited list in the state?\" in the same request and hold at p >= 0.2.",
+   "cascade": "Check the image input filter on your own catalog first; a refusal counts as hold."
+  }
+ },
+ {
+  "task": "Order fraud gate",
+  "best": "Stripe Radar or Shopify fraud analysis (trained on network-wide payment data)",
+  "runner_up": "SubQ Snap 1.3 as a second opinion on the order notes",
+  "oss": "A gradient-boosted model on your own chargebacks",
+  "why": "Inferred, not measured. Payment networks see far more fraud than any one shop, so their scores come first. A decision model adds value on free text: a strange delivery note, a mismatched name, a rush request.",
+  "measured": false,
+  "keywords": [
+   "fraud",
+   "chargeback",
+   "order",
+   "payment",
+   "card testing",
+   "suspicious order",
+   "risk"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "retail and e-commerce",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "Stripe Radar",
+    "url": "https://stripe.com/radar",
+    "how": "Scores every card payment for fraud risk with rules on top.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Shopify fraud analysis",
+    "url": "https://help.shopify.com/en/manual/orders/fraud-analysis",
+    "how": "Marks each order low, medium or high risk with the reasons.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Signifyd",
+    "url": "https://www.signifyd.com/",
+    "how": "Approves or declines e-commerce orders with a chargeback guarantee.",
+    "kind": "public tool"
+   },
+   {
+    "name": "hunch (carldaws)",
+    "url": "https://github.com/carldaws/hunch",
+    "how": "Ruby helper: `Hunch.likely?(\"fraudulent\", given: order)` branches on a typed answer."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Do the order details show signs of fraud (mismatched names and addresses, freight forwarder, rush shipping on a first order)?"
+   },
+   "threshold": "Hold for review when the payment score is elevated or p >= 0.6; never cancel on the model alone.",
+   "cascade": "Run the payment provider score first; ask the model only about orders it marks medium."
+  }
+ },
+ {
+  "task": "Real-estate lead scoring",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Gemini Decision 1",
+  "oss": "Dwight 4B (open, trained on sales calls)",
+  "why": "Inferred, not measured. Same shape as lead scoring: an ordinal fit question, where Snap and Gemini gave the same 3.5 on a test lead in the live use-case run. The real-estate signals are budget, timeline, pre-approval and a specific listing.",
+  "measured": false,
+  "keywords": [
+   "real estate",
+   "property",
+   "buyer",
+   "seller",
+   "rental",
+   "tenant",
+   "realtor",
+   "agent lead",
+   "viewing"
+  ],
+  "question_type": "score",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "real estate",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "hearth-jev-rental-search",
+    "url": "https://github.com/Nancy-Chauhan/hearth-jev-rental-search",
+    "how": "Decides which rental listings match a renter's criteria."
+   },
+   {
+    "name": "jev-rental",
+    "url": "https://github.com/klauswg/jev-suite/tree/master/jev-rental",
+    "how": "Turns rental listing claims into a viewing checklist."
+   },
+   {
+    "name": "heyreach-jev-bot",
+    "url": "https://github.com/matthew004-web/heyreach-jev-bot",
+    "how": "Signal-based outbound lead scoring."
+   },
+   {
+    "name": "kvCORE",
+    "url": "https://insiderealestate.com/kvcore/",
+    "how": "Real-estate CRM that ranks leads by their activity.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "score",
+    "instructions": "How ready is this enquirer to buy or rent in the next 90 days?",
+    "criteria": [
+     "browsing",
+     "early",
+     "active",
+     "ready",
+     "urgent"
+    ]
+   },
+   "threshold": "Call today at expected score >= 3; drip email below 2.",
+   "cascade": "State budget, timeline and pre-approval as facts; never infer them from the name or address."
+  }
+ },
+ {
+  "task": "Insurance claim triage",
+  "best": "SubQ Snap 1.3 (best calibration)",
+  "runner_up": "Gemini Decision 1 (reads damage photos)",
+  "oss": "karpo-decision-31B on premises",
+  "why": "Inferred, not measured. Triage is a choice over handling lanes plus a severity score (the measured ordinal proxy). Photo damage assessment is a separate job where vertical tools are far ahead.",
+  "measured": false,
+  "keywords": [
+   "insurance",
+   "claim",
+   "fnol",
+   "damage",
+   "adjuster",
+   "policyholder",
+   "motor",
+   "property claim"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "insurance",
+  "business_size": "enterprise",
+  "seen_in_wild": [
+   {
+    "name": "Tractable",
+    "url": "https://tractable.ai/",
+    "how": "Assesses vehicle and property damage from photos for insurers.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Shift Technology",
+    "url": "https://www.shift-technology.com/",
+    "how": "Flags suspicious insurance claims for investigation.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Jev Policy Engine",
+    "url": "https://github.com/BhavinM/jev-policy-engine",
+    "how": "Policy rules in YAML with audit mode and fail-closed control."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which handling lane fits this first notice of loss?",
+    "criteria": {
+     "A": "fast track: small, clear, covered",
+     "B": "standard adjuster",
+     "C": "complex: injury, large loss or coverage question",
+     "D": "refer to special investigations"
+    }
+   },
+   "threshold": "Fast-track only at p(A) >= 0.85; D at p >= 0.3 goes to a person.",
+   "cascade": "Coverage rules in code decide eligibility; the model only orders the queue."
+  }
+ },
+ {
+  "task": "Clinic and dental intake routing (urgency, department)",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "MEDJEV or Open Medical Jev on premises",
+  "why": "Inferred, not measured. Department routing is intent classification; urgency is ordinal. No benchmark here covers clinical urgency, so the model only sorts the queue and any red-flag symptom goes to a person at once.",
+  "measured": false,
+  "keywords": [
+   "clinic",
+   "dental",
+   "dentist",
+   "patient",
+   "intake",
+   "symptom",
+   "urgent care",
+   "department",
+   "nurse"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "healthcare",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "Infermedica",
+    "url": "https://infermedica.com/",
+    "how": "Symptom checker and triage engine used in clinic intake.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Ada Health",
+    "url": "https://ada.com/",
+    "how": "Symptom assessment app that suggests the level of care.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Open Medical Jev",
+    "url": "https://github.com/FeiLiuEM/open-medical-jev",
+    "how": "Local readers with a confidence gate that escalates uncertain items."
+   },
+   {
+    "name": "MEDJEV",
+    "url": "https://github.com/PAI-CUHK/MEDJEV",
+    "how": "Biomedical evidence decisions with calibration metadata."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "How soon does this patient need to be seen?",
+    "criteria": {
+     "A": "emergency: call emergency services now",
+     "B": "today",
+     "C": "this week",
+     "D": "routine or admin question"
+    }
+   },
+   "threshold": "Show the emergency notice at p(A) >= 0.1; staff review everything above D.",
+   "cascade": "A fixed red-flag keyword list runs first. Ask the department (general, dental, skin, children) in the same request."
+  }
+ },
+ {
+  "task": "Legal intake (practice area, conflict check needed)",
+  "best": "SubQ Snap 1.3 (NLI 0.900)",
+  "runner_up": "Gemini Decision 1",
+  "oss": "Mizan-27B for Turkish law; karpo-decision-31B on premises",
+  "why": "Inferred, not measured. Practice area is a choice; \"names an opposing party\" is extraction plus a yes/no. One independent eval put Jev last of 12 on a LegalBench slice, so test on your own enquiries first.",
+  "measured": false,
+  "keywords": [
+   "law firm",
+   "lawyer",
+   "attorney",
+   "legal intake",
+   "practice area",
+   "conflict check",
+   "case",
+   "client enquiry"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "legal and compliance",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "Clio Grow",
+    "url": "https://www.clio.com/grow/",
+    "how": "Legal intake forms and pipeline that feed conflict checks in Clio Manage.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Lawmatics",
+    "url": "https://www.lawmatics.com/",
+    "how": "Law-firm intake and CRM with automated routing.",
+    "kind": "public tool"
+   },
+   {
+    "name": "JevGate (sanketmuchhala)",
+    "url": "https://github.com/sanketmuchhala/jevgate",
+    "how": "Probabilities plus a reasoning model with quoted evidence; Python owns the rules."
+   },
+   {
+    "name": "Mizan-27B",
+    "url": "https://huggingface.co/AlicanKiraz0/Mizan-27B-Turkish-Legal-Decision-Model",
+    "how": "Turkish legal decision model."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which practice area does this enquiry belong to?",
+    "criteria": {
+     "A": "family",
+     "B": "employment",
+     "C": "property and tenancy",
+     "D": "business and contracts",
+     "E": "criminal",
+     "F": "not a legal matter or out of scope"
+    }
+   },
+   "threshold": "Route at p >= 0.7. Run the conflict check whenever \"Does the enquiry name another person or company on the other side?\" has p >= 0.2.",
+   "cascade": "The conflict check itself is a database search; the model only decides that one is needed."
+  }
+ },
+ {
+  "task": "HR leave and expense request pre-check",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "Kev or Laya self-hosted, so staff data stays inside",
+  "why": "Inferred, not measured. Each policy rule is a yes/no entailment question against the request, close to the measured NLI task (Snap 0.900). The manager still approves; the pre-check only flags rule breaks.",
+  "measured": false,
+  "keywords": [
+   "leave",
+   "time off",
+   "vacation",
+   "expense claim",
+   "reimbursement",
+   "policy",
+   "approval",
+   "hr request"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "hr",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "Expensify",
+    "url": "https://www.expensify.com/",
+    "how": "Flags expenses that break company policy before approval.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Ramp",
+    "url": "https://ramp.com/",
+    "how": "Corporate cards and expense software with automatic policy checks.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Jev Policy Engine",
+    "url": "https://github.com/BhavinM/jev-policy-engine",
+    "how": "Policy-as-code rules with audit mode."
+   },
+   {
+    "name": "jev-test (cgbarlow)",
+    "url": "https://github.com/cgbarlow/jev-test",
+    "how": "Rubric criteria checks with confidence-based triage."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this request break the rule in the state (for example: meals over 30 per person need a receipt and attendee names)?"
+   },
+   "threshold": "Flag at p >= 0.5; auto-approve only when every rule is below 0.1 and the amount is under the limit.",
+   "cascade": "Numeric limits run in code; the model reads only the free-text parts."
+  }
+ },
+ {
+  "task": "KYC document type and completeness check",
+  "best": "Gemini Decision 1 (reads images and PDF)",
+  "runner_up": "SubQ Snap 1.3 (images)",
+  "oss": "Valen or OneJev for document photos, self-hosted",
+  "why": "Inferred, not measured. Document photos need an image or PDF model, and only Gemini took PDF in the live probe. Identity verification itself (liveness, forgery) belongs to a regulated KYC vendor.",
+  "measured": false,
+  "keywords": [
+   "kyc",
+   "identity",
+   "passport",
+   "id card",
+   "driver licence",
+   "proof of address",
+   "onboarding",
+   "aml",
+   "document check"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "legal and compliance",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "Onfido",
+    "url": "https://onfido.com/",
+    "how": "Identity document and selfie verification.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Veriff",
+    "url": "https://www.veriff.com/",
+    "how": "Identity verification with document type detection.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Persona",
+    "url": "https://withpersona.com/",
+    "how": "Configurable KYC flows with document checks.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Sumsub",
+    "url": "https://sumsub.com/",
+    "how": "KYC and AML verification platform.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What document is in this image?",
+    "criteria": {
+     "A": "passport",
+     "B": "national ID card",
+     "C": "driving licence",
+     "D": "utility bill or bank statement (proof of address)",
+     "E": "other or unreadable"
+    }
+   },
+   "threshold": "Accept the type at p >= 0.9. Ask \"Are all four corners visible and the text readable?\" and request a new photo at p < 0.7.",
+   "cascade": "The model checks type and completeness only; verification goes to the KYC vendor."
+  }
+ },
+ {
+  "task": "Supplier invoice matching against the purchase order",
+  "best": "SubQ Snap 1.3 (NLI 0.900, Brier 0.163)",
+  "runner_up": "Gemini Decision 1 (reads the PDF invoice)",
+  "oss": "Nace Drex Finance",
+  "why": "Inferred, not measured. Amounts and quantities match in code. The model handles what code cannot: is \"Steel bracket 40mm\" the same item as PO line \"Bracket, galv., 40\"? That is an entailment question, the measured NLI proxy.",
+  "measured": false,
+  "keywords": [
+   "purchase order",
+   "po",
+   "three-way match",
+   "supplier invoice",
+   "accounts payable",
+   "procurement",
+   "vendor bill"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "finance and accounting",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "jev-clerk",
+    "url": "https://github.com/stas4000/jev-clerk",
+    "how": "Desktop clerk that books supplier invoices."
+   },
+   {
+    "name": "SAP S/4HANA procurement fraud",
+    "url": "https://github.com/seccoit/sap-s4-antifraude-jev",
+    "how": "Flags suspicious purchase orders in SAP."
+   },
+   {
+    "name": "Coupa",
+    "url": "https://www.coupa.com/",
+    "how": "Procurement suite with invoice to PO and receipt matching.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Tipalti",
+    "url": "https://tipalti.com/",
+    "how": "Accounts payable automation with PO matching.",
+    "kind": "public tool"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does invoice line \"<line>\" describe the same item as purchase order line \"<po line>\"?"
+   },
+   "threshold": "Match at p >= 0.8 when price and quantity also match in code; otherwise accounts payable reviews.",
+   "cascade": "Exact SKU match first; ask only for lines without a SKU."
+  }
+ },
+ {
+  "task": "Retail shelf photo checks (gaps, wrong price tag, planogram)",
+  "best": "Gemini Decision 1 (images)",
+  "runner_up": "SubQ Snap 1.3 (images)",
+  "oss": "OneJev or Valen on a store device",
+  "why": "Inferred, not measured. The image proxy is Food-101, where Gemini and Snap tied at 0.925. Shelf photos are cluttered, so crop the photo and ask one narrow question per shelf section.",
+  "measured": false,
+  "keywords": [
+   "shelf",
+   "planogram",
+   "stock-out",
+   "out of stock",
+   "price tag",
+   "store photo",
+   "merchandising",
+   "shop"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "retail and e-commerce",
+  "business_size": "any",
+  "seen_in_wild": [
+   {
+    "name": "Trax",
+    "url": "https://traxretail.com/",
+    "how": "Shelf image recognition for stock, price and planogram compliance.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Focal Systems",
+    "url": "https://www.focal.systems/",
+    "how": "Shelf cameras that report out-of-stock items in grocery stores.",
+    "kind": "public tool"
+   },
+   {
+    "name": "S1GHT",
+    "url": "https://github.com/Doga0/S1GHT",
+    "how": "Typed questions about each object a detector finds in an image."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is there an empty gap on this shelf section where a product should be?"
+   },
+   "threshold": "Create a restock task at p >= 0.7.",
+   "cascade": "Crop each shelf section first; ask about price tags in the same request."
+  }
+ },
+ {
+  "task": "School and tutoring enquiry routing",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "Laya (multilingual) or FastDecider-149M",
+  "why": "Inferred, not measured. Parents write short messages that map to a few desks (admissions, fees, timetable, a tutor match). This is intent classification, close to the measured sentiment task.",
+  "measured": false,
+  "keywords": [
+   "school",
+   "tutoring",
+   "tutor",
+   "enrolment",
+   "enrollment",
+   "admissions",
+   "parent",
+   "course",
+   "class"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "education",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "jev-ai-sdk-form-router",
+    "url": "https://github.com/vercel-labs/jev-ai-sdk-form-router",
+    "how": "Routes form submissions to the right people."
+   },
+   {
+    "name": "CLINC150 / OOS-Eval",
+    "url": "https://github.com/clinc/oos-eval",
+    "how": "Intent dataset with explicit out-of-scope examples, the pattern for a none-of-these option."
+   },
+   {
+    "name": "Paca",
+    "url": "https://github.com/Paca-AI/paca",
+    "how": "Auto-assigns tasks with a `Choice` over member descriptions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which desk should answer this enquiry?",
+    "criteria": {
+     "A": "admissions or a trial class",
+     "B": "fees and payment",
+     "C": "timetable or absence",
+     "D": "match with a tutor or subject",
+     "E": "complaint",
+     "F": "other"
+    }
+   },
+   "threshold": "Route at p >= 0.7; E always goes to the head of the school.",
+   "cascade": "Ask the student age and subject as separate questions in the same request."
+  }
+ },
+ {
+  "task": "Job applicant pre-screen for shift work",
+  "best": "SubQ Snap 1.3 (NLI 0.900)",
+  "runner_up": "Jev 1.14",
+  "oss": "karpo-decision-31B self-hosted",
+  "why": "Inferred, not measured. Shift hiring turns on hard facts: availability, right to work, travel distance, certificates. Each is an entailment question (NLI proxy). The model only knocks out clear misses.",
+  "measured": false,
+  "keywords": [
+   "shift",
+   "hourly",
+   "part-time",
+   "waiter",
+   "barista",
+   "warehouse",
+   "retail staff",
+   "applicant",
+   "availability",
+   "hiring"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "small and traditional business round",
+  "sector": "hr",
+  "business_size": "smb",
+  "seen_in_wild": [
+   {
+    "name": "Paradox (Olivia)",
+    "url": "https://www.paradox.ai/",
+    "how": "Conversational assistant that screens and schedules hourly applicants.",
+    "kind": "public tool"
+   },
+   {
+    "name": "Fountain",
+    "url": "https://www.fountain.com/",
+    "how": "High-volume hiring platform for hourly workers.",
+    "kind": "public tool"
+   },
+   {
+    "name": "jev-resume-disqualifier",
+    "url": "https://github.com/AiPersonacademy/jev-resume-disqualifier",
+    "how": "Knocks out unqualified resumes before a full evaluation."
+   },
+   {
+    "name": "jev-resume-screening",
+    "url": "https://github.com/nanami-0713/jev-resume-screening",
+    "how": "Evidence gates, scores and a routing `Choice` in one request."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the applicant say they can work the required shifts: <shifts>?"
+   },
+   "threshold": "Invite to interview when every must-have is >= 0.6; reject only when one is below 0.05.",
+   "cascade": "Remove name, photo and age from the state. A person reviews every rejection."
   }
  }
 ]

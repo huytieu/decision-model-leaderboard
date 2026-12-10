@@ -2,7 +2,7 @@
  "season": 2,
  "status": "candidates, not run",
  "picked": "2026-12-10",
- "note": "Five use cases mined from the catalog that have public labelled datasets on Hugging Face. Each battle would use 60 seeded items, like season 1. Sizes come from the Hugging Face dataset viewer on 2026-12-10.",
+ "note": "Use cases mined from the catalog that have public labelled datasets on Hugging Face. Each battle would use 60 seeded items, like season 1. Sizes come from the Hugging Face dataset viewer on 2026-12-10.",
  "battles": [
   {
    "use_case": "PII and secret detection gate",
@@ -10,7 +10,17 @@
    "url": "https://huggingface.co/datasets/ai4privacy/pii-masking-200k",
    "size": "209,261 rows (train), 4 languages",
    "label": "span_labels (entity type per span)",
-   "question": {"type": "choice", "instructions": "Which kind of personal data appears first in this text?", "criteria": {"A": "a person's name", "B": "contact detail: email, phone or address", "C": "an ID or account number", "D": "a date of birth or age", "E": "other personal data"}},
+   "question": {
+    "type": "choice",
+    "instructions": "Which kind of personal data appears first in this text?",
+    "criteria": {
+     "A": "a person's name",
+     "B": "contact detail: email, phone or address",
+     "C": "an ID or account number",
+     "D": "a date of birth or age",
+     "E": "other personal data"
+    }
+   },
    "why": "Tests whether decision models find personal data well enough to gate logs and prompts; GLiNER is the open baseline."
   },
   {
@@ -19,7 +29,10 @@
    "url": "https://huggingface.co/datasets/SetFit/enron_spam",
    "size": "33,716 emails (31,716 train, 2,000 test)",
    "label": "label_text: spam or ham",
-   "question": {"type": "noul", "instructions": "Is this email unsolicited bulk mail or an attempt to deceive the reader?"},
+   "question": {
+    "type": "noul",
+    "instructions": "Is this email unsolicited bulk mail or an attempt to deceive the reader?"
+   },
    "why": "A TF-IDF classifier is a strong baseline here; the battle shows whether a zero-shot decision model is worth the call."
   },
   {
@@ -28,7 +41,15 @@
    "url": "https://huggingface.co/datasets/cnamuangtoun/resume-job-description-fit",
    "size": "8,000 resume and job-description pairs (6,241 train, 1,759 test)",
    "label": "label: No Fit, Potential Fit, Good Fit",
-   "question": {"type": "score", "instructions": "How well does the resume fit the job description in the state?", "criteria": ["No Fit", "Potential Fit", "Good Fit"]},
+   "question": {
+    "type": "score",
+    "instructions": "How well does the resume fit the job description in the state?",
+    "criteria": [
+     "No Fit",
+     "Potential Fit",
+     "Good Fit"
+    ]
+   },
    "why": "Three ordered labels test ordinal calibration on long two-document states."
   },
   {
@@ -37,7 +58,19 @@
    "url": "https://huggingface.co/datasets/rsh-raj/commit-classification-17k",
    "size": "17,006 commits with message and diff",
    "label": "type: conventional-commit type (feat, fix, docs, chore, test, build, ci, refactor)",
-   "question": {"type": "choice", "instructions": "What type of change is this commit? Use the message and the changed files.", "criteria": {"A": "feat: new feature", "B": "fix: bug fix", "C": "docs", "D": "test", "E": "build or ci", "F": "refactor", "G": "chore"}},
+   "question": {
+    "type": "choice",
+    "instructions": "What type of change is this commit? Use the message and the changed files.",
+    "criteria": {
+     "A": "feat: new feature",
+     "B": "fix: bug fix",
+     "C": "docs",
+     "D": "test",
+     "E": "build or ci",
+     "F": "refactor",
+     "G": "chore"
+    }
+   },
    "why": "Run it twice, with and without masked_commit_message, to see how much the models read the diff."
   },
   {
@@ -46,8 +79,72 @@
    "url": "https://huggingface.co/datasets/ridwanakm/hdfs-log-anomaly-dataset-lite",
    "size": "42,094 HDFS block sessions (33,675 train, 8,419 test)",
    "label": "label: normal or anomaly",
-   "question": {"type": "noul", "instructions": "Do these log lines for one HDFS block show a failure that an operator should look at?"},
+   "question": {
+    "type": "noul",
+    "instructions": "Do these log lines for one HDFS block show a failure that an operator should look at?"
+   },
    "why": "Classic log anomaly data; the label is binary, so Brier and ECE compare directly with season 1 safety."
+  },
+  {
+   "round": "small business",
+   "use_case": "Customer message routing across WhatsApp, Facebook, Zalo and email",
+   "dataset": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+   "url": "https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+   "size": "26,872 customer messages, 11 categories, 27 intents",
+   "label": "category (ORDER, REFUND, PAYMENT, ACCOUNT and others)",
+   "question": {
+    "type": "choice",
+    "instructions": "What does this customer want?",
+    "criteria": {
+     "A": "place, change or cancel an order",
+     "B": "refund or return",
+     "C": "payment or invoice",
+     "D": "delivery or shipping",
+     "E": "account or login",
+     "F": "complaint or feedback",
+     "G": "something else"
+    }
+   },
+   "why": "Short, informal customer messages with typos and slang, the shape of a small-shop inbox."
+  },
+  {
+   "round": "small business",
+   "use_case": "Restaurant and hotel review triage (complaint, praise, urgent)",
+   "dataset": "jniimi/tripadvisor-review-rating",
+   "url": "https://huggingface.co/datasets/jniimi/tripadvisor-review-rating",
+   "size": "201,295 TripAdvisor hotel reviews with overall and per-aspect ratings",
+   "label": "overall rating 1 to 5; complaint = 1 or 2, praise = 4 or 5; aspect ratings for cleanliness, rooms, value, location, sleep quality",
+   "question": {
+    "type": "choice",
+    "instructions": "Is this review a complaint, praise or mixed?",
+    "criteria": {
+     "A": "complaint",
+     "B": "praise",
+     "C": "mixed or neutral"
+    }
+   },
+   "why": "Real guest language; the aspect ratings allow a second question on what the complaint is about."
+  },
+  {
+   "round": "small business",
+   "use_case": "Clinic and dental intake routing (urgency, department)",
+   "dataset": "gretelai/symptom_to_diagnosis",
+   "url": "https://huggingface.co/datasets/gretelai/symptom_to_diagnosis",
+   "size": "1,065 patient symptom descriptions (853 train, 212 test), 22 diagnoses",
+   "label": "output_text (diagnosis); map each diagnosis to a department before the run",
+   "question": {
+    "type": "choice",
+    "instructions": "Which department should see this patient first?",
+    "criteria": {
+     "A": "general practice",
+     "B": "skin",
+     "C": "breathing and chest",
+     "D": "stomach and digestion",
+     "E": "joints and muscles",
+     "F": "urgent care"
+    }
+   },
+   "why": "Patient-written symptom text; small, so all 212 test items fit in one battle. Decision support only."
   }
  ]
 }

@@ -53,6 +53,7 @@
     "data/bench-results.json",
     "data/usecases.json",
     "data/offers.json",
+    "data/office.json",
     "README.md"
   ],
   "engines": {
