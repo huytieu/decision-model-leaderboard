@@ -6,12 +6,20 @@ const entries = load('entries.json', []).filter(e => e.verify !== 'Falsified');
 const tasks = load('tasks.json', []);
 const bench = load('bench-results.json', null);
 const usecases = load('usecases.json', []);
-const words = s => String(s || '').toLowerCase().match(/[a-z0-9]+/g) || [];
+const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'is', 'my', 'which', 'what', 'vs', 'by', 'at', 'from']);
+const SYN = { ticket: ['intent', 'classif'], support: ['intent', 'classif'], label: ['classif', 'tag'], categor: ['classif'], spam: ['moderat'], toxic: ['moderat', 'harm'], safety: ['moderat', 'harm'], guard: ['moderat', 'injection'], jailbreak: ['injection'], dedupe: ['duplicat'], dedup: ['duplicat'], rank: ['rerank', 'relevance'], search: ['relevance', 'retrieval'], rag: ['retrieval', 'relevance'], grade: ['rubric', 'scor'], rate: ['rubric', 'scor'], review: ['rubric'], judge: ['pairwise', 'preference'], compare: ['pairwise'], fact: ['claim', 'verif'], hallucination: ['claim', 'verif'], llm: ['model', 'rout'], agent: ['tool', 'action'], image: ['image'], video: ['video'], flaky: ['flaky'], test: ['test'] };
+const stem = w => w.replace(/(ations|ation|ings|ing|ers|er|ies|es|ed|s)$/, '') || w;
+const words = s => (String(s || '').toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w)).map(stem);
+const expand = ws => ws.flatMap(w => [w, ...(SYN[w] || [])]);
 
 function pick(query) {
-  const q = new Set(words(query));
+  const q = new Set(expand(words(query)));
   return tasks
-    .map(t => ({ ...t, score: words(`${t.task} ${t.why} ${(t.keywords || []).join(' ')}`).filter(w => q.has(w)).length }))
+    .map(t => {
+      const head = words(`${t.task} ${(t.keywords || []).join(' ')}`), body = words(t.why);
+      const hit = ws => ws.filter(w => q.has(w) || [...q].some(x => x.length >= 5 && (w.startsWith(x) || x.startsWith(w)))).length;
+      return { ...t, score: 3 * hit(head) + hit(body) };
+    })
     .filter(t => t.score > 0)
     .sort((a, b) => b.score - a.score);
 }

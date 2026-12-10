@@ -5,7 +5,12 @@
   "runner_up": "Liquid d1.3-ultra (OpenRouter fallback; Symmetry 86.2)",
   "oss": "karpo-decision-31B or REAX-1.4 via Ollaya",
   "why": "Snap: 0 wrong merges on 122 findings vs 10 for Jev. Wrong merges hide bugs, so precision rules.",
-  "measured": true
+  "measured": true,
+  "keywords": [
+   "dedupe",
+   "duplicate",
+   "merge"
+  ]
  },
  {
   "task": "PR risk triage (which lane, needs deep review)",
@@ -21,7 +26,13 @@
   "runner_up": "Jev 1.14",
   "oss": "karpo-decision-31B; fine-tuned DeBERTa-v3-large once 1k+ labels exist",
   "why": "Snap won the live 3-way choice task (NLI 0.900, ECE 0.041). Neutral labels add about 0.15 (arXiv 2610.02586).",
-  "measured": false
+  "measured": false,
+  "keywords": [
+   "ci",
+   "flaky",
+   "failing",
+   "test"
+  ]
  },
  {
   "task": "Custom-policy text moderation",
@@ -29,7 +40,13 @@
   "runner_up": "Jev 1.14 (0.900, measured)",
   "oss": "Shieldstral-1.0-3B (ToxicChat F1 84.1, policy in natural language)",
   "why": "Gemini Decision 1 refused 3 harmful RewardBench prompts with HTTP 400 in the live run, so test its input filter on your content first.",
-  "measured": true
+  "measured": true,
+  "keywords": [
+   "policy",
+   "spam",
+   "post",
+   "comment"
+  ]
  },
  {
   "task": "Standard harm moderation (fixed categories)",
@@ -53,7 +70,14 @@
   "runner_up": "Celeris-1.1 (61 ms, $14 per 1M tasks)",
   "oss": "Arch-Router-1.5B, RouteLLM, vLLM-SR d3",
   "why": "Latency and cost dominate. RouterBench shows predictive routers barely beat a fixed model, so measure the saving before adopting.",
-  "measured": false
+  "measured": false,
+  "keywords": [
+   "llm",
+   "model",
+   "cheap",
+   "expensive",
+   "tier"
+  ]
  },
  {
   "task": "Pairwise preference judging (A vs B)",
@@ -93,7 +117,13 @@
   "runner_up": "Snap 1.3 noul as a keep/drop filter on the top-k",
   "oss": "Qwen3-Reranker-4B/8B (BTZSC macro-F1 0.72, top zero-shot)",
   "why": "Rerankers sort; a decision model answers \"is this chunk enough to answer?\" once candidates exist.",
-  "measured": false
+  "measured": false,
+  "keywords": [
+   "rag",
+   "search",
+   "retrieval",
+   "rank"
+  ]
  },
  {
   "task": "Ordinal quality scoring (1 to 5 rubric)",
@@ -109,7 +139,14 @@
   "runner_up": "Liquid d1.3-ultra (96.7%) or Snap 1.3 (96.3%)",
   "oss": "linne-oak 1.0 (step guard), Strands Decider 31B, Beveridge Pro-C-Web",
   "why": "Jev (80.8%) and Gemini (75.2%) are weak here. Multi-step planning stays with an LLM (Jev ALFWorld 35%).",
-  "measured": false
+  "measured": false,
+  "keywords": [
+   "agent",
+   "tool",
+   "approve",
+   "gate",
+   "action"
+  ]
  },
  {
   "task": "Sentiment and intent classification at volume",
@@ -117,7 +154,18 @@
   "runner_up": "Perplexity Decider v1.3 (free) or Celeris ($14 per 1M tasks)",
   "oss": "Fine-tuned DeBERTa-v3-large with labels; Laya or FastDecider-149M on CPU",
   "why": "All four models score at least 0.967 on SST-2, so price and latency decide.",
-  "measured": true
+  "measured": true,
+  "keywords": [
+   "ticket",
+   "support",
+   "helpdesk",
+   "inbox",
+   "email",
+   "classify",
+   "label",
+   "sentiment",
+   "intent"
+  ]
  },
  {
   "task": "Bulk rubric: hundreds of checks on one document",

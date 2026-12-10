@@ -89,7 +89,7 @@ curl -s https://api.subq.ai/v1/systemone \
   -d '{"model":"subq-snap-1.3","state":"...","questions":{"q":{"type":"noul","instructions":"..."}}}'
 ```
 
-TypeSafe Jev direct (same System One shape; auth header unverified in this repo, check docs.typesafe.ai):
+TypeSafe Jev direct (same System One shape, Bearer auth):
 
 ```bash
 curl -s https://api.typesafe.ai/v1/systemone -H "Authorization: Bearer $TYPESAFE_API_KEY" \
