@@ -10,7 +10,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
 BASE = os.environ.get('SITE_URL', 'https://huytieu.github.io/decision-model-leaderboard/')
 NAME = 'Decision Model Leaderboard'
-import datetime
+import datetime, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from quality import stats as quality_stats
+Q = quality_stats()
+QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
+           f"areas set by two decision models with {Q['agree_pct']}% agreement.")
 TODAY = os.environ.get('RUN_DATE') or datetime.date.today().isoformat()
 esc = lambda s: html.escape(str(s or ''), quote=True)
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
@@ -38,7 +43,7 @@ def page(title, desc, path, body, ld):
 <link rel="stylesheet" href="{BASE}assets/page.css">
 <script type="application/ld+json">{ldj}</script></head>
 <body><header><a href="{BASE}">{NAME}</a></header><main>{body}</main>
-<footer>Updated {TODAY}. <a href="https://github.com/huytieu/decision-model-leaderboard">Source and data on GitHub</a>. <code>npx decision-model-leaderboard pick "your task"</code></footer></body></html>"""
+<footer>Updated {TODAY}. {esc(QUALITY)} <a href="https://github.com/huytieu/decision-model-leaderboard">Source and data on GitHub</a>. <code>npx decision-model-leaderboard pick "your task"</code></footer></body></html>"""
 
 
 def entry_md(e):
@@ -49,6 +54,60 @@ def entry_md(e):
     if e.get('use_cases'):
         rows += ['', '## Use cases'] + [f'- {u}' for u in e['use_cases']]
     return '\n'.join(rows) + '\n'
+
+
+ARENA_MODELS = ['subq-snap-1.3', 'typesafe/jev-1.14', 'google/gemini-decision-1', 'openai/gpt-6-luna-decisions']
+
+
+def arena_data():
+    """Compact replay of the 2026-12-10 run for the site's Arena and Survival mode.
+
+    Per item: task, short state text, gold, and per model [pick, p(pick), p(gold), latency s, Brier] or
+    ['blocked', ...] for an API error, or null when the model was not called (audio for text-only models)."""
+    sets = [(os.path.join(ROOT, 'bench', 'calls.jsonl'), os.path.join(ROOT, 'bench', 'items.json'), 'bench-results.json'),
+            (os.path.join(ROOT, 'bench', 'media', 'calls.jsonl'), os.path.join(ROOT, 'bench', 'media', 'items.json'), None)]
+    if not os.path.exists(sets[0][0]):
+        return None
+    clip = lambda v, n: (str(v)[:n] + '...') if len(str(v)) > n else str(v)
+    out, questions = [], {}
+    for cp, ip, _ in sets:
+        if not (os.path.exists(cp) and os.path.exists(ip)):
+            continue
+        items = {(i['task'], i['id']): i for i in json.load(open(ip))}
+        calls = {}
+        for line in open(cp):
+            c = json.loads(line)
+            k = (c['task'], c['id'], c['model'])
+            if k not in calls or (c.get('out') or {}).get('answers'):  # keep the last answered attempt
+                calls[k] = c
+        for (t, iid), it in items.items():
+            lim = 260 if t == 'preference' else 420
+            st = it.get('state') or {'file': it.get('file', ''), 'type': it.get('mime', '')}
+            row = {'t': t, 'id': iid, 's': {k: clip(v, lim) for k, v in st.items()}, 'g': it['gold'], 'm': []}
+            for m in ARENA_MODELS:
+                c = calls.get((t, iid, m))
+                a = ((c or {}).get('out') or {}).get('answers', {}).get('q') if c else None
+                lat = round((c or {}).get('latency') or 0, 2)
+                if not a:
+                    row['m'].append(None if not c else ['blocked', 0, 0, lat, None]); continue
+                g = it['gold']
+                if a.get('type') == 'noul':
+                    p = float(a['noul']); y = 1.0 if g else 0.0
+                    row['m'].append([p >= 0.5, round(max(p, 1 - p), 3), round(p if g else 1 - p, 3), lat, round((p - y) ** 2, 4)])
+                else:
+                    pr = {str(k): float(v) for k, v in (a.get('probabilities') or {}).items()}
+                    pick = a.get('choice') if a.get('type') == 'choice' else max(range(5), key=lambda k: pr.get(str(k), 0))
+                    bri = sum((v - (1.0 if k == str(g) else 0.0)) ** 2 for k, v in pr.items())
+                    row['m'].append([pick, round(pr.get(str(pick), 0), 3), round(pr.get(str(g), 0), 3), lat, round(bri, 4)])
+            out.append(row)
+    cost = {}
+    for f in (os.path.join(ROOT, 'data', 'bench-results.json'), os.path.join(ROOT, 'bench', 'media', 'results.json')):
+        if os.path.exists(f):
+            for c in json.load(open(f)).get('cells', []):
+                cost.setdefault(c['model'], {})[c['task']] = round((c.get('cost_usd') or 0) / max(1, c.get('n_items') or 1), 7)
+                if 'brier' in c:
+                    questions.setdefault('cells', []).append({k: c.get(k) for k in ('model', 'task', 'accuracy', 'brier', 'ece10', 'p50_s', 'cost_usd', 'n_items')})
+    return {'run': '2026-12-10', 'models': ARENA_MODELS, 'items': out, 'cost_per_call': cost, 'cells': questions.get('cells', [])}
 
 
 def main():
@@ -66,6 +125,14 @@ def main():
     json.dump(tasks, open(os.path.join(SITE, 'tasks.json'), 'w'))
     if bench:
         json.dump(bench, open(os.path.join(SITE, 'bench-results.json'), 'w'))
+    arena = arena_data()
+    if arena:
+        json.dump(arena, open(os.path.join(SITE, 'arena.json'), 'w'), separators=(',', ':'))
+    sc = os.path.join(ROOT, 'data', 'showcase.json')
+    if os.path.exists(sc):  # optional: written by the showcase job; the site falls back to GitHub social previews
+        shutil.copy(sc, os.path.join(SITE, 'showcase.json'))
+    if os.path.isdir(os.path.join(ROOT, 'showcase', 'media')):
+        shutil.copytree(os.path.join(ROOT, 'showcase', 'media'), os.path.join(SITE, 'showcase', 'media'), dirs_exist_ok=True)
     usecases = load('usecases.json', [])
     json.dump(usecases, open(os.path.join(SITE, 'usecases.json'), 'w'))
     urls = [BASE]
