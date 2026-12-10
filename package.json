@@ -1,7 +1,7 @@
 {
   "name": "decision-model-leaderboard",
-  "version": "0.1.0",
-  "description": "Benchmarked list of decision models (typed, calibrated answers) plus reward models, LLM judges, guard classifiers and routers. CLI to pick a model per task and query OpenRouter decisions.",
+  "version": "0.2.0",
+  "description": "The list you give your coding agent so it picks the right decision model for a job. MCP server, agent skill, CLI and a benchmarked catalog of typed, calibrated decision models.",
   "keywords": [
     "decision-model",
     "llm-as-a-judge",
@@ -12,7 +12,15 @@
     "benchmark",
     "openrouter",
     "calibration",
-    "awesome-list"
+    "awesome-list",
+    "mcp",
+    "mcp-server",
+    "agent-skill",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "cursor",
+    "ai-agents"
   ],
   "homepage": "https://huytieu.github.io/decision-model-leaderboard/",
   "repository": {
@@ -26,11 +34,20 @@
   "main": "index.js",
   "bin": {
     "decision-model-leaderboard": "bin/cli.js",
-    "dml": "bin/cli.js"
+    "dml": "bin/cli.js",
+    "decision-model-leaderboard-mcp": "bin/mcp.js"
   },
   "files": [
     "bin/",
     "index.js",
+    "skills/",
+    ".claude-plugin/",
+    ".mcp.json",
+    "gemini-extension.json",
+    "server.json",
+    "AGENTS.md",
+    "GEMINI.md",
+    "docs/install-for-agents.md",
     "data/entries.json",
     "data/tasks.json",
     "data/bench-results.json",
@@ -39,5 +56,6 @@
   ],
   "engines": {
     "node": ">=18"
-  }
+  },
+  "mcpName": "io.github.huytieu/decision-model-leaderboard"
 }

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.huytieu/decision-model-leaderboard",
+  "description": "Pick and call the right decision model for classify, route, gate, score and moderate jobs.",
+  "repository": {
+    "url": "https://github.com/huytieu/decision-model-leaderboard",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "decision-model-leaderboard",
+      "version": "0.2.0",
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "OPENROUTER_API_KEY",
+          "description": "Optional. Enables the ask tool through the OpenRouter decisions endpoint.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "SUBQ_API_KEY",
+          "description": "Optional. Enables the ask tool for SubQ Snap.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

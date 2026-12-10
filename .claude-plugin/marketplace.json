@@ -1,0 +1,14 @@
+{
+  "name": "decision-model-leaderboard",
+  "description": "Decision model picker for coding agents",
+  "owner": { "name": "Huy Tieu", "url": "https://github.com/huytieu" },
+  "plugins": [
+    {
+      "name": "decision-models",
+      "source": "./",
+      "description": "Skill and MCP server that pick and call the right decision model for a classify, route, gate, score, rank or moderate job.",
+      "category": "development",
+      "tags": ["decision-model", "routing", "moderation", "mcp"]
+    }
+  ]
+}

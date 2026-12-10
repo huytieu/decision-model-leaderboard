@@ -1,0 +1,119 @@
+---
+name: decision-models
+description: Use whenever the agent must classify, route, gate, score, rank, moderate, judge, dedupe, triage, or pick among options, or must choose which model to use for such a job. A decision model takes a state plus typed questions (yes/no, choice, score) and returns calibrated probabilities with no text. This skill picks the right model per task, shows how to call each API, and lists use cases by team.
+---
+
+# Decision models
+
+A decision model reads a state (text, JSON, sometimes images or audio) and answers typed questions. It returns probabilities and no prose. Calls take 0.1 to 1 second and cost a fraction of a cent. Use one when you need a yes/no, a label, or a 1 to N score you can threshold, instead of asking a chat model to write an answer and parsing it.
+
+Use a decision model for classify, route, gate, dedupe, triage, moderate, judge A vs B, check a claim, rate against a rubric. Do not use one to write text, read bugs out of code, or do multi-step work. Ask about properties of the change, and send the middle band (p 0.3 to 0.7) to a stronger reviewer.
+
+## Pick a model
+
+Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pick_model`. Table below comes from `data/tasks.json`. A star means measured on this repo's benchmark.
+
+| Task | Best | Runner-up |
+|---|---|---|
+| Duplicate-bug and repeat-finding merge | SubQ Snap 1.3, closest 8 candidates, merge at p >= 0.65 * | Liquid d1.3-ultra (OpenRouter fallback; Symmetry 86.2) |
+| PR risk triage (which lane, needs deep review) | Snap 1.3 on metadata questions (area, size, prod files, migrations) * | Gemini Decision 1 (68% to 73% on diff pairs, measured) |
+| Test-failure triage (product bug, flaky, environment, test defect) | Snap 1.3 choice question with neutral letter labels | Jev 1.14 |
+| Custom-policy text moderation | Snap 1.3 (safety 0.917, Brier 0.055, measured) * | Jev 1.14 (0.900, measured) |
+| Standard harm moderation (fixed categories) | OpenAI omni-moderation (free) | Azure AI Content Safety |
+| Image, audio or video moderation | Gemini Decision 1 | HeyGen Decision 1 Turbo |
+| Routing a prompt to a model tier | OpenRouter Auto Router (Jev underneath, no fee) | Celeris-1.1 (61 ms, $14 per 1M tasks) |
+| Pairwise preference judging (A vs B) | Snap 1.3 (0.967, ECE 0.010, 1.00 on llmbar adversarial, measured) * | Jev 1.14 (0.967, ECE 0.039, measured) |
+| Claim verification against a source | Snap 1.3 (NLI 0.900, measured) * | Jev 1.14 (NLI 0.817) |
+| Task difficulty and effort routing | Snap 1.3 (best calibration, fastest p50, measured) * | Jev 1.14 through OpenRouter |
+| Acceptance-criteria pre-gate | Snap 1.3 | Jev 1.14 via OpenRouter |
+| Retrieval relevance and reranking | Cohere Rerank v5.0-pro | Snap 1.3 noul as a keep/drop filter on the top-k |
+| Ordinal quality scoring (1 to 5 rubric) | GPT-6 Luna Decisions (0.783 exact, Brier 0.363, measured) * | Snap 1.3 (0.717, ECE 0.049, measured) |
+| Agent next-action and tool-call gating | Base Labs Bison 1 (When2Call 98.2%) | Liquid d1.3-ultra (96.7%) or Snap 1.3 (96.3%) |
+| Sentiment and intent classification at volume | Snap 1.3 (sentiment 1.000, measured) * | Perplexity Decider v1.3 (free) or Celeris ($14 per 1M... |
+| Bulk rubric: hundreds of checks on one document | Gemini Decision 1 (1,000 questions, input billed once) | OpenAI Decisions (400 questions, cache discount) or... |
+| Very long documents (over 256k tokens) | GPT-6 Luna Decisions (1.05M) | ScaleDown Classify-1 (1M) or Snap 1.3 (384k) |
+| Prompt-injection and jailbreak screening | Azure Prompt Shields | Shieldstral-1.0-3B self-hosted |
+| Annotation and tagging of analytics data (call notes, customer feedback) | Databricks AI Decide inside the lakehouse | Snap 1.3 with low-confidence items routed to an LLM |
+| Best-of-N and RLHF reward | Skywork-Reward-V2-Llama-3.1-8B | Nemotron-70B-Reward (NIM) |
+| Questions that need live web facts | Parallel Decisions Fast ($0.001 per request) | none found |
+| EU-resident decisions | Eden AI Clef or Microsoft decision-1 @eu | decisionmodels.io EU tier |
+
+Default when nothing fits: SubQ Snap 1.3 (best accuracy and calibration in the 2026-12-10 benchmark, fastest median). Fallback through OpenRouter: Gemini Decision 1 (`google/gemini-decision-1`), the only one that accepts audio, video and PDF.
+
+## Question types
+
+Each question has an id, a `type`, and `instructions` (the question as a statement or question).
+
+```json
+{
+  "state": "Customer wrote: the export button does nothing since the update.",
+  "questions": {
+    "is_bug": { "type": "noul", "instructions": "The customer reports a product defect." },
+    "kind": { "type": "choice", "instructions": "What is this ticket?",
+      "criteria": { "bug": "something broke", "howto": "asks how to do something", "billing": "money or plan" } },
+    "urgency": { "type": "score", "instructions": "How urgent is this?",
+      "criteria": ["low", "medium", "high", "critical"] }
+  }
+}
+```
+
+Answers, by type:
+
+- `noul`: `{"type":"noul","noul":0.93}`. Probability the statement is true.
+- `choice`: `{"choice":"bug","probabilities":{"bug":0.97,"howto":0.02,"billing":0.01}}`.
+- `score`: `{"score":2.8,"probabilities":{"0":0.01,"1":0.1,"2":0.45,"3":0.44}}`. Expected level plus a distribution. Index 0 is the first criteria label.
+
+Some gateways return `p` in place of `noul`. Read whichever key is present. Treat probabilities as calibrated: act at a threshold you chose from labelled data (merge at p >= 0.65, escalate in 0.3 to 0.7).
+
+## Call an API
+
+OpenRouter decisions (one key, many models). Use only this route.
+
+```bash
+curl -s https://openrouter.ai/api/alpha/decisions \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "HTTP-Referer: https://github.com/huytieu/decision-model-leaderboard" \
+  -H "X-OpenRouter-Title: Decision Model Leaderboard" \
+  -d '{"model":"google/gemini-decision-1","state":"Battery died in two days.",
+       "questions":{"neg":{"type":"noul","instructions":"The review is negative."}}}'
+```
+
+Other OpenRouter ids: `typesafe/jev-1.14`, `openai/gpt-6-luna-decisions`, `liquid/d1.3-ultra`. List all: `npx -y decision-model-leaderboard compare "<statement>"` (needs the key).
+
+SubQ Snap 1.3 (direct only):
+
+```bash
+curl -s https://api.subq.ai/v1/systemone \
+  -H "Authorization: Bearer $SUBQ_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"subq-snap-1.3","state":"...","questions":{"q":{"type":"noul","instructions":"..."}}}'
+```
+
+TypeSafe Jev direct (same System One shape; auth header unverified in this repo, check docs.typesafe.ai):
+
+```bash
+curl -s https://api.typesafe.ai/v1/systemone -H "Authorization: Bearer $TYPESAFE_API_KEY" \
+  -H "Content-Type: application/json" -d '{"model":"jev-1.14.0","state":"...","questions":{...}}'
+```
+
+Node, no install: `const { decide } = require('decision-model-leaderboard'); await decide({ model, state, questions })`.
+
+## Pitfalls
+
+- A `score` question needs `criteria` as an ordered array of level labels. Without it the call fails.
+- A `choice` question needs `criteria` as an object of label to description. Use neutral labels (A, B, C or short words) and put the meaning in the description. Neutral labels add about 0.15 accuracy.
+- One question per concern. Do not pack two facts into one `noul`.
+- Images and audio: only Gemini Decision 1 accepted audio, video and PDF in the live probe. On OpenRouter, `state` becomes an array of parts: `["The attached photo.", {"type":"image_url","image_url":{"url":"data:image/jpeg;base64,..."}}]`. SubQ takes text in `state` and images in a top-level `images: [{"mediaType":"image/jpeg","base64":"..."}]` with no `data:` prefix.
+- GPT-6 Luna Decisions returns HTTP 400 "image moderation is not available" on some image calls (23 of 80 first pass; retry usually passes).
+- Jev returns 400 "Invalid image dimensions" on some images inside the documented size range (512x256 and 350x262 failed). Resize or fall back to Gemini.
+- Decision models cannot read bugs out of code (Snap scored at chance, 26/60). Ask about metadata and properties instead.
+- Models are versioned and retired fast (Snap 1.2 shut down 2026-12-07). Use the alias or re-run `pick`.
+- Never call any other OpenRouter route for this. Keys come from the environment, never from files in the repo.
+
+## Find examples and run tools
+
+- `npx -y decision-model-leaderboard usecases <team>` prints ready requests. Teams: marketing, sales, seo, support, product, dev, testing, ops, data, safety, finance, hr, legal, agents. All 61 are in `references/use-cases-by-team.md`.
+- `npx -y decision-model-leaderboard list --category router` and `show "<name>"` browse the 241-entry catalog. Top entries: `references/catalog-top.md`.
+- `npx -y decision-model-leaderboard bench` prints the benchmark.
+- MCP server: `npx -y decision-model-leaderboard mcp`. Tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request`, `ask`. `ask` makes a live call only if `OPENROUTER_API_KEY` or `SUBQ_API_KEY` is set.
+- Data: `data/tasks.json`, `data/usecases.json`, `data/entries.json`, `data/bench-results.json`. Site: https://huytieu.github.io/decision-model-leaderboard/

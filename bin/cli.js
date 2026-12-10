@@ -16,12 +16,16 @@ const help = `decision-model-leaderboard (alias: dml)
   usecases [team]          example requests by team (marketing, sales, seo, support, product, dev,
                            testing, ops, data, safety, finance, hr, legal, agents)
   ask "<statement>" [--state "<text>"] [--model m]   probability a statement is true (OpenRouter decisions)
+  mcp                      start the MCP server on stdio (tools: pick_model, find_use_cases, search_catalog,
+                           benchmark, build_request, ask)
   compare "<statement>" [--state "<text>"]           same question across every OpenRouter decision model
 
 Site: ${SITE}`;
 
 async function main() {
-  if (cmd === 'pick') {
+  if (cmd === 'mcp') {
+    require('./mcp.js');
+  } else if (cmd === 'pick') {
     const hits = pick(rest.join(' '));
     if (!hits.length) return console.log(`No task matched. Tasks: ${tasks.map(t => t.task).join('; ')}`);
     for (const t of hits.slice(0, 3)) {
