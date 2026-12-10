@@ -1,0 +1,772 @@
+[
+ {
+  "task": "food",
+  "id": "food101-6339",
+  "file": "food-6339.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "food",
+  "id": "food101-9083",
+  "file": "food-9083.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-9057",
+  "file": "food-9057.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-13",
+  "file": "catdog-13.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11790",
+  "file": "catdog-11790.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11755",
+  "file": "catdog-11755.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-1033",
+  "file": "speech-1033.wav",
+  "mime": "audio/wav",
+  "gold": "left"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11",
+  "file": "catdog-11.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11816",
+  "file": "catdog-11816.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-6269",
+  "file": "food-6269.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-14",
+  "file": "catdog-14.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-4468",
+  "file": "speech-4468.wav",
+  "mime": "audio/wav",
+  "gold": "yes"
+ },
+ {
+  "task": "speech",
+  "id": "sc-3625",
+  "file": "speech-3625.wav",
+  "mime": "audio/wav",
+  "gold": "stop"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11831",
+  "file": "catdog-11831.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-127",
+  "file": "speech-127.wav",
+  "mime": "audio/wav",
+  "gold": "down"
+ },
+ {
+  "task": "food",
+  "id": "food101-3325",
+  "file": "food-3325.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-47",
+  "file": "catdog-47.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "food",
+  "id": "food101-8281",
+  "file": "food-8281.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "food",
+  "id": "food101-5071",
+  "file": "food-5071.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-9091",
+  "file": "food-9091.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-5077",
+  "file": "food-5077.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-8285",
+  "file": "food-8285.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-134",
+  "file": "speech-134.wav",
+  "mime": "audio/wav",
+  "gold": "down"
+ },
+ {
+  "task": "food",
+  "id": "food101-9089",
+  "file": "food-9089.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-37",
+  "file": "catdog-37.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11756",
+  "file": "catdog-11756.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-9069",
+  "file": "food-9069.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-8253",
+  "file": "food-8253.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-3606",
+  "file": "speech-3606.wav",
+  "mime": "audio/wav",
+  "gold": "stop"
+ },
+ {
+  "task": "speech",
+  "id": "sc-117",
+  "file": "speech-117.wav",
+  "mime": "audio/wav",
+  "gold": "down"
+ },
+ {
+  "task": "food",
+  "id": "food101-6270",
+  "file": "food-6270.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "food",
+  "id": "food101-8344",
+  "file": "food-8344.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "food",
+  "id": "food101-3254",
+  "file": "food-3254.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-576",
+  "file": "speech-576.wav",
+  "mime": "audio/wav",
+  "gold": "go"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11796",
+  "file": "catdog-11796.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-8267",
+  "file": "food-8267.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-2286",
+  "file": "speech-2286.wav",
+  "mime": "audio/wav",
+  "gold": "on"
+ },
+ {
+  "task": "speech",
+  "id": "sc-1878",
+  "file": "speech-1878.wav",
+  "mime": "audio/wav",
+  "gold": "off"
+ },
+ {
+  "task": "speech",
+  "id": "sc-4035",
+  "file": "speech-4035.wav",
+  "mime": "audio/wav",
+  "gold": "up"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11791",
+  "file": "catdog-11791.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-30",
+  "file": "catdog-30.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-2275",
+  "file": "speech-2275.wav",
+  "mime": "audio/wav",
+  "gold": "on"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-58",
+  "file": "catdog-58.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "food",
+  "id": "food101-3336",
+  "file": "food-3336.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-5025",
+  "file": "food-5025.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-3263",
+  "file": "food-3263.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-3261",
+  "file": "food-3261.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-6293",
+  "file": "food-6293.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11758",
+  "file": "catdog-11758.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-1079",
+  "file": "speech-1079.wav",
+  "mime": "audio/wav",
+  "gold": "left"
+ },
+ {
+  "task": "speech",
+  "id": "sc-1470",
+  "file": "speech-1470.wav",
+  "mime": "audio/wav",
+  "gold": "no"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11771",
+  "file": "catdog-11771.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-4060",
+  "file": "speech-4060.wav",
+  "mime": "audio/wav",
+  "gold": "up"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-54",
+  "file": "catdog-54.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-4049",
+  "file": "speech-4049.wav",
+  "mime": "audio/wav",
+  "gold": "up"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-43",
+  "file": "catdog-43.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-26",
+  "file": "catdog-26.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "food",
+  "id": "food101-5003",
+  "file": "food-5003.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-89",
+  "file": "catdog-89.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11783",
+  "file": "catdog-11783.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-1020",
+  "file": "speech-1020.wav",
+  "mime": "audio/wav",
+  "gold": "left"
+ },
+ {
+  "task": "food",
+  "id": "food101-8331",
+  "file": "food-8331.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "food",
+  "id": "food101-9028",
+  "file": "food-9028.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-589",
+  "file": "speech-589.wav",
+  "mime": "audio/wav",
+  "gold": "go"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11820",
+  "file": "catdog-11820.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-6304",
+  "file": "food-6304.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-56",
+  "file": "catdog-56.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11754",
+  "file": "catdog-11754.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-6347",
+  "file": "food-6347.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "speech",
+  "id": "sc-2250",
+  "file": "speech-2250.wav",
+  "mime": "audio/wav",
+  "gold": "on"
+ },
+ {
+  "task": "speech",
+  "id": "sc-1459",
+  "file": "speech-1459.wav",
+  "mime": "audio/wav",
+  "gold": "no"
+ },
+ {
+  "task": "food",
+  "id": "food101-8264",
+  "file": "food-8264.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-44",
+  "file": "catdog-44.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "food",
+  "id": "food101-6285",
+  "file": "food-6285.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-93",
+  "file": "catdog-93.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11793",
+  "file": "catdog-11793.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-1532",
+  "file": "speech-1532.wav",
+  "mime": "audio/wav",
+  "gold": "no"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11828",
+  "file": "catdog-11828.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11779",
+  "file": "catdog-11779.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "food",
+  "id": "food101-3344",
+  "file": "food-3344.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-33",
+  "file": "catdog-33.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-2674",
+  "file": "speech-2674.wav",
+  "mime": "audio/wav",
+  "gold": "right"
+ },
+ {
+  "task": "food",
+  "id": "food101-5064",
+  "file": "food-5064.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-4528",
+  "file": "speech-4528.wav",
+  "mime": "audio/wav",
+  "gold": "yes"
+ },
+ {
+  "task": "food",
+  "id": "food101-5029",
+  "file": "food-5029.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-3304",
+  "file": "food-3304.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-8278",
+  "file": "food-8278.jpg",
+  "mime": "image/jpeg",
+  "gold": "cheesecake"
+ },
+ {
+  "task": "food",
+  "id": "food101-3319",
+  "file": "food-3319.jpg",
+  "mime": "image/jpeg",
+  "gold": "chocolate_cake"
+ },
+ {
+  "task": "speech",
+  "id": "sc-632",
+  "file": "speech-632.wav",
+  "mime": "audio/wav",
+  "gold": "go"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-46",
+  "file": "catdog-46.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-1852",
+  "file": "speech-1852.wav",
+  "mime": "audio/wav",
+  "gold": "off"
+ },
+ {
+  "task": "food",
+  "id": "food101-9053",
+  "file": "food-9053.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11792",
+  "file": "catdog-11792.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11806",
+  "file": "catdog-11806.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-2766",
+  "file": "speech-2766.wav",
+  "mime": "audio/wav",
+  "gold": "right"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11753",
+  "file": "catdog-11753.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-57",
+  "file": "catdog-57.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-1895",
+  "file": "speech-1895.wav",
+  "mime": "audio/wav",
+  "gold": "off"
+ },
+ {
+  "task": "speech",
+  "id": "sc-3561",
+  "file": "speech-3561.wav",
+  "mime": "audio/wav",
+  "gold": "stop"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-16",
+  "file": "catdog-16.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "dog",
+  "id": "cvd-69",
+  "file": "catdog-69.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ },
+ {
+  "task": "speech",
+  "id": "sc-2765",
+  "file": "speech-2765.wav",
+  "mime": "audio/wav",
+  "gold": "right"
+ },
+ {
+  "task": "food",
+  "id": "food101-9075",
+  "file": "food-9075.jpg",
+  "mime": "image/jpeg",
+  "gold": "red_velvet_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-5011",
+  "file": "food-5011.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "food",
+  "id": "food101-6250",
+  "file": "food-6250.jpg",
+  "mime": "image/jpeg",
+  "gold": "tiramisu"
+ },
+ {
+  "task": "food",
+  "id": "food101-5027",
+  "file": "food-5027.jpg",
+  "mime": "image/jpeg",
+  "gold": "carrot_cake"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11830",
+  "file": "catdog-11830.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "speech",
+  "id": "sc-4515",
+  "file": "speech-4515.wav",
+  "mime": "audio/wav",
+  "gold": "yes"
+ },
+ {
+  "task": "dog",
+  "id": "cvd-11747",
+  "file": "catdog-11747.jpg",
+  "mime": "image/jpeg",
+  "gold": true
+ },
+ {
+  "task": "dog",
+  "id": "cvd-6",
+  "file": "catdog-6.jpg",
+  "mime": "image/jpeg",
+  "gold": false
+ }
+]

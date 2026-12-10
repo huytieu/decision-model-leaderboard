@@ -28,7 +28,7 @@ LANDS = {
 LEADERS = ('snap', 'jev', 'gemini decision', 'luna')
 CROWNS = [  # (name prefix, short name, specialty); 'measured' means this repo's live run backs it
     ('SubQ Snap 1.3', 'SubQ Snap 1.3', 'crown of text accuracy (measured)'),
-    ('Gemini Decision 1', 'Gemini Decision 1', 'crown of image, audio, video and PDF'),
+    ('Gemini Decision 1', 'Gemini Decision 1', 'crown of audio, video and PDF (measured)'),
     ('OpenAI Decisions API', 'GPT-6 Luna Decisions', 'crown of long documents and star ratings'),
     ('TypeSafe Jev', 'TypeSafe Jev', 'crown of routing (OpenRouter Auto)'),
     ('Base Labs', 'Base Labs Bison 1', 'crown of tool-call gating'),

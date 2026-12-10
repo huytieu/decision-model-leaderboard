@@ -44,7 +44,7 @@
   "best": "Gemini Decision 1",
   "runner_up": "HeyGen Decision 1 Turbo",
   "oss": "Clef-Omni (Apache-2.0); ShieldGemma 2 4B for images",
-  "why": "Only these take audio and video state. Check Gemini's input filter on your content first.",
+  "why": "Only Gemini accepted audio, video and PDF in a live probe; on images it tied Snap at 0.925 on Food-101. Check its input filter on your content first.",
   "measured": false
  },
  {

@@ -1,0 +1,147 @@
+{
+ "google/gemini-decision-1": {
+  "image": {
+   "accepted": true,
+   "latency": 2.71,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.8123401528190811,
+    "confidence": 0.8123401528190811
+   }
+  },
+  "audio": {
+   "accepted": true,
+   "latency": 2.13,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.6068543617113763,
+    "confidence": 0.6068543617113763
+   }
+  },
+  "pdf": {
+   "accepted": true,
+   "latency": 1.58,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.9206710630743318,
+    "confidence": 0.9206710630743318
+   }
+  },
+  "video": {
+   "accepted": true,
+   "latency": 1.41,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.6957427814260935,
+    "confidence": 0.6957427814260935
+   }
+  }
+ },
+ "typesafe/jev-1.14": {
+  "image": {
+   "accepted": true,
+   "latency": 1.2,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.96
+   }
+  },
+  "audio": {
+   "accepted": false,
+   "latency": 1.58,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"TypeSafe does not accept \\\"input_audio\\\" parts in state\",\"code\":400}}",
+   "answer": null
+  },
+  "pdf": {
+   "accepted": false,
+   "latency": 1.09,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"TypeSafe does not accept \\\"file\\\" parts in state\",\"code\":400}}",
+   "answer": null
+  },
+  "video": {
+   "accepted": false,
+   "latency": 1.11,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"TypeSafe does not accept \\\"video_url\\\" parts in state\",\"code\":400}}",
+   "answer": null
+  }
+ },
+ "openai/gpt-6-luna-decisions": {
+  "image": {
+   "accepted": true,
+   "latency": 2.36,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 1
+   }
+  },
+  "audio": {
+   "accepted": false,
+   "latency": 1.84,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"OpenAI does not accept \\\"input_audio\\\" parts in state\",\"code\":400}}",
+   "answer": null
+  },
+  "pdf": {
+   "accepted": false,
+   "latency": 2.33,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"OpenAI does not accept \\\"file\\\" parts in state\",\"code\":400}}",
+   "answer": null
+  },
+  "video": {
+   "accepted": false,
+   "latency": 1.79,
+   "error": 400,
+   "detail": "{\"error\":{\"message\":\"This request requires moderation, and image moderation is not available on this endpoint. Remove the image inputs or choose an endpoint that does not require moderation.\",\"code\":4",
+   "answer": null
+  }
+ },
+ "subq-snap-1.3": {
+  "image": {
+   "accepted": true,
+   "latency": 1.57,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.9962490200996399
+   }
+  },
+  "audio": {
+   "accepted": false,
+   "latency": 0.0,
+   "error": "unsupported-by-docs",
+   "detail": "SubQ /v1/systemone documents image input only",
+   "answer": null
+  },
+  "pdf": {
+   "accepted": false,
+   "latency": 0.0,
+   "error": "unsupported-by-docs",
+   "detail": "SubQ /v1/systemone documents image input only",
+   "answer": null
+  },
+  "video": {
+   "accepted": false,
+   "latency": 0.0,
+   "error": "unsupported-by-docs",
+   "detail": "SubQ /v1/systemone documents image input only",
+   "answer": null
+  }
+ }
+}

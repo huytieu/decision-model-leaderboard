@@ -108,7 +108,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 
 <section class="band" id="map"><div class="wrap">
   <h2>The map of decision models</h2>
-  <p class="note">Each land is a category; its size follows the number of entries. Castles are hosted APIs, houses are open weights or services, dots are libraries, towers are benchmarks and datasets. The red mark is each land's capital. A gold crown marks the model that is best at one job: Snap for text accuracy (measured here), Gemini Decision 1 for image, audio, video and PDF, GPT-6 Luna for long documents. Dotted roads link lands that work together. Select any settlement for details.</p>
+  <p class="note">Each land is a category; its size follows the number of entries. Castles are hosted APIs, houses are open weights or services, dots are libraries, towers are benchmarks and datasets. The red mark is each land's capital. A gold crown marks the model that is best at one job: Snap for text accuracy (measured here), Gemini Decision 1 for audio, video and PDF (the only model that accepted them in our probe), GPT-6 Luna for long documents. Dotted roads link lands that work together. Select any settlement for details.</p>
   <div class="mapwrap" id="mapsvg"><p class="status" style="padding:16px">Loading map...</p></div>
   <div class="mapcard" id="mapcard" hidden></div>
 </div></section>
@@ -169,6 +169,8 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   <div class="tabs" id="btabs"></div>
   <div class="scroll"><table class="stack" id="btable"></table></div>
   <p class="note" id="bq"></p>
+  <h3 style="margin:28px 0 8px">Images and audio</h3>
+  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
 </div></section>
 
 <section class="band" id="catalog"><div class="wrap">

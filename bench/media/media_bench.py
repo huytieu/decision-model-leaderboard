@@ -298,13 +298,22 @@ def costof(u):
     return c
 
 
+def err_text(out):
+    d = str(out.get('detail', ''))
+    for key in ('Invalid image dimensions', 'requires moderation'):
+        if key in d: return key
+    return d[:80]
+
+
 def report():
     items = json.load(open(os.path.join(HERE, 'items.json')))
     probe_m = json.load(open(os.path.join(HERE, 'probe.json')))
-    recs = {}
+    recs, first, attempts = {}, {}, collections.Counter()
     if os.path.exists(CALLS):
         for l in open(CALLS):
             d = json.loads(l); k = (d['model'], d['id'])
+            attempts[k] += 1
+            first.setdefault(k, d)
             if k not in recs or 'error' in recs[k]['out']: recs[k] = d
     data_bytes = sum(os.path.getsize(os.path.join(DATA, i['file'])) for i in items)
     res = {'seed': SEED, 'run_date': os.environ.get('RUN_DATE', time.strftime('%Y-%m-%d')),
@@ -320,6 +329,8 @@ def report():
                 res['cells'].append({'model': m, 'task': t, 'n_items': n_items, 'skipped': 'modality rejected in probe'}); continue
             rs = [r for (mm, _), r in recs.items() if mm == m and r['task'] == t]
             errs = collections.Counter(str(r['out'].get('error')) for r in rs if 'error' in r['out'])
+            ferrs = collections.Counter(str(r['out'].get('error')) for (mm, _), r in first.items() if mm == m and r['task'] == t and 'error' in r['out'])
+            emsg = collections.Counter(err_text(r['out']) for (mm, i), r in first.items() if mm == m and r['task'] == t and 'error' in r['out'])
             gs = [(r, grade(r)) for r in rs if 'error' not in r['out']]
             gg = [g for r, g in gs if g]
             lat = [r['latency'] for r, g in gs]
@@ -328,7 +339,7 @@ def report():
             bl = [g['brier'] for g in gg if 'brier' in g]
             res['cells'].append({
                 'model': m, 'task': t, 'n_items': n_items, 'n_answered': len(gg), 'refusals': sum(1 for r, g in gs if g is None),
-                'errors': dict(errs), 'accuracy': sum(g['ok'] for g in gg) / len(gg) if gg else None,
+                'errors': dict(errs), 'first_pass_errors': dict(ferrs), 'error_messages': dict(emsg), 'accuracy': sum(g['ok'] for g in gg) / len(gg) if gg else None,
                 'brier': sum(bl) / len(bl) if bl else None, 'ece10': ece(confs, oks),
                 'p50_s': pct(lat, .5), 'p95_s': pct(lat, .95),
                 'input_tokens': sum(u.get('input_tokens', 0) or 0 for u in usage),
@@ -358,6 +369,7 @@ def write_md(res):
           'audio part `{"type":"input_audio","input_audio":{"data":"<base64>","format":"wav"}}`, video part `{"type":"video_url","video_url":{"url":"data:video/mp4;base64,..."}}`, '
           'PDF part `{"type":"file","file":{"file_data":"data:application/pdf;base64,...","filename":"doc.pdf"}}`. '
           'SubQ: `state` is text and images go in a top-level `images: [{"mediaType":"image/jpeg","base64":"..."}]` (no `data:` prefix). SubQ documents no audio, video or file field, so those cells were not sent. '
+          'gpt-6-luna-decisions rejected the video probe with the moderation 400 described below, not a capability 400; OpenAI documents the model as text and image input only. '
           'Sources: openrouter.ai/docs/guides/overview/multimodal/decisions, docs.subq.ai/markdown/endpoints/decisions-api.md, docs.subq.ai/markdown/using-the-api/documents-and-images.md.', '',
           '## Datasets and questions', '', '| Task | Modality | Dataset id (config/split) | Items | Question type | Question wording |', '|---|---|---|---|---|---|']
     for t, q in res['questions'].items():
@@ -366,15 +378,19 @@ def write_md(res):
     L += ['', 'Sampling: food 8 images per class from 5 Food-101 dessert classes; dog 20 dogs and 20 cats; speech 3 clips for each of the 10 core Speech Commands words (1 s, 16 kHz WAV). '
           'Images were kept only when each side is 256 to 1,568 px (Jev limit), so every model sees the same set. '
           'Video: no benchmark task. A labelled public clip set small enough for this run was not set up; video support is shown by the probe only.', '',
+          'Errors: the run makes one pass, then one retry pass over failed calls (`run` is resumable and skips answered items). Metrics use the answered calls after the retry. '
+          'gpt-6-luna-decisions returned HTTP 400 "This request requires moderation, and image moderation is not available on this endpoint" on 23 of 80 first-pass image calls; 21 of them passed on retry, so the error is intermittent. '
+          'jev-1.14 returned HTTP 400 "Invalid image dimensions" on 2 images (512x256 and 350x262 px) on both passes, although both are inside the documented 256 to 1,568 px side and 78,400 px minimum area.', '',
           'Metrics: accuracy; Brier (binary for noul, multi-class sum over options for choice); ECE over 10 equal-width confidence bins (confidence = max probability); latency is wall time per call including retries; cost is OpenRouter `usage.cost` or BYOK upstream cost. SubQ returns no cost.', '']
     for t in res['questions']:
-        L += ['## ' + t, '', '| Model | Answered | Accuracy | Brier | ECE | p50 s | p95 s | Input tokens | Cost USD | Refusals | Errors |', '|---|---|---|---|---|---|---|---|---|---|---|']
+        L += ['## ' + t, '', '| Model | Answered | Accuracy | Brier | ECE | p50 s | p95 s | Input tokens | Cost USD | Refusals | Errors, first pass | Errors after 1 retry |', '|---|---|---|---|---|---|---|---|---|---|---|---|']
         for c in [c for c in res['cells'] if c['task'] == t]:
             if 'skipped' in c:
-                L.append('| %s | - | not run: %s | | | | | | | | |' % (c['model'], c['skipped'])); continue
-            L.append('| %s | %d/%d | %s | %s | %s | %s | %s | %d | %s | %d | %s |' % (
+                L.append('| %s | - | not run: %s | | | | | | | | | |' % (c['model'], c['skipped'])); continue
+            L.append('| %s | %d/%d | %s | %s | %s | %s | %s | %d | %s | %d | %s | %s |' % (
                 c['model'], c['n_answered'], c['n_items'], f(c['accuracy']), f(c['brier']), f(c['ece10']),
                 f(c['p50_s'], 2), f(c['p95_s'], 2), c['input_tokens'], f(c['cost_usd'], 4), c['refusals'],
+                ', '.join('%s x%d' % kv for kv in c['error_messages'].items()) or '0',
                 json.dumps(c['errors']) if c['errors'] else '0'))
         L.append('')
     open(os.path.join(HERE, 'results.md'), 'w').write('\n'.join(L))

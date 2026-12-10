@@ -1,0 +1,287 @@
+{
+ "seed": 42,
+ "run_date": "2026-12-10",
+ "items_per_task": {
+  "food": 40,
+  "dog": 40,
+  "speech": 30
+ },
+ "data_bytes": 3618403,
+ "datasets": {
+  "food": "ethz/food101/default/validation",
+  "dog": "microsoft/cats_vs_dogs/default/train",
+  "speech": "mteb/speech-commands-mini/default/test"
+ },
+ "questions": {
+  "food": {
+   "type": "choice",
+   "instructions": "Which dessert is shown in the photo?",
+   "criteria": {
+    "cheesecake": "cheesecake",
+    "chocolate_cake": "chocolate cake",
+    "carrot_cake": "carrot cake",
+    "red_velvet_cake": "red velvet cake",
+    "tiramisu": "tiramisu"
+   }
+  },
+  "dog": {
+   "type": "noul",
+   "instructions": "Does this photo contain a dog?"
+  },
+  "speech": {
+   "type": "choice",
+   "instructions": "Which single English command word is spoken in the audio clip?",
+   "criteria": {
+    "yes": "the spoken word is \"yes\"",
+    "no": "the spoken word is \"no\"",
+    "up": "the spoken word is \"up\"",
+    "down": "the spoken word is \"down\"",
+    "left": "the spoken word is \"left\"",
+    "right": "the spoken word is \"right\"",
+    "on": "the spoken word is \"on\"",
+    "off": "the spoken word is \"off\"",
+    "stop": "the spoken word is \"stop\"",
+    "go": "the spoken word is \"go\""
+   }
+  }
+ },
+ "modality_probe": {
+  "google/gemini-decision-1": {
+   "image": true,
+   "audio": true,
+   "pdf": true,
+   "video": true
+  },
+  "typesafe/jev-1.14": {
+   "image": true,
+   "audio": false,
+   "pdf": false,
+   "video": false
+  },
+  "openai/gpt-6-luna-decisions": {
+   "image": true,
+   "audio": false,
+   "pdf": false,
+   "video": false
+  },
+  "subq-snap-1.3": {
+   "image": true,
+   "audio": false,
+   "pdf": false,
+   "video": false
+  }
+ },
+ "probe_errors": {
+  "google/gemini-decision-1": {},
+  "typesafe/jev-1.14": {
+   "audio": "400 {\"error\":{\"message\":\"TypeSafe does not accept \\\"input_audio\\\" parts in state\",\"code\":400}}",
+   "pdf": "400 {\"error\":{\"message\":\"TypeSafe does not accept \\\"file\\\" parts in state\",\"code\":400}}",
+   "video": "400 {\"error\":{\"message\":\"TypeSafe does not accept \\\"video_url\\\" parts in state\",\"code\":400}}"
+  },
+  "openai/gpt-6-luna-decisions": {
+   "audio": "400 {\"error\":{\"message\":\"OpenAI does not accept \\\"input_audio\\\" parts in state\",\"code\":400}}",
+   "pdf": "400 {\"error\":{\"message\":\"OpenAI does not accept \\\"file\\\" parts in state\",\"code\":400}}",
+   "video": "400 {\"error\":{\"message\":\"This request requires moderation, and image moderation is not available on this endpoint. Remove the image inputs or choose an endpoint that does not require moderation.\",\"code\":4"
+  },
+  "subq-snap-1.3": {
+   "audio": "unsupported-by-docs SubQ /v1/systemone documents image input only",
+   "pdf": "unsupported-by-docs SubQ /v1/systemone documents image input only",
+   "video": "unsupported-by-docs SubQ /v1/systemone documents image input only"
+  }
+ },
+ "cells": [
+  {
+   "model": "google/gemini-decision-1",
+   "task": "food",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 0.925,
+   "brier": 0.09644915687938138,
+   "ece10": 0.0773683070699058,
+   "p50_s": 2.5747894048690796,
+   "p95_s": 5.441075444221495,
+   "input_tokens": 48670,
+   "cost_usd": 0.004867
+  },
+  {
+   "model": "google/gemini-decision-1",
+   "task": "dog",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 1.0,
+   "brier": 0.0248308009345121,
+   "ece10": 0.15614922449917523,
+   "p50_s": 2.1814740896224976,
+   "p95_s": 13.498911750316598,
+   "input_tokens": 47192,
+   "cost_usd": 0.004719200000000001
+  },
+  {
+   "model": "google/gemini-decision-1",
+   "task": "speech",
+   "n_items": 30,
+   "n_answered": 30,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 0.9666666666666667,
+   "brier": 0.07723692892290951,
+   "ece10": 0.07790723880033897,
+   "p50_s": 2.133775472640991,
+   "p95_s": 7.343743276596062,
+   "input_tokens": 7170,
+   "cost_usd": 0.0007169999999999998
+  },
+  {
+   "model": "typesafe/jev-1.14",
+   "task": "food",
+   "n_items": 40,
+   "n_answered": 39,
+   "refusals": 0,
+   "errors": {
+    "400": 1
+   },
+   "first_pass_errors": {
+    "400": 1
+   },
+   "error_messages": {
+    "Invalid image dimensions": 1
+   },
+   "accuracy": 0.9230769230769231,
+   "brier": 0.14256923076923078,
+   "ece10": 0.07051282051282037,
+   "p50_s": 1.2252089977264404,
+   "p95_s": 1.5578325986862183,
+   "input_tokens": 40992,
+   "cost_usd": 0.001721664
+  },
+  {
+   "model": "typesafe/jev-1.14",
+   "task": "dog",
+   "n_items": 40,
+   "n_answered": 39,
+   "refusals": 0,
+   "errors": {
+    "400": 1
+   },
+   "first_pass_errors": {
+    "400": 1
+   },
+   "error_messages": {
+    "Invalid image dimensions": 1
+   },
+   "accuracy": 1.0,
+   "brier": 0.0015846153846153864,
+   "ece10": 0.03846153846153866,
+   "p50_s": 1.0689387321472168,
+   "p95_s": 1.3689332962036134,
+   "input_tokens": 31315,
+   "cost_usd": 0.0013152299999999997
+  },
+  {
+   "model": "typesafe/jev-1.14",
+   "task": "speech",
+   "n_items": 30,
+   "skipped": "modality rejected in probe"
+  },
+  {
+   "model": "openai/gpt-6-luna-decisions",
+   "task": "food",
+   "n_items": 40,
+   "n_answered": 38,
+   "refusals": 0,
+   "errors": {
+    "400": 2
+   },
+   "first_pass_errors": {
+    "400": 10
+   },
+   "error_messages": {
+    "requires moderation": 10
+   },
+   "accuracy": 0.8421052631578947,
+   "brier": 0.2803,
+   "ece10": 0.13763157894736844,
+   "p50_s": 1.2394769191741943,
+   "p95_s": 2.3516871333122253,
+   "input_tokens": 14288,
+   "cost_usd": 0.0014287999999999994
+  },
+  {
+   "model": "openai/gpt-6-luna-decisions",
+   "task": "dog",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {
+    "400": 13
+   },
+   "error_messages": {
+    "requires moderation": 13
+   },
+   "accuracy": 1.0,
+   "brier": 0.0,
+   "ece10": 0.0,
+   "p50_s": 1.2200500965118408,
+   "p95_s": 2.094282865524292,
+   "input_tokens": 13913,
+   "cost_usd": 0.0013912999999999994
+  },
+  {
+   "model": "openai/gpt-6-luna-decisions",
+   "task": "speech",
+   "n_items": 30,
+   "skipped": "modality rejected in probe"
+  },
+  {
+   "model": "subq-snap-1.3",
+   "task": "food",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 0.925,
+   "brier": 0.11777655394497086,
+   "ece10": 0.12331829369068147,
+   "p50_s": 1.581367015838623,
+   "p95_s": 1.798314213752746,
+   "input_tokens": 13984,
+   "cost_usd": null
+  },
+  {
+   "model": "subq-snap-1.3",
+   "task": "dog",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 1.0,
+   "brier": 1.784662367002905e-05,
+   "ece10": 0.002631459901749622,
+   "p50_s": 1.6800041198730469,
+   "p95_s": 2.108195948600769,
+   "input_tokens": 10731,
+   "cost_usd": null
+  },
+  {
+   "model": "subq-snap-1.3",
+   "task": "speech",
+   "n_items": 30,
+   "skipped": "modality rejected in probe"
+  }
+ ]
+}

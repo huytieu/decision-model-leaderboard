@@ -26,6 +26,16 @@ Same 60 public items per task, one question per call. Accuracy, with Brier score
 
 Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. Inference for all 1,200 calls cost about USD 0.02. Harness, items and raw calls: [`bench/`](bench/). Full write-up: [`data/dossier.md`](data/dossier.md).
 
+## Images and audio
+
+| Task | Gemini Decision 1 | Snap 1.3 | Jev 1.14 | GPT-6 Luna |
+|---|---|---|---|---|
+| Food-101 desserts, 5-way (40) | **.925** | **.925** | .923 (39 answered) | .842 (38 answered) |
+| Cat or dog (40) | 1.000 | 1.000 | 1.000 | 1.000 |
+| Speech commands, 10-way audio (30) | **.967** | not accepted | not accepted | not accepted |
+
+Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details and request shapes: [`bench/media/results.md`](bench/media/results.md). Media files are not committed; `python3 bench/media/media_bench.py build` downloads them from Hugging Face.
+
 ## Use cases by team
 
 61 examples across marketing, sales, SEO, support, product, development, QA, DevOps, data, trust and safety, finance, HR, legal and agent building. Each ran live on Snap 1.3 and Gemini Decision 1. Browse them on the site or in [`data/usecases.json`](data/usecases.json); rerun with `python3 scripts/usecase_live.py`.

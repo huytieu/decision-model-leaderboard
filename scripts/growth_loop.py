@@ -129,11 +129,12 @@ def main():
     report['topic'] = weekly_topic()
     lines = ['Weekly growth loop. Decision models ranked every item below; a human acts on each box.', '',
              f"**Signals:** {json.dumps(report['signals'])}", '', '### Lists to submit to']
-    lines += [f"- [ ] [{t['repo']}]({t['url']}) ({t['stars']} stars, fit {t['fit']}/4, p_accept {t['p_accept']})" for t in report['targets']] or ['- none this week']
+    lines += [f"- [ ] [{t['repo']}]({t['url']}) ({t['stars']} stars, fit {t['fit']:.1f}/4, p_accept {t['p_accept']:.2f})" for t in report['targets']] or ['- none this week']
     lines += ['', '### Threads worth a reply']
     lines += [f"- [ ] {t['where']}: {t['url']} (p {t['p']})" for t in report['threads']] or ['- none this week']
     lines += ['', f"Thread scan: {report['thread_stats']['threads']} threads; gemini-decision-1 and jev-1.14 agreed on {report['thread_stats']['model_agreement']}.",
-              '', f"### Weekly post topic\n{json.dumps(report['topic'])}"]
+              '', '### Weekly post topic',
+              (f"{report['topic']['choice']} (p {report['topic']['probabilities'][report['topic']['choice']]:.2f})" if report['topic'] else 'decision model unavailable')]
     body = '\n'.join(lines)
     if DRY:
         print(body)
