@@ -30,6 +30,8 @@ async function main() {
     if (!hits.length) return console.log(`No task matched. Tasks: ${tasks.map(t => t.task).join('; ')}`);
     for (const t of hits.slice(0, 3)) {
       console.log(`\n${t.task}\n  best:        ${t.best}\n  runner-up:   ${t.runner_up}\n  open source: ${t.oss}\n  why:         ${t.why}`);
+      if (t.recipe) console.log(`  question:    ${JSON.stringify(t.recipe.question)}\n  threshold:   ${t.recipe.threshold}`);
+      if (t.seen_in_wild && t.seen_in_wild.length) console.log(`  seen in:     ${t.seen_in_wild.slice(0, 3).map(x => `${x.name} (${x.url})`).join(', ')}`);
     }
   } else if (cmd === 'list') {
     const c = flag('category'), k = flag('kind');

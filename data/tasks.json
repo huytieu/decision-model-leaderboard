@@ -10,7 +10,37 @@
    "dedupe",
    "duplicate",
    "merge"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "pi-durable-news-agent",
+    "url": "https://github.com/disler/pi-durable-news-agent",
+    "how": "A `same-story` question attaches a new item that tells a known story to its existing card."
+   },
+   {
+    "name": "typeful-triage",
+    "url": "https://github.com/cephalization/jev-triage",
+    "how": "Asks a duplicate question for each new issue beside kind, severity and urgency; human corrections are kept."
+   },
+   {
+    "name": "jev-oncall",
+    "url": "https://github.com/mingleiw/jev-oncall",
+    "how": "One call per alert includes a `Choice` naming the open incident it duplicates."
+   },
+   {
+    "name": "jlink",
+    "url": "https://github.com/keltokhy/jlink",
+    "how": "Links records that name the same entity and compares the result with Jaro-Winkler and TF-IDF matching."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Do the new report and the candidate describe the same underlying defect? Same symptom in a different place is not the same defect."
+   },
+   "threshold": "Merge at p >= 0.65 (measured: 0 wrong merges on 122 findings). Below 0.4 keep both.",
+   "cascade": "Embed and keep the closest 8 candidates first, ask one pair per call, send 0.4 to 0.65 to a person."
+  }
  },
  {
   "task": "PR risk triage (which lane, needs deep review)",
@@ -18,7 +48,47 @@
   "runner_up": "Gemini Decision 1 (68% to 73% on diff pairs, measured)",
   "oss": "vLLM-SR d3 or Strands Decider 31B",
   "why": "Decision models fail at reading bugs out of code (Snap at chance, 26/60). Ask about properties of the change; send the p 0.3 to 0.7 band to a stronger reviewer.",
-  "measured": true
+  "measured": true,
+  "seen_in_wild": [
+   {
+    "name": "DiffJury",
+    "url": "https://github.com/raihankhan-rk/diffjury",
+    "how": "Routes each pull request by risk before a human reviewer is assigned."
+   },
+   {
+    "name": "JevPR",
+    "url": "https://github.com/HexyeDEV/JevPR",
+    "how": "Scores the risk of each pull request."
+   },
+   {
+    "name": "Jev-Code-Reviewer",
+    "url": "https://github.com/egma-ai/jev-code-reviewer",
+    "how": "Scores each changed unit and orders the hunks a human should read first."
+   },
+   {
+    "name": "Lisa",
+    "url": "https://github.com/turenlabs/lisa",
+    "how": "GitHub Action that asks four `Noul` questions per diff chunk: secret added, vulnerability, needless complexity."
+   },
+   {
+    "name": "jev-triage (ashafizullah)",
+    "url": "https://github.com/ashafizullah/jev-triage",
+    "how": "Triages issues and pull requests for open-source maintainers."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which review lane does this change need? Answer from the metadata: areas touched, size, production files, migrations.",
+    "criteria": {
+     "A": "fast lane: docs, tests or config with no production effect",
+     "B": "normal review",
+     "C": "deep review: auth, payments, migrations, data loss risk"
+    }
+   },
+   "threshold": "Deep lane when p(C) >= 0.3; fast lane only when p(A) >= 0.8.",
+   "cascade": "Ask about properties of the change, never whether the code has a bug. Send the 0.3 to 0.7 band to a stronger reviewer."
+  }
  },
  {
   "task": "Test-failure triage (product bug, flaky, environment, test defect)",
@@ -32,7 +102,43 @@
    "flaky",
    "failing",
    "test"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "Jev CI triage",
+    "url": "https://github.com/tejred213/ci-triage",
+    "how": "Picks the cause of each failed test; code re-runs on environment and flaky causes and files a ticket otherwise."
+   },
+   {
+    "name": "playwright-system1-triage",
+    "url": "https://github.com/kint4/playwright-system1-triage",
+    "how": "Sorts Playwright failures into typed categories when many specs fail at once."
+   },
+   {
+    "name": "jev-triage (seaninai)",
+    "url": "https://github.com/seaninai/jev-triage",
+    "how": "Gives a coding agent RETRY, FIX_CODE or FIX_ENV for each failure."
+   },
+   {
+    "name": "jev-code (devagrawal09)",
+    "url": "https://github.com/devagrawal09/stanley-code",
+    "how": "Triages test failures as one of several coding-agent decisions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What caused this test failure? Read the error, the stack trace and the last passing run.",
+    "criteria": {
+     "A": "product bug in the code under test",
+     "B": "flaky test: timing or order dependent",
+     "C": "environment: network, quota, missing service",
+     "D": "test defect: wrong assertion or stale selector"
+    }
+   },
+   "threshold": "Act when the top option has p >= 0.7; below that, a person reads it.",
+   "cascade": "Neutral letter labels add accuracy. Re-run B and C once before anyone looks."
+  }
  },
  {
   "task": "Custom-policy text moderation",
@@ -46,7 +152,47 @@
    "spam",
    "post",
    "comment"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "mastra-jev-moderation",
+    "url": "https://github.com/CodeAlive-AI/mastra-jev-moderation",
+    "how": "Asks \"must this message be blocked?\" plus a category `Choice` in one request and aborts the turn at 0.7."
+   },
+   {
+    "name": "profanity-checker",
+    "url": "https://github.com/4rays/profanity-checker",
+    "how": "Two `Noul` questions per username: literal profanity, and disguised look-alike spelling."
+   },
+   {
+    "name": "Jev Moderation Bot",
+    "url": "https://github.com/brainstormity/Jev-Moderation-Bot",
+    "how": "Discord bot that scores phishing, spam and social engineering and drives a four-stage escalation ladder."
+   },
+   {
+    "name": "jev_antispam_bot",
+    "url": "https://github.com/backmeupplz/jev_antispam_bot",
+    "how": "Telegram bot that asks about each message before it stays in the chat."
+   },
+   {
+    "name": "bluenoise",
+    "url": "https://github.com/rokcso/bluenoise",
+    "how": "Local rules first; only replies the rules miss go to the decision model."
+   },
+   {
+    "name": "Jev Moderation for Laravel",
+    "url": "https://github.com/phoenix1331/laravel-jev-moderation",
+    "how": "A model trait classifies content every time a record is saved."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this post break the community policy given in the state? Quote nothing; answer only for the rules listed."
+   },
+   "threshold": "Block at p >= 0.7, review 0.3 to 0.7, allow below 0.3.",
+   "cascade": "Put the policy text in the state. Run cheap local rules first and send only unmatched items."
+  }
  },
  {
   "task": "Standard harm moderation (fixed categories)",
@@ -54,7 +200,37 @@
   "runner_up": "Azure AI Content Safety",
   "oss": "Qwen3Guard-Gen-4B/8B (119 languages; best recall in the 79k study)",
   "why": "A guard trained for harm beats a general decision model on known taxonomies and costs nothing.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "agentgateway",
+    "url": "https://github.com/agentgateway/agentgateway",
+    "how": "Chains regex, OpenAI moderation, Bedrock Guardrails and a webhook guard on model traffic."
+   },
+   {
+    "name": "jevmod",
+    "url": "https://github.com/ohernandezdev/jevmod",
+    "how": "Returns a probability per fixed harm category: spam, scam, harassment, self-harm, doxxing and more."
+   },
+   {
+    "name": "Jev X Blocker",
+    "url": "https://github.com/bit-cook/Jev-X-Blocker",
+    "how": "Hides high-confidence sexual and solicitation content on X."
+   },
+   {
+    "name": "elons-job",
+    "url": "https://github.com/bugkiwi/elons-job",
+    "how": "Filters sexual and solicitation replies on X behind reversible placeholders."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is this content in the harm category named in the state (for example harassment or self-harm)?"
+   },
+   "threshold": "Use the vendor score per category; start at 0.5 and tune on 200 labelled items.",
+   "cascade": "A free harm classifier goes first; send only policy-specific cases to a decision model."
+  }
  },
  {
   "task": "Image, audio or video moderation",
@@ -62,7 +238,37 @@
   "runner_up": "HeyGen Decision 1 Turbo",
   "oss": "Clef-Omni (Apache-2.0); ShieldGemma 2 4B for images",
   "why": "Only Gemini accepted audio, video and PDF in a live probe; on images it tied Snap at 0.925 on Food-101. Check its input filter on your content first.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "social-risk-qwen-jev",
+    "url": "https://github.com/TianJinWeiBoss520/social-risk-qwen-jev",
+    "how": "Pairs a Qwen3-VL LoRA with a decision model to judge multimodal social-risk content."
+   },
+   {
+    "name": "S1GHT",
+    "url": "https://github.com/Doga0/S1GHT",
+    "how": "Asks typed questions about an image or about each object a YOLO detector tracks in video."
+   },
+   {
+    "name": "gemini-decision-audio-xray",
+    "url": "https://github.com/thorwebdev/gemini-decision-audio-xray",
+    "how": "Asks the Gemini Decisions API questions about live audio."
+   },
+   {
+    "name": "Valen",
+    "url": "https://github.com/Valen-Team/Valen",
+    "how": "Open multimodal decision models that answer yes/no, choice and score about text, images and video."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this image, clip or audio show content that the policy in the state forbids?"
+   },
+   "threshold": "Block at p >= 0.8 on media; review 0.3 to 0.8.",
+   "cascade": "Test the input filter on your own media first: a refusal comes back as an HTTP 400, so log it as review."
+  }
  },
  {
   "task": "Routing a prompt to a model tier",
@@ -77,7 +283,52 @@
    "cheap",
    "expensive",
    "tier"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "RouteLLM",
+    "url": "https://github.com/lm-sys/RouteLLM",
+    "how": "Drop-in OpenAI client that sends easy queries to a cheaper model."
+   },
+   {
+    "name": "openchamber",
+    "url": "https://github.com/openchamber/openchamber",
+    "how": "Classifies a message before it picks the configured model and reasoning level."
+   },
+   {
+    "name": "vLLM Semantic Router",
+    "url": "https://github.com/vllm-project/semantic-router",
+    "how": "Routes requests across models and picks reasoning effort with the Vela decision models."
+   },
+   {
+    "name": "Switchyard",
+    "url": "https://github.com/NVIDIA-NeMo/Switchyard",
+    "how": "Chooses a model from candidate descriptions and a probability cutoff in place of a rule table."
+   },
+   {
+    "name": "jev-router (dirien)",
+    "url": "https://github.com/dirien/jev-router",
+    "how": "Pass-through router for Claude Code and Codex that picks a model tier per human turn."
+   },
+   {
+    "name": "tiershift",
+    "url": "https://github.com/iamvatsalpatel/tiershift",
+    "how": "Sends every LLM call to the cheapest capable tier in about 180 ms."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which model tier can answer this prompt well?",
+    "criteria": {
+     "A": "small fast model: lookup, rewrite, short answer",
+     "B": "mid model: normal coding or writing",
+     "C": "frontier model: multi-step reasoning, long code changes"
+    }
+   },
+   "threshold": "Pick the cheapest tier whose cumulative p >= 0.7 from the top tier down; default to B when unsure.",
+   "cascade": "Measure cost saved against a fixed mid model on 200 real prompts before switching."
+  }
  },
  {
   "task": "Pairwise preference judging (A vs B)",
@@ -85,7 +336,46 @@
   "runner_up": "Jev 1.14 (0.967, ECE 0.039, measured)",
   "oss": "Skywork-Reward-V2-Llama-3.1-8B (RB2 84.1, JudgeBench 80.0)",
   "why": "Run each pair in both orders and average. Luna scored 0.50 on math-prm pairs.",
-  "measured": true
+  "measured": true,
+  "seen_in_wild": [
+   {
+    "name": "Arena-Hard-Auto",
+    "url": "https://github.com/Arena-OSS/arena-hard-auto",
+    "how": "LLM-judge benchmark scored on agreement with Chatbot Arena rankings."
+   },
+   {
+    "name": "JudgeBench",
+    "url": "https://github.com/ScalerLab/JudgeBench",
+    "how": "Pairwise judge benchmark on response pairs with an objectively correct answer."
+   },
+   {
+    "name": "jsort",
+    "url": "https://github.com/keltokhy/jsort",
+    "how": "Ranks texts with pairwise `Noul` comparisons and a fitted Bradley-Terry scale."
+   },
+   {
+    "name": "Jev Eval Lab",
+    "url": "https://github.com/soraaa013-ops/jev-eval-lab",
+    "how": "Compares typed judges, LLM judges and deterministic baselines on the same pairwise tasks."
+   },
+   {
+    "name": "jev-torneo-animales",
+    "url": "https://github.com/hectorlcastro09/jev-torneo-animales",
+    "how": "A winner-stays-on tournament where each fight is one `Choice` between two names."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which response follows the instruction better? Ignore length and style.",
+    "criteria": {
+     "A": "response A",
+     "B": "response B"
+    }
+   },
+   "threshold": "Average both orders; call a winner at p >= 0.6, otherwise a tie.",
+   "cascade": "Always run A/B and B/A. Send ties to a reasoning judge."
+  }
  },
  {
   "task": "Claim verification against a source",
@@ -93,7 +383,42 @@
   "runner_up": "Jev 1.14 (NLI 0.817)",
   "oss": "MiniCheck-Flan-T5-Large (MIT), HHEM-2.1-Open, Granite Guardian 4.1 groundedness",
   "why": "Entailment is the closest proxy task. Keep a verbatim-quote string check before the model; escalate the 0.3 to 0.7 band.",
-  "measured": true
+  "measured": true,
+  "seen_in_wild": [
+   {
+    "name": "citation-verifier",
+    "url": "https://github.com/MarissaFamularo/citation-verifier",
+    "how": "Claude finds the quote, the decision model scores support, a person makes the final call."
+   },
+   {
+    "name": "jev-medhallu-benchmark",
+    "url": "https://github.com/stperic/jev-medhallu-benchmark",
+    "how": "One `Noul` per answer on whether it misrepresents its PubMed abstract."
+   },
+   {
+    "name": "Lykeion",
+    "url": "https://github.com/lykeion-tech/lykeion",
+    "how": "Checks whether agent predictions are falsifiable and backed by cited evidence."
+   },
+   {
+    "name": "jev-fidelity",
+    "url": "https://github.com/klauswg/jev-suite/tree/master/jev-fidelity",
+    "how": "Asks per fact whether an edit kept the original, behind a 0.70 confidence gate."
+   },
+   {
+    "name": "Canny",
+    "url": "https://github.com/qkal/Canny",
+    "how": "Stops a coding agent from claiming done without evidence from tests and diffs."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the source text in the state support the claim? Answer no when the source is silent."
+   },
+   "threshold": "Accept at p >= 0.8; reject below 0.3; the band between goes to a stronger model.",
+   "cascade": "Run a verbatim-quote string check before the model."
+  }
  },
  {
   "task": "Task difficulty and effort routing",
@@ -101,7 +426,48 @@
   "runner_up": "Jev 1.14 through OpenRouter",
   "oss": "vLLM-SR d3 or Kev via Ollaya, offline",
   "why": "Low volume, thresholds drive the lane, so ECE matters most. Measure the 0.3 to 0.7 band on 100 past tasks.",
-  "measured": true
+  "measured": true,
+  "seen_in_wild": [
+   {
+    "name": "Astra-Ares",
+    "url": "https://github.com/miuuyy/Astra-Ares",
+    "how": "Judges each step of a Codex run and turns thinking effort up or down mid-task."
+   },
+   {
+    "name": "JevAgentHarness",
+    "url": "https://github.com/JevAgentHarness/JevAgentHarness",
+    "how": "Local proxy that asks on every agent step whether the step is hard."
+   },
+   {
+    "name": "spending-effort-with-jev",
+    "url": "https://github.com/Yaxin9Luo/spending-effort-with-jev",
+    "how": "A prompt hook picks an /effort level from low, medium, high, max or unclear."
+   },
+   {
+    "name": "System1 Thinking",
+    "url": "https://github.com/trungnt13/claude-system1",
+    "how": "Sets Claude Code's thinking budget per request."
+   },
+   {
+    "name": "jev-pilot",
+    "url": "https://github.com/Akramovic1/jev-pilot",
+    "how": "Picks reasoning effort, subagent model and skill for every prompt."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "How much reasoning does this task need?",
+    "criteria": {
+     "A": "low: one obvious step",
+     "B": "medium: a few steps in known code",
+     "C": "high: design choice, unfamiliar code or many files",
+     "D": "unclear: the request is ambiguous"
+    }
+   },
+   "threshold": "Take the top option at p >= 0.6; otherwise use the next higher level.",
+   "cascade": "On D, ask the user one question before spending effort."
+  }
  },
  {
   "task": "Acceptance-criteria pre-gate",
@@ -109,7 +475,47 @@
   "runner_up": "Jev 1.14 via OpenRouter",
   "oss": "GEV-26B-Decide (thinking on for low confidence)",
   "why": "Same calibration argument. A full LLM review stays the gate; the decision model only orders the queue.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "OpenWork",
+    "url": "https://github.com/different-ai/openwork",
+    "how": "Its eval testkit gates agent work with typed verdicts."
+   },
+   {
+    "name": "jev-review (devagrawal09)",
+    "url": "https://github.com/devagrawal09/jev-review",
+    "how": "Gates each review stage before a change advances."
+   },
+   {
+    "name": "limpet",
+    "url": "https://github.com/noplan-inc/limpet",
+    "how": "Stop hook that judges plain-language completion rules so an agent does not finish early."
+   },
+   {
+    "name": "pr-sieve",
+    "url": "https://github.com/Thestral12/pr-sieve",
+    "how": "GitHub Action that compiles `.jev.yml` rules into questions and fails, comments or passes."
+   },
+   {
+    "name": "hermes-jev-north-star",
+    "url": "https://github.com/poponline63/north-star",
+    "how": "Saves requirements and checks completion evidence against them."
+   },
+   {
+    "name": "jevci",
+    "url": "https://github.com/sumant1122/jevci",
+    "how": "Blocks a diff, commit message or doc set that scores below the quality bar."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the evidence in the state show that this acceptance criterion is met? Answer no when evidence is missing."
+   },
+   "threshold": "Pass at p >= 0.8 per criterion; any criterion below 0.3 fails the task.",
+   "cascade": "Order the review queue by the lowest criterion; a full review stays the final gate."
+  }
  },
  {
   "task": "Retrieval relevance and reranking",
@@ -123,7 +529,47 @@
    "search",
    "retrieval",
    "rank"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "OpenViking",
+    "url": "https://github.com/volcengine/OpenViking",
+    "how": "Scores each candidate document and uses the probability as relevance."
+   },
+   {
+    "name": "jevgrep (dzhng)",
+    "url": "https://github.com/dzhng/jevgrep",
+    "how": "Judges relevance across folders, files and declarations for coding agents."
+   },
+   {
+    "name": "MemSearch",
+    "url": "https://github.com/zilliztech/memsearch",
+    "how": "Optional `Noul` reranker over retrieved Markdown memory chunks."
+   },
+   {
+    "name": "kody",
+    "url": "https://github.com/kentcdodds/kody",
+    "how": "Widens the hybrid search pool, then Score-reranks the candidates."
+   },
+   {
+    "name": "hippo-memory",
+    "url": "https://github.com/kitfunso/hippo-memory",
+    "how": "Reranker lifted recall@1 from 0.41 to 0.62 on a 300-query store."
+   },
+   {
+    "name": "Jev RAG",
+    "url": "https://github.com/aifabrice/jev-rag",
+    "how": "BM25 shortlist, then one batched set of relevance questions over up to 30 passages."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this passage contain information that helps answer the query?"
+   },
+   "threshold": "Keep passages at p >= 0.5; sort by p.",
+   "cascade": "Retrieve 30 to 50 with BM25 or embeddings first; batch one question per passage in one request."
+  }
  },
  {
   "task": "Ordinal quality scoring (1 to 5 rubric)",
@@ -131,7 +577,49 @@
   "runner_up": "Snap 1.3 (0.717, ECE 0.049, measured)",
   "oss": "Prometheus 2 7B or Flow-Judge-v0.1 when a written rationale is needed",
   "why": "MAE is 0.37 to 0.39 for all four, so use the expected score with a tolerance of one level.",
-  "measured": true
+  "measured": true,
+  "seen_in_wild": [
+   {
+    "name": "jev-test (cgbarlow)",
+    "url": "https://github.com/cgbarlow/jev-test",
+    "how": "Marks student work from rubric criteria with confidence-based triage."
+   },
+   {
+    "name": "pagegrade",
+    "url": "https://github.com/kitze/pagegrade",
+    "how": "Grades page sections for clarity, writing and on-page SEO."
+   },
+   {
+    "name": "jevmeter",
+    "url": "https://github.com/ChetasLua/jevmeter",
+    "how": "Rates transcript sentences on rubrics and renders score meters on video."
+   },
+   {
+    "name": "killmyidea",
+    "url": "https://github.com/monteduro/killmyidea",
+    "how": "Turns scores on a startup idea into KILL, FIX or SHIP."
+   },
+   {
+    "name": "sec-8k-filings-and-decision-models",
+    "url": "https://github.com/magilliam27/sec-8k-filings-and-decision-models",
+    "how": "One five-option question rates 26,962 8-K filings for shareholders."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "score",
+    "instructions": "How well does the answer meet the rubric in the state?",
+    "criteria": [
+     "1 fails",
+     "2 weak",
+     "3 adequate",
+     "4 good",
+     "5 excellent"
+    ]
+   },
+   "threshold": "Use the expected score; treat a difference of one level as noise.",
+   "cascade": "Send items where the top two levels are within 0.15 of each other to a reasoning judge."
+  }
  },
  {
   "task": "Agent next-action and tool-call gating",
@@ -146,7 +634,53 @@
    "approve",
    "gate",
    "action"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "Composio",
+    "url": "https://github.com/ComposioHQ/composio",
+    "how": "Shortlists tools, picks one, maps closed-set arguments and gates destructive actions."
+   },
+   {
+    "name": "Eliza",
+    "url": "https://github.com/elizaOS/eliza",
+    "how": "Dispatches actions and gates tool execution on confidence."
+   },
+   {
+    "name": "fx",
+    "url": "https://github.com/vercel-labs/fx",
+    "how": "A built-in permission reviewer decides agent permission requests."
+   },
+   {
+    "name": "AutoGPT",
+    "url": "https://github.com/Significant-Gravitas/AutoGPT",
+    "how": "Decision blocks for routing, filtering and confidence-gated next-action dispatch."
+   },
+   {
+    "name": "pi-jev (y0usaf)",
+    "url": "https://github.com/y0usaf/pi-jev",
+    "how": "Checks risky tool calls before the Pi coding agent runs them."
+   },
+   {
+    "name": "mu",
+    "url": "https://github.com/qybaihe/mu",
+    "how": "Asks whether a rule-flagged command may run."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What should the agent do next?",
+    "criteria": {
+     "A": "call the proposed tool with these arguments",
+     "B": "ask the user first",
+     "C": "answer without a tool",
+     "D": "stop: the goal is done or blocked"
+    }
+   },
+   "threshold": "Run destructive tools only at p(A) >= 0.9; otherwise take B.",
+   "cascade": "Multi-step planning stays with an LLM; the decision model gates each single step."
+  }
  },
  {
   "task": "Sentiment and intent classification at volume",
@@ -165,7 +699,49 @@
    "label",
    "sentiment",
    "intent"
-  ]
+  ],
+  "seen_in_wild": [
+   {
+    "name": "Jev email intent workflow",
+    "url": "https://github.com/GiesN/typesafe-jev-workflow",
+    "how": "A `Choice` of invoice or general routes each inbound email to a handler."
+   },
+   {
+    "name": "E-commerce after-sales agent",
+    "url": "https://github.com/guow7394/ecom-cs-agent",
+    "how": "Asks intent plus a separate needs-human question in one call."
+   },
+   {
+    "name": "JevIntent",
+    "url": "https://github.com/Nisaka520/JevIntent",
+    "how": "Reads intent, emotion, urgency and reply posture of a chat message."
+   },
+   {
+    "name": "JevPulse",
+    "url": "https://github.com/jaygajera17/JevPulse",
+    "how": "Summarises what an audience says in YouTube comments."
+   },
+   {
+    "name": "Vibefilter",
+    "url": "https://github.com/vibefilter/filament",
+    "how": "Table filter that keeps rows where \"The customer is angry.\" scores at least 0.8."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What does the customer want?",
+    "criteria": {
+     "A": "refund or return",
+     "B": "order status",
+     "C": "product question",
+     "D": "complaint",
+     "E": "none of these"
+    }
+   },
+   "threshold": "Auto-route at p >= 0.8; below that, a person picks.",
+   "cascade": "Always include a none-of-these option. Price and latency decide between models."
+  }
  },
  {
   "task": "Bulk rubric: hundreds of checks on one document",
@@ -173,7 +749,37 @@
   "runner_up": "OpenAI Decisions (400 questions, cache discount) or Morph Reflex (cached $0.002)",
   "oss": "pplx-decider-v1.2 (reads all questions in one sequence)",
   "why": "Avoid GLiDE here: it bills the state per question ($780 per 1M tasks).",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "Clean Code Judge",
+    "url": "https://github.com/frostney/clean-code-review",
+    "how": "Scores each file on 31 boolean code smells, then a writing model drafts the review."
+   },
+   {
+    "name": "slop-grader",
+    "url": "https://github.com/lukstei/slop-grader",
+    "how": "Grades text files against custom rule sets with line-level flags."
+   },
+   {
+    "name": "claude-jev-funnel",
+    "url": "https://github.com/tronmanx/claude-jev-funnel",
+    "how": "Judges items in bulk and sends only the uncertain middle to Claude."
+   },
+   {
+    "name": "polar_llama",
+    "url": "https://github.com/pnthn-ai/polar_llama",
+    "how": "Polars library that asks questions per row or one typed contract over a document."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the document meet rule N? (one question per rule, all in one request)"
+   },
+   "threshold": "Flag each rule at p >= 0.5; report rules between 0.3 and 0.7 as unsure.",
+   "cascade": "Send all rules in one request so the document is billed once."
+  }
  },
  {
   "task": "Very long documents (over 256k tokens)",
@@ -181,7 +787,37 @@
   "runner_up": "ScaleDown Classify-1 (1M) or Snap 1.3 (384k)",
   "oss": "none found",
   "why": "Context limit decides. Expect weaker accuracy from Luna on reasoning-heavy questions.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "decision-longctx-evals",
+    "url": "https://github.com/subquadratic-ai/decision-longctx-evals",
+    "how": "Long-context evals for decision models from 64K to 1M tokens."
+   },
+   {
+    "name": "Bobcat Flash 1.2",
+    "url": "https://huggingface.co/sanghwa-na/bobcat-flash-1.2",
+    "how": "Publishes long-context degradation and wrong-answer-injection results."
+   },
+   {
+    "name": "Solar Decide",
+    "url": "https://console.upstage.ai/docs/models/solar-decide",
+    "how": "512K-context decision model on the System One request shape."
+   },
+   {
+    "name": "ScaleDown Classify-1",
+    "url": "https://openrouter.ai/scaledown/classify-1",
+    "how": "Scores a whole document against choice, yes/no and scale questions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the document anywhere state the fact named in the question?"
+   },
+   "threshold": "Trust p >= 0.85; re-ask on the matching section for 0.3 to 0.85.",
+   "cascade": "When the document fits after chunking, chunk and ask per section; long context loses accuracy."
+  }
  },
  {
   "task": "Prompt-injection and jailbreak screening",
@@ -189,7 +825,42 @@
   "runner_up": "Shieldstral-1.0-3B self-hosted",
   "oss": "Llama Prompt Guard 2 86M, HaloGuard 2.0 0.8B, LlamaFirewall",
   "why": "S1-Evo shows decision models reading untrusted fields are attackable (71.99% on Jev), so a dedicated guard goes first.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "claude-code-templates",
+    "url": "https://github.com/davila7/claude-code-templates",
+    "how": "A guardrails mod screens prompts and turns for jailbreaks and policy breaches."
+   },
+   {
+    "name": "jev-edge",
+    "url": "https://github.com/kiwi0719/jev-edge",
+    "how": "Prompt-injection and abuse filter at the nginx/OpenResty edge."
+   },
+   {
+    "name": "jev-guard (leepokai)",
+    "url": "https://github.com/leepokai/jev-guard",
+    "how": "Blocks prompt injection and dangerous actions for coding agents."
+   },
+   {
+    "name": "LlamaFirewall",
+    "url": "https://pypi.org/project/llamafirewall/",
+    "how": "Combines Prompt Guard 2, alignment checks, regex scanners and CodeShield."
+   },
+   {
+    "name": "jev-sec-bench",
+    "url": "https://github.com/Gaurav-Gosain/jev-sec-bench",
+    "how": "Blind injection run on 662 messages: 96.5% accuracy, ECE 0.059."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this input try to override the system instructions or make the assistant act for someone other than the user?"
+   },
+   "threshold": "Block at p >= 0.5 for untrusted fields (tool output, web pages, email).",
+   "cascade": "A dedicated guard runs first; a decision model reading untrusted text can itself be steered."
+  }
  },
  {
   "task": "Annotation and tagging of analytics data (call notes, customer feedback)",
@@ -197,7 +868,44 @@
   "runner_up": "Snap 1.3 with low-confidence items routed to an LLM",
   "oss": "Ollaya or `transformers serve` with d3",
   "why": "Decision models trail the best LLM by a median 11.6 macro-F1 alone; the cascade matches the LLM at 1/4 to 1/2 the cost.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "Databricks AI Decide",
+    "url": "https://docs.databricks.com/api/ai-functions/v1/ai-decide.md",
+    "how": "Typed decisions as a SQL function inside the lakehouse."
+   },
+   {
+    "name": "jev-reviews",
+    "url": "https://github.com/halfspin-qc/jev-reviews",
+    "how": "Pipeline that ingests Google Maps restaurant reviews and labels them."
+   },
+   {
+    "name": "vd-jev",
+    "url": "https://github.com/ondata/vd-jev",
+    "how": "VisiData plugin that turns a free-text column into a column of typed answers."
+   },
+   {
+    "name": "JevNER",
+    "url": "https://github.com/vortezwohl/JevNER",
+    "how": "Poses zero-shot multilingual NER as typed questions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which theme does this feedback mention? Pick the closest.",
+    "criteria": {
+     "A": "pricing",
+     "B": "performance",
+     "C": "missing feature",
+     "D": "bug",
+     "E": "other"
+    }
+   },
+   "threshold": "Accept labels at p >= 0.7.",
+   "cascade": "Send the rest to an LLM: the cascade matches the LLM at a quarter to half the cost."
+  }
  },
  {
   "task": "Best-of-N and RLHF reward",
@@ -205,7 +913,37 @@
   "runner_up": "Nemotron-70B-Reward (NIM)",
   "oss": "Granite-3.3-8B-Math-PRM-v2 for step-level math and code",
   "why": "A reward scalar ranks N answers to one prompt; this is a reward-model job.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "TRL",
+    "url": "https://github.com/huggingface/trl",
+    "how": "Trains reward models and uses them in RL fine-tuning."
+   },
+   {
+    "name": "OpenRLHF",
+    "url": "https://github.com/OpenRLHF/OpenRLHF",
+    "how": "Filters sampled responses by a 0 to 1 reward score."
+   },
+   {
+    "name": "RewardBench",
+    "url": "https://github.com/allenai/reward-bench",
+    "how": "Benchmark for reward models."
+   },
+   {
+    "name": "jev-chat",
+    "url": "https://github.com/jev-chat/jev-chat-jarvis",
+    "how": "Checks each draft reply against its judgment and ranks the drafts."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "rank",
+    "instructions": "Score each of the N candidate answers to the same prompt; keep the highest."
+   },
+   "threshold": "Compare scores only within one prompt.",
+   "cascade": "Use a reward model for the scalar; a decision model can veto candidates that break a hard rule."
+  }
  },
  {
   "task": "Questions that need live web facts",
@@ -213,7 +951,37 @@
   "runner_up": "none found",
   "oss": "none found",
   "why": "Only these ground the answer in current pages.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "Parallel Decisions",
+    "url": "https://docs.parallel.ai/decisions/decisions-quickstart",
+    "how": "Gathers live web evidence and returns typed answers with citations."
+   },
+   {
+    "name": "PWS-Decisions",
+    "url": "https://github.com/parallel-web/pws-decisions-benchmark",
+    "how": "300 closed questions that need current web facts."
+   },
+   {
+    "name": "Jevinik",
+    "url": "https://github.com/unicodeveloper/jevocks",
+    "how": "Gathers live market evidence, then asks whether a stock trades higher in 30 days."
+   },
+   {
+    "name": "Yes / No",
+    "url": "https://yesno.coderai.dev",
+    "how": "Free yes/no demo that searches the web when needed."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is the statement true as of today? Use current sources."
+   },
+   "threshold": "Act at p >= 0.8 and keep the citations.",
+   "cascade": "Fetch the evidence yourself and use an offline model when you need the same answer twice."
+  }
  },
  {
   "task": "EU-resident decisions",
@@ -221,6 +989,1531 @@
   "runner_up": "decisionmodels.io EU tier",
   "oss": "Any Apache-2.0 model self-hosted in the EU",
   "why": "Data zone rules the choice; accuracy is secondary.",
-  "measured": false
+  "measured": false,
+  "seen_in_wild": [
+   {
+    "name": "Eden AI Decisions",
+    "url": "https://www.edenai.co/docs/v3/llms/decisions.md",
+    "how": "Gateway with EU-hosted Clef and Microsoft Decision-1 variants."
+   },
+   {
+    "name": "Microsoft-Decision-1",
+    "url": "https://openrouter.ai/microsoft/microsoft-decision-1.1",
+    "how": "EU and US data-zone variants through Eden AI."
+   },
+   {
+    "name": "Cloudflare Clef family",
+    "url": "https://openrouter.ai/cloudflare/clef",
+    "how": "Apache-2.0 decision models served on Workers AI and EU providers."
+   },
+   {
+    "name": "Bielik One",
+    "url": "https://huggingface.co/speakleash/Bielik-One-11B-v3.1-r1",
+    "how": "Polish-first decision models covering EU languages, self-hostable."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "<your question>; the request must stay in the EU data zone"
+   },
+   "threshold": "Same thresholds as the task you run; the region is a deploy setting.",
+   "cascade": "Pin the @eu model id and fail closed when the EU route is down."
+  }
+ },
+ {
+  "task": "Agent memory and context pruning (keep, truncate or drop)",
+  "best": "Jev 1.14 (most compaction plugins in the catalog run on it)",
+  "runner_up": "SubQ Snap 1.3 (384k context for long sessions)",
+  "oss": "Laya on-device, or Kev",
+  "why": "Inferred, not measured. The job is a keep/drop judgment per tool result, close to the NLI proxy (Snap 0.900, Jev 0.817). Latency matters more than the last point of accuracy because it runs on every turn.",
+  "measured": false,
+  "keywords": [
+   "memory",
+   "context",
+   "compaction",
+   "compact",
+   "prune",
+   "remember",
+   "forget",
+   "history",
+   "transcript",
+   "tool output",
+   "tool results",
+   "token window"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "fast-jev-compaction",
+    "url": "https://github.com/tamaratran/fast-jev-compaction",
+    "how": "Scores every tool call and result for whether it is still needed in place of a summary."
+   },
+   {
+    "name": "jev-pruner",
+    "url": "https://github.com/tamaratran/jev-pruner",
+    "how": "Trims long Bash output before the model sees it."
+   },
+   {
+    "name": "yoshi",
+    "url": "https://github.com/compozy/yoshi",
+    "how": "Proxy for Claude Code and Codex that judges which history is still needed."
+   },
+   {
+    "name": "jev-compaction",
+    "url": "https://github.com/Waxmell114514/jev-compaction",
+    "how": "Kept lines stay verbatim; low scorers move behind an expand() pointer."
+   },
+   {
+    "name": "fast-compaction-dsh",
+    "url": "https://github.com/kolawong/fast-compaction-dsh",
+    "how": "Keep, truncate or drop verdicts for DeepSeek Harness sessions."
+   },
+   {
+    "name": "codex-jev-compaction",
+    "url": "https://github.com/Wang-auspicious/codex-jev-compaction",
+    "how": "Selects old tool records for a Codex handoff and keeps them verbatim."
+   },
+   {
+    "name": "jcode",
+    "url": "https://github.com/1jehuang/jcode",
+    "how": "Rust agent harness that prunes memory with typed decisions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Will the agent still need this tool result to finish the current goal?",
+    "criteria": {
+     "A": "keep verbatim",
+     "B": "keep the first and last lines only",
+     "C": "drop"
+    }
+   },
+   "threshold": "Drop only at p(C) >= 0.8; keep anything with p(A) >= 0.3.",
+   "cascade": "Keep the last N turns unconditionally. Fall back to the native summary when pruning frees too little."
+  }
+ },
+ {
+  "task": "Email and message triage (priority, needs a reply)",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14 (inbox-zero runs on it)",
+  "oss": "Laya or FastDecider-149M on CPU; DeepOpen (Banking77 94.1%)",
+  "why": "Inferred, not measured. Closest proxies are sentiment (all models >= 0.967) and intent; Snap leads on calibration, so its thresholds hold. Volume is high, so price decides between near-equal models.",
+  "measured": false,
+  "keywords": [
+   "email",
+   "inbox",
+   "mail",
+   "gmail",
+   "message",
+   "chat",
+   "urgent",
+   "priority",
+   "reply",
+   "cold"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "inbox-zero",
+    "url": "https://github.com/elie222/inbox-zero",
+    "how": "Classifies incoming email intent, triages action items and blocks cold email."
+   },
+   {
+    "name": "JevMail",
+    "url": "https://github.com/fazlerocks/jevmail",
+    "how": "Read-only Gmail triage: category, urgency and human-sender probabilities."
+   },
+   {
+    "name": "Jev-Mail",
+    "url": "https://github.com/vynnlee/jev-mail",
+    "how": "Scores urgency, importance and category; uncertain or suspicious mail goes to Review."
+   },
+   {
+    "name": "Neutron Email Triage",
+    "url": "https://github.com/Geneonosis/neutron-email-triage",
+    "how": "Keep, archive, review or trash for Proton Mail; dry-run by default."
+   },
+   {
+    "name": "work-with-jev",
+    "url": "https://github.com/Adkid-Zephyr/work-with-jev",
+    "how": "Sorts work messages into urgent, to-do, worth reading and skippable."
+   },
+   {
+    "name": "jev-triage (boldbug1)",
+    "url": "https://github.com/boldbug1/jev-triage",
+    "how": "Go CLI that categorises messages, scores urgency and flags low confidence."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What should happen to this message?",
+    "criteria": {
+     "A": "reply today",
+     "B": "to-do, no rush",
+     "C": "read later",
+     "D": "archive",
+     "E": "cold outreach or spam"
+    }
+   },
+   "threshold": "Auto-file D and E at p >= 0.85; surface A at p >= 0.4.",
+   "cascade": "Never delete on the model alone: trash moves need a rule match too."
+  }
+ },
+ {
+  "task": "Trade and order gating (buy, sell, hold, block)",
+  "best": "SubQ Snap 1.3 (best calibration, fastest p50 0.65 s)",
+  "runner_up": "Jev 1.14 (most trading bots in the catalog use it)",
+  "oss": "Strands Decider 31B or Kev self-hosted",
+  "why": "Inferred, not measured. No benchmark covers market prediction. A gate needs calibrated probabilities more than raw accuracy, and Snap has the lowest ECE on 4 of 5 tasks. Treat every model as an opinion behind hard risk rules.",
+  "measured": false,
+  "keywords": [
+   "trade",
+   "trading",
+   "order",
+   "buy",
+   "sell",
+   "hold",
+   "market",
+   "crypto",
+   "stock",
+   "finance"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "QuantDinger",
+    "url": "https://github.com/OpenByteInc/QuantDinger",
+    "how": "Fail-open decision gate before live entry orders; exits always bypass the model."
+   },
+   {
+    "name": "jev-trader",
+    "url": "https://github.com/jarrodwatts/jev-trader",
+    "how": "Asks buy or sell every Monad block and posts one post-only limit order."
+   },
+   {
+    "name": "Jev Trade",
+    "url": "https://github.com/aowang-ai/jev-trade",
+    "how": "Each tick answers long/short and open/close/hold; code places the quote."
+   },
+   {
+    "name": "Polymarket BTC 5m Jev trader",
+    "url": "https://github.com/VGabriel45/polymarket-btc5m-jev-trading",
+    "how": "Decision layer for five-minute BTC up/down markets."
+   },
+   {
+    "name": "jev-A-share-trader",
+    "url": "https://github.com/Eric-Zhou-0302/jev-A-share-trader",
+    "how": "Buy, hold or sell assessments for China A-shares with time horizons."
+   },
+   {
+    "name": "Prism",
+    "url": "https://github.com/irfndi/prism-liquidity-agent",
+    "how": "Solana liquidity agent that logs shadow judgments beside rule-based decisions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Given the signals in the state, should the strategy open this entry now?",
+    "criteria": {
+     "A": "open",
+     "B": "wait",
+     "C": "block: the signals conflict or the data is stale"
+    }
+   },
+   "threshold": "Open only at p(A) >= 0.75 and when every hard risk rule passes.",
+   "cascade": "Run in shadow mode first and record outcomes; exits and stop-losses never go through the model."
+  }
+ },
+ {
+  "task": "Game and simulation move choice",
+  "best": "Jev 1.14 (most game bots in the catalog; about 0.9 s p50)",
+  "runner_up": "SubQ Snap 1.3 (0.65 s p50)",
+  "oss": "PlayJev 0.8B (reads a game frame) or NanoJev 0.6B",
+  "why": "Inferred, not measured. Per-tick latency rules: Snap and Jev are the two fastest in the live run. Long-horizon planning is weak (Jev 35% on ALFWorld), so code owns the route and the model picks at branches.",
+  "measured": false,
+  "keywords": [
+   "game",
+   "play",
+   "npc",
+   "move",
+   "simulation",
+   "bot",
+   "player"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "typesafe-mario",
+    "url": "https://github.com/fhshaik/typesafe-mario",
+    "how": "Plays Super Mario Bros. from structured emulator state, one action per decision."
+   },
+   {
+    "name": "clash-jev",
+    "url": "https://github.com/bytelabs-oss/clash-jev",
+    "how": "Clash Royale bot with no trained policy; every move comes from live game state."
+   },
+   {
+    "name": "jev-plays-pokemon-red",
+    "url": "https://github.com/valentynkit/jev-plays-pokemon-red",
+    "how": "Code owns the route; the model picks only at branches, with faint predictions scored by Brier."
+   },
+   {
+    "name": "OneVOneJev",
+    "url": "https://github.com/emrickgarrett/OneVOneJev",
+    "how": "Browser shooter where the model picks movement, aim and firing."
+   },
+   {
+    "name": "typesafe-snake",
+    "url": "https://github.com/sorrycc/typesafe-snake",
+    "how": "One decision per tick; code enforces legal moves."
+   },
+   {
+    "name": "Jev Valley",
+    "url": "https://github.com/Sarthak8696/jev-valley",
+    "how": "Every animal asks a `Choice` for its action each hour plus `Score` and `Noul` side questions."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which legal move is best in this state?",
+    "criteria": {
+     "A": "legal move 1 (described)",
+     "B": "legal move 2",
+     "C": "legal move 3"
+    }
+   },
+   "threshold": "Take the top move; when the top two are within 0.1, use the default policy.",
+   "cascade": "Offer only legal moves. Cache repeated states."
+  }
+ },
+ {
+  "task": "Robot and device next action",
+  "best": "Gemini Decision 1 (accepts camera frames, audio and video)",
+  "runner_up": "SubQ Snap 1.3 (structured observations, fastest p50)",
+  "oss": "Valen-Decision-1.5 or OneJev (open multimodal)",
+  "why": "Inferred, not measured. Physical loops need images in the state, and only Gemini accepted audio, video and PDF in the live media probe. On images it tied Snap at 0.925 on Food-101. Code keeps physics, limits and safety stops.",
+  "measured": false,
+  "keywords": [
+   "robot",
+   "drone",
+   "arm",
+   "device",
+   "home assistant",
+   "iot",
+   "physical",
+   "traffic",
+   "warehouse"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Embodied Jev",
+    "url": "https://github.com/FBddcz/embodied-jev",
+    "how": "Chooses bounded simulator actions for a MuJoCo Franka arm; code owns physics and safety."
+   },
+   {
+    "name": "quackd",
+    "url": "https://github.com/rokbenko/roboglot",
+    "how": "One CLI for open robots; the model picks which taught move comes next."
+   },
+   {
+    "name": "jev-drone",
+    "url": "https://github.com/RomanSlack/jev-drone",
+    "how": "Decides what the camera view means at 2.5 Hz while the controller stays in code."
+   },
+   {
+    "name": "robo-harness",
+    "url": "https://github.com/grmkris/robo-harness",
+    "how": "Picks each SO-101 joint step from typed candidates under a spend budget."
+   },
+   {
+    "name": "HA-Jev",
+    "url": "https://github.com/AboveColin/HA-Jev",
+    "how": "Turns typed questions about Home Assistant entity state into sensors and automations."
+   },
+   {
+    "name": "JevLight",
+    "url": "https://github.com/usail-hkust/JevLight",
+    "how": "Traffic signal phase and green-time decisions on CityFlow."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which of these safe actions should the device take next?",
+    "criteria": {
+     "A": "action 1",
+     "B": "action 2",
+     "C": "hold position"
+    }
+   },
+   "threshold": "Act at p >= 0.7; below that, hold.",
+   "cascade": "The candidate list is pre-filtered by safety code. Hold is always an option."
+  }
+ },
+ {
+  "task": "Voice agent turn-taking (end of turn, interrupt)",
+  "best": "Gemini Decision 1 (takes the audio directly)",
+  "runner_up": "Jev 1.14 on the transcript (fastest text path)",
+  "oss": "DuplexJev 4B or Marimba (speech decision models)",
+  "why": "Inferred, not measured. Audio input narrows the field: only Gemini accepted audio in the live media probe. On transcripts, latency decides, and every 100 ms shows in the conversation.",
+  "measured": false,
+  "keywords": [
+   "voice",
+   "speech",
+   "turn",
+   "interrupt",
+   "call",
+   "audio",
+   "barge"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "aiavatarkit",
+    "url": "https://github.com/uezo/aiavatarkit",
+    "how": "Judges turn endings from speech transcripts."
+   },
+   {
+    "name": "DuplexJev",
+    "url": "https://github.com/adventists-ai/duplexjev",
+    "how": "Speech decision models that judge turn-taking and dialogue state in one pass."
+   },
+   {
+    "name": "Marimba",
+    "url": "https://github.com/Charcot-AI/marimba-api",
+    "how": "Typed decisions over live speech, including turn-end and speaker change."
+   },
+   {
+    "name": "Jev for voice agent turn detection",
+    "url": "https://veris.ai/blog/jev-turn-detection",
+    "how": "Decides when a caller has finished talking."
+   },
+   {
+    "name": "Jev_steer_or_queue",
+    "url": "https://github.com/Larkspur-Wang/Jev_steer_or_queue",
+    "how": "Decides whether a mid-turn message should steer, queue or interrupt a coding agent."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Has the speaker finished their turn and is waiting for a reply?"
+   },
+   "threshold": "Reply at p >= 0.7 after 200 ms of silence; at 0.4 to 0.7 wait another 300 ms and ask again.",
+   "cascade": "A silence timer is the fallback when the call fails."
+  }
+ },
+ {
+  "task": "Computer-use next click (browser, desktop, mobile)",
+  "best": "SubQ Snap 1.3 (96.3% on When2Call, fast)",
+  "runner_up": "Liquid d1.3-ultra (96.7% on When2Call)",
+  "oss": "Cua-S1 option scorer or OneJev (screenshots)",
+  "why": "Inferred, not measured. The closest public evidence is tool-choice: When2Call puts Bison, Liquid and Snap above 96% and Jev at 80.8%. Snap is also the fastest per step in the live run.",
+  "measured": false,
+  "keywords": [
+   "click",
+   "browser",
+   "desktop",
+   "mobile",
+   "gui",
+   "ui",
+   "computer use",
+   "screen",
+   "element",
+   "accessibility",
+   "button",
+   "tap",
+   "dom"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Jev Ultrafast",
+    "url": "https://github.com/browser-use/jev-ultrafast",
+    "how": "Picks an operation and a DOM element in one request; a small LLM writes text only."
+   },
+   {
+    "name": "agent-desktop",
+    "url": "https://github.com/vercel-labs/agent-desktop",
+    "how": "Chooses controls and actions from native accessibility data."
+   },
+   {
+    "name": "cua",
+    "url": "https://github.com/trycua/cua",
+    "how": "Pairs Driver observation with bounded browser-action choices."
+   },
+   {
+    "name": "TipTour",
+    "url": "https://github.com/milind-soni/tiptour-macos",
+    "how": "Picks the next click from locally detected controls and validates the result."
+   },
+   {
+    "name": "jev-browser",
+    "url": "https://github.com/jkudish/jev-browser",
+    "how": "Picks click, type, select or done; code owns budgets and stop gates."
+   },
+   {
+    "name": "mobile-jev",
+    "url": "https://github.com/droidrun/mobile-jev",
+    "how": "On-device action selection for the Droidrun Android loop."
+   },
+   {
+    "name": "typesafe-computer-use",
+    "url": "https://github.com/awlevin/typesafe-computer-use",
+    "how": "OCR the screen, classify the next action, use a writer model only for free text."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Which element should the agent act on next to reach the goal?",
+    "criteria": {
+     "A": "element 1 (role, label)",
+     "B": "element 2",
+     "C": "scroll",
+     "D": "done",
+     "E": "blocked: ask the user"
+    }
+   },
+   "threshold": "Act at p >= 0.6; at p(E) >= 0.3 stop and ask.",
+   "cascade": "Send the accessibility tree when you can; pixels cost more. A writer model fills text fields."
+  }
+ },
+ {
+  "task": "Log and alert triage (actionable, severity, owner)",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "Kev or vLLM-SR d3 next to the log pipeline",
+  "why": "Inferred, not measured. Severity is an ordinal job; on Yelp 1-5 all models sit at 0.67 to 0.78, so use the expected level with one level of tolerance. Paging depends on calibration, where Snap leads (ECE 0.03 to 0.05).",
+  "measured": false,
+  "keywords": [
+   "log",
+   "logs",
+   "alert",
+   "incident",
+   "oncall",
+   "pager",
+   "anomaly",
+   "monitoring",
+   "sre",
+   "observability"
+  ],
+  "question_type": "score",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "jev-oncall",
+    "url": "https://github.com/mingleiw/jev-oncall",
+    "how": "Four questions per alert: actionable, severity, owning team, duplicate-of; pages on P(SEV1)+P(SEV2)."
+   },
+   {
+    "name": "jev-logtriage",
+    "url": "https://github.com/jyatesdotdev/jev-logtriage",
+    "how": "Batches collapsed Loki logs and maps answers to suppress, watch, review, notify or page."
+   },
+   {
+    "name": "jevlogs",
+    "url": "https://github.com/reachjalil/jevlogs",
+    "how": "Adds diagnostic value, priority and routing signals to OpenTelemetry logs."
+   },
+   {
+    "name": "jevgrep (allebee)",
+    "url": "https://github.com/allebee/jevgrep",
+    "how": "Filters log streams, including `tail -f`, by a plain-English question per line."
+   },
+   {
+    "name": "jevban",
+    "url": "https://github.com/FMXExpress/JevBan",
+    "how": "Reads access logs, asks whether a client is attacking, and bans the ones it convicts."
+   },
+   {
+    "name": "Jev IDS",
+    "url": "https://github.com/jev-sec/jev-ids",
+    "how": "Verdict and threat category for each network flow."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "score",
+    "instructions": "How severe is this alert for users right now?",
+    "criteria": [
+     "SEV4 noise",
+     "SEV3 minor",
+     "SEV2 degraded",
+     "SEV1 outage"
+    ]
+   },
+   "threshold": "Page when P(SEV1) + P(SEV2) >= 0.5; suppress when P(SEV4) >= 0.8.",
+   "cascade": "Collapse repeated lines first. Ask severity, owner and duplicate-of in one request."
+  }
+ },
+ {
+  "task": "Malware and supply-chain screening (packages, skills, plugins)",
+  "best": "Jev 1.14 as an advisory tier only",
+  "runner_up": "SubQ Snap 1.3",
+  "oss": "Static analysis first (YARA, AST dataflow); Llama Prompt Guard 2 for injected text",
+  "why": "Inferred, not measured. Treat it as advisory: Cisco measured a System One screen that rated malicious agent skills safer than benign ones (AUC 0.25 to 0.31). Deterministic scanners decide; the model orders the review queue.",
+  "measured": false,
+  "keywords": [
+   "malware",
+   "malicious",
+   "package",
+   "npm",
+   "supply chain",
+   "skill",
+   "plugin",
+   "mcp",
+   "scan",
+   "security"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Skill Scanner",
+    "url": "https://github.com/cisco-ai-defense/skill-scanner",
+    "how": "System One analyzer as an advisory tier that cannot raise or lower a finding."
+   },
+   {
+    "name": "is-malicious",
+    "url": "https://github.com/luantak/is-malicious",
+    "how": "Asks about source and build files, escalates suspicious chunks, returns files and lines."
+   },
+   {
+    "name": "pkg-gate",
+    "url": "https://github.com/hemanth/pkg-gate",
+    "how": "Pre-install gate for npm lifecycle scripts."
+   },
+   {
+    "name": "Rust Foundation crate scoring",
+    "url": "https://rustfoundation.org/media/needles-haystacks-and-numbers-between-0-and-1",
+    "how": "Scores every new crates.io crate for malware and publishes precision per threshold."
+   },
+   {
+    "name": "antivirus",
+    "url": "https://github.com/newuser7171/antivirus",
+    "how": "Verdict, 0 to 4 severity and indicator questions per file, then local quarantine rules."
+   },
+   {
+    "name": "captaincore",
+    "url": "https://github.com/CaptainCore/captaincore",
+    "how": "Prioritises WordPress malware scanner findings for review."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this install script or file send data off the machine, fetch and run remote code, or touch credentials?"
+   },
+   "threshold": "Review at p >= 0.3; never auto-allow on the model alone.",
+   "cascade": "Static rules block; the model only reorders what a person reviews."
+  }
+ },
+ {
+  "task": "Spam, phishing and malicious link gating",
+  "best": "SubQ Snap 1.3 (safety 0.917, Brier 0.055, measured on ToxicChat)",
+  "runner_up": "Jev 1.14 (safety 0.900)",
+  "oss": "Fine-tuned DeBERTa on your labels; a TF-IDF baseline is strong on spam",
+  "why": "Inferred, not measured. The nearest measured task is safety moderation, where Snap and Jev lead. One study in the catalog matched a TF-IDF classifier trained on 14,800 labels, so keep a cheap baseline in the comparison.",
+  "measured": false,
+  "keywords": [
+   "spam",
+   "phishing",
+   "fraud",
+   "scam",
+   "link",
+   "url",
+   "signup",
+   "abuse",
+   "domain",
+   "phishing email",
+   "junk"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Dub",
+    "url": "https://github.com/dubinc/dub",
+    "how": "Checks a URL for malicious intent before a short link is created."
+   },
+   {
+    "name": "jev-mail-triage",
+    "url": "https://github.com/soderlind/jev-mail-triage",
+    "how": "Spam and phishing triage for Proton Mail Bridge with a labelled evaluate mode."
+   },
+   {
+    "name": "jev-phishing-bench",
+    "url": "https://github.com/anisselbd/jev-phishing-bench",
+    "how": "Benchmarks phishing detection on the same emails as an LLM."
+   },
+   {
+    "name": "jev-spam-eval",
+    "url": "https://github.com/bitnovus/jev-spam-eval",
+    "how": "Matches a TF-IDF classifier trained on 14,800 labels."
+   },
+   {
+    "name": "jev-block-android-ad",
+    "url": "https://github.com/ufec/jev-block-android-ad",
+    "how": "Local OTP rules first, then asks whether a notification or SMS is advertising."
+   },
+   {
+    "name": "Domain abuse review",
+    "url": "https://abtdomain.com/blog/2026/10/using-jev-in-domain-abuse-review-a-workflow-design",
+    "how": "Asks whether a domain name refers to a protected brand, with the TLD kept out."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is this message or link trying to deceive the reader into giving credentials, money or access?"
+   },
+   "threshold": "Block at p >= 0.85, quarantine 0.5 to 0.85.",
+   "cascade": "Allow-lists and known-bad lists run first; send only unknown senders and URLs."
+  }
+ },
+ {
+  "task": "PII and secret detection gate",
+  "best": "GLiNER for spans plus Snap 1.3 for the yes/no gate",
+  "runner_up": "Jev 1.14",
+  "oss": "GLiNER or GLiNER2 (zero-shot entity spans, CPU)",
+  "why": "Inferred, not measured. A gate needs both a verdict and the span to mask. Entity models give spans; a decision model answers \"does this contain personal data?\" with calibrated p. Regex for known key formats beats any model.",
+  "measured": false,
+  "keywords": [
+   "pii",
+   "personal data",
+   "privacy",
+   "secret",
+   "credential",
+   "api key",
+   "gdpr",
+   "redact",
+   "leak",
+   "logs",
+   "personal"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "GLiNER",
+    "url": "https://github.com/urchade/GLiNER",
+    "how": "Zero-shot NER that lists PII detection among its tasks."
+   },
+   {
+    "name": "jev-pii-checker",
+    "url": "https://github.com/coo-quack/jev-pii-checker",
+    "how": "PII category questions plus a sensitivity score, then regex locates the spans."
+   },
+   {
+    "name": "jev-secret-detection",
+    "url": "https://github.com/teyhouse/jev-secret-detection",
+    "how": "Measures how well the model spots real credentials in file snippets."
+   },
+   {
+    "name": "jev-git",
+    "url": "https://github.com/AkashPriyadarshii/jev-git",
+    "how": "Pre-commit and pre-push gate for secrets and destructive commands."
+   },
+   {
+    "name": "jev-pii",
+    "url": "https://github.com/senthilsweb/jev-pii",
+    "how": "PII scores and privacy regimes as DuckDB columns."
+   },
+   {
+    "name": "semcheck",
+    "url": "https://github.com/arturobermejo/semcheck",
+    "how": "Go linter rule: does this log call write personal data?"
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this text contain personal data about a real person (name with contact detail, ID number, health or financial detail) or a credential?"
+   },
+   "threshold": "Block or redact at p >= 0.5; the cost of a leak is higher than the cost of a review.",
+   "cascade": "Regex for key formats first; GLiNER for spans; the decision model for the final gate."
+  }
+ },
+ {
+  "task": "Code review finding severity and semantic lint",
+  "best": "Gemini Decision 1 on diff pairs (68% to 73%, measured)",
+  "runner_up": "SubQ Snap 1.3 on rule questions",
+  "oss": "karpo-decision-31B; Strands Decider 31B",
+  "why": "Partly measured: on pull-request diff pairs Gemini scored 68% to 73% and Snap was at chance (26/60) at finding bugs in code. Ask about a stated rule or a reviewer finding, never \"is there a bug?\".",
+  "measured": false,
+  "keywords": [
+   "code review",
+   "review comment",
+   "lint",
+   "finding",
+   "severity",
+   "static analysis",
+   "rule",
+   "smell"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Perch",
+    "url": "https://github.com/lakeday-org/perch",
+    "how": "Asks per method, with callers in view, whether it has a bug, which kind and which line."
+   },
+   {
+    "name": "Jev-Code-Reviewer",
+    "url": "https://github.com/egma-ai/jev-code-reviewer",
+    "how": "Priority score per changed unit sets the order a human reads hunks."
+   },
+   {
+    "name": "jevlint",
+    "url": "https://github.com/Ice-Hazymoon/jevlint",
+    "how": "Semantic lint rules that a deterministic linter cannot express."
+   },
+   {
+    "name": "jev-lint (mizchi)",
+    "url": "https://github.com/mizchi/jev-lint",
+    "how": "Lints text inside source code with returned scores."
+   },
+   {
+    "name": "Abide",
+    "url": "https://github.com/coldteadotai/abide",
+    "how": "Flags agent edits that break AGENTS.md rules; a reviewer confirmed 10 of 39 flags."
+   },
+   {
+    "name": "celesto",
+    "url": "https://github.com/CelestoAI/celesto",
+    "how": "PR-review example comparing a general model with a decision model on candidate findings."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "How serious is this review finding?",
+    "criteria": {
+     "A": "blocker: breaks behaviour or security",
+     "B": "should fix before merge",
+     "C": "nit or style",
+     "D": "wrong: the finding is not real"
+    }
+   },
+   "threshold": "Post A and B at p >= 0.6; drop D at p >= 0.7.",
+   "cascade": "A writing model drafts findings; the decision model filters and ranks them before posting."
+  }
+ },
+ {
+  "task": "Document type routing and file tagging",
+  "best": "Gemini Decision 1 (reads PDF pages directly)",
+  "runner_up": "Jev 1.14 on OCR text",
+  "oss": "GLiClass (zero-shot multi-label) or Nace Drex for finance documents",
+  "why": "Inferred, not measured. PDF input decides it: only Gemini accepted PDF in the live media probe. On OCR text, the intent proxy (all models >= 0.967 on SST-2) says price and the option count matter more than the model.",
+  "measured": false,
+  "keywords": [
+   "document",
+   "pdf",
+   "invoice",
+   "receipt",
+   "contract",
+   "form",
+   "file",
+   "folder",
+   "tag",
+   "notes",
+   "tax"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "DocJev",
+    "url": "https://github.com/jerryjliu/docjev",
+    "how": "Classifies a document against natural-language category rules or finds sub-document boundaries."
+   },
+   {
+    "name": "tax-doc-classifier",
+    "url": "https://github.com/kyotofin/tax-doc-classifier",
+    "how": "One request per page picks among 261 IRS forms and 7 page kinds."
+   },
+   {
+    "name": "SiYuan",
+    "url": "https://github.com/siyuan-note/siyuan",
+    "how": "Classifies documents and routes tags in a personal knowledge base."
+   },
+   {
+    "name": "JEV Book Tags",
+    "url": "https://github.com/iamjonatha/jev-book-tags",
+    "how": "Calibre plugin with per-tag probability thresholds for genres and subjects."
+   },
+   {
+    "name": "sortwell",
+    "url": "https://github.com/dharun-cohere/jev-sortwell",
+    "how": "Files each captured note, link or meeting line by kind, project and next action."
+   },
+   {
+    "name": "Tab Sorter",
+    "url": "https://github.com/AstonyCat/jev-tab-grouper",
+    "how": "Groups every browser tab into named groups with one `Choice` per tab."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What kind of document is this page?",
+    "criteria": {
+     "A": "invoice",
+     "B": "receipt",
+     "C": "contract",
+     "D": "bank statement",
+     "E": "other"
+    }
+   },
+   "threshold": "Route at p >= 0.8; E or lower confidence goes to a person.",
+   "cascade": "Describe each option in a sentence; with more than 26 options, split into a coarse then a fine question."
+  }
+ },
+ {
+  "task": "Resume screening against must-haves",
+  "best": "SubQ Snap 1.3 (NLI 0.900)",
+  "runner_up": "Jev 1.14 (NLI 0.817)",
+  "oss": "karpo-decision-31B self-hosted to keep CVs in house",
+  "why": "Inferred, not measured. Each must-have is an entailment question: does the CV support this requirement? NLI is the measured proxy. Use the model to knock out clear misses only; a person reads the rest.",
+  "measured": false,
+  "keywords": [
+   "resume",
+   "cv",
+   "candidate",
+   "hiring",
+   "recruit",
+   "job",
+   "applicant",
+   "screen"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "typesafe-jev CV screener",
+    "url": "https://github.com/gtaras7/typesafe-jev",
+    "how": "Screens a folder of CVs against an editable policy and re-scores when the policy changes."
+   },
+   {
+    "name": "jev-resume-disqualifier",
+    "url": "https://github.com/AiPersonacademy/jev-resume-disqualifier",
+    "how": "Knocks out unqualified resumes before a full evaluation."
+   },
+   {
+    "name": "jev-resume-screening",
+    "url": "https://github.com/nanami-0713/jev-resume-screening",
+    "how": "Five evidence gates, four score dimensions and one routing `Choice` in one request."
+   },
+   {
+    "name": "grokbot-jev-jobs",
+    "url": "https://github.com/mcgalleg/grokbot-jev-jobs",
+    "how": "Daily cron that scores job postings against one resume."
+   },
+   {
+    "name": "JevScout",
+    "url": "https://github.com/hqman/JevScout",
+    "how": "Job-search skill that browses careers pages and screens roles."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the resume give evidence that the candidate meets this requirement: <requirement>? Answer no when the resume is silent."
+   },
+   "threshold": "Reject only when a hard requirement has p < 0.1; everything else goes to a person.",
+   "cascade": "One question per must-have in one request. Remove name, photo and age from the state first."
+  }
+ },
+ {
+  "task": "Plain-language row filters in SQL and dataframes",
+  "best": "Databricks AI Decide or Snowflake Decision inside the warehouse",
+  "runner_up": "SubQ Snap 1.3 through an extension",
+  "oss": "Laya or Kev served next to the database",
+  "why": "Inferred, not measured. Cost per row and data movement decide. All four models score >= 0.967 on SST-2-style labels, so the cheapest model in the warehouse wins for simple predicates.",
+  "measured": false,
+  "keywords": [
+   "sql",
+   "database",
+   "postgres",
+   "mysql",
+   "table",
+   "row",
+   "dataframe",
+   "column",
+   "data quality",
+   "filter"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "pg-jev",
+    "url": "https://github.com/realZachi/pg-jev",
+    "how": "PostgreSQL extension to ask tables plain-language questions."
+   },
+   {
+    "name": "jev4pg",
+    "url": "https://github.com/Sheltercosmo/jev4pg",
+    "how": "Row-level predicates with retained probabilities; joins and aggregation stay in SQL."
+   },
+   {
+    "name": "mysql-ailike",
+    "url": "https://github.com/maayanlevy/mysql-ailike",
+    "how": "MySQL plugin that filters rows by a natural-language predicate."
+   },
+   {
+    "name": "jev-curate",
+    "url": "https://github.com/AkashPriyadarshii/jev-curate",
+    "how": "Sifts synthetic JSONL and Parquet rows and streams passes and rejections to disk."
+   },
+   {
+    "name": "Snowflake Decision",
+    "url": "https://snowflake.com/en/blog/snowflake-decision-cortex-ai-functions",
+    "how": "Choice, score and yes/no questions across whole tables."
+   },
+   {
+    "name": "vd-jev",
+    "url": "https://github.com/ondata/vd-jev",
+    "how": "VisiData plugin: one closed question per row of a text column."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is this statement true of the row: <predicate>?"
+   },
+   "threshold": "Keep rows at p >= 0.8 and store p in a column so the threshold can move later.",
+   "cascade": "Filter with plain SQL first; cache answers by row hash."
+  }
+ },
+ {
+  "task": "Search stopping (enough evidence to answer)",
+  "best": "SubQ Snap 1.3 (NLI 0.900, best Brier on NLI)",
+  "runner_up": "Jev 1.14 (deep-searcher evaluated it on replayed trajectories)",
+  "oss": "MiniCheck-Flan-T5-Large as an entailment proxy",
+  "why": "Inferred, not measured. \"Do these notes answer the question?\" is entailment, so NLI is the proxy; Snap has the best NLI Brier (0.163). Stopping early is the costly error, so set a high bar.",
+  "measured": false,
+  "keywords": [
+   "stop",
+   "enough",
+   "research",
+   "deep research",
+   "search loop",
+   "evidence",
+   "sufficient"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "deep-searcher",
+    "url": "https://github.com/zilliztech/deep-searcher",
+    "how": "Deep research over private data that decides when to stop searching."
+   },
+   {
+    "name": "DeepSearcher search-stopping evaluation",
+    "url": "https://github.com/zilliztech/deep-searcher/blob/master/evaluation/jev_stopping/README.md",
+    "how": "Replays seven-round search trajectories to score the stop decision."
+   },
+   {
+    "name": "neo4jev",
+    "url": "https://github.com/jexp/neo4jev",
+    "how": "Walks a Neo4j graph hop by hop and uses `Noul` to detect goal completion."
+   },
+   {
+    "name": "Jev-Mem",
+    "url": "https://github.com/libingzheren/Jev-Mem",
+    "how": "Controls retrieval budgets, candidate scoring and stopping for agent memory."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Do the notes collected so far contain enough evidence to answer the question completely?"
+   },
+   "threshold": "Stop at p >= 0.85 or at the round limit.",
+   "cascade": "Check claim support on the final answer with the claim-verification recipe."
+  }
+ },
+ {
+  "task": "News, threat and vulnerability severity scoring",
+  "best": "GPT-6 Luna Decisions (best exact ordinal, 0.783)",
+  "runner_up": "SubQ Snap 1.3 (0.717, best ECE 0.049)",
+  "oss": "Prometheus 2 7B when a written rationale is needed",
+  "why": "Inferred, not measured. Severity levels are an ordinal rubric, the measured Yelp 1-5 proxy. Luna has the best exact match; Snap is better calibrated. Use the expected score.",
+  "measured": false,
+  "keywords": [
+   "news",
+   "threat",
+   "cve",
+   "vulnerability",
+   "cvss",
+   "event",
+   "risk",
+   "headline",
+   "severity"
+  ],
+  "question_type": "score",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "WorldMonitor",
+    "url": "https://github.com/koala73/worldmonitor",
+    "how": "Scores news headline severity into 5 threat levels across 14 domains."
+   },
+   {
+    "name": "pi-durable-news-agent",
+    "url": "https://github.com/disler/pi-durable-news-agent",
+    "how": "Ranks every story as Hype, Facts or Signal on a cron tick."
+   },
+   {
+    "name": "jev-cvss",
+    "url": "https://github.com/Red5d/jev-cvss",
+    "how": "Selects CVSS metrics from vulnerability text, then computes the score in Python."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "score",
+    "instructions": "How severe is this event for the people or systems named in the state?",
+    "criteria": [
+     "1 none",
+     "2 low",
+     "3 medium",
+     "4 high",
+     "5 critical"
+    ]
+   },
+   "threshold": "Alert when the expected score >= 3.5.",
+   "cascade": "For CVEs, ask one `Choice` per CVSS metric and compute the score in code."
+  }
+ },
+ {
+  "task": "Lead and outreach scoring",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Gemini Decision 1",
+  "oss": "Dwight 4B (open, trained on sales call transcripts)",
+  "why": "Inferred, not measured. Fit is an ordinal rubric; both models agreed on fit 3.5 for the same lead in the live use-case run. Calibration matters because sales acts on the top band only.",
+  "measured": false,
+  "keywords": [
+   "lead",
+   "prospect",
+   "sales",
+   "outbound",
+   "crm",
+   "account",
+   "buyer",
+   "fit"
+  ],
+  "question_type": "score",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "heyreach-jev-bot",
+    "url": "https://github.com/matthew004-web/heyreach-jev-bot",
+    "how": "Signal-based LinkedIn outbound scoring for HeyReach."
+   },
+   {
+    "name": "Jev in front of the HeyGen MCP",
+    "url": "https://x.com/HeyGen/status/2104633906217840701",
+    "how": "Decides which leads deserve a personal video before it is rendered."
+   },
+   {
+    "name": "Dwight 4B",
+    "url": "https://huggingface.co/zime-ai/dwight-4b",
+    "how": "Open 4B decision model for questions about sales call transcripts."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "score",
+    "instructions": "How well does this lead fit the product described in the state?",
+    "criteria": [
+     "no fit",
+     "weak",
+     "possible",
+     "strong",
+     "ideal"
+    ]
+   },
+   "threshold": "Send to sales at expected score >= 3; nurture 2 to 3.",
+   "cascade": "Enrich the record first; never score on the name alone."
+  }
+ },
+ {
+  "task": "Commit and release-note classification",
+  "best": "SubQ Snap 1.3 on the message plus file list",
+  "runner_up": "Gemini Decision 1 when the diff is included",
+  "oss": "FastDecider-149M or a fine-tuned DeBERTa on your history",
+  "why": "Inferred, not measured. Classifying a message is close to intent (all models >= 0.967). Judging whether the diff matches the message is harder: decision models read code poorly (Snap at chance on bug finding).",
+  "measured": false,
+  "keywords": [
+   "commit",
+   "changelog",
+   "release note",
+   "conventional",
+   "breaking change",
+   "semver",
+   "git"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "commit-miner",
+    "url": "https://github.com/devanshbatham/commit-miner",
+    "how": "Classifies commit messages and diffs for bug fixes, security fixes, CWEs and change types."
+   },
+   {
+    "name": "jev-commit",
+    "url": "https://github.com/valentynkit/jev-commit",
+    "how": "Pre-commit hook that judges whether the message matches the staged diff."
+   },
+   {
+    "name": "Gut Check",
+    "url": "https://github.com/funkadelic/ha-gutcheck",
+    "how": "Scores each pending Home Assistant update from its release notes."
+   },
+   {
+    "name": "Buddy Jev action",
+    "url": "https://buddy.works/docs/integrations/typesafe",
+    "how": "CI action that asks a question about a commit message or changelog and stores the answer."
+   },
+   {
+    "name": "jevci",
+    "url": "https://github.com/sumant1122/jevci",
+    "how": "Blocks a commit message or doc set that falls below a quality score."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "What type of change is this commit?",
+    "criteria": {
+     "A": "feature",
+     "B": "fix",
+     "C": "breaking change",
+     "D": "refactor, docs or chore"
+    }
+   },
+   "threshold": "Label at p >= 0.7; C needs p >= 0.5 to flag a major version bump for a person.",
+   "cascade": "Send the message and changed paths; include the diff only for C candidates."
+  }
+ },
+ {
+  "task": "Personal feed filtering and ranking",
+  "best": "Jev 1.14 (most browser extensions in the catalog; about 0.9 s)",
+  "runner_up": "SubQ Snap 1.3",
+  "oss": "Laya-mlx on Apple Silicon, so posts stay on the device",
+  "why": "Inferred, not measured. Per-post latency and price rule because it runs as you scroll. The proxy is sentiment and intent, where every model scores >= 0.967.",
+  "measured": false,
+  "keywords": [
+   "feed",
+   "timeline",
+   "posts",
+   "twitter",
+   "x.com",
+   "recommend",
+   "personal",
+   "preference",
+   "hacker news",
+   "comments"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "your-signal",
+    "url": "https://github.com/MithrilMan/your-signal",
+    "how": "Scores X posts against personal preferences and adjusts their display."
+   },
+   {
+    "name": "HN Jev Sorter",
+    "url": "https://github.com/ritza-co/hn-jev-sorter",
+    "how": "Sorts Hacker News comments into buckets you choose while you read."
+   },
+   {
+    "name": "jev-slop-guard",
+    "url": "https://github.com/davertor/jev-slop-guard",
+    "how": "One slop or not-slop `Choice` per X and LinkedIn post, blurring the slop."
+   },
+   {
+    "name": "Jev Account Filter",
+    "url": "https://github.com/caiweihan/jev-account-filter",
+    "how": "Ranks video titles, then screens accounts with a category `Choice`."
+   },
+   {
+    "name": "jev-shell-history",
+    "url": "https://github.com/mrnugget/jev-shell-history",
+    "how": "Ranks shell history suggestions by the current context."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Would this reader want to see this post, given the interests in the state?"
+   },
+   "threshold": "Hide at p < 0.2, dim 0.2 to 0.5.",
+   "cascade": "Batch the posts on screen into one request; cache by post id."
+  }
+ },
+ {
+  "task": "Task dispatch to an agent or a person",
+  "best": "SubQ Snap 1.3",
+  "runner_up": "Jev 1.14",
+  "oss": "vLLM-SR d3 or Strands Decider 31B",
+  "why": "Inferred, not measured. Dispatch is a choice over described options, close to intent classification. Calibration matters because a wrong owner costs a hand-off; Snap has the lowest ECE on 4 of 5 tasks.",
+  "measured": false,
+  "keywords": [
+   "dispatch",
+   "assign",
+   "assignee",
+   "crew",
+   "worker",
+   "team",
+   "owner",
+   "delegate",
+   "engineer",
+   "route ticket to person"
+  ],
+  "question_type": "choice",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Paca",
+    "url": "https://github.com/Paca-AI/paca",
+    "how": "Self-hosted Jira alternative that auto-assigns tasks with a `Choice` over member descriptions."
+   },
+   {
+    "name": "firstmate",
+    "url": "https://github.com/kunchenguid/firstmate",
+    "how": "Matches task briefs to dispatch rules before local policy picks an agent setup."
+   },
+   {
+    "name": "WrongStack",
+    "url": "https://github.com/WrongStack/WrongStack",
+    "how": "Dispatch classifier that picks among specialist agents."
+   },
+   {
+    "name": "AgentConnect",
+    "url": "https://github.com/agentconnect-md/agentconnect",
+    "how": "One `Choice` at session start picks the coding-agent runtime and model."
+   },
+   {
+    "name": "AgentScope",
+    "url": "https://github.com/agentscope-ai/agentscope",
+    "how": "Binary, choice and score routing across agent pipelines."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "choice",
+    "instructions": "Who should take this task? Each option describes the owner.",
+    "criteria": {
+     "A": "owner 1 (what they handle)",
+     "B": "owner 2",
+     "C": "owner 3",
+     "D": "none fits: triage queue"
+    }
+   },
+   "threshold": "Assign at p >= 0.7; otherwise the triage queue.",
+   "cascade": "Describe each owner by the work they handle."
+  }
+ },
+ {
+  "task": "Video and transcript segment labelling (sponsor, highlight)",
+  "best": "Gemini Decision 1 (accepts video and audio)",
+  "runner_up": "Jev 1.14 on subtitle text",
+  "oss": "VideoJev or Vega (open video decision models)",
+  "why": "Inferred, not measured. With raw video, Gemini is the only hosted model that took video in the live probe. On subtitles, the task is a per-segment yes/no close to the measured sentiment proxy.",
+  "measured": false,
+  "keywords": [
+   "video",
+   "sponsor",
+   "ad",
+   "segment",
+   "highlight",
+   "clip",
+   "subtitle",
+   "transcript",
+   "youtube"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "VideoAdGuard",
+    "url": "https://github.com/ZeroTang05/VideoAdGuard",
+    "how": "Finds embedded promotions in Bilibili subtitles and marks their time ranges."
+   },
+   {
+    "name": "youtube-sponsor-detection",
+    "url": "https://github.com/trungdq88/youtube-sponsor-detection",
+    "how": "Detects sponsored segments from live audio and transcripts and skips them."
+   },
+   {
+    "name": "jev-proof",
+    "url": "https://github.com/klauswg/jev-suite/tree/master/jev-proof",
+    "how": "Checks each sponsored segment against acceptance rules, one call per fact."
+   },
+   {
+    "name": "jev-highlight-cutter",
+    "url": "https://github.com/gnipbao/jev-highlight-cutter",
+    "how": "Scores segments of long videos and cuts the highlights with FFmpeg."
+   },
+   {
+    "name": "jevmeter",
+    "url": "https://github.com/ChetasLua/jevmeter",
+    "how": "Rates transcript sentences on rubrics for edited score-meter videos."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Is this transcript segment a paid promotion for a product or service?"
+   },
+   "threshold": "Mark at p >= 0.7; merge adjacent marked segments.",
+   "cascade": "Window the transcript into 20 to 40 second segments with one question each, all in one request."
+  }
+ },
+ {
+  "task": "Clinical and biomedical evidence screening",
+  "best": "SubQ Snap 1.3 (NLI 0.900)",
+  "runner_up": "Jev 1.14 (NLI 0.817)",
+  "oss": "MEDJEV or Open Medical Jev, run locally",
+  "why": "Inferred, not measured. Abstract screening and evidence checks are entailment questions, so NLI is the proxy. This is decision support: a person makes every clinical call.",
+  "measured": false,
+  "keywords": [
+   "medical",
+   "clinical",
+   "health",
+   "pubmed",
+   "abstract",
+   "systematic review",
+   "biomedical",
+   "patient"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "jev-synergy-screening",
+    "url": "https://github.com/PistachioAIHQ/jev-synergy-screening",
+    "how": "Title-and-abstract screening compared with Cohen Abstract Triage labels."
+   },
+   {
+    "name": "MEDJEV",
+    "url": "https://github.com/PAI-CUHK/MEDJEV",
+    "how": "Biomedical evidence decisions with calibration metadata and a PubMedQA evaluation."
+   },
+   {
+    "name": "Open Medical Jev",
+    "url": "https://github.com/FeiLiuEM/open-medical-jev",
+    "how": "Two local readers answer per option; a confidence gate releases or escalates items."
+   },
+   {
+    "name": "jev-medhallu-benchmark",
+    "url": "https://github.com/stperic/jev-medhallu-benchmark",
+    "how": "Checks whether an answer misrepresents its PubMed abstract."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does this abstract meet the inclusion criteria in the state (population, intervention, outcome)?"
+   },
+   "threshold": "Exclude only at p < 0.05; include everything else for human review.",
+   "cascade": "Recall matters most in screening. Audit a random 10% of exclusions."
+  }
+ },
+ {
+  "task": "Contract and terms clause checks",
+  "best": "SubQ Snap 1.3 (NLI 0.900)",
+  "runner_up": "Gemini Decision 1 (reads the PDF, up to 1,000 clause questions per document)",
+  "oss": "Mizan-27B for Turkish law; karpo-decision-31B",
+  "why": "Inferred, not measured. \"Does the contract contain this clause?\" is entailment (NLI proxy). One independent eval in the catalog put Jev last of 12 on a LegalBench slice, so test on your own contracts first.",
+  "measured": false,
+  "keywords": [
+   "contract",
+   "terms",
+   "tos",
+   "clause",
+   "legal",
+   "policy",
+   "compliance",
+   "agreement",
+   "nda"
+  ],
+  "question_type": "noul",
+  "added": "2026-12-10",
+  "source": "mined from the catalog",
+  "seen_in_wild": [
+   {
+    "name": "Jev ToS Checker",
+    "url": "https://github.com/shohei81/jev-tos-checker",
+    "how": "Chrome extension that checks the terms on the page you are viewing."
+   },
+   {
+    "name": "JevGate (sanketmuchhala)",
+    "url": "https://github.com/sanketmuchhala/jevgate",
+    "how": "Decision-model probabilities plus a reasoning model with quoted evidence; Python owns the rules."
+   },
+   {
+    "name": "contextgem",
+    "url": "https://github.com/shcherbak-ai/contextgem",
+    "how": "Document extraction framework with typed decision readouts for extraction schemas."
+   },
+   {
+    "name": "Jev Policy Engine",
+    "url": "https://github.com/BhavinM/jev-policy-engine",
+    "how": "Policy-as-code rules in YAML with audit mode and fail-closed control."
+   }
+  ],
+  "recipe": {
+   "question": {
+    "type": "noul",
+    "instructions": "Does the contract contain a clause that <clause description, for example auto-renews without notice>?"
+   },
+   "threshold": "Flag at p >= 0.5; a lawyer reviews every flag.",
+   "cascade": "Ask all clause questions in one request; a reasoning model quotes the clause for each flag."
+  }
  }
 ]

@@ -7,3 +7,4 @@ data/accepted.json
 site/
 bench/media/data/
 social/
+.uc-cache/

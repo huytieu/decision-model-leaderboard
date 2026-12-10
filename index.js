@@ -14,12 +14,13 @@ const words = s => (String(s || '').toLowerCase().match(/[a-z0-9]+/g) || []).fil
 const expand = ws => ws.flatMap(w => [w, ...(SYN[w] || [])]);
 
 function pick(query) {
-  const q = new Set(expand(words(query)));
+  const own = new Set(words(query)), q = new Set(expand([...own])), syn = new Set([...q].filter(w => !own.has(w)));
+  const hits = (ws, set) => ws.filter(w => set.has(w) || [...set].some(x => x.length >= 5 && (w.startsWith(x) || x.startsWith(w)))).length;
   return tasks
     .map(t => {
       const head = words(`${t.task} ${(t.keywords || []).join(' ')}`), body = words(t.why);
-      const hit = ws => ws.filter(w => q.has(w) || [...q].some(x => x.length >= 5 && (w.startsWith(x) || x.startsWith(w)))).length;
-      return { ...t, score: 3 * hit(head) + hit(body) };
+      // words the user typed count 3 in the task name and keywords; synonyms count 1
+      return { ...t, score: 3 * hits(head, own) + hits(head, syn) + hits(body, q) };
     })
     .filter(t => t.score > 0)
     .sort((a, b) => b.score - a.score);

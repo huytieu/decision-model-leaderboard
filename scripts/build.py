@@ -179,11 +179,11 @@ def main():
         ans = f"{t['best']}. Runner-up: {t['runner_up']}. Open-source option: {t['oss']}. {t['why']}"
         body = (f"<h1>Best model for {esc(t['task'].lower())}</h1><table><tr><th>Best</th><td>{esc(t['best'])}</td></tr>"
                 f"<tr><th>Runner-up</th><td>{esc(t['runner_up'])}</td></tr><tr><th>Open source</th><td>{esc(t['oss'])}</td></tr></table>"
-                f"<h2>Why</h2><p>{esc(t['why'])}</p>")
+                f"<h2>Why</h2><p>{esc(t['why'])}</p>" + shop.recipe_html(t) + shop.wild_html(t))
         ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
             {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}}]}
         write(path + 'index.html', page(f"Best decision model for {t['task'].lower()} | {NAME}", ans, path, body, ld))
-        write(path + 'index.md', f"# {q}\n\n{ans}\n")
+        write(path + 'index.md', f"# {q}\n\n{ans}\n" + shop.usecase_md(t))
         urls.append(BASE + path)
     if os.path.isdir(os.path.join(ROOT, 'web', 'sponsor')):  # static sample report (bench/sample-report/page.py)
         shutil.copytree(os.path.join(ROOT, 'web', 'sponsor'), os.path.join(SITE, 'sponsor'), dirs_exist_ok=True)

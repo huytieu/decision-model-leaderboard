@@ -48,26 +48,29 @@ function request(model, state, questions) {
   };
 }
 
+const slugify = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+
 const tools = [
   {
     name: 'pick_model',
-    description: 'Choose the best decision model for a job. Input a task in plain words (for example "dedupe bug reports", "moderate user posts"). Returns the best model, runner-up, an open-source option, why, and whether the pick was measured.',
+    description: 'Choose the best decision model for a job. Input a task in plain words (for example "dedupe bug reports", "moderate user posts"). Returns the best model, runner-up, an open-source option, why, whether the pick was measured, a recipe (question, threshold, cascade) and real projects that make the same decision (seen_in_wild).',
     inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'The job, in plain words' }, limit: { type: 'integer', description: 'How many matches to return (default 1, max 5)' } }, required: ['task'] },
     run: ({ task, limit }) => {
       const hits = pick(task).slice(0, Math.min(Math.max(limit || 1, 1), 5));
       if (!hits.length) return { matched: false, message: 'No task matched. Try find_use_cases or search_catalog.', known_tasks: tasks.map(t => t.task) };
-      return { matched: true, results: hits.map(t => ({ task: t.task, best: t.best, runner_up: t.runner_up, open_source: t.oss, why: t.why, measured: !!t.measured })) };
+      return { matched: true, results: hits.map(t => ({ task: t.task, best: t.best, runner_up: t.runner_up, open_source: t.oss, why: t.why, measured: !!t.measured, question_type: t.question_type || (t.recipe && t.recipe.question && t.recipe.question.type) || null, recipe: t.recipe || null, seen_in_wild: (t.seen_in_wild || []).slice(0, 5), page: `https://decision.land/use/${slugify(t.task)}/` })) };
     },
   },
   {
     name: 'find_use_cases',
-    description: 'Find worked examples by team or free text. Each result has the decision, the model to use, and a ready request (state and typed questions). Domains: marketing, sales, seo, support, product, dev, testing, ops, data, safety, finance, hr, legal, agents.',
+    description: 'Find worked examples by team or free text. Each result has the decision, the model to use, and a ready request (state and typed questions). Free-text queries also return use_case_patterns: the matching use cases with a recipe (question, threshold, cascade) and real projects that make the same decision. Domains: marketing, sales, seo, support, product, dev, testing, ops, data, safety, finance, hr, legal, agents.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'A domain name or free text' }, limit: { type: 'integer', description: 'Default 5, max 20' } }, required: ['query'] },
     run: ({ query, limit }) => {
       const n = Math.min(Math.max(limit || 5, 1), 20), qv = String(query || '').toLowerCase().trim(), q = words(query);
       let rows = usecases.filter(u => u.domain === qv || String(u.domain_name).toLowerCase() === qv);
       if (!rows.length) rows = usecases.map(u => ({ u, s: score(`${u.domain} ${u.domain_name} ${u.title} ${u.decision}`, q) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.u);
-      return { count: rows.length, results: rows.slice(0, n).map(u => ({ id: u.id, domain: u.domain, title: u.title, decision: u.decision, pick: u.pick, open_source: u.oss, request: { state: u.state, questions: u.questions } })) };
+      const pats = (usecases.some(u => u.domain === qv) ? [] : pick(query)).slice(0, 3).map(t => ({ task: t.task, pick: t.best, recipe: t.recipe || null, seen_in_wild: (t.seen_in_wild || []).slice(0, 5), page: `https://decision.land/use/${slugify(t.task)}/` }));
+      return { count: rows.length, results: rows.slice(0, n).map(u => ({ id: u.id, domain: u.domain, title: u.title, decision: u.decision, pick: u.pick, open_source: u.oss, request: { state: u.state, questions: u.questions } })), use_case_patterns: pats };
     },
   },
   {

@@ -1320,7 +1320,8 @@ function quests(tasks, ucs) {
     const ans = m => { const v = s.live && s.live[m]; if (!v || v.error) return 'error'; return Object.keys(s.questions).map(x => `${x}: ${fmt(v.answers[x], s.questions[x])}`).join(', ') + ` (${num(v.latency_s)} s)`; };
     r.innerHTML = `<div class="champ"></div>
       <dl>${q.kind === 't' ? `<dt>Runner-up</dt><dd>${esc(s.runner_up)}</dd>` : `<dt>Live answer</dt><dd>Snap: ${esc(ans('subq-snap-1.3'))}</dd><dt>Second opinion</dt><dd>Gemini: ${esc(ans('google/gemini-decision-1'))}</dd>`}
-      <dt>Open source</dt><dd>${esc(s.oss)}</dd>${q.kind === 't' ? `<dt>Why</dt><dd>${esc(s.why)}${s.measured ? ' <span class="mark">measured</span>' : ''}</dd>` : ''}</dl>
+      <dt>Open source</dt><dd>${esc(s.oss)}</dd>${q.kind === 't' ? `<dt>Why</dt><dd>${esc(s.why)}${s.measured ? ' <span class="mark">measured</span>' : ''}</dd>` : ''}${q.kind === 't' && s.seen_in_wild && s.seen_in_wild.length ? `<dt>Seen in the wild</dt><dd>${s.seen_in_wild.slice(0, 4).map(x => `<a href="${esc(x.url)}" rel="nofollow">${esc(x.name)}</a>: ${esc(x.how)}`).join('<br>')}</dd>` : ''}</dl>
+      ${q.kind === 't' && s.recipe ? `<h3>Recipe</h3>${codeBlock(JSON.stringify({questions: {q: s.recipe.question}}, null, 1))}<p class="note">${esc(s.recipe.threshold)} ${esc(s.recipe.cascade)}</p>` : ''}
       ${q.kind === 'u' ? `<h3>Request</h3>${codeBlock(JSON.stringify({state: s.state, questions: s.questions}, null, 1))}` : `<h3>Ask the CLI</h3>${codeBlock(`npx decision-model-leaderboard pick "${s.task}"`)}`}
       <h3>Give your agent the board</h3>${codeBlock(MCP)}`;
     const c = r.querySelector('.champ');

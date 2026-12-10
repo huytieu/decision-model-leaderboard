@@ -11,7 +11,7 @@ Use a decision model for classify, route, gate, dedupe, triage, moderate, judge 
 
 ## Pick a model
 
-Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pick_model`. Table below comes from `data/tasks.json`. A star means measured on this repo's benchmark.
+Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pick_model`. Table below comes from `data/tasks.json`. A star means measured on this repo's benchmark. The last 24 rows were mined from real projects in the catalog; their picks are inferred from the nearest benchmark task. `pick_model` also returns a recipe (question, threshold, cascade) and `seen_in_wild` projects for every task.
 
 | Task | Best | Runner-up |
 |---|---|---|
@@ -37,6 +37,30 @@ Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pic
 | Best-of-N and RLHF reward | Skywork-Reward-V2-Llama-3.1-8B | Nemotron-70B-Reward (NIM) |
 | Questions that need live web facts | Parallel Decisions Fast ($0.001 per request) | none found |
 | EU-resident decisions | Eden AI Clef or Microsoft decision-1 @eu | decisionmodels.io EU tier |
+| Agent memory and context pruning (keep, truncate or drop) | Jev 1.14 (most compaction plugins in the catalog run on it) | SubQ Snap 1.3 (384k context for long sessions) |
+| Email and message triage (priority, needs a reply) | SubQ Snap 1.3 | Jev 1.14 (inbox-zero runs on it) |
+| Trade and order gating (buy, sell, hold, block) | SubQ Snap 1.3 (best calibration, fastest p50 0.65 s) | Jev 1.14 (most trading bots in the catalog use it) |
+| Game and simulation move choice | Jev 1.14 (most game bots in the catalog; about 0.9 s p50) | SubQ Snap 1.3 (0.65 s p50) |
+| Robot and device next action | Gemini Decision 1 (accepts camera frames, audio and video) | SubQ Snap 1.3 (structured observations, fastest p50) |
+| Voice agent turn-taking (end of turn, interrupt) | Gemini Decision 1 (takes the audio directly) | Jev 1.14 on the transcript (fastest text path) |
+| Computer-use next click (browser, desktop, mobile) | SubQ Snap 1.3 (96.3% on When2Call, fast) | Liquid d1.3-ultra (96.7% on When2Call) |
+| Log and alert triage (actionable, severity, owner) | SubQ Snap 1.3 | Jev 1.14 |
+| Malware and supply-chain screening (packages, skills, plugins) | Jev 1.14 as an advisory tier only | SubQ Snap 1.3 |
+| Spam, phishing and malicious link gating | SubQ Snap 1.3 (safety 0.917, Brier 0.055, measured on Tox... | Jev 1.14 (safety 0.900) |
+| PII and secret detection gate | GLiNER for spans plus Snap 1.3 for the yes/no gate | Jev 1.14 |
+| Code review finding severity and semantic lint | Gemini Decision 1 on diff pairs (68% to 73%, measured) | SubQ Snap 1.3 on rule questions |
+| Document type routing and file tagging | Gemini Decision 1 (reads PDF pages directly) | Jev 1.14 on OCR text |
+| Resume screening against must-haves | SubQ Snap 1.3 (NLI 0.900) | Jev 1.14 (NLI 0.817) |
+| Plain-language row filters in SQL and dataframes | Databricks AI Decide or Snowflake Decision inside the war... | SubQ Snap 1.3 through an extension |
+| Search stopping (enough evidence to answer) | SubQ Snap 1.3 (NLI 0.900, best Brier on NLI) | Jev 1.14 (deep-searcher evaluated it on replayed trajecto... |
+| News, threat and vulnerability severity scoring | GPT-6 Luna Decisions (best exact ordinal, 0.783) | SubQ Snap 1.3 (0.717, best ECE 0.049) |
+| Lead and outreach scoring | SubQ Snap 1.3 | Gemini Decision 1 |
+| Commit and release-note classification | SubQ Snap 1.3 on the message plus file list | Gemini Decision 1 when the diff is included |
+| Personal feed filtering and ranking | Jev 1.14 (most browser extensions in the catalog; about 0... | SubQ Snap 1.3 |
+| Task dispatch to an agent or a person | SubQ Snap 1.3 | Jev 1.14 |
+| Video and transcript segment labelling (sponsor, highlight) | Gemini Decision 1 (accepts video and audio) | Jev 1.14 on subtitle text |
+| Clinical and biomedical evidence screening | SubQ Snap 1.3 (NLI 0.900) | Jev 1.14 (NLI 0.817) |
+| Contract and terms clause checks | SubQ Snap 1.3 (NLI 0.900) | Gemini Decision 1 (reads the PDF, up to 1,000 clause ques... |
 
 Default when nothing fits: SubQ Snap 1.3 (best accuracy and calibration in the 2026-12-10 benchmark, fastest median). Fallback through OpenRouter: Gemini Decision 1 (`google/gemini-decision-1`), the only one that accepts audio, video and PDF.
 

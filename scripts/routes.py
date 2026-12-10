@@ -57,7 +57,9 @@ def arena_html(arena, only=None):
 
 def quests_html(tasks):
     return '<p>Jobs a coding agent hands to a decision model, with the model to call for each.</p><ul>' + ''.join(
-        f"<li><b>{esc(t.get('task'))}</b>: {esc(t.get('best'))}. {esc(t.get('why'))}</li>" for t in tasks) + '</ul>'
+        f"<li><b>{esc(t.get('task'))}</b>: {esc(t.get('best'))}. {esc(t.get('why'))}"
+        + (' Seen in: ' + ', '.join(f'<a href="{esc(x["url"])}" rel=nofollow>{esc(x["name"])}</a>' for x in t['seen_in_wild'][:4]) + '.' if t.get('seen_in_wild') else '')
+        + '</li>' for t in tasks) + '</ul>'
 
 
 def library_html(entries):

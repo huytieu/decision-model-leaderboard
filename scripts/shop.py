@@ -187,6 +187,33 @@ def install_block(task_name, curl_body):
     return out
 
 
+def recipe_html(t):
+    r = t.get('recipe')
+    if not r:
+        return ''
+    return ('<h2>Recipe</h2><div class=tbl><table>'
+            f"<tr><th>Question</th><td><pre>{esc(json.dumps(r.get('question'), indent=1))}</pre></td></tr>"
+            f"<tr><th>Threshold</th><td>{esc(r.get('threshold'))}</td></tr><tr><th>Cascade</th><td>{esc(r.get('cascade'))}</td></tr></table></div>")
+
+
+def wild_html(t):
+    w = t.get('seen_in_wild') or []
+    if not w:
+        return ''
+    return ('<h2>Seen in the wild</h2><p class="small">Projects from the catalog that make this decision. Patterns come from their catalog entries and READMEs, sorted by a decision-model pass and checked by hand.</p><ul>'
+            + ''.join(f"<li><a href=\"{esc(x['url'])}\" rel=nofollow>{esc(x['name'])}</a>: {esc(x['how'])}</li>" for x in w) + '</ul>')
+
+
+def usecase_md(t):
+    out = ''
+    r = t.get('recipe')
+    if r:
+        out += f"\n## Recipe\n\n- Question: `{json.dumps(r.get('question'))}`\n- Threshold: {r.get('threshold')}\n- Cascade: {r.get('cascade')}\n"
+    if t.get('seen_in_wild'):
+        out += '\n## Seen in the wild\n\n' + ''.join(f"- [{x['name']}]({x['url']}): {x['how']}\n" for x in t['seen_in_wild'])
+    return out
+
+
 def use_page(base, t, bench):
     s = slug(t['task'])
     path = f'use/{s}/'
@@ -201,7 +228,8 @@ def use_page(base, t, bench):
     duel_file = os.path.join(ROOT, 'web', 'assets', 'duels', s + '.gif')
     duel = (f'<img src="{base}assets/duels/{s}.gif" alt="Duel replay for {esc(t["task"])}" loading="lazy">' if os.path.exists(duel_file)
             else f'<p>Duel replay for this task: watch the battles in the <a href="{base}#arena" data-track="duel_watched" data-product="{s}">Arena</a>.</p>')
-    req = {'model': 'google/gemini-decision-1', 'state': '<your item>', 'questions': {'q': {'type': 'noul', 'instructions': f'<your question about: {t["task"]}>'}}}
+    rq = (t.get('recipe') or {}).get('question')
+    req = {'model': 'google/gemini-decision-1', 'state': '<your item>', 'questions': {'q': rq or {'type': 'noul', 'instructions': f'<your question about: {t["task"]}>'}}}
     curl = ("curl https://openrouter.ai/api/alpha/decisions -H \"Authorization: Bearer $OPENROUTER_API_KEY\" "
             "-H 'Content-Type: application/json' -d '" + json.dumps(req) + "'")
     q = f"Best decision model for {t['task'].lower()}"
@@ -212,14 +240,14 @@ def use_page(base, t, bench):
 <div class="btns"><a class="btn" href="#install">Copy for my agent</a><a class="btn" href="{base}#arena" data-track="duel_watched" data-product="{s}">Watch the duel</a>
 <a class="btn primary" href="{base}pricing/#my_arena" data-track="price_click" data-product="my_arena">Run on my data, $4</a></div></div>
 <div class="proof">Last run 2026-12-10. 60 public items per battle. Results published win or lose.</div>
-{rows}<h2>Duel</h2><div class="duel">{duel}</div>
+{recipe_html(t)}{wild_html(t)}{rows}<h2>Duel</h2><div class="duel">{duel}</div>
 <div id="install">{install_block(t['task'], curl)}</div>
 <h2>Run it on your own items</h2><p><a href="{base}pricing/#my_arena">My Arena</a>: paste 10 to 50 of your items and every decision model battles on them, $4. Or ask from the terminal: <code>npx -y decision-model-leaderboard pick "{esc(t['task'].lower())}"</code></p>
 {COPY_JS}"""
     ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': f'What is the best decision model for {t["task"].lower()}?',
           'acceptedAnswer': {'@type': 'Answer', 'text': f"{t['best']}. Runner-up: {t['runner_up']}. Open source: {t['oss']}. {t['why']}"}}]}
     head = '<script type="application/ld+json">' + json.dumps(ld).replace('</', '<\\/') + '</script>'
-    md = f"# {q}\n\n- Pick: {t['best']}\n- Runner-up: {t['runner_up']}\n- Open source: {t['oss']}\n- Why: {t['why']}\n- Run on your own items: {base}pricing/#my_arena\n"
+    md = f"# {q}\n\n- Pick: {t['best']}\n- Runner-up: {t['runner_up']}\n- Open source: {t['oss']}\n- Why: {t['why']}\n- Run on your own items: {base}pricing/#my_arena\n" + usecase_md(t)
     return path, shell(base, f'{q} | decision.land', f"{t['best']}. {t['why']}", path, body, head), md
 
 
@@ -270,7 +298,7 @@ def build(site, base, entries, tasks, bench, write):
         path, page_html, md = use_page(base, t, bench)
         write(path + 'index.html', page_html); write(path + 'index.md', md)
         urls.append(base + path); uses.append((t, path))
-    idx = ''.join(f"<li><a href=\"{base}{p}\">{esc(t['task'])}</a>: {esc(t['best'])}</li>" for t, p in uses)
+    idx = ''.join(f"<li><a href=\"{base}{p}\">{esc(t['task'])}</a>: {esc(t['best'])}{' <span class=small>(seen in ' + esc(', '.join(x['name'] for x in t['seen_in_wild'][:3])) + ')</span>' if t.get('seen_in_wild') else ''}</li>" for t, p in uses)
     write('use/index.html', shell(base, 'Best decision model per use case | decision.land', 'The pick for each decision job.', 'use/',
                                   f'<h1>Best decision model per use case</h1><ul>{idx}</ul>'))
     urls.append(base + 'use/')
@@ -282,5 +310,11 @@ def build(site, base, entries, tasks, bench, write):
         write(path + 'index.html', page_html); write(path + 'index.md', md)
         urls.append(base + path)
     llms = ['', '## Best model per use case (pages)'] + [f"- [{t['task']}]({base}{p}index.md)" for t, p in uses]
+    llms += ['', '## Use-case recipes (question, threshold, seen in the wild)']
+    for t, p in uses:
+        r = t.get('recipe') or {}
+        if r:
+            seen = ', '.join(f"{x['name']} ({x['url']})" for x in (t.get('seen_in_wild') or [])[:4])
+            llms.append(f"- {t['task']}: ask `{json.dumps(r.get('question'))}`; {r.get('threshold')} Seen in: {seen}")
     llms += ['', '## Areas (pages)'] + [f"- [{a}]({base}area/{slug(a)}/index.md): {len(v)} entries" for a, v in sorted(areas.items())]
     return urls, llms + llms_lines(base)
