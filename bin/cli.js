@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const { entries, tasks, bench, usecases, pick, find, decide } = require('../index.js');
+const core = require('../lib/core.js');
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n, d) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest.splice(i, 2)[1] : d; };
 const SITE = 'https://decision.land/';
@@ -8,7 +9,8 @@ const pad = (s, n) => String(s ?? '').slice(0, n).padEnd(n);
 
 const help = `decision-model-leaderboard (alias: dml)
 
-  pick "<task>"            best decision model for a task, with runner-up and open-source option
+  pick "<task>" [--json]   best decision model for a task: request, threshold, accuracy, cost, latency
+  replay "<task>"          script that compares your current LLM with the pick on your own inputs
   list [--category c] [--kind k]   list entries (categories: decision-api, reward-model, judge-model,
                            guard-classifier, router, classifier, typed-output-lib, eval-harness, dataset, benchmark)
   show "<name>"            one entry in full
@@ -17,7 +19,7 @@ const help = `decision-model-leaderboard (alias: dml)
                            testing, ops, data, safety, finance, hr, legal, agents)
   ask "<statement>" [--state "<text>"] [--model m]   probability a statement is true (OpenRouter decisions)
   mcp                      start the MCP server on stdio (tools: pick_model, find_use_cases, search_catalog,
-                           benchmark, build_request, ask)
+                           benchmark, build_request, replay_check, ask)
   compare "<statement>" [--state "<text>"]           same question across every OpenRouter decision model
 
 Site: ${SITE}`;
@@ -26,13 +28,23 @@ async function main() {
   if (cmd === 'mcp') {
     require('./mcp.js');
   } else if (cmd === 'pick') {
-    const hits = pick(rest.join(' '));
-    if (!hits.length) return console.log(`No task matched. Tasks: ${tasks.map(t => t.task).join('; ')}`);
-    for (const t of hits.slice(0, 3)) {
-      console.log(`\n${t.task}\n  best:        ${t.best}\n  runner-up:   ${t.runner_up}\n  open source: ${t.oss}\n  why:         ${t.why}`);
-      if (t.recipe) console.log(`  question:    ${JSON.stringify(t.recipe.question)}\n  threshold:   ${t.recipe.threshold}`);
-      if (t.seen_in_wild && t.seen_in_wild.length) console.log(`  seen in:     ${t.seen_in_wild.slice(0, 3).map(x => `${x.name} (${x.url})`).join(', ')}`);
+    const json = rest.includes('--json'); const q = rest.filter(x => x !== '--json').join(' ');
+    const out = core.pickModel({ task: q });
+    if (json) return console.log(JSON.stringify(out, null, 2));
+    if (out.error) return console.log(out.error);
+    if (!out.matched) return console.log(`no measured match for "${q}". Closest: ${out.closest.map(c => `${c.task} (${c.confidence})`).join('; ') || 'none'}`);
+    for (const r of out.results) {
+      const c = r.cost_per_1m_calls_usd, a = r.accuracy;
+      console.log(`\n${r.task}  (match ${r.match_confidence})\n  best:        ${r.best}\n  model:       ${r.model.id || 'n/a'} via ${r.model.provider || 'n/a'}\n  endpoint:    ${r.request.endpoint}\n  runner-up:   ${r.runner_up}\n  open source: ${r.open_source_alternative.text || 'none'}${r.open_source_alternative.url ? ' ' + r.open_source_alternative.url : ''}\n  why:         ${r.why}\n  evidence:    ${r.evidence}`);
+      console.log(`  accuracy:    ${a.value == null ? 'null (' + a.null_reason + ')' : a.value + ' on n=' + a.n + ' (' + a.dataset + ') ' + a.source}`);
+      console.log(`  cost/1M:     ${c.usd == null ? 'null (' + c.null_reason + ')' : '$' + c.usd + ' estimate, ' + c.formula + ', price ' + c.price_source}`);
+      console.log(`  latency p50: ${r.latency_p50_s.value == null ? 'null' : r.latency_p50_s.value + 's'}`);
+      if (r.recipe) console.log(`  question:    ${JSON.stringify(r.recipe.question)}\n  threshold:   ${r.threshold.text}`);
+      console.log(`  curl:        ${r.request.curl}`);
     }
+  } else if (cmd === 'replay') {
+    const out = core.replayCheck({ task: rest.join(' ') });
+    console.log(out.error || `# ${out.steps.join('\n# ')}\n\n${out.script}`);
   } else if (cmd === 'list') {
     const c = flag('category'), k = flag('kind');
     const rows = entries.filter(e => (!c || e.category === c) && (!k || e.kind === k));

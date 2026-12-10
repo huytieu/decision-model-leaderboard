@@ -1,0 +1,230 @@
+{
+ "refund emails": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Customer message routing across WhatsApp, Facebook, Zalo and email",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 1,
+    "n": 13,
+    "cost_usd": 9.84,
+    "p50": 0.45
+   },
+   {
+    "task": "Email and message triage (priority, needs a reply)",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.929,
+    "n": 14,
+    "cost_usd": 9.84,
+    "p50": 0.44
+   },
+   {
+    "task": "Sentiment and intent classification at volume",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.852,
+    "n": 27,
+    "cost_usd": 4.52,
+    "p50": 0.44
+   }
+  ]
+ },
+ "which alerts should page on-call": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Log and alert triage (actionable, severity, owner)",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.714,
+    "n": 14,
+    "cost_usd": 9.84,
+    "p50": 0.44
+   },
+   {
+    "task": "Test-failure triage (product bug, flaky, environment, test defect)",
+    "confidence": 0.63,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 1,
+    "n": 14,
+    "cost_usd": 9.84,
+    "p50": 0.43
+   },
+   {
+    "task": "Annotation and tagging of analytics data (call notes, customer feedback)",
+    "confidence": 0.5,
+    "model": null,
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": null,
+    "p50": null
+   }
+  ]
+ },
+ "dedupe bug reports": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Duplicate-bug and repeat-finding merge",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 1,
+    "n": 13,
+    "cost_usd": 9.84,
+    "p50": 0.42
+   },
+   {
+    "task": "Annotation and tagging of analytics data (call notes, customer feedback)",
+    "confidence": 0.45,
+    "model": null,
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": null,
+    "p50": null
+   }
+  ]
+ },
+ "is this review spam": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Custom-policy text moderation",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.929,
+    "n": 14,
+    "cost_usd": 6.36,
+    "p50": 0.44
+   },
+   {
+    "task": "Restaurant and hotel review triage (complaint, praise, urgent)",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.964,
+    "n": 28,
+    "cost_usd": 9.84,
+    "p50": 0.44
+   },
+   {
+    "task": "Spam, phishing and malicious link gating",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": 9.84,
+    "p50": 0.67
+   }
+  ]
+ },
+ "grade essays 1 to 5": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Ordinal quality scoring (1 to 5 rubric)",
+    "confidence": 1,
+    "model": "openai/gpt-6-luna-decisions",
+    "evidence": "measured",
+    "accuracy": 0.783,
+    "n": 60,
+    "cost_usd": 33.6,
+    "p50": 1.17
+   }
+  ]
+ },
+ "screen resumes against must-haves": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Resume screening against must-haves",
+    "confidence": 1,
+    "model": "subq-snap-1.3",
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": 9.84,
+    "p50": 0.67
+   }
+  ]
+ },
+ "route prompt to cheap or strong model": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Routing a prompt to a model tier",
+    "confidence": 0.71,
+    "model": "typesafe/jev-1.14",
+    "evidence": "measured",
+    "accuracy": 1,
+    "n": 13,
+    "cost_usd": 19.28,
+    "p50": 0.7
+   }
+  ]
+ },
+ "flag prompt injection": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Prompt-injection and jailbreak screening",
+    "confidence": 0.9,
+    "model": null,
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": null,
+    "p50": null
+   }
+  ]
+ },
+ "order fraud check": {
+  "matched": true,
+  "top3": [
+   {
+    "task": "Order fraud gate",
+    "confidence": 0.94,
+    "model": null,
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": null,
+    "p50": null
+   },
+   {
+    "task": "Trade and order gating (buy, sell, hold, block)",
+    "confidence": 0.56,
+    "model": "subq-snap-1.3",
+    "evidence": "measured",
+    "accuracy": 0.833,
+    "n": 12,
+    "cost_usd": 9.84,
+    "p50": 0.45
+   },
+   {
+    "task": "Spam, phishing and malicious link gating",
+    "confidence": 0.5,
+    "model": "subq-snap-1.3",
+    "evidence": "vendor numbers",
+    "accuracy": null,
+    "n": null,
+    "cost_usd": 9.84,
+    "p50": 0.67
+   }
+  ]
+ },
+ "xyzzy plugh frobnicate": {
+  "matched": false
+ }
+}

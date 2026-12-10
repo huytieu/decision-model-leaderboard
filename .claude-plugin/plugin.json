@@ -1,7 +1,7 @@
 {
   "name": "decision-models",
   "displayName": "Decision Models",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Pick and call the right decision model (typed yes/no, choice and score answers with calibrated probabilities) for classify, route, gate, score, rank and moderate jobs. Skill plus MCP server.",
   "author": { "name": "Huy Tieu", "url": "https://github.com/huytieu" },
   "homepage": "https://decision.land/",

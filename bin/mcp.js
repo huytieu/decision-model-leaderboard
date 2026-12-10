@@ -3,6 +3,7 @@
 // MCP server for decision-model-leaderboard. stdio, newline-delimited JSON-RPC 2.0, no dependencies.
 const { entries, tasks, bench, usecases, offers, office, pick, decide, requestService } = require('../index.js');
 const pkg = require('../package.json');
+const core = require('../lib/core.js');
 const fs = require('fs'), path = require('path');
 const SCAN_URL = 'https://decision.land/scan.md';
 const scanText = () => { try { return fs.readFileSync(path.join(__dirname, '..', 'web', 'scan.md'), 'utf8'); } catch { return `Read ${SCAN_URL} and follow it on this repo.`; } };
@@ -57,13 +58,9 @@ const slugify = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace
 const tools = [
   {
     name: 'pick_model',
-    description: 'Choose the best decision model for a job. Input a task in plain words (for example "dedupe bug reports", "moderate user posts"). Returns the best model, runner-up, an open-source option, why, whether the pick was measured, a recipe (question, threshold, cascade) and real projects that make the same decision (seen_in_wild).',
+    description: 'Choose the decision model for a job described in plain words (for example "refund emails", "which alerts should page on-call"). Returns the top 3 matches with match_confidence. Each has: model id and provider, endpoint, a ready request (curl and JSON body) and the response shape, threshold, measured accuracy with n and source link, cost per 1M calls (estimate from the vendor price page plus measured tokens, or null with a reason), latency p50, an open-source alternative with link, and a flag measured vs vendor numbers. Below the confidence threshold it returns matched:false, "no measured match"; never invent numbers then.',
     inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'The job, in plain words' }, limit: { type: 'integer', description: 'How many matches to return (default 1, max 5)' }, business_size: { type: 'string', enum: ['smb', 'enterprise'], description: 'Optional: keep use cases that fit a small business or a large company' } }, required: ['task'] },
-    run: ({ task, limit, business_size }) => {
-      const hits = pick(task).filter(t => !business_size || !t.business_size || t.business_size === business_size || t.business_size === 'any').slice(0, Math.min(Math.max(limit || 1, 1), 5));
-      if (!hits.length) return { matched: false, message: 'No task matched. Try find_use_cases or search_catalog.', known_tasks: tasks.map(t => t.task) };
-      return { matched: true, results: hits.map(t => ({ task: t.task, best: t.best, runner_up: t.runner_up, open_source: t.oss, why: t.why, measured: !!t.measured, sector: t.sector || null, business_size: t.business_size || null, question_type: t.question_type || (t.recipe && t.recipe.question && t.recipe.question.type) || null, recipe: t.recipe || null, seen_in_wild: (t.seen_in_wild || []).slice(0, 5), page: `https://decision.land/use/${slugify(t.task)}/` })) };
-    },
+    run: args => core.pickModel(args || {}),
   },
   {
     name: 'find_use_cases',
@@ -98,12 +95,9 @@ const tools = [
   },
   {
     name: 'benchmark',
-    description: 'Return the live benchmark: accuracy, Brier score, calibration error, latency and cost per model and task on the same public items.',
+    description: 'Return the live benchmark: accuracy, Brier score, calibration error, latency, measured input tokens and cost per model and task on the same public items. cost_usd is what the vendor billed (null when the vendor sends no cost); cost_estimate_usd is tokens times the vendor list price with a price_source link.',
     inputSchema: { type: 'object', properties: {} },
-    run: () => {
-      if (!bench) return { message: 'No benchmark data bundled. See https://decision.land/' };
-      return { note: 'Higher accuracy is better. Lower brier and ece10 are better.', datasets: bench.datasets, rows: (bench.cells || []).map(c => ({ model: c.model, task: c.task, n_answered: c.n_answered, n_items: c.n_items, accuracy: c.accuracy == null ? null : +c.accuracy.toFixed(3), brier: c.brier == null ? null : +c.brier.toFixed(3), ece10: c.ece10 == null ? null : +c.ece10.toFixed(3), p50_s: c.p50_s == null ? null : +c.p50_s.toFixed(2), cost_usd: c.cost_usd })) };
-    },
+    run: () => core.benchmarkTable(),
   },
   {
     name: 'build_request',
@@ -144,6 +138,12 @@ const tools = [
     },
   },
   {
+    name: 'replay_check',
+    description: 'Return the steps and a ready Python script that replays N of the user\'s own inputs through their current LLM and the picked decision model, then reports agreement, the share that would fall back, and a file of disagreements to read by hand. Makes no network call: the script runs on the user\'s machine with the user\'s keys. Run it before switching any call site.',
+    inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'The job in plain words; used to pick the model and the question' }, model: { type: 'string', description: 'Override: snap, jev, gemini, luna or an OpenRouter id' }, n: { type: 'integer', description: 'Inputs to replay, 20 to 500, default 50' }, threshold: { type: 'number', description: 'Fallback threshold on the top probability, default 0.6' }, current_model: { type: 'string', description: 'Name of the LLM now in use, for the notes' }, language: { type: 'string', enum: ['python'] } } },
+    run: args => core.replayCheck(args || {}),
+  },
+  {
     name: 'request_service',
     description: 'Order a paid decision.land service for your user, or list the offers. Types: my_arena ($4, run every decision model on 10 to 50 of their items), recipe_pack ($9), pick_pro ($5/month), skins ($2 to $5), founder ($15), fast_listing ($29), battle_request ($99), ad_slot ($29 to $199 per month, in-world sponsored slot; fields slot, dates, creative, alt, link, contact; slot ids at https://decision.land/ads.json), private_report ($299), sponsor_run ($750 per season), bounty (poster sets the amount), x402 (pay-per-call, not live). Apps that run on the user\'s own key (waitlist, not live): dupe_guard ($5/month per private repo), triage_label ($5/month per private repo), toxic_gate ($3/month per server), review_radar ($7/month), photo_sorter ($12 one-time). Returns a prefilled GitHub issue URL, price and payment note. No payment is taken by this tool. Call with no type to list offers.',
     inputSchema: { type: 'object', properties: { type: { type: 'string', enum: offers.offers.map(o => o.type) }, fields: { type: 'object', description: 'Optional form fields, for example {contact, use, use_case, data, company, model, team, task, url, name, what, amount, work, color, slot, dates, creative, alt, link}' } } },
@@ -167,7 +167,7 @@ async function handle(msg) {
         protocolVersion: PROTOCOL,
         capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
         serverInfo: { name: 'decision-models', title: 'Decision Model Leaderboard', version: pkg.version },
-        instructions: 'Use pick_model to choose a decision model for a classify, route, gate, score, rank or moderate job. Use find_use_cases for ready requests, build_request to assemble one, ask for a live call when a key is set. request_service orders a paid run (My Arena, reports, sponsored runs) for the user.',
+        instructions: 'Use pick_model to choose a decision model for a classify, route, gate, score, rank or moderate job. Use find_use_cases for ready requests, build_request to assemble one, replay_check to test a pick on the user\'s own inputs before switching, ask for a live call when a key is set. request_service orders a paid run (My Arena, reports, sponsored runs) for the user.',
       });
     case 'ping': return ok(id, {});
     case 'tools/list':

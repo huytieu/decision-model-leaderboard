@@ -645,7 +645,16 @@
    "cascade": "Send items where the top two levels are within 0.15 of each other to a reasoning judge."
   },
   "sector": "ai and agents",
-  "business_size": "any"
+  "business_size": "any",
+  "keywords": [
+   "essay",
+   "grade",
+   "quality",
+   "rate",
+   "rating",
+   "score",
+   "stars"
+  ]
  },
  {
   "task": "Agent next-action and tool-call gating",

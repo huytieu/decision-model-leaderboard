@@ -1,0 +1,10 @@
+{
+  "checked": "2026-12-10",
+  "note": "Vendor list prices per 1M input tokens, read from the vendor pages on the checked date. Output is free for every model here. Cost per call = measured average input tokens x input price. Always an estimate: it ignores free tiers, caching and volume deals.",
+  "models": {
+    "subq-snap-1.3": { "name": "SubQ Snap 1.3", "provider": "SubQ", "endpoint": "https://api.subq.ai/v1/systemone", "key_env": "SUBQ_API_KEY", "input_usd_per_1m": 0.04, "image_input_usd_per_1m": 0.08, "output_usd_per_1m": 0, "price_url": "https://subq.ai/snap", "price_quote": "Text input $0.04 per 1M tokens, output Free, image input $0.08 per 1M", "free_tier": "Free until December 13 (2026)" },
+    "typesafe/jev-1.14": { "name": "Jev 1.14", "provider": "OpenRouter", "endpoint": "https://openrouter.ai/api/alpha/decisions", "key_env": "OPENROUTER_API_KEY", "input_usd_per_1m": 0.042, "output_usd_per_1m": 0, "price_url": "https://openrouter.ai/typesafe/jev-1.14", "price_quote": "TypeSafe: $0.042/M tokens input, $0/M tokens output", "note": "Jev counts about 2x the input tokens of other models for the same text; the measured average already includes this." },
+    "google/gemini-decision-1": { "name": "Gemini Decision 1", "provider": "OpenRouter", "endpoint": "https://openrouter.ai/api/alpha/decisions", "key_env": "OPENROUTER_API_KEY", "input_usd_per_1m": 0.10, "output_usd_per_1m": 0, "price_url": "https://openrouter.ai/google/gemini-decision-1", "price_quote": "Google AI Studio: $0.10/M tokens input, $0/M tokens output" },
+    "openai/gpt-6-luna-decisions": { "name": "GPT-6 Luna Decisions", "provider": "OpenRouter", "endpoint": "https://openrouter.ai/api/alpha/decisions", "key_env": "OPENROUTER_API_KEY", "input_usd_per_1m": 0.10, "output_usd_per_1m": 0, "price_url": "https://openrouter.ai/openai/gpt-6-luna-decisions", "price_quote": "OpenAI: $0.10/M tokens input, $0/M tokens output (Azure $0.10, EU Azure $0.12)" }
+  }
+}

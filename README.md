@@ -1,12 +1,23 @@
 # Decision Model Leaderboard
 
-```console
-$ npx decision-model-leaderboard pick "dedupe bug reports"
-  best:      SubQ Snap 1.3, merge at p >= 0.65 (measured)
-  why:       0 wrong merges on 122 findings vs 10 for Jev
+Your coding agent's list of decision models: it finds the LLM calls in your repo that only pick from a fixed set of answers and tells you which cheaper model can take them over, with the request, threshold, measured accuracy, cost and latency.
+
+```bash
+claude mcp add decision-models -- npx -y decision-model-leaderboard mcp
 ```
 
-Add it to Claude Code in one line: `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp`
+Then run the `scan_repo` prompt (`/mcp__decision-models__scan_repo` in Claude Code). Output from a real run on a small app:
+
+```text
+3 of 4 LLM calls only pick from a fixed set of answers; summary.py writes free text and stays.
+1  app/triage.py:6      gpt-4o      -> SubQ Snap 1.3  ~$69/mo saved (est.)  no measured match; closest: sentiment 1.000 (n=60)
+2  app/dedupe.ts:7      gpt-4.1     -> SubQ Snap 1.3  ~$10/mo saved (est.)  merge at p >= 0.65: 0 wrong merges on 122 findings (measured)
+3  app/moderation.py:6  sonnet-4-5  -> Snap or Jev    ~$11/mo saved (est.)  no measured match; toxic-chat proxy 0.917
+Whole repo: about $90 a month. Only triage is worth it for cost; dedupe is worth it for the calibrated merge threshold.
+Next step: replay 50 real tickets through both versions and switch at 95% agreement or better (tool: replay_check).
+```
+
+Site, benchmark and every job with its request: [decision.land](https://decision.land/) . Scan prompt: [decision.land/scan.md](https://decision.land/scan.md)
 
 [![The Decision Office: one floor per team, Main Street beside the tower](web/assets/office-shot.png)](https://decision.land/)
 
@@ -53,7 +64,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare "This review is po
 | Cursor, VS Code, Windsurf, Cline | MCP config in [docs/install-for-agents.md](docs/install-for-agents.md) |
 | Any agent that reads files | point it at [`skills/decision-models/SKILL.md`](skills/decision-models/SKILL.md) or [`AGENTS.md`](AGENTS.md) |
 
-Then ask your agent things like "which model should triage these support tickets?" or "gate this tool call with a decision model". The MCP server gives it six tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request` and `ask`.
+Then ask your agent things like "which model should triage these support tickets?" or "gate this tool call with a decision model". The MCP server gives it eight tools: `pick_model` (free text in, top 3 matches out, each with request, threshold, measured accuracy, cost per 1M calls, latency and an open-source option, or "no measured match"), `find_use_cases`, `search_catalog`, `benchmark`, `build_request`, `replay_check` (the script that tests a pick on your own inputs), `ask` and `request_service`.
 
 ## Browse by area
 

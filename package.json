@@ -1,6 +1,6 @@
 {
   "name": "decision-model-leaderboard",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The list you give your coding agent so it picks the right decision model for a job. MCP server, agent skill, CLI and a benchmarked catalog of typed, calibrated decision models.",
   "keywords": [
     "decision-model",
@@ -55,10 +55,17 @@
     "data/offers.json",
     "data/office.json",
     "README.md",
-    "web/scan.md"
+    "web/scan.md",
+    "lib/",
+    "data/pricing.json",
+    "data/room-items.json",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"
   },
-  "mcpName": "io.github.huytieu/decision-model-leaderboard"
+  "mcpName": "io.github.huytieu/decision-model-leaderboard",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
 }
