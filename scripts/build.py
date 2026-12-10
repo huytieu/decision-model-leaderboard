@@ -57,6 +57,9 @@ def main():
     bench = load('bench-results.json', None)
     os.makedirs(SITE, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'web', 'assets'), os.path.join(SITE, 'assets'), dirs_exist_ok=True)
+    for f in os.listdir(os.path.join(ROOT, 'web')):
+        if f.endswith('.txt'):
+            shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(SITE, f))
     for d in ('models', 'tasks', 'use-cases'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
     json.dump(entries, open(os.path.join(SITE, 'entries.json'), 'w'))

@@ -49,7 +49,7 @@ def readme(url):
 def ask(state, tries=3):
     body = json.dumps({'model': MODEL, 'state': state, 'questions': QUESTIONS}).encode()
     req = urllib.request.Request(URL, data=body, method='POST', headers={
-        'Authorization': 'Bearer ' + os.environ['OPENROUTER_API_KEY'], 'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboard', 'X-Title': 'Decision Model Leaderboard', 'Content-Type': 'application/json'})
+        'Authorization': 'Bearer ' + os.environ['OPENROUTER_API_KEY'], 'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboard', 'X-OpenRouter-Title': 'Decision Model Leaderboard', 'X-OpenRouter-Categories': 'benchmark,research,cli', 'Content-Type': 'application/json'})
     for t in range(tries):
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
