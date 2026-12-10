@@ -427,6 +427,23 @@ a.more{font-weight:600}
   .wid .wo{display:flex;flex-wrap:wrap;gap:4px}.wid .wo .btn{min-height:28px;font-size:11px;padding:2px 6px}.wid .wo .btn.ok{outline:2px solid #2f9e44}
   .wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 3.5em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
   .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
+
+.cmdbox{display:flex;align-items:stretch;max-width:min(760px,100%);border:2px solid var(--ink);background:var(--K);color:var(--W)}
+.cmdbox code{flex:1;min-width:0;padding:6px 10px;font-size:12px;line-height:1.5;color:var(--W);background:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
+.cmdbox .cpy{flex:none;border:0;border-left:2px solid var(--W);background:none;color:var(--W);padding:0 10px;cursor:pointer;min-width:40px}.cmdbox .cpy:hover{background:var(--P);color:var(--K)}
+.ctasub{margin:-2px 0 0;font-size:13px;color:var(--mute)}
+.mcard{box-shadow:none;border-width:2px}
+
+.jobs{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:1000px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.jobs{grid-template-columns:1fr}}
+.jobs .jhead{display:flex;align-items:flex-end;justify-content:space-between}.jobs .dept{font-size:11px;color:var(--mute);text-transform:none}
+.jobs .jt{font-family:inherit;font-weight:700;font-size:16px;line-height:1.3}
+.jobs .ex{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.45;padding:8px 10px;border:2px solid var(--ink);background:var(--W)}
+.jobs .ex-mail{border-radius:0 10px 10px 10px}.jobs .ex-post{border-left:6px solid var(--U)}.jobs .ex-log{font-family:var(--mono);font-size:12px;background:var(--K);color:#9ef0a0}
+.jobs .ex-receipt{font-family:var(--mono);font-size:12px;background:#fffdf3;border-style:dashed}
+.jobs .says{display:flex;align-items:center;gap:6px;font-size:14px}.jobs .says .msp{width:24px;height:24px;image-rendering:pixelated}.jobs .says b{font-family:inherit;font-weight:700;font-size:14px}
+.jobs .chips2{display:none}.jobs a:hover .chips2,.jobs a:focus-visible .chips2{display:flex}
+.jobs .stat{display:block;font-size:14px;color:var(--ink)}.jobs .stat b{display:inline;font-family:inherit;font-size:14px;font-weight:700;line-height:inherit}
+.jobs li.all a{justify-content:center;align-items:center;text-align:center;font-size:18px;font-weight:700;color:var(--ink)}
 </style>
 
 <a class="btn skip" href="#jobs">Skip to the jobs</a>
@@ -441,8 +458,10 @@ a.more{font-weight:600}
 <header class="band hero2" id="top" data-on="home"><aside class="wcol wl" aria-label="Try a decision yourself"></aside><aside class="wcol wr" aria-label="Try a decision yourself"></aside><div class="wrap">
   {{HOME_HERO}}
   <div class="cta1" id="cta1">
-    <button type="button" class="btn primary big" id="addagent">Find the LLM calls I'm overpaying for</button>
-    <fieldset class="agents"><legend>My coding agent</legend>{{AGENT_PICKER}}</fieldset>
+    <fieldset class="agents"><legend>1. Pick your coding agent</legend>{{AGENT_PICKER}}</fieldset>
+    <div class="cmdbox"><code id="cmdprev"></code><button type="button" class="cpy" id="cmdcopy" aria-label="Copy the command" title="Copy"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h9v10h-2V3H5zM2 4h9v11H2zm2 2v7h5V6z"/></svg></button></div>
+    <button type="button" class="btn primary big" id="addagent">Copy the Claude Code command</button>
+    <p class="ctasub">Finds the LLM calls you're overpaying for</p>
     <div class="addmsg" id="addmsg" aria-live="polite" hidden></div>
   </div>
 </div></header>
@@ -451,7 +470,6 @@ a.more{font-weight:600}
   <h2 id="jobs-h">The pick for your job</h2>
   <p class="note">Real inbox items, real answers from all four models.</p>
   {{HOME_JOBS}}
-  <p><a class="more" href="use/">All {{TASK_COUNT}} jobs &rarr;</a></p>
 </div></section>
 <section class="band" id="how" aria-labelledby="how-h" data-on="home"><div class="wrap">
   <h2 id="how-h">How it works</h2>
@@ -470,7 +488,7 @@ a.more{font-weight:600}
 
 <section class="band" id="closing" data-on="home"><div class="wrap closing">
   <p>Free and open source. Pro reports and sponsored runs on <a href="pricing/">Pricing</a>.</p>
-  <button type="button" class="btn primary big" id="addagent2">Find the LLM calls I'm overpaying for</button>
+  <button type="button" class="btn primary big" id="addagent2">Copy the Claude Code command</button><p class="ctasub">Finds the LLM calls you're overpaying for. <a href="#top">Change agent</a></p>
   <div class="addmsg" id="addmsg2" aria-live="polite" hidden></div>
 </div></section>
 <div id="sections" tabindex="-1"></div>
@@ -934,20 +952,26 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-vend
   const box = $('cta1'); if (!box) return;
   const radios = [...box.querySelectorAll('input[name=agent]')];
   let saved = null; try { saved = store.get('dml-agent'); } catch (x) {}
-  const guess = saved || (/Cursor\//.test(navigator.userAgent) ? 'cursor' : /Code\//.test(navigator.userAgent) ? 'vscode' : 'claude');
-  radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} $('addmsg').hidden = true; }; });
+  const guess = saved && A[saved] ? saved : (/Cursor\//.test(navigator.userAgent) ? 'cursor' : /Code\//.test(navigator.userAgent) ? 'vscode' : 'claude');
+  const cur = () => (radios.find(r => r.checked) || radios[0]).value;
+  const textOf = a => a.link ? PROMPT : a.copy.replace(/\s*\n\s*/g, ' ');
+  const label = a => a.link ? `Install in ${a.name}` : `Copy the ${a.name === 'your agent' ? 'MCP config' : a.name.replace(' (Copilot)', '') + (a.step && a.copy.startsWith('{') ? ' config' : ' command')}`;
+  const sync = () => { const a = A[cur()]; $('cmdprev').textContent = a.link ? `Installs decision-models in ${a.name}. Then ask: ${PROMPT}` : textOf(a);
+    ['addagent', 'addagent2'].forEach(id => { if ($(id)) $(id).textContent = label(a); }); $('addmsg').hidden = true; if ($('addmsg2')) $('addmsg2').hidden = true; };
+  radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} sync(); }; });
   const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve();
+  const toast = (msg, html) => { msg.innerHTML = html; msg.hidden = false; const cp = msg.querySelector('[data-cp]'); if (cp) cp.onclick = () => { copy(PROMPT); cp.textContent = 'Copied'; }; };
   const run = (msgId, where) => () => {
-    const k = (radios.find(r => r.checked) || radios[0]).value, a = A[k], msg = $(msgId);
+    const k = cur(), a = A[k], msg = $(msgId);
     track('install_click', {agent: k, cta: 'overpaying', where});
-    const done = `Paste into ${a.where}. You'll get a list of calls you can move and what you save.`;
-    if (a.link) { location.href = a.link;
-      msg.innerHTML = `<p>Cursor asks to install decision-models. Then paste this into Cursor chat:</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${esc(done)}</p>`; }
-    else if (a.step) { copy(a.copy); msg.innerHTML = `<p>Copied. ${esc(a.step)}</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${esc(done)}</p>`; }
-    else { copy(a.copy); msg.innerHTML = `<p><b>Copied.</b> ${esc(done)}</p><pre>${esc(a.copy)}</pre>`; }
-    msg.hidden = false; const cp = msg.querySelector('[data-cp]'); if (cp) cp.onclick = () => { copy(PROMPT); cp.textContent = 'Copied'; };
+    const done = `You'll get a list of calls you can move and what you save.`;
+    if (a.link) { location.href = a.link; toast(msg, `<p><b>${esc(a.name)} asks to install decision-models.</b> Then paste this into ${esc(a.where)}:</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${done}</p>`); }
+    else if (a.step) { copy(a.copy); toast(msg, `<p><b>Copied.</b> ${esc(a.step)}</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${done}</p>`); }
+    else { copy(a.copy); toast(msg, `<p><b>Copied. Paste into your terminal</b>, in the repo you want to check. ${done}</p>`); }
   };
   $('addagent').onclick = run('addmsg', 'hero'); if ($('addagent2')) $('addagent2').onclick = run('addmsg2', 'closing');
+  $('cmdcopy').onclick = () => { const a = A[cur()]; copy(textOf(a)); track('install_click', {agent: cur(), cta: 'overpaying', where: 'preview'}); toast($('addmsg'), `<p><b>Copied.</b> ${a.link ? `Install decision-models in ${esc(a.name)} with the button, then paste this prompt.` : a.step ? esc(a.step) + ' ' + esc(PROMPT) : 'Paste into your terminal, in the repo you want to check.'}</p>`); };
+  sync();
   const drawCards = () => document.querySelectorAll('canvas.msp, canvas[data-k]:not([data-done])').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
   if (SHEET.complete && SHEET.naturalWidth) drawCards(); else SHEET.addEventListener('load', drawCards);
 })();

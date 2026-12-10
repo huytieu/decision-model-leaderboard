@@ -16,9 +16,11 @@ MODELS = ['subq-snap-1.3', 'google/gemini-decision-1', 'typesafe/jev-1.14', 'ope
 SHEET_IX = {'subq-snap-1.3': 0, 'typesafe/jev-1.14': 1, 'google/gemini-decision-1': 2, 'openai/gpt-6-luna-decisions': 3}
 NAMES = {'subq-snap-1.3': ('Snap 1.3', 'SubQ'), 'typesafe/jev-1.14': ('Jev 1.14', 'TypeSafe'),
          'google/gemini-decision-1': ('Gemini Decision 1', 'Google'), 'openai/gpt-6-luna-decisions': ('GPT-6 Luna Decisions', 'OpenAI')}
-JOBS = [('Support inbox', 'floor-1-front-desk', 'support-desk'), ('Moderation', 'floor-1-front-desk', 'trust-and-safety'),
-        ('QA and bug reports', 'floor-5-engineering', 'qa-lab'), ('Finance documents', 'floor-3-finance-and-legal', 'accounts'),
-        ('Online shop', 'online-shop', None)]
+JOBS = [('Support inbox', 'Sort support email by what the customer wants', 'floor-1-front-desk', 'support-desk', 'mail'),
+        ('Trust and safety', 'Flag posts that break your community rules', 'floor-1-front-desk', 'trust-and-safety', 'post'),
+        ('QA', 'Find why a test failed', 'floor-5-engineering', 'qa-lab', 'log'),
+        ('Finance', 'Put each receipt in its bookkeeping category', 'floor-3-finance-and-legal', 'accounts', 'receipt'),
+        ('Online shop', 'Sort customer messages for an online shop', 'online-shop', None, 'mail')]
 
 
 def parse_replay(path):
@@ -129,32 +131,36 @@ def text_of(f, n=110):
 def jobs(F):
     ri = json.load(open(os.path.join(ROOT, 'data', 'room-items.json')))['rooms']
     rows = []
-    for label, place, room in JOBS:
+    for dept, title, place, room, kind in JOBS:
         rid = room or place
         if rid not in ri:
             continue
         ag = agreement({rid})
         best = max(ag, key=lambda m: (ag[m][0], ag[m][1]))
         pct, n = ag[best]
+        right = round(pct * n)
         st = ri[rid]['sets'][0]
         q, keys = st['question'], [str(o) for o in st['question']['options']]
-        short = q.get('short') or q.get('labels') or {}
+        lab = q.get('labels') or q.get('short') or {}
         ex = next((it for it in st['items'] if it.get('ref') is not None and (it.get('answers', {}).get(best) or {}).get('probs')
                    and max(it['answers'][best]['probs'], key=it['answers'][best]['probs'].get) == it['ref']), None)
-        pick = max(ex['answers'][best]['probs'], key=ex['answers'][best]['probs'].get) if ex else None
-        prob = ex['answers'][best]['probs'][pick] if ex else 0
-        chips = ''.join(f'<span class="ch{" on" if k == pick else ""}">{esc(str(short.get(k, k)))}{f" {prob:.2f}" if k == pick else ""}</span>' for k in keys)
+        if not ex:
+            continue
+        pr = ex['answers'][best]['probs']; pick = max(pr, key=pr.get)
+        body = ' '.join(str(list(ex['f'].values())[-1]).split())
+        chips = ''.join(f'<span class="ch{" on" if k == pick else ""}">{esc(str(lab.get(k, k)))}</span>' for k in keys)
         href = f'office/{place}/' + (f'{room}/' if room else '')
-        rows.append(f'<li><a href="{href}" data-room="{esc(rid)}"><canvas class="jscene" width="96" height="40" data-scene="{SCENE.get(rid, "support")}" aria-hidden="true"></canvas>'
-                    f'<b class="jt">{esc(label)}</b>'
-                    + (f'<span class="bub" title="{esc(text_of({0: list(ex["f"].values())[-1]}, 400))}">{esc(text_of({0: list(ex["f"].values())[-1]}, 90))}</span><span class="chips2">{chips}</span>' if ex else '')
-                    + f'<span class="win"><canvas class="msp" width="16" height="16" data-k="{SHEET_IX[best]}" aria-hidden="true"></canvas>{logo(best)}<span>{esc(NAMES[best][0])}</span></span>'
-                    f'<span class="stat"><b>{pct * 100:.0f}%</b><small>right on {n} real items</small></span><span class="go">See it sort &rarr;</span></a></li>')
+        rows.append(f'<li><a href="{href}" data-room="{esc(rid)}"><span class="jhead"><canvas class="jscene" width="96" height="40" data-scene="{SCENE.get(rid, "support")}" aria-hidden="true"></canvas><small class="dept">{esc(dept)}</small></span>'
+                    f'<b class="jt">{esc(title)}</b><span class="ex ex-{kind}" title="{esc(body)}">{esc(body)}</span>'
+                    f'<span class="says"><canvas class="msp" width="16" height="16" data-k="{SHEET_IX[best]}" aria-hidden="true"></canvas>{logo(best)}<span><b>{esc(NAMES[best][0].split(" ")[0])}</b> says: <b>{esc(str(lab.get(pick, pick)))}</b> ({pr[pick] * 100:.0f}% sure)</span></span>'
+                    f'<span class="chips2" aria-label="The options">{chips}</span>'
+                    f'<span class="stat">Right on <b>{right} of {n}</b> real items</span><span class="go">See it sort &rarr;</span></a></li>')
     si, fc = F['si'], F['fc']
     lo = min(min(v['cost_per_1m'] for v in r['models'].values()) for r in (si, fc))
     hi = max(max(v['cost_per_1m'] for v in r['models'].values()) for r in (si, fc))
     costs = (f'<p class="costrow"><span><b>${lo:.0f} to ${hi:.0f}</b> per million calls with a decision model</span>'
              f'<span><b>${si["judge_cost_per_1m"]:,} to ${fc["judge_cost_per_1m"]:,}</b> with the chat models they replaced (list price)</span></p>')
+    rows.append(f'<li class="all"><a href="use/">All {len(json.load(open(os.path.join(ROOT, "data", "tasks.json"))))} jobs &rarr;<span class="stat">Each with its measured pick</span></a></li>')
     return f'<ul class="jobs">{"".join(rows)}</ul>{costs}'
 
 
