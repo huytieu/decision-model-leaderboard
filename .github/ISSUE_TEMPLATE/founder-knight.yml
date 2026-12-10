@@ -1,0 +1,21 @@
+name: Founder knight ($15)
+description: Your name in the Hall of Fame, a custom knight color and early access to new seasons. Cosmetic only.
+title: "Founder knight: "
+labels: ["revenue", "founder-knight"]
+body:
+  - type: markdown
+    attributes:
+      value: "$15 one-time, cosmetic only: it never changes a score. Buy at https://buy.polar.sh/polar_cl_IcRp20dqFTD8uttgcxc2O623C9taJRXBemiwe3YjiCf , then use this form to give the name and color for the Hall of Fame. Prefer email? tqhuy1991@gmail.com"
+  - type: input
+    id: name
+    attributes: { label: Name for the Hall of Fame }
+    validations: { required: true }
+  - type: input
+    id: color
+    attributes: { label: Knight color, placeholder: "#ff4f7b" }
+  - type: input
+    id: checkout
+    attributes: { label: Polar checkout id, description: "Shown after payment. Leave empty if you have not paid yet." }
+  - type: input
+    id: contact
+    attributes: { label: Contact email or GitHub handle }

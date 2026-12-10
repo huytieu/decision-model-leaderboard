@@ -6,6 +6,7 @@ const entries = load('entries.json', []).filter(e => e.verify !== 'Falsified');
 const tasks = load('tasks.json', []);
 const bench = load('bench-results.json', null);
 const usecases = load('usecases.json', []);
+const offers = load('offers.json', { offers: [] });
 const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'is', 'my', 'which', 'what', 'vs', 'by', 'at', 'from']);
 const SYN = { ticket: ['intent', 'classif'], support: ['intent', 'classif'], label: ['classif', 'tag'], categor: ['classif'], spam: ['moderat'], toxic: ['moderat', 'harm'], safety: ['moderat', 'harm'], guard: ['moderat', 'injection'], jailbreak: ['injection'], dedupe: ['duplicat'], dedup: ['duplicat'], rank: ['rerank', 'relevance'], search: ['relevance', 'retrieval'], rag: ['retrieval', 'relevance'], grade: ['rubric', 'scor'], rate: ['rubric', 'scor'], review: ['rubric'], judge: ['pairwise', 'preference'], compare: ['pairwise'], fact: ['claim', 'verif'], hallucination: ['claim', 'verif'], llm: ['model', 'rout'], agent: ['tool', 'action'], image: ['image'], video: ['video'], flaky: ['flaky'], test: ['test'] };
 const stem = w => w.replace(/(ations|ation|ings|ing|ers|er|ies|es|ed|s)$/, '') || w;
@@ -40,4 +41,26 @@ async function decide({ state, questions, model = 'google/gemini-decision-1', ap
   return r.json();
 }
 
-module.exports = { entries, tasks, bench, usecases, pick, find, decide };
+
+// Paid offers (request-only until checkout is live). Returns a prefilled GitHub issue URL, price and payment note.
+const FORM_FIELDS = {
+  'sponsor-run.yml': ['company', 'model', 'contact', 'access'], 'private-report.yml': ['team', 'contact', 'task'],
+  'founder-knight.yml': ['name', 'color', 'checkout', 'contact'], 'fast-listing.yml': ['url', 'name', 'what', 'contact'],
+  'battle-request.yml': ['use_case', 'data', 'contact'], 'bounty.yml': ['amount', 'work'], 'waitlist.yml': ['product', 'use', 'contact'],
+};
+function requestService(type, fields = {}) {
+  const o = offers.offers.find(x => x.type === type || x.id === type);
+  if (!o) return { error: `Unknown type ${type}`, types: offers.offers.map(x => x.type) };
+  const q = new URLSearchParams({ template: o.template, title: o.template === 'waitlist.yml' ? `Waitlist: ${o.name}` : `${o.name}: ${fields.title || fields.name || fields.company || fields.model || ''}`.trim() });
+  if (o.template === 'waitlist.yml') q.set('product', o.name);
+  for (const k of FORM_FIELDS[o.template] || []) if (fields[k] != null && fields[k] !== '' && !(o.template === 'waitlist.yml' && k === 'product')) q.set(k, String(fields[k]).slice(0, 1500));
+  return {
+    offer: o.name, type: o.type, price_usd: o.price_usd, billing: o.billing, live: !!o.live, summary: o.summary, checkout_url: o.checkout_url || null,
+    request_url: `https://github.com/${offers.repo}/issues/new?${q.toString()}`,
+    email: `mailto:${offers.contact_email}?subject=${encodeURIComponent('decision.land: ' + o.name)}`,
+    payment_note: offers.payment_note, integrity_policy: offers.integrity_policy,
+    next_step: o.checkout_url ? 'Show checkout_url to your user; they pay there. request_url is for questions.' : 'Show the request_url to your user. They open it (or email) to send the request. Nothing is charged until they agree to an invoice.',
+  };
+}
+
+module.exports = { entries, tasks, bench, usecases, offers, pick, find, decide, requestService };

@@ -1,0 +1,18 @@
+name: Join a waitlist
+description: Get a product first when it goes live.
+title: "Waitlist: "
+labels: ["waitlist"]
+body:
+  - type: markdown
+    attributes:
+      value: "Not live yet. We build the products with the most waitlist requests first. No payment is taken. Prefer email? tqhuy1991@gmail.com"
+  - type: input
+    id: product
+    attributes: { label: Product, placeholder: "My Arena" }
+    validations: { required: true }
+  - type: textarea
+    id: use
+    attributes: { label: What would you use it for?, description: Optional. One line helps. }
+  - type: input
+    id: contact
+    attributes: { label: Contact email (optional), description: "Leave it empty to get the news on this issue instead." }

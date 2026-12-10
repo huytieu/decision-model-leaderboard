@@ -1,0 +1,201 @@
+{
+ "updated": "2026-12-10",
+ "status": "request-only",
+ "payment_note": "Founder knight has a live checkout (Polar). Every other offer is a request: open the GitHub issue or email, and Huy replies with a payment link or invoice before any work starts. Nothing is charged until you agree.",
+ "contact_email": "tqhuy1991@gmail.com",
+ "integrity_policy": "https://github.com/huytieu/decision-model-leaderboard/blob/main/SPONSORS.md",
+ "pricing_page": "https://decision.land/pricing/",
+ "repo": "huytieu/decision-model-leaderboard",
+ "offers": [
+  {
+   "id": "recipe_pack",
+   "type": "recipe_pack",
+   "for": "you",
+   "name": "Decision recipe pack",
+   "price_usd": 9,
+   "billing": "one-time",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "100 ready decision recipes as a Claude and Codex skill plus JSON: question wording, thresholds and the model pick per use case.",
+   "adds_over_free": "The free repo gives the pick per task; the pack adds tuned thresholds per use case, question wording we tested, 100 ready recipes and a one-command skill install.",
+   "includes": [
+    "100 recipes across 14 teams",
+    "tested question wording per recipe",
+    "tuned threshold and unsure band per recipe",
+    "model pick and fallback per recipe",
+    "skill folder for Claude Code and Codex, plus recipes.json"
+   ]
+  },
+  {
+   "id": "my_arena",
+   "type": "my_arena",
+   "for": "you",
+   "name": "My Arena",
+   "price_usd": 4,
+   "billing": "one-time",
+   "live": false,
+   "template": "waitlist.yml",
+   "flagship": true,
+   "summary": "Paste 10 to 50 of your own items, or describe the task and we turn it into items. Every decision model battles on them. You get the pick for your task and an animated result card (GIF and MP4) to share.",
+   "includes": [
+    "10 to 50 items, or a task description",
+    "every available decision model runs",
+    "pick, accuracy and cost per model",
+    "animated result card, GIF and MP4"
+   ]
+  },
+  {
+   "id": "pick_pro",
+   "type": "pick_pro",
+   "for": "you",
+   "name": "Pick Pro",
+   "price_usd": 5,
+   "billing": "monthly",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "Weekly re-run on your saved tasks. You get an alert (GitHub issue or email) when a better or cheaper model wins your task.",
+   "includes": [
+    "up to 5 saved tasks",
+    "weekly re-run on new models",
+    "alert by GitHub issue or email"
+   ]
+  },
+  {
+   "id": "skins",
+   "type": "skins",
+   "for": "you",
+   "name": "Knight skins and Survival season pass",
+   "price_usd": "2-5",
+   "billing": "one-time",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "Cosmetic only. Skins for your knight and a pass for each Survival season. Never changes a score.",
+   "includes": [
+    "knight skins from $2",
+    "Survival season pass $5",
+    "cosmetic only"
+   ]
+  },
+  {
+   "id": "founder",
+   "type": "founder",
+   "for": "you",
+   "name": "Founder knight",
+   "price_usd": 15,
+   "billing": "one-time",
+   "live": true,
+   "template": "founder-knight.yml",
+   "summary": "Your name in the Hall of Fame, a custom knight color and early access to new seasons. Cosmetic only.",
+   "includes": [
+    "name in the Hall of Fame",
+    "custom knight color",
+    "early access to new seasons"
+   ],
+   "checkout_url": "https://buy.polar.sh/polar_cl_IcRp20dqFTD8uttgcxc2O623C9taJRXBemiwe3YjiCf",
+   "checkout": "Polar (card). After paying, open a founder-name issue for the Hall of Fame."
+  },
+  {
+   "id": "fast_listing",
+   "type": "fast_listing",
+   "for": "you",
+   "name": "Fast-track listing",
+   "price_usd": 29,
+   "billing": "one-time",
+   "live": false,
+   "template": "fast-listing.yml",
+   "summary": "Your catalog entry reviewed and live within 48 hours, with a slot in the New this week strip. Listing through a pull request stays free.",
+   "includes": [
+    "review and publish within 48 hours",
+    "slot in the New this week strip",
+    "never changes rank or a best pick"
+   ]
+  },
+  {
+   "id": "sponsor_run",
+   "type": "sponsor_run",
+   "for": "companies",
+   "name": "Sponsored benchmark run",
+   "price_usd": 750,
+   "billing": "per season",
+   "live": false,
+   "template": "sponsor-run.yml",
+   "summary": "For decision-model vendors. Your model joins the next season within 7 days and runs on every battle in public.",
+   "includes": [
+    "model added to the next season within 7 days",
+    "full public run on all battles",
+    "a knight in the Arena",
+    "a day in the X battle series",
+    "sponsored run label",
+    "results published win or lose"
+   ]
+  },
+  {
+   "id": "private_report",
+   "type": "private_report",
+   "for": "companies",
+   "name": "Private arena report",
+   "price_usd": 299,
+   "billing": "one-time",
+   "live": false,
+   "template": "private-report.yml",
+   "summary": "Send 100 to 500 labelled items. Every available decision model runs on them. You get a report with the pick, threshold, cost and calibration. Your data is deleted after.",
+   "sample": "https://decision.land/sponsor/sample-report/",
+   "includes": [
+    "100 to 500 labelled items",
+    "all available decision models",
+    "pick, threshold, cost per 1M decisions, calibration",
+    "data deleted after delivery"
+   ]
+  },
+  {
+   "id": "battle_request",
+   "type": "battle_request",
+   "for": "companies",
+   "name": "Battle request",
+   "price_usd": 99,
+   "billing": "one-time",
+   "live": false,
+   "template": "battle-request.yml",
+   "summary": "Your use case becomes a public Arena battle next season, on a public dataset or your own public items. Open requests are listed on the request board.",
+   "board": "https://decision.land/requests/",
+   "includes": [
+    "your use case as a public battle",
+    "public dataset or your public items",
+    "results published win or lose"
+   ]
+  },
+  {
+   "id": "bounty",
+   "type": "bounty",
+   "for": "companies",
+   "name": "Bounty",
+   "price_usd": "poster sets",
+   "billing": "paid by the poster on merge",
+   "live": true,
+   "template": "bounty.yml",
+   "summary": "Post a bounty on a benchmark or integration you want. You set the amount and pay the contributor when the work merges.",
+   "board": "https://decision.land/bounties/",
+   "includes": [
+    "you set the amount",
+    "paid by you to the contributor on merge",
+    "listed on the bounty board"
+   ]
+  },
+  {
+   "id": "x402_pick",
+   "type": "x402",
+   "for": "agents",
+   "name": "Pay-per-call /pick and /arena",
+   "price_usd": "0.01-0.05",
+   "billing": "per call",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "Agents pay per call over x402 (HTTP 402) for a live /pick or /arena run on their own items. Design only: not deployed.",
+   "includes": [
+    "/pick: $0.01 per call",
+    "/arena: $0.05 per call, up to 20 items",
+    "USDC over x402"
+   ]
+  }
+ ]
+}

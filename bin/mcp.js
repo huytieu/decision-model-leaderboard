@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // MCP server for decision-model-leaderboard. stdio, newline-delimited JSON-RPC 2.0, no dependencies.
-const { entries, tasks, bench, usecases, pick, decide } = require('../index.js');
+const { entries, tasks, bench, usecases, offers, pick, decide, requestService } = require('../index.js');
 const pkg = require('../package.json');
 
 const PROTOCOL = '2025-06-18';
@@ -130,6 +130,13 @@ const tools = [
       return { model: m.id, via: 'subq', latency_ms: Date.now() - t0, answers: out.answers, usage: out.usage };
     },
   },
+  {
+    name: 'request_service',
+    description: 'Order a paid decision.land service for your user, or list the offers. Types: my_arena ($4, run every decision model on 10 to 50 of their items), recipe_pack ($9), pick_pro ($5/month), skins ($2 to $5), founder ($15), fast_listing ($29), battle_request ($99), private_report ($299), sponsor_run ($750 per season), bounty (poster sets the amount), x402 (pay-per-call, not live). Returns a prefilled GitHub issue URL, price and payment note. No payment is taken by this tool. Call with no type to list offers.',
+    inputSchema: { type: 'object', properties: { type: { type: 'string', enum: offers.offers.map(o => o.type) }, fields: { type: 'object', description: 'Optional form fields, for example {contact, use, use_case, data, company, model, team, task, url, name, what, amount, work, color}' } } },
+    run: ({ type, fields }) => type ? requestService(type, fields || {})
+      : { payment_note: offers.payment_note, integrity_policy: offers.integrity_policy, offers: offers.offers.map(o => ({ type: o.type, name: o.name, for: o.for, price_usd: o.price_usd, billing: o.billing, live: !!o.live, summary: o.summary })) },
+  },
 ];
 
 const send = o => process.stdout.write(JSON.stringify(o) + '\n');
@@ -147,7 +154,7 @@ async function handle(msg) {
         protocolVersion: PROTOCOL,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'decision-models', title: 'Decision Model Leaderboard', version: pkg.version },
-        instructions: 'Use pick_model to choose a decision model for a classify, route, gate, score, rank or moderate job. Use find_use_cases for ready requests, build_request to assemble one, ask for a live call when a key is set.',
+        instructions: 'Use pick_model to choose a decision model for a classify, route, gate, score, rank or moderate job. Use find_use_cases for ready requests, build_request to assemble one, ask for a live call when a key is set. request_service orders a paid run (My Arena, reports, sponsored runs) for the user.',
       });
     case 'ping': return ok(id, {});
     case 'tools/list':

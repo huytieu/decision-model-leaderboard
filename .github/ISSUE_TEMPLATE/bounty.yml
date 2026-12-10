@@ -1,0 +1,30 @@
+name: Post a bounty
+description: Offer money for a benchmark or integration you want. You pay the contributor on merge.
+title: "Bounty: "
+labels: ["bounty"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You set the amount and pay the contributor yourself when the pull request merges. This repo holds no money and takes no cut. Listed on https://decision.land/bounties/ .
+  - type: input
+    id: amount
+    attributes: { label: Amount (USD), placeholder: "150" }
+    validations: { required: true }
+  - type: textarea
+    id: work
+    attributes: { label: The work, description: "Benchmark, integration or tool you want, and what done looks like." }
+    validations: { required: true }
+  - type: dropdown
+    id: payout
+    attributes:
+      label: How you will pay
+      options: ["GitHub Sponsors", "PayPal", "Crypto", "Other (say in a comment)"]
+    validations: { required: true }
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Terms
+      options:
+        - label: I will pay the contributor whose pull request merges and closes this issue.
+          required: true

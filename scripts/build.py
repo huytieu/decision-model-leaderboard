@@ -13,6 +13,7 @@ NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quality import stats as quality_stats
+import shop
 Q = quality_stats()
 QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
            f"areas set by two decision models with {Q['agree_pct']}% agreement.")
@@ -119,7 +120,7 @@ def main():
     for f in os.listdir(os.path.join(ROOT, 'web')):
         if f.endswith('.txt') or f == 'CNAME':
             shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(SITE, f))
-    for d in ('models', 'tasks', 'use-cases'):
+    for d in ('models', 'tasks', 'use-cases', 'use', 'area'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
     json.dump(entries, open(os.path.join(SITE, 'entries.json'), 'w'))
     json.dump(tasks, open(os.path.join(SITE, 'tasks.json'), 'w'))
@@ -184,6 +185,10 @@ def main():
         write(path + 'index.html', page(f"Best decision model for {t['task'].lower()} | {NAME}", ans, path, body, ld))
         write(path + 'index.md', f"# {q}\n\n{ans}\n")
         urls.append(BASE + path)
+    if os.path.isdir(os.path.join(ROOT, 'web', 'sponsor')):  # static sample report (bench/sample-report/page.py)
+        shutil.copytree(os.path.join(ROOT, 'web', 'sponsor'), os.path.join(SITE, 'sponsor'), dirs_exist_ok=True)
+    shop_urls, shop_llms = shop.build(SITE, BASE, entries, tasks, bench, write)
+    urls += shop_urls
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + '\n'.join(f'<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>' for u in urls) + '\n</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
@@ -197,6 +202,7 @@ def main():
         areas[e.get('area') or 'Other'] = areas.get(e.get('area') or 'Other', 0) + 1
     llms += ['', f'## Areas ({len(entries)} entries)'] + [f'- {a}: {n} entries' for a, n in sorted(areas.items(), key=lambda x: -x[1])]
     llms += ['', '## Entries'] + [f"- [{e['name']}]({BASE}models/{slug(e['name'])}/index.md): {e.get('what', '')[:160]}" for e in entries]
+    llms += shop_llms
     write('llms.txt', '\n'.join(llms) + '\n')
     full = [f'# {NAME}: full text', '']
     if os.path.exists(os.path.join(ROOT, 'data', 'dossier.md')):

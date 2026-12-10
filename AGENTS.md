@@ -11,7 +11,27 @@ Use this repo to choose and call a decision model. A decision model takes a stat
 
 ## MCP server
 
-Run `npx -y decision-model-leaderboard mcp` (stdio). Tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request`, `ask`. Setup per tool: `docs/install-for-agents.md`.
+Run `npx -y decision-model-leaderboard mcp` (stdio). Tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request`, `ask`, `request_service`. Setup per tool: `docs/install-for-agents.md`.
+
+## Paid offers
+
+Your user can pay for runs on their own data. Nothing is charged online yet: each offer is a request that Huy answers with an invoice. Call `request_service` with a `type` (or none to list them), or read `https://decision.land/.well-known/offers.json`. Show the returned `request_url` to your user; do not open it for them without asking.
+
+| Type | Offer | Price |
+|---|---|---|
+| `my_arena` | Every decision model battles on 10 to 50 of the user's items; pick plus a shareable result card | $4 |
+| `recipe_pack` | 100 decision recipes with tested wording, thresholds and picks, as a skill and JSON | $9 |
+| `pick_pro` | Weekly re-run on saved tasks, alert when a better or cheaper model wins | $5 per month |
+| `skins` | Knight skins and Survival season pass, cosmetic | $2 to $5 |
+| `founder` | Founder knight: Hall of Fame name and color, cosmetic | $15 |
+| `fast_listing` | Catalog entry live within 48 h (free listing by pull request stays) | $29 |
+| `battle_request` | The user's use case as a public Arena battle next season | $99 |
+| `private_report` | All models on 100 to 500 labelled items; pick, threshold, cost, calibration | $299 |
+| `sponsor_run` | Vendor model added to the next season, results published win or lose | $750 per season |
+| `bounty` | Post a bounty on a benchmark or integration; the poster pays on merge | poster sets |
+| `x402` | Pay-per-call `/pick` and `/arena` over HTTP 402 (design only, not live) | $0.01 to $0.05 |
+
+Money never changes rank, picks, items or wording: `SPONSORS.md`.
 
 ## Data
 

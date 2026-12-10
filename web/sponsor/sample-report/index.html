@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample arena report: support intent | decision.land</title><meta name="description" content="Four decision models on 200 support messages and 27 intents. Pick SubQ Snap 1.3 at threshold 0.7.">
+<link rel="canonical" href="https://decision.land/sponsor/sample-report/"><meta property="og:title" content="Sample arena report: support intent | decision.land"><meta property="og:description" content="Four decision models on 200 support messages and 27 intents. Pick SubQ Snap 1.3 at threshold 0.7.">
+<meta property="og:url" content="https://decision.land/sponsor/sample-report/"><meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://decision.land/assets/shop.css">
+<script src="https://decision.land/assets/track.js" defer></script></head>
+<body><nav class="nav"><div class="wrap"><a class="brand" href="https://decision.land/">decision.land</a>
+<a class="l" href="https://decision.land/use/">Use cases</a><a class="l" href="https://decision.land/pricing/">Pricing</a><a class="l" href="https://decision.land/requests/">Requests</a><a class="l" href="https://decision.land/bounties/">Bounties</a>
+<a class="l" href="https://github.com/huytieu/decision-model-leaderboard" data-track="star_click">GitHub</a></div></nav>
+<main class="wrap"><p class="small"><a href="https://decision.land/pricing/#private_report">Private arena report</a>, sample. Every number below comes from <a href="https://github.com/huytieu/decision-model-leaderboard/tree/main/bench/sample-report">raw calls in the repo</a>.</p>
+<h1>Sample private arena report: support-ticket intent</h1>
+<p class="lede">The buyer's question: which decision model should route our support messages to 27 intents, at what confidence do we trust it, and what does it cost at volume?</p>
+<div class="pick"><div class="k">Pick</div><div class="v">SubQ Snap 1.3, answer alone at confidence &ge; 0.7</div>
+<p>At 0.7 it answers 89% of messages with accuracy 1.000 on those, and sends the other 11% to a bigger model or a person. Estimated cost $17 per 1M decisions.</p>
+<p class="small">The top four models sit within about 2 points of each other. On 200 items that gap is inside the noise (see the intervals). Any of them works; the pick rests on accuracy first, then Brier score, then cost.</p></div>
+<div class="proof">Run 2026-12-10. 200 items, 4 models, 800 calls. Results shown win or lose.</div>
+<h2>Data</h2>
+<p>Public stand-in for a customer's labelled items: <a href="https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset">bitext/Bitext-customer-support-llm-chatbot-training-dataset</a> (CDLA-Sharing-1.0), train split, revision 430d1a8. 200 messages sampled with seed 42, 7 or 8 per intent across all 27 intents. One choice question per call, with the 27 intents as options and a one-line description each.</p>
+<h2>Scoreboard</h2>
+<div class=tbl><table><tr><th>Model</th><th>Accuracy (95% interval)</th><th>Brier</th><th>ECE</th><th>Cost per 1M decisions</th><th>p50 s</th></tr><tr><td>SubQ Snap 1.3</td><td>0.970<div class=small>0.94 to 0.99</div></td><td>0.058</td><td>0.057</td><td>$17 (est.)</td><td>0.76</td></tr><tr><td>Gemini Decision 1</td><td>0.960<div class=small>0.92 to 0.98</div></td><td>0.068</td><td>0.064</td><td>$47</td><td>0.94</td></tr><tr><td>TypeSafe Jev 1.14</td><td>0.955<div class=small>0.92 to 0.98</div></td><td>0.061</td><td>0.028</td><td>$35</td><td>0.71</td></tr><tr><td>GPT-6 Luna Decisions</td><td>0.950<div class=small>0.91 to 0.97</div></td><td>0.084</td><td>0.043</td><td>$46</td><td>0.80</td></tr></table></div>
+<p class="small">Brier: multi-class, lower is better. ECE: calibration error over 10 confidence bins, lower is better. Cost: OpenRouter's billed <code>usage.cost</code> (upstream cost for the BYOK Gemini key) divided by calls. SubQ returns no cost, so Snap's figure is its listed $0.04 per 1M input tokens times its measured 434 tokens per call.</p>
+<h2>Threshold for the unsure band (SubQ Snap 1.3)</h2>
+<p>Answer automatically when the top probability is at or above the threshold. Send the rest to a bigger model or a person.</p>
+<div class=tbl><table><tr><th>Threshold</th><th>Answered alone</th><th>Accuracy on answered</th><th>Sent on</th></tr><tr><td>0.50</td><td><span class=bar style="width:116px"></span> 97%</td><td>0.974</td><td>3%</td></tr><tr><td>0.60</td><td><span class=bar style="width:112px"></span> 94%</td><td>0.984</td><td>6%</td></tr><tr><td>0.70</td><td><span class=bar style="width:106px"></span> 89%</td><td>1.000</td><td>11%</td></tr><tr><td>0.80</td><td><span class=bar style="width:101px"></span> 84%</td><td>1.000</td><td>16%</td></tr><tr><td>0.90</td><td><span class=bar style="width:91px"></span> 76%</td><td>1.000</td><td>24%</td></tr><tr><td>0.95</td><td><span class=bar style="width:80px"></span> 67%</td><td>1.000</td><td>33%</td></tr><tr><td>0.99</td><td><span class=bar style="width:49px"></span> 41%</td><td>1.000</td><td>59%</td></tr></table></div>
+<ul><li>Gemini Decision 1: at 0.7 it answers 88% with accuracy 1.000.</li><li>TypeSafe Jev 1.14: at 0.7 it answers 96% with accuracy 0.984.</li><li>GPT-6 Luna Decisions: at 0.7 it answers 90% with accuracy 0.978.</li></ul>
+<h2>Calibration</h2>
+<p>SubQ Snap 1.3 has ECE 0.057: its stated confidence is within about 6 points of its hit rate. The best calibrated here is TypeSafe Jev 1.14 (ECE 0.028), which makes its threshold the most predictable on new data.</p>
+<h2>Where it errs</h2><ul><li>check_refund_policy read as track_refund: 2</li><li>track_order read as delivery_period: 2</li><li>delete_account read as switch_account: 1</li><li>delivery_options read as place_order: 1</li></ul>
+<p>These pairs overlap in meaning. A buyer would merge them or add one sentence to each option description, then rerun.</p>
+<h2>Caveats</h2>
+<ul><li>Bitext messages are generated from templates. They are cleaner than real tickets, so real accuracy will be lower. A paid report runs on the buyer's own items.</li>
+<li>200 items give intervals about 5 points wide. Differences under 3 points between models are not reliable.</li>
+<li>The unsure band was not sent to a bigger model in this run. The accuracy of that second step is not measured here.</li>
+<li>Snap's cost is an estimate from its listed price. The other three costs are billed amounts.</li>
+<li>One run on one day. Model versions: those returned by the APIs on 2026-12-10.</li></ul>
+<h2>Cost of this report</h2><p>$0.026 in OpenRouter calls for the three OpenRouter models. SubQ returned no cost for the 200 Snap calls.</p>
+<div class="btns"><a class="btn primary buy" data-offer="private_report" href="https://decision.land/pricing/#private_report">Get a report on your data, $299</a><a class="btn" href="https://decision.land/pricing/#my_arena" data-track="price_click" data-product="my_arena">Try My Arena, $4</a></div>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a.buy');if(a&&window.track)track('price_click',{product:'private_report'});});</script></main>
+<footer><div class="wrap">Results are published win or lose. Money never changes rank, picks, items or wording: <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/SPONSORS.md">integrity policy</a>.
+Questions: <a href="mailto:tqhuy1991@gmail.com">tqhuy1991@gmail.com</a>. Agents: <a href="https://decision.land/.well-known/offers.json">offers.json</a>, <a href="https://decision.land/llms.txt">llms.txt</a>.</div></footer>
+</body></html>

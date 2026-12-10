@@ -1,0 +1,1638 @@
+{
+ "dataset": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+ "revision": "430d1a89bd93bd1fa23c16f29dd53e73f0087443",
+ "license": "CDLA-Sharing-1.0",
+ "split": "train",
+ "seed": 42,
+ "intents": [
+  "cancel_order",
+  "change_order",
+  "change_shipping_address",
+  "check_cancellation_fee",
+  "check_invoice",
+  "check_payment_methods",
+  "check_refund_policy",
+  "complaint",
+  "contact_customer_service",
+  "contact_human_agent",
+  "create_account",
+  "delete_account",
+  "delivery_options",
+  "delivery_period",
+  "edit_account",
+  "get_invoice",
+  "get_refund",
+  "newsletter_subscription",
+  "payment_issue",
+  "place_order",
+  "recover_password",
+  "registration_problems",
+  "review",
+  "set_up_shipping_address",
+  "switch_account",
+  "track_order",
+  "track_refund"
+ ],
+ "items": [
+  {
+   "id": "bitext-24042",
+   "state": {
+    "customer_message": "I have got to use the {{Account Type}} profile, help me"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-15846",
+   "state": {
+    "customer_message": "i want assistance getting the  bloody bill from {{Person Name}}"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-13563",
+   "state": {
+    "customer_message": "i have got to see when mh delivery is gonna arrive"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-1602",
+   "state": {
+    "customer_message": "add something to order {{Order Number}}"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-15554",
+   "state": {
+    "customer_message": "send me bills from {{Person Name}}"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-23038",
+   "state": {
+    "customer_message": "there is a problem submitting the fucking shipping address"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-4746",
+   "state": {
+    "customer_message": "i dont know how i can locate bill #00108"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-2512",
+   "state": {
+    "customer_message": "the  address changed, modify it"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-19829",
+   "state": {
+    "customer_message": "where could I buy several articles?"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-19404",
+   "state": {
+    "customer_message": "i have to shop several of ur article how to do it"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-9284",
+   "state": {
+    "customer_message": "you aren't helpful at all, can I contact somebody?"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-22930",
+   "state": {
+    "customer_message": "I try to set up my delivery address"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-6306",
+   "state": {
+    "customer_message": "are charges of services refundable"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-24690",
+   "state": {
+    "customer_message": "I need assistance using the {{Account Category}} profile"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-5077",
+   "state": {
+    "customer_message": "how can I see your accepted payment options?"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-25136",
+   "state": {
+    "customer_message": "locating order {{Order Number}}"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-20549",
+   "state": {
+    "customer_message": "I have lost the PIN of my user, how do I recover it?"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-22975",
+   "state": {
+    "customer_message": "I want help to enter my secondary delivery adrdess"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-18629",
+   "state": {
+    "customer_message": "notifyof issues with online payment"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-17218",
+   "state": {
+    "customer_message": "can ya tell me more about the newsletter subscription"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-2090",
+   "state": {
+    "customer_message": "I have put my old address by mistake, how can I update it?"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-9547",
+   "state": {
+    "customer_message": "i want help talkingh to a live agent"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-25873",
+   "state": {
+    "customer_message": "i need help trackng order {{Order Number}}"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-25",
+   "state": {
+    "customer_message": "i want assistance cancelling order {{Order Number}}"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-25885",
+   "state": {
+    "customer_message": "I do not know how I can track my rebate"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-8910",
+   "state": {
+    "customer_message": "tell me what hours customer support available is"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-17129",
+   "state": {
+    "customer_message": "I need to unsubscribe from the fucking newsletter, help me"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-11785",
+   "state": {
+    "customer_message": "i do not know what i need to do to close a platinum account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-5138",
+   "state": {
+    "customer_message": "i have to se ur available payment methods could ya help me"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-6698",
+   "state": {
+    "customer_message": "i dont know how i can see ur reimbursement policy"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-12759",
+   "state": {
+    "customer_message": "shipments to {{Delivery Country}}"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-12119",
+   "state": {
+    "customer_message": "I try to check what shipping methods I can choose"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-4377",
+   "state": {
+    "customer_message": "help me to take a quick look at my bills from {{Person Name}}"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-11374",
+   "state": {
+    "customer_message": "I do not know what to do to remove a {{Account Type}} account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-20653",
+   "state": {
+    "customer_message": "what do i have to do to reset my user account key"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-3924",
+   "state": {
+    "customer_message": "i need assistance giving a quick look at the bvill #37777"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-4521",
+   "state": {
+    "customer_message": "seeing bills from {{Person Name}}"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-4808",
+   "state": {
+    "customer_message": "check invoice from {{Person Name}}"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-14522",
+   "state": {
+    "customer_message": "modifying details on freemium account"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-9763",
+   "state": {
+    "customer_message": "what do i have to do to contact an agent"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-6897",
+   "state": {
+    "customer_message": "want help to see ur money back policy"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-21484",
+   "state": {
+    "customer_message": "can I notify of a registration error?"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-8479",
+   "state": {
+    "customer_message": "help to check what hours i can contact customer assistance"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-21437",
+   "state": {
+    "customer_message": "I have to report a sign-up issue, can you help me?"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-15287",
+   "state": {
+    "customer_message": "i want assistance getting my invoice #00108"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-13859",
+   "state": {
+    "customer_message": "need help to see how long it takes for my shipment to arrive"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-5266",
+   "state": {
+    "customer_message": "I'm trying to check the payment modalities"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-15175",
+   "state": {
+    "customer_message": "I want assistance to download the bills from {{Person Name}}"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-2025",
+   "state": {
+    "customer_message": "support trying to update mh address"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-15469",
+   "state": {
+    "customer_message": "where to get my bill #00108?"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-23763",
+   "state": {
+    "customer_message": "I need help to enter the delivery adress"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-21460",
+   "state": {
+    "customer_message": "is it possible to notify of a registration problem?"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-25991",
+   "state": {
+    "customer_message": "I am waiting for an restitution of {{Refund Amount}} dollars"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-22026",
+   "state": {
+    "customer_message": "assistance submitting feedback for ur services"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-18474",
+   "state": {
+    "customer_message": "I'm trying to notify of payment problems"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-1690",
+   "state": {
+    "customer_message": "I want to switch an item of order {{Order Number}}, help me"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-759",
+   "state": {
+    "customer_message": "I can't afford purchase {{Order Number}}, could you cancel it?"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-3542",
+   "state": {
+    "customer_message": "I want help checking the withdrawal penalty"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-18829",
+   "state": {
+    "customer_message": "what do I need to do to notify of a payment error?"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-26839",
+   "state": {
+    "customer_message": "I'm waiting for a rebate of {{Currency Symbol}}{{Refund Amount}} was it processed"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-8463",
+   "state": {
+    "customer_message": "i want help to talk to customer assistance"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-8214",
+   "state": {
+    "customer_message": "i need help calling customer service"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-3171",
+   "state": {
+    "customer_message": "i want help to see the early termination charges"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-20143",
+   "state": {
+    "customer_message": "where do I restore my PIN code?"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-14149",
+   "state": {
+    "customer_message": "I don't know how to change the personal information"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-1756",
+   "state": {
+    "customer_message": "how to change several products of order {{Order Number}}?"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-16684",
+   "state": {
+    "customer_message": "refund {{Refund Amount}} dollars"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-22293",
+   "state": {
+    "customer_message": "I need help sending my feedback for a service"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-11148",
+   "state": {
+    "customer_message": "closing {{Account Category}} account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-25269",
+   "state": {
+    "customer_message": "check purchase {{Order Number}} current status"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-25420",
+   "state": {
+    "customer_message": "how can i tfack purchase {{Order Number}}"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-9984",
+   "state": {
+    "customer_message": "new bloody {{Account Type}} account"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-11013",
+   "state": {
+    "customer_message": "i do not know how i can cancel my {{Account Category}} account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-14645",
+   "state": {
+    "customer_message": "edit details on {{Account Category}} account"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-2611",
+   "state": {
+    "customer_message": "where to correct my delivery address"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-11194",
+   "state": {
+    "customer_message": "I don't know what to do to cancel the standard account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-20162",
+   "state": {
+    "customer_message": "I have forgotten my PIN, could I reset it?"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-17719",
+   "state": {
+    "customer_message": "help me subscribing to the newsletter"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-26612",
+   "state": {
+    "customer_message": "I have to see the bloody status of the refund, how to do it?"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-22994",
+   "state": {
+    "customer_message": "can you help me to enter my shipping address ?"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-12284",
+   "state": {
+    "customer_message": "do ya deliver to {{Delivery Country}}"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-13173",
+   "state": {
+    "customer_message": "i need assistance checking how soon can i expect my product"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-1556",
+   "state": {
+    "customer_message": "help to swap a product of order {{Order Number}}"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-5350",
+   "state": {
+    "customer_message": "help to list the accepted payment options"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-18791",
+   "state": {
+    "customer_message": "I have to notify of payment isues"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-16122",
+   "state": {
+    "customer_message": "I paid {{Currency Symbol}}{{Refund Amount}} for this item, help me receiving a compensation"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-12278",
+   "state": {
+    "customer_message": "shipments to {{Delivery Country}}"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-22255",
+   "state": {
+    "customer_message": "I would like to send my feedback for a product, help me"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-10590",
+   "state": {
+    "customer_message": "want assistance opening a platinum account for my dad"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-17736",
+   "state": {
+    "customer_message": "i dont know wgat i need to do to sign up to the newsletter"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-228",
+   "state": {
+    "customer_message": "canceling purechase {{Order Number}}"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-7184",
+   "state": {
+    "customer_message": "I have to make a claim against your organization"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-19798",
+   "state": {
+    "customer_message": "I want to acquire several of your product"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-19215",
+   "state": {
+    "customer_message": "what do I need to do to purchase a product?"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-24489",
+   "state": {
+    "customer_message": "help using the {{Account Category}} profile"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-6284",
+   "state": {
+    "customer_message": "I'd like to see how long refunds  take help me"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-10146",
+   "state": {
+    "customer_message": "I have a question about opening freemium accounts"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-12071",
+   "state": {
+    "customer_message": "is it possible to place a order from {{Delivery Country}}?"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-1911",
+   "state": {
+    "customer_message": "remove something from order"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-2995",
+   "state": {
+    "customer_message": "I don'tt know what I need to do to see the early exit fees"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-6011",
+   "state": {
+    "customer_message": "i want help to see in what cases can irequest refunds"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-13618",
+   "state": {
+    "customer_message": "I need assistance to check when will my article arrive"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-12268",
+   "state": {
+    "customer_message": "wanna see the delivery options help me"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-3397",
+   "state": {
+    "customer_message": "I do not know what to do to check the cancellation charges"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-7740",
+   "state": {
+    "customer_message": "help me lodge a complaint against ur business"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-13599",
+   "state": {
+    "customer_message": "delivery period"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-9557",
+   "state": {
+    "customer_message": "can I talk with someone?"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-23524",
+   "state": {
+    "customer_message": "where can I submit a shipping address?"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-26572",
+   "state": {
+    "customer_message": "I need to see the current status of the compensation"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-7994",
+   "state": {
+    "customer_message": "i have to speak ot customer support how could i do it"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-24575",
+   "state": {
+    "customer_message": "I have to use the {{Account Type}} profile, can I get some help?"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-7661",
+   "state": {
+    "customer_message": "want help to lodge a customer reclamation"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-10704",
+   "state": {
+    "customer_message": "opening standard account"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-4202",
+   "state": {
+    "customer_message": "I need help to find my damn invoice from {{Person Name}}"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-19564",
+   "state": {
+    "customer_message": "making order"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-8041",
+   "state": {
+    "customer_message": "how can i talk wiht customer service"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-16761",
+   "state": {
+    "customer_message": "i dont know how to receive a refund of my money"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-19298",
+   "state": {
+    "customer_message": "i have glt to buy a few of ur item help me"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-14549",
+   "state": {
+    "customer_message": "changing information on {{Account Category}} account"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-22482",
+   "state": {
+    "customer_message": "can i write a review about ur products"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-22109",
+   "state": {
+    "customer_message": "i have got to send feeback"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-1752",
+   "state": {
+    "customer_message": "how do I edit order {{Order Number}}?"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-3686",
+   "state": {
+    "customer_message": "I don't know how I could see the cancellation penalties"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-142",
+   "state": {
+    "customer_message": "cancel purchase {{Order Number}}"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-10634",
+   "state": {
+    "customer_message": "how can I open a platinum account?"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-11797",
+   "state": {
+    "customer_message": "how can i get information about a freemium account deletion"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-1102",
+   "state": {
+    "customer_message": "problem with adding a product to order {{Order Number}}"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-114",
+   "state": {
+    "customer_message": "could you help me canceling purchase {{Order Number}}?"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-7781",
+   "state": {
+    "customer_message": "i dont know what i need to do to make a customer claim"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-7532",
+   "state": {
+    "customer_message": "assistance filing a customer claim against ur business"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-250",
+   "state": {
+    "customer_message": "i can no longer afford purchase {{Order Number}}"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-10209",
+   "state": {
+    "customer_message": "new platinum acount for wife"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-2427",
+   "state": {
+    "customer_message": "there is a problem updating my shipping address"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-7266",
+   "state": {
+    "customer_message": "how tolodge a customer complaint"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-7384",
+   "state": {
+    "customer_message": "help to make a consumer complaint against your business"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-3526",
+   "state": {
+    "customer_message": "I need help to check the early exit penalty"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-14066",
+   "state": {
+    "customer_message": "help to update the information included on my account"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-16927",
+   "state": {
+    "customer_message": "where can i sign up to the corporate newsletter"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-14445",
+   "state": {
+    "customer_message": "modify information on pro acfount"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-23655",
+   "state": {
+    "customer_message": "i have problems setting up my delivery address"
+   },
+   "gold": "set_up_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-13586",
+   "state": {
+    "customer_message": "how can I find information about the shipping period?"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-9110",
+   "state": {
+    "customer_message": "I need help to chat with a live avent"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-6021",
+   "state": {
+    "customer_message": "I have to see how long reimbursements usually take, help me"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-22390",
+   "state": {
+    "customer_message": "need help to write an comment for ur products"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-6016",
+   "state": {
+    "customer_message": "help me check in which casesx can I ask for reimbursements"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-12973",
+   "state": {
+    "customer_message": "I need to see how soon can I expect my shipment, help me"
+   },
+   "gold": "delivery_period",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-22406",
+   "state": {
+    "customer_message": "assistance to submit feedback about a service"
+   },
+   "gold": "review",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-24273",
+   "state": {
+    "customer_message": "can I change to the platinum account?"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-5632",
+   "state": {
+    "customer_message": "i want assistance to list the accepted payment methods"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-18859",
+   "state": {
+    "customer_message": "can ya help me to solve atrouble with payments"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-15603",
+   "state": {
+    "customer_message": "i need assistance downloading my invoices from {{Person Name}}"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-20360",
+   "state": {
+    "customer_message": "someone stole my user pass i want assistance to recover it"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-4143",
+   "state": {
+    "customer_message": "assistance taking a quick look at the bill #00108"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-17169",
+   "state": {
+    "customer_message": "i need help cancelling the company newsletter subsrciption"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-2027",
+   "state": {
+    "customer_message": "help me to change the delivery address"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-16599",
+   "state": {
+    "customer_message": "I don't know what I have to do to obtain a compensation"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-2233",
+   "state": {
+    "customer_message": "can ya give me information about an addres update"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-2218",
+   "state": {
+    "customer_message": "ened support trying to change my address"
+   },
+   "gold": "change_shipping_address",
+   "category": "SHIPPING"
+  },
+  {
+   "id": "bitext-19110",
+   "state": {
+    "customer_message": "help to earn several of your item"
+   },
+   "gold": "place_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-21650",
+   "state": {
+    "customer_message": "I need help to  report problems with registrations"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-1087",
+   "state": {
+    "customer_message": "want help to change something of order {{Order Number}}"
+   },
+   "gold": "change_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-6958",
+   "state": {
+    "customer_message": "lodge reclamtaion against ur business"
+   },
+   "gold": "complaint",
+   "category": "FEEDBACK"
+  },
+  {
+   "id": "bitext-9505",
+   "state": {
+    "customer_message": "I do not know what to do to contact a damn operator"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-11299",
+   "state": {
+    "customer_message": "I want information about the removal of my {{Account Type}} account"
+   },
+   "gold": "delete_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-26755",
+   "state": {
+    "customer_message": "I do not know how I can see the current status of the refund"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-281",
+   "state": {
+    "customer_message": "what do I have to do to cancel order {{Order Number}}?"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-16230",
+   "state": {
+    "customer_message": "I need to obtain a rebate"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-9959",
+   "state": {
+    "customer_message": "new {{Account Category}} acount"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-20037",
+   "state": {
+    "customer_message": "can you help me resetting the pwd of my user?"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-25358",
+   "state": {
+    "customer_message": "wanna see hte eta of order {{Order Number}} help me"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-17305",
+   "state": {
+    "customer_message": "where to sign up to your corporate newsletter?"
+   },
+   "gold": "newsletter_subscription",
+   "category": "SUBSCRIPTION"
+  },
+  {
+   "id": "bitext-18110",
+   "state": {
+    "customer_message": "need to report a payment error"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-5081",
+   "state": {
+    "customer_message": "i have to list the available  payment options"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-12555",
+   "state": {
+    "customer_message": "I want to see what delivery methods are there"
+   },
+   "gold": "delivery_options",
+   "category": "DELIVERY"
+  },
+  {
+   "id": "bitext-4695",
+   "state": {
+    "customer_message": "I don't know what to do to locate the bill from {{Person Name}}"
+   },
+   "gold": "check_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-6261",
+   "state": {
+    "customer_message": "I want to see under what circumstances can I request refunds"
+   },
+   "gold": "check_refund_policy",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-20033",
+   "state": {
+    "customer_message": "i have problems with my pwd recovery"
+   },
+   "gold": "recover_password",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-24311",
+   "state": {
+    "customer_message": "change to freemium account"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-21324",
+   "state": {
+    "customer_message": "I am experiencing an issue with the signup"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-9796",
+   "state": {
+    "customer_message": "i need help to contact an agent"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-21155",
+   "state": {
+    "customer_message": "there is an issue with my online registration"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-3701",
+   "state": {
+    "customer_message": "i do not know how i can see the early exit charges"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-15955",
+   "state": {
+    "customer_message": "where do i receive a compensation of moneyh"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-5202",
+   "state": {
+    "customer_message": "I need help to see what payment options you accept"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-16692",
+   "state": {
+    "customer_message": "how to get a reimbursement?"
+   },
+   "gold": "get_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-8858",
+   "state": {
+    "customer_message": "I need to talk to customer support, how can I do it?"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-25489",
+   "state": {
+    "customer_message": "check the ETA of purchase {{Order Number}}"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-23944",
+   "state": {
+    "customer_message": "I want assistance to change to the standard account"
+   },
+   "gold": "switch_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-654",
+   "state": {
+    "customer_message": "i want assistance to cancel purchase {{Order Number}}"
+   },
+   "gold": "cancel_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-15372",
+   "state": {
+    "customer_message": "what do I need to do to get the bills from {{Person Name}}?"
+   },
+   "gold": "get_invoice",
+   "category": "INVOICE"
+  },
+  {
+   "id": "bitext-5743",
+   "state": {
+    "customer_message": "can i see ur abailable payment methods"
+   },
+   "gold": "check_payment_methods",
+   "category": "PAYMENT"
+  },
+  {
+   "id": "bitext-14074",
+   "state": {
+    "customer_message": "assistance updating the damn user information"
+   },
+   "gold": "edit_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-9820",
+   "state": {
+    "customer_message": "can i speak with a humanagent"
+   },
+   "gold": "contact_human_agent",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-3633",
+   "state": {
+    "customer_message": "I would like to see the termination fee"
+   },
+   "gold": "check_cancellation_fee",
+   "category": "CANCEL"
+  },
+  {
+   "id": "bitext-9994",
+   "state": {
+    "customer_message": "open a {{Account Type}} account"
+   },
+   "gold": "create_account",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-21805",
+   "state": {
+    "customer_message": "where do i report an issue with a registration"
+   },
+   "gold": "registration_problems",
+   "category": "ACCOUNT"
+  },
+  {
+   "id": "bitext-26570",
+   "state": {
+    "customer_message": "help me see the current status of my compensation"
+   },
+   "gold": "track_refund",
+   "category": "REFUND"
+  },
+  {
+   "id": "bitext-8301",
+   "state": {
+    "customer_message": "I don't know what I have to do to call customer service"
+   },
+   "gold": "contact_customer_service",
+   "category": "CONTACT"
+  },
+  {
+   "id": "bitext-25445",
+   "state": {
+    "customer_message": "locate purchase {{Order Number}}"
+   },
+   "gold": "track_order",
+   "category": "ORDER"
+  },
+  {
+   "id": "bitext-17961",
+   "state": {
+    "customer_message": "i want help informing of issues with online payment"
+   },
+   "gold": "payment_issue",
+   "category": "PAYMENT"
+  }
+ ]
+}

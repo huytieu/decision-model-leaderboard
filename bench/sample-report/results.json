@@ -1,0 +1,342 @@
+{
+ "dataset": "bitext/Bitext-customer-support-llm-chatbot-training-dataset",
+ "n_items": 200,
+ "question": {
+  "type": "choice",
+  "instructions": "Which intent does this customer support message express?",
+  "criteria": {
+   "cancel_order": "Wants to cancel an order",
+   "change_order": "Wants to change or add items in an existing order",
+   "change_shipping_address": "Wants to change the shipping address",
+   "check_cancellation_fee": "Asks about the fee for cancelling",
+   "check_invoice": "Wants to see or check an invoice",
+   "check_payment_methods": "Asks which payment methods are accepted",
+   "check_refund_policy": "Asks about the refund policy",
+   "complaint": "Wants to file a complaint",
+   "contact_customer_service": "Wants to reach customer service",
+   "contact_human_agent": "Wants to talk to a human agent",
+   "create_account": "Wants to open a new account",
+   "delete_account": "Wants to close or delete an account",
+   "delivery_options": "Asks about delivery or shipping options",
+   "delivery_period": "Asks when an order will arrive",
+   "edit_account": "Wants to edit account details",
+   "get_invoice": "Wants to download or receive an invoice",
+   "get_refund": "Wants a refund",
+   "newsletter_subscription": "Wants to subscribe or unsubscribe from the newsletter",
+   "payment_issue": "Reports a problem with a payment",
+   "place_order": "Wants to place a new order",
+   "recover_password": "Wants to recover or reset a password",
+   "registration_problems": "Has trouble signing up",
+   "review": "Wants to leave a review or feedback",
+   "set_up_shipping_address": "Wants to add a shipping address",
+   "switch_account": "Wants to switch to another account or plan",
+   "track_order": "Wants to track an order",
+   "track_refund": "Wants to know the status of a refund"
+  }
+ },
+ "models": [
+  {
+   "model": "google/gemini-decision-1",
+   "answered": 200,
+   "errors": {},
+   "accuracy": 0.96,
+   "brier": 0.06838338832252897,
+   "ece10": 0.06413689575671956,
+   "sweep": [
+    {
+     "t": 0.5,
+     "coverage": 0.99,
+     "accuracy_kept": 0.9646464646464646
+    },
+    {
+     "t": 0.6,
+     "coverage": 0.935,
+     "accuracy_kept": 0.983957219251337
+    },
+    {
+     "t": 0.7,
+     "coverage": 0.885,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.8,
+     "coverage": 0.815,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.9,
+     "coverage": 0.715,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.95,
+     "coverage": 0.57,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.99,
+     "coverage": 0.245,
+     "accuracy_kept": 1.0
+    }
+   ],
+   "cost_usd": 0.009396700000000003,
+   "input_tokens": 93967,
+   "avg_input_tokens": 469.835,
+   "cost_per_1m_decisions": 46.983500000000014,
+   "p50_s": 0.9416320323944092,
+   "top_confusions": [
+    [
+     "switch_account",
+     "edit_account",
+     2
+    ],
+    [
+     "contact_customer_service",
+     "contact_human_agent",
+     2
+    ],
+    [
+     "check_refund_policy",
+     "track_refund",
+     2
+    ],
+    [
+     "place_order",
+     "contact_customer_service",
+     1
+    ],
+    [
+     "track_order",
+     "delivery_period",
+     1
+    ]
+   ]
+  },
+  {
+   "model": "typesafe/jev-1.14",
+   "answered": 200,
+   "errors": {},
+   "accuracy": 0.955,
+   "brier": 0.06108399999999998,
+   "ece10": 0.028149999999999956,
+   "sweep": [
+    {
+     "t": 0.5,
+     "coverage": 0.99,
+     "accuracy_kept": 0.9646464646464646
+    },
+    {
+     "t": 0.6,
+     "coverage": 0.97,
+     "accuracy_kept": 0.979381443298969
+    },
+    {
+     "t": 0.7,
+     "coverage": 0.955,
+     "accuracy_kept": 0.9842931937172775
+    },
+    {
+     "t": 0.8,
+     "coverage": 0.895,
+     "accuracy_kept": 0.9888268156424581
+    },
+    {
+     "t": 0.9,
+     "coverage": 0.855,
+     "accuracy_kept": 0.9883040935672515
+    },
+    {
+     "t": 0.95,
+     "coverage": 0.76,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.99,
+     "coverage": 0.63,
+     "accuracy_kept": 1.0
+    }
+   ],
+   "cost_usd": 0.0069884219999999985,
+   "input_tokens": 166391,
+   "avg_input_tokens": 831.955,
+   "cost_per_1m_decisions": 34.94210999999999,
+   "p50_s": 0.7148647308349609,
+   "top_confusions": [
+    [
+     "track_order",
+     "delivery_period",
+     2
+    ],
+    [
+     "switch_account",
+     "edit_account",
+     1
+    ],
+    [
+     "check_cancellation_fee",
+     "check_refund_policy",
+     1
+    ],
+    [
+     "switch_account",
+     "contact_customer_service",
+     1
+    ],
+    [
+     "delivery_options",
+     "place_order",
+     1
+    ]
+   ]
+  },
+  {
+   "model": "openai/gpt-6-luna-decisions",
+   "answered": 200,
+   "errors": {},
+   "accuracy": 0.95,
+   "brier": 0.08394400000000003,
+   "ece10": 0.042750000000000496,
+   "sweep": [
+    {
+     "t": 0.5,
+     "coverage": 0.975,
+     "accuracy_kept": 0.9641025641025641
+    },
+    {
+     "t": 0.6,
+     "coverage": 0.935,
+     "accuracy_kept": 0.9679144385026738
+    },
+    {
+     "t": 0.7,
+     "coverage": 0.895,
+     "accuracy_kept": 0.9776536312849162
+    },
+    {
+     "t": 0.8,
+     "coverage": 0.825,
+     "accuracy_kept": 0.9878787878787879
+    },
+    {
+     "t": 0.9,
+     "coverage": 0.76,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.95,
+     "coverage": 0.7,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.99,
+     "coverage": 0.485,
+     "accuracy_kept": 1.0
+    }
+   ],
+   "cost_usd": 0.009273300000000005,
+   "input_tokens": 92733,
+   "avg_input_tokens": 463.665,
+   "cost_per_1m_decisions": 46.36650000000002,
+   "p50_s": 0.8035669326782227,
+   "top_confusions": [
+    [
+     "switch_account",
+     "edit_account",
+     2
+    ],
+    [
+     "check_refund_policy",
+     "track_refund",
+     2
+    ],
+    [
+     "track_order",
+     "delivery_period",
+     2
+    ],
+    [
+     "get_invoice",
+     "check_invoice",
+     1
+    ],
+    [
+     "check_cancellation_fee",
+     "check_refund_policy",
+     1
+    ]
+   ]
+  },
+  {
+   "model": "subq-snap-1.3",
+   "answered": 200,
+   "errors": {},
+   "accuracy": 0.97,
+   "brier": 0.0581934379721648,
+   "ece10": 0.056634048521518744,
+   "sweep": [
+    {
+     "t": 0.5,
+     "coverage": 0.97,
+     "accuracy_kept": 0.9742268041237113
+    },
+    {
+     "t": 0.6,
+     "coverage": 0.935,
+     "accuracy_kept": 0.983957219251337
+    },
+    {
+     "t": 0.7,
+     "coverage": 0.89,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.8,
+     "coverage": 0.845,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.9,
+     "coverage": 0.765,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.95,
+     "coverage": 0.67,
+     "accuracy_kept": 1.0
+    },
+    {
+     "t": 0.99,
+     "coverage": 0.41,
+     "accuracy_kept": 1.0
+    }
+   ],
+   "cost_usd": null,
+   "input_tokens": 86761,
+   "avg_input_tokens": 433.805,
+   "cost_per_1m_decisions": null,
+   "p50_s": 0.7634623050689697,
+   "top_confusions": [
+    [
+     "check_refund_policy",
+     "track_refund",
+     2
+    ],
+    [
+     "track_order",
+     "delivery_period",
+     2
+    ],
+    [
+     "delete_account",
+     "switch_account",
+     1
+    ],
+    [
+     "delivery_options",
+     "place_order",
+     1
+    ]
+   ]
+  }
+ ]
+}

@@ -171,6 +171,10 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 
 This repo runs on the models it lists: every triage and ranking call above goes to the OpenRouter decisions endpoint, and the calls are logged so the agreement between models becomes more benchmark data.
 
+## Support and sponsorship
+
+Everything here stays free. Paid items fund the benchmark runs: My Arena on your own items ($4), a decision recipe pack ($9), sponsored runs for model vendors, private reports and battle requests. See [decision.land/pricing](https://decision.land/pricing/). Results are published win or lose, and money never changes rank or picks: [SPONSORS.md](SPONSORS.md).
+
 ## Contributing
 
 Use the [Add an entry](https://github.com/huytieu/decision-model-leaderboard/issues/new?template=add-entry.yml) form, or [report a stale entry](https://github.com/huytieu/decision-model-leaderboard/issues/new?template=report-stale.yml). A decision model triages each issue first and a person confirms. Corrections to numbers need a source link. Entry template and checks: [CONTRIBUTING.md](CONTRIBUTING.md).
