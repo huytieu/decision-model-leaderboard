@@ -46,6 +46,13 @@
        "C": "product question",
        "D": "complaint",
        "E": "none of these"
+      },
+      "short": {
+       "A": "Refund",
+       "B": "Status",
+       "C": "Question",
+       "D": "Complaint",
+       "E": "Other"
       }
      },
      "media": false,
@@ -813,6 +820,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -1377,6 +1388,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": true,
@@ -2142,6 +2157,12 @@
        "B": "other genuine question",
        "C": "job seeker or supplier pitch",
        "D": "spam, SEO offer or bot"
+      },
+      "short": {
+       "A": "Quote",
+       "B": "Question",
+       "C": "Pitch",
+       "D": "Spam"
       }
      },
      "media": false,
@@ -2825,6 +2846,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -3341,6 +3366,12 @@
        "B": "sports highlight",
        "C": "music or parade",
        "D": "family moment"
+      },
+      "short": {
+       "A": "Beauty",
+       "B": "Sports",
+       "C": "Music",
+       "D": "Family"
       }
      },
      "media": true,
@@ -4056,6 +4087,13 @@
        "C": "office supplies and software",
        "D": "stock and materials",
        "E": "personal or unclear"
+      },
+      "short": {
+       "A": "Meals",
+       "B": "Travel",
+       "C": "Supplies",
+       "D": "Stock",
+       "E": "Unclear"
       }
      },
      "media": false,
@@ -4781,6 +4819,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -5300,6 +5342,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -5832,6 +5878,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -6368,6 +6418,12 @@
        "B": "fix",
        "C": "breaking change",
        "D": "refactor, docs or chore"
+      },
+      "short": {
+       "A": "Feature",
+       "B": "Fix",
+       "C": "Breaking",
+       "D": "Chore"
       }
      },
      "media": false,
@@ -7083,6 +7139,12 @@
        "B": "flaky test: timing or order dependent",
        "C": "environment: network, quota, missing service",
        "D": "test defect: wrong assertion or stale selector"
+      },
+      "short": {
+       "A": "Bug",
+       "B": "Flaky",
+       "C": "Env",
+       "D": "Test"
       }
      },
      "media": false,
@@ -7780,6 +7842,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -8316,6 +8382,12 @@
        "1": "SEV3 minor",
        "2": "SEV2 degraded",
        "3": "SEV1 outage"
+      },
+      "short": {
+       "0": "Sev4",
+       "1": "Sev3",
+       "2": "Sev2",
+       "3": "Sev1"
       }
      },
      "media": false,
@@ -8985,6 +9057,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -9590,6 +9666,13 @@
        "C": "missing feature",
        "D": "bug",
        "E": "other"
+      },
+      "short": {
+       "A": "Pricing",
+       "B": "Speed",
+       "C": "Feature",
+       "D": "Bug",
+       "E": "Other"
       }
      },
      "media": false,
@@ -10315,6 +10398,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,
@@ -10847,6 +10934,10 @@
       "labels": {
        "A": "response A",
        "B": "response B"
+      },
+      "short": {
+       "A": "A",
+       "B": "B"
       }
      },
      "media": false,
@@ -11394,6 +11485,11 @@
        "A": "small fast model: lookup, rewrite, short answer",
        "B": "mid model: normal coding or writing",
        "C": "frontier model: multi-step reasoning, long code changes"
+      },
+      "short": {
+       "A": "Small",
+       "B": "Mid",
+       "C": "Frontier"
       }
      },
      "media": false,
@@ -11969,6 +12065,12 @@
        "B": "ask the user first",
        "C": "answer without a tool",
        "D": "stop: the goal is done or blocked"
+      },
+      "short": {
+       "A": "Call",
+       "B": "Ask",
+       "C": "Answer",
+       "D": "Stop"
       }
      },
      "media": false,
@@ -12620,6 +12722,11 @@
        "A": "action 1",
        "B": "action 2",
        "C": "hold position"
+      },
+      "short": {
+       "A": "Action 1",
+       "B": "Action 2",
+       "C": "Hold"
       }
      },
      "media": false,
@@ -13187,6 +13294,11 @@
        "A": "legal move 1 (described)",
        "B": "legal move 2",
        "C": "legal move 3"
+      },
+      "short": {
+       "A": "Move 1",
+       "B": "Move 2",
+       "C": "Move 3"
       }
      },
      "media": false,
@@ -13766,6 +13878,11 @@
        "A": "open",
        "B": "wait",
        "C": "block: the signals conflict or the data is stale"
+      },
+      "short": {
+       "A": "Open",
+       "B": "Wait",
+       "C": "Block"
       }
      },
      "media": false,
@@ -14313,6 +14430,13 @@
        "C": "praise: thank and share",
        "D": "mixed or neutral",
        "E": "spam or not about this business"
+      },
+      "short": {
+       "A": "Urgent",
+       "B": "Complaint",
+       "C": "Praise",
+       "D": "Mixed",
+       "E": "Spam"
       }
      },
      "media": false,
@@ -15042,6 +15166,12 @@
        "B": "today",
        "C": "this week",
        "D": "routine or admin question"
+      },
+      "short": {
+       "A": "Emergency",
+       "B": "Today",
+       "C": "This week",
+       "D": "Routine"
       }
      },
      "media": false,
@@ -15844,6 +15974,14 @@
        "D": "business and contracts",
        "E": "criminal",
        "F": "not a legal matter or out of scope"
+      },
+      "short": {
+       "A": "Family",
+       "B": "Work",
+       "C": "Housing",
+       "D": "Business",
+       "E": "Crime",
+       "F": "Out"
       }
      },
      "media": false,
@@ -16631,6 +16769,13 @@
        "2": "active",
        "3": "ready",
        "4": "urgent"
+      },
+      "short": {
+       "0": "Browsing",
+       "1": "Early",
+       "2": "Active",
+       "3": "Ready",
+       "4": "Urgent"
       }
      },
      "media": false,
@@ -17312,6 +17457,13 @@
        "C": "read later",
        "D": "archive",
        "E": "cold outreach or spam"
+      },
+      "short": {
+       "A": "Reply",
+       "B": "To-do",
+       "C": "Later",
+       "D": "Archive",
+       "E": "Spam"
       }
      },
      "media": false,
@@ -18050,6 +18202,13 @@
        "C": "contract",
        "D": "bank statement",
        "E": "other"
+      },
+      "short": {
+       "A": "Invoice",
+       "B": "Receipt",
+       "C": "Contract",
+       "D": "Bank",
+       "E": "Other"
       }
      },
      "media": true,
@@ -18962,6 +19121,13 @@
        "C": "product question",
        "D": "complaint",
        "E": "none of these"
+      },
+      "short": {
+       "A": "Refund",
+       "B": "Status",
+       "C": "Question",
+       "D": "Complaint",
+       "E": "Other"
       }
      },
      "media": false,
@@ -19642,6 +19808,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": true,
@@ -20377,6 +20547,13 @@
        "C": "praise: thank and share",
        "D": "mixed or neutral",
        "E": "spam or not about this business"
+      },
+      "short": {
+       "A": "Urgent",
+       "B": "Complaint",
+       "C": "Praise",
+       "D": "Mixed",
+       "E": "Spam"
       }
      },
      "media": false,
@@ -21143,6 +21320,14 @@
        "D": "match with a tutor or subject",
        "E": "complaint",
        "F": "other"
+      },
+      "short": {
+       "A": "Admission",
+       "B": "Fees",
+       "C": "Timetable",
+       "D": "Tutor",
+       "E": "Complaint",
+       "F": "Other"
       }
      },
      "media": false,
@@ -21930,6 +22115,13 @@
        "C": "complaint or problem with an order",
        "D": "general question",
        "E": "spam or not a customer"
+      },
+      "short": {
+       "A": "Sales",
+       "B": "Booking",
+       "C": "Problem",
+       "D": "Question",
+       "E": "Spam"
       }
      },
      "media": false,
@@ -22618,6 +22810,10 @@
       "labels": {
        "yes": "yes",
        "no": "no"
+      },
+      "short": {
+       "yes": "Yes",
+       "no": "No"
       }
      },
      "media": false,

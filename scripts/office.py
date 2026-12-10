@@ -90,7 +90,7 @@ def room_sets(ri, room, js):
                 row['err'] = err
             items.append(row)
         if items:
-            out.append({'room': room, 'type': q['type'], 'q': q['instructions'], 'opts': [str(labels.get(k, k)) for k in keys],
+            out.append({'room': room, 'type': q['type'], 'q': q['instructions'], 'opts': [str(labels.get(k, k)) for k in keys], 'short': [str((q.get('short') or {}).get(k) or labels.get(k, k))[:9] for k in keys],
                         'media': bool(st.get('media')), 'items': items})
     return out
 

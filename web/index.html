@@ -2019,7 +2019,7 @@ function office(O) {
     const icon = room.icon; for (let i = 0; i < st.pile; i++) SP(icon, 24 + (i % 3) * 7 + (i % 2), 66 - Math.floor(i / 3) * 4, 12, 12);
     st.fly.forEach(f => { const p = Math.min(1, (T - f.t) / .6); SP(icon, -10 + p * (40 + f.dx), 20 + Math.sin(p * Math.PI) * -14 + p * (40 - f.dy), 12, 12); });
     /* trays and the senior */
-    const nT = room.trays.length; room.trays.forEach((lb, i) => { const x = 128 + i * (96 / nT), w = 96 / nT - 4; R(x, 96, w, 10, '#c0cbdc'); R(x, 96, w, 1, INK); R(x, 105, w, 1, INK);
+    const nT = room.trays.length, TX0 = 84, TW = 124 / nT; room.trays.forEach((lb, i) => { const x = TX0 + i * TW + 1, w = TW - 3; R(x, 96, w, 10, '#c0cbdc'); R(x, 96, w, 1, INK); R(x, 105, w, 1, INK);
       for (let j = 0; j < Math.min(6, st.tray[i] || 0); j++) SP(icon, x + 2 + (j % 3) * 5, 88 - Math.floor(j / 3) * 3, 10, 10); });
     SP(8, 214, 64, 22, 22); R(212, 88, 26, 7, '#ffd23f'); for (let j = 0; j < Math.min(5, st.senior); j++) SP(19, 212 + j * 4, 78 - j, 8, 8);
     /* the bots */
@@ -2032,11 +2032,13 @@ function office(O) {
       if (m === 2 && up && (T - a.at) > .15 && (T - a.at) < .3) SP(18, x + 3, 74, 10, 10); else SP((up || IDLEUP(m, T) ? 4 : 0) + m, x + ix, 72 - lift + iy, 16, 16); });
     if (st.act) { const A = st.act, p = Math.min(1, (T - A.t) / .5); SP(icon, 36 + p * 90, 60 - Math.sin(p * Math.PI) * 24, 14, 14); }
     /* labels */
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); const P = (x, y) => [ox + x * k, oy + y * k], fs = Math.max(9, Math.round(k * 4.2));
-    const tag = (txt, x, y, bg, fg = INK, al = 'center') => { g.font = `${fs}px Silkscreen, monospace`; const w = g.measureText(txt).width + 8, [sx, sy] = P(x, y), x0 = al === 'center' ? sx - w / 2 : sx;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); const P = (x, y) => [ox + x * k, oy + y * k]; let fs = Math.max(9, Math.round(k * 4.2));
+    const tag = (txt, x, y, bg, fg = INK, al = 'center') => { g.font = `${fs}px Silkscreen, monospace`; const w = g.measureText(txt).width + 8, [sx, sy] = P(x, y), x0 = al === 'center' ? sx - w / 2 : al === 'right' ? sx - w : sx;
       R(x0, sy - fs * .75, w, fs * 1.5, INK); R(x0 + 1, sy - fs * .75 + 1, w - 2, fs * 1.5 - 2, bg); g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 4, sy + 1); };
-    room.trays.forEach((lb, i) => tag(lb.toUpperCase().slice(0, 10), 128 + i * (96 / nT) + (96 / nT - 4) / 2, 114, '#f4f8ff'));
-    tag('SENIOR $', 225, 124, '#ffd23f');
+    { const tw = TW * k, labs = room.trays.map(x => x.toUpperCase()); g.font = `${fs}px Silkscreen, monospace`;
+      const mw = Math.max(...labs.map(x => g.measureText(x).width + 14)), two = mw > tw - 2, room2 = two ? 2 * tw - 4 : tw - 2, f2 = Math.max(8, Math.min(fs, Math.floor(fs * room2 / mw)));
+      const fs0 = fs; fs = f2; labs.forEach((lb, i) => tag(lb, TX0 + i * TW + TW / 2 - .5, two && i % 2 ? 124 : 113, '#f4f8ff')); fs = fs0; }
+    tag('SENIOR $', 238, 57, '#ffd23f', INK, 'right');
     if (st.phase !== 'pain' && W > 520) room.bots.forEach((m, j) => tag(KN[m].short.toUpperCase(), 112 + j * 24, 93, '#f4f8ff', INK));
     if (st.act) Object.values(st.act.byM).forEach(a => { if (T >= a.at) tag(a.conf.toFixed(2), 112 + room.bots.indexOf(a.m) * 24, 64 - 14, MCOL[a.m], INK); });
     if (it0) { (it0.cant || []).forEach(m => tag(it0.kind === 'pdf' ? 'NO PDF?' : 'NO VIDEO?', 112 + room.bots.indexOf(m) * 24, 64 - 14, '#f4f8ff', INK)); (it0.err || []).forEach(e => tag(/dimension/i.test(e[1]) ? 'TOO SMALL' : 'ERROR', 112 + room.bots.indexOf(e[0]) * 24, 64 - 14, '#ffb4c6', INK)); }
@@ -2128,7 +2130,7 @@ function office(O) {
     if (!queue.length) showPick();  // no items for this room: its pick card, never another room's items
   }
   function setJob(j, set) { room.job = j; room.set = set || (j.sets || []).find(x => !x.room || x.room === room.r.slug) || j; const champ = (j.pick && j.pick.best || '').toLowerCase(); room.champ = KN.findIndex(k => champ.includes(k.short.toLowerCase()));
-    const ts = room.set; room.trays = ts.type === 'score' ? ['low', 'middle', 'high'] : (ts.opts || []).slice(0, 6).map(String); if (!room.trays.length) room.trays = ['done']; }
+    const ts = room.set; room.trays = (ts.short || ts.opts || []).slice(0, 6).map(String); if (!room.trays.length) room.trays = ['done']; }
   const SENIOR = {cost: .01, s: 4};  /* assumed: a large chat model at about $0.01 and 4 s per item */
   function roomStep(t) {
     const st = RS.st, T = (t - RS.t0) / 1000;
@@ -2147,7 +2149,7 @@ function office(O) {
   function finish(A) {
     const st = RS.st, c = A.c, set = A.q.set, unsure = c.conf < .8;
     if (unsure) { st.senior++; st.cost += SENIOR.cost; }
-    else { const tIdx = set.type === 'score' ? (pickOf(c.d) <= 1 ? 0 : pickOf(c.d) === 2 ? 1 : 2) : Math.min(room.trays.length - 1, c.pick); st.tray[tIdx] = (st.tray[tIdx] || 0) + 1;
+    else { const tIdx = Math.min(room.trays.length - 1, c.pick); st.tray[tIdx] = (st.tray[tIdx] || 0) + 1;
       if (A.q.it.t != null) { st.lab++; if ((set.type === 'score' ? pickOf(c.d) : c.pick) === A.q.it.t) st.right++; } }
     st.done++; st.lat += (A.q.it.a.find(a => a[0] === c.m) || [0, 0, 1])[2] || 1; st.cost += (O.models[c.m] && O.models[c.m].cost) || 0.00003;
     counters();
