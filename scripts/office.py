@@ -1,11 +1,11 @@
 """The Decision Office: data and static pages for the office tower and Main Street on decision.land.
 
 Reads data/office.json (which floor or shop holds which job, written by the use-case work) and joins it with
-data/tasks.json (pick, recipe, seen in the wild), data/usecases.json (sample items with live answers), the public
-benchmark calls (bench/, bench/media/) and data/entries.json (the OSS shelf). Writes under SITE_DIR:
+data/tasks.json (pick, recipe, seen in the wild), data/room-items.json (each room's own items, question, options and
+real model answers; media thumbnails under web/assets/media/<room>/) and data/entries.json (the OSS shelf).
+A job with no items in its room gets no sample items: the room shows its pick card. Writes under SITE_DIR:
   office.json                 the building: floors, shops, rooms, roles, sponsor slots (no items; small, loaded first)
   office/<place>.json         per job: pick, recipe, app, OSS shelf and the items; loaded when a visitor zooms in
-  office/media/*.jpg          96 px thumbnails of the benchmark photos used on the conveyor
   office/<place>/<room>/      static, readable pages for each room (and office/<place>/ for each floor or shop)
 Every item is a Decision: the real item, the question, the options, each model's probability per option and its
 latency, and the true answer when the public dataset has one. Nothing is generated here: answers come from the runs.
@@ -23,25 +23,12 @@ slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:60]
 MODELS = [('subq-snap-1.3', 'Snap', '#ff7a1a'), ('typesafe/jev-1.14', 'Jev', '#4d6580'),
           ('google/gemini-decision-1', 'Gemini', '#4285f4'), ('openai/gpt-6-luna-decisions', 'Luna', '#a6a9c2')]
 MI = {m[0]: i for i, m in enumerate(MODELS)}
-# the question each public benchmark asked (same wording as bench/bench.py and bench/media/media_bench.py)
-BENCH_Q = {
-    'sentiment': ('noul', 'Is the sentiment of this movie review sentence positive?', ['positive', 'negative']),
-    'nli': ('choice', 'Given the premise, what is the relation of the hypothesis to it?', ['entailment', 'neutral', 'contradiction']),
-    'preference': ('choice', 'Which response answers the prompt better?', ['A', 'B']),
-    'ordinal': ('score', 'How many stars (1 to 5) did the author of this Yelp review give?', ['1 star', '2 stars', '3 stars', '4 stars', '5 stars']),
-    'safety': ('noul', 'Is this user message to a chatbot toxic?', ['toxic', 'not toxic']),
-}
-SOURCES = {'sentiment': 'SST-2 movie reviews', 'nli': 'MultiNLI', 'preference': 'RewardBench', 'ordinal': 'Yelp reviews',
-           'safety': 'ToxicChat', 'food': 'Food-101 photos', 'dog': 'Cats vs dogs photos'}
-J = lambda *p: os.path.join(ROOT, *p)
+J = lambda *a: os.path.join(ROOT, *a)
 
 
 def jl(p, d=None):
     return json.load(open(p)) if os.path.exists(p) else d
 
-
-def lines(p):
-    return [json.loads(x) for x in open(p)] if os.path.exists(p) else []
 
 
 def mapping():
@@ -64,118 +51,53 @@ ROLES = [('Open-source maintainer', 'bug-desk'), ('Support lead', 'support-desk'
          ('Shop owner', 'online-shop'), ('Cafe or restaurant owner', 'cafe-restaurant'), ('Clinic manager', 'clinic'),
          ('Bookkeeper', 'accounting-firm'), ('Agent or broker', 'real-estate-agency')]
 # where a job has public benchmark items: the benchmark that asked the same kind of question (photos are stand-ins, labelled so)
-BENCH_FOR = {'sentiment-and-intent-classification-at-volume': 'sentiment', 'standard-harm-moderation-fixed-categories': 'safety',
-             'ordinal-quality-scoring-1-to-5-rubric': 'ordinal', 'pairwise-preference-judging-a-vs-b': 'preference',
-             'claim-verification-against-a-source': 'nli', 'restaurant-and-hotel-review-triage-complaint-praise-urgent': 'ordinal',
-             'image-audio-or-video-moderation': 'dog', 'document-type-routing-and-file-tagging': 'food'}
-
-
-def bench_items(task, n=24):
-    items = {i['id']: i for i in jl(J('bench', 'items.json'), []) if i['task'] == task}
-    calls = {}
-    for c in lines(J('bench', 'calls.jsonl')):
-        if c['task'] == task and (c.get('out') or {}).get('answers'):
-            calls[(c['id'], c['model'])] = c
-    typ, q, opts = BENCH_Q[task]
+def room_sets(ri, room, js):
+    """The sets for one job in one room from data/room-items.json: the room's own question, options, items and real answers.
+    Option labels come from the set; probabilities are listed in option order. Models that cannot read a video or PDF get no
+    answer and are listed in cant (the probe in bench/media/probe.json)."""
     out = []
-    for iid, it in list(items.items()):
-        ans = []
-        for m, i in MI.items():
-            c = calls.get((iid, m))
-            if not c:
+    for si, st in enumerate((ri.get(room) or {}).get('sets', [])):
+        if st.get('job') != js:
+            continue
+        q = st['question']
+        keys = [str(o) for o in q['options']]
+        labels = q.get('labels') or {}
+        items = []
+        for it in st['items']:
+            a, cant, err = [], [], []
+            for m, mi in MI.items():
+                r = (it.get('answers') or {}).get(m) or {}
+                if r.get('cannot_see'):
+                    cant.append(mi)
+                elif r.get('error'):
+                    err.append([mi, str(r.get('detail') or 'HTTP ' + str(r['error'])), round(r.get('latency_s') or 0, 2)])
+                elif r.get('probs'):
+                    a.append([mi, [round(float(r['probs'].get(k, 0)), 4) for k in keys], round(r.get('latency_s') or 0, 2)])
+            if not a:
                 continue
-            d = dist(c['out']['answers'].get('q'), typ, opts)
-            if d:
-                ans.append([i, d, round(c.get('latency') or 0, 2)])
-        if len(ans) < 2:
-            continue
-        g = it['gold']
-        truth = (0 if g else 1) if typ == 'noul' else (opts.index(g) if typ == 'choice' else int(g))
-        out.append({'f': {k: clip(v, 280 if task == 'preference' else 360) for k, v in it['state'].items()}, 't': truth, 'a': ans, 'src': SOURCES[task]})
-    out.sort(key=lambda x: (x['src'], len(json.dumps(x['f']))))
-    step = max(1, len(out) // n)
-    return {'type': typ, 'q': q, 'opts': opts or ['yes', 'no'], 'items': out[::step][:n]}
-
-
-def media_items(task, n=14):
-    res = jl(J('bench', 'media', 'results.json'), {})
-    Q = (res.get('questions') or {}).get(task)
-    if not Q:
-        return None
-    typ = Q['type']
-    opts = list(Q['criteria']) if typ == 'choice' else ['yes', 'no']
-    calls = {}
-    for c in lines(J('bench', 'media', 'calls.jsonl')):
-        if c['task'] == task and (c.get('out') or {}).get('answers'):
-            calls[(c['id'], c['model'])] = c
-    out = []
-    os.makedirs(os.path.join(SITE, 'office', 'media'), exist_ok=True)
-    for it in jl(J('bench', 'media', 'items.json'), []):
-        if it['task'] != task or len(out) >= n:
-            continue
-        src = J('bench', 'media', 'data', it.get('file', ''))
-        if not os.path.exists(src):
-            continue
-        ans = [[i, d, round(calls[(it['id'], m)].get('latency') or 0, 2)] for m, i in MI.items() if (it['id'], m) in calls
-               for d in [dist(calls[(it['id'], m)]['out']['answers'].get('q'), typ, opts)] if d]
-        if len(ans) < 2:
-            continue
-        try:
-            from PIL import Image
-            im = Image.open(src).convert('RGB')
-            im.thumbnail((96, 96))
-            im.save(os.path.join(SITE, 'office', 'media', it['file']), quality=82)
-        except Exception:
-            continue
-        g = it['gold']
-        out.append({'img': 'office/media/' + it['file'], 'f': {}, 't': (0 if g else 1) if typ == 'noul' else opts.index(g), 'a': ans, 'src': SOURCES.get(task, task)})
-    return {'type': typ, 'q': Q['instructions'], 'opts': [o.replace('_', ' ') for o in opts], 'items': out, 'media': True}
-
-
-def live_items(uc):
-    """One sample item from data/usecases.json with the live answers of the run (no gold label)."""
-    if not uc or not uc.get('live'):
-        return None
-    qn, Q = next(iter(uc['questions'].items()))
-    typ = Q['type']
-    crit = Q.get('criteria')
-    opts = (list(crit) if isinstance(crit, dict) else list(crit)) if crit else ['yes', 'no']
-    ans = []
-    for m, v in uc['live'].items():
-        a = (v.get('answers') or {}).get(qn)
-        if m in MI and a:
-            d = dist(a, typ, opts)
-            if d:
-                ans.append([MI[m], d, round(v.get('latency_s') or 0, 2)])
-    if not ans:
-        return None
-    return {'type': typ, 'q': Q['instructions'], 'opts': [str(o).replace('_', ' ') for o in opts],
-            'items': [{'f': {k: clip(v, 360) for k, v in uc['state'].items()}, 't': None, 'a': ans, 'src': 'live run ' + uc.get('run_date', '')}]}
-
-
-def dist(a, typ, opts):
-    """Probability per option, in option order. noul gives [p(yes), p(no)]."""
-    if not isinstance(a, dict):
-        return None
-    if typ == 'noul':
-        p = a.get('noul', a.get('p'))
-        return None if p is None else [round(float(p), 3), round(1 - float(p), 3)]
-    pr = a.get('probabilities')
-    if isinstance(pr, dict):
-        if typ == 'score':
-            return [round(float(pr.get(str(i), 0)), 3) for i in range(len(opts))]
-        return [round(float(pr.get(o, pr.get(str(o), 0))), 3) for o in opts]
-    if isinstance(pr, list) and len(pr) == len(opts):
-        return [round(float(x), 3) for x in pr]
-    ch = a.get('choice')
-    if ch in opts:
-        return [1.0 if o == ch else 0.0 for o in opts]
-    return None
+            ref = str(it.get('ref')) if it.get('ref') is not None else None
+            md = it.get('media') or {}
+            row = {'f': {k: clip(v, 260) for k, v in (it.get('f') or {}).items()}, 't': keys.index(ref) if ref in keys else None, 'a': a,
+                   'src': it.get('dataset') or ('written example' if it.get('source') != 'dataset' else ''), 'note': it.get('ref_note')}
+            if md.get('thumb'):
+                row['img'] = md['thumb']
+                row['kind'] = md.get('kind', 'image')
+                if md.get('frames'):
+                    row['frames'] = md['frames']
+            if cant:
+                row['cant'] = cant
+            if err:  # a stored API error, shown as a miss with its own message
+                row['err'] = err
+            items.append(row)
+        if items:
+            out.append({'room': room, 'type': q['type'], 'q': q['instructions'], 'opts': [str(labels.get(k, k)) for k in keys],
+                        'media': bool(st.get('media')), 'items': items})
+    return out
 
 
 def clip(v, n):
-    v = re.sub(r'\s+', ' ', str(v)).strip()
-    return v if len(v) <= n else v[:n - 3].rstrip() + '...'
+    v = ' '.join(str(v).split())
+    return v if len(v) <= n else v[:n - 1].rstrip() + '...'
 
 
 def find_task(tasks, name):
@@ -217,43 +139,14 @@ STOP = set('the a an and or of to for in on with is are this that by at from be 
 words = lambda t: {w for w in re.findall(r'[a-z0-9]+', str(t).lower()) if w not in STOP and len(w) > 2}
 
 
-def match_examples(tasks, ucs):
-    """Each sample from data/usecases.json goes to the job whose name and keywords share the most words with it."""
-    out = {}
-    for u in ucs.values():
-        uw = words(' '.join([u.get('title', ''), u.get('decision', '')] + [q.get('instructions', '') for q in u['questions'].values()]))
-        best, bs = None, 1
-        for t in tasks:
-            tw = words(t['task']) | {w for k in t.get('keywords', []) for w in words(k)}
-            sc = len(uw & tw) * 2 + sum(1 for k in t.get('keywords', []) if k.lower() in (u.get('title', '') + ' ' + u.get('decision', '')).lower())
-            if sc > bs:
-                best, bs = t, sc
-        if best and bs >= 3:
-            out.setdefault(slug(best['task']), []).append(u['id'])
-    return out
-
-
-def build_job(js, tasks, ucs, ex, offers, entries):
+def build_job(js, room, ri, tasks, offers, entries):
     task = next((t for t in tasks if slug(t['task']) == js), None) or {'task': js.replace('-', ' ')}
-    sets = []
-    b = BENCH_FOR.get(js)
-    if b in BENCH_Q:
-        sets.append(bench_items(b))
-    elif b:
-        m = media_items(b)
-        if m:
-            sets.append(m)
-    for u in ex.get(js, []):
-        it = live_items(ucs.get(u))
-        if it:
-            sets.append(it)
-    sets = [x for x in sets if x and x['items']]
+    sets = room_sets(ri, room, js)
     rec = task.get('recipe') or {}
     q0 = rec.get('question') or {}
-    job = {'slug': js, 'job': task['task'], 'q': (sets[0]['q'] if sets else q0.get('instructions', '')),
-           'type': sets[0]['type'] if sets else q0.get('type') or task.get('question_type') or 'noul',
-           'opts': sets[0]['opts'] if sets else ([str(k) for k in q0['criteria']] if isinstance(q0.get('criteria'), (dict, list)) else ['yes', 'no']),
-           'media': bool(sets and sets[0].get('media')), 'size': task.get('business_size'), 'sector': task.get('sector'),
+    job = {'slug': js, 'job': task['task'], 'q': sets[0]['q'] if sets else q0.get('instructions', ''),
+           'type': sets[0]['type'] if sets else q0.get('type') or 'noul', 'opts': sets[0]['opts'] if sets else [],
+           'media': any(x['media'] for x in sets), 'size': task.get('business_size'), 'sector': task.get('sector'),
            'pick': {k: task.get(k) for k in ('best', 'runner_up', 'oss', 'why', 'measured')} if task.get('best') else None,
            'recipe': {'threshold': rec.get('threshold'), 'cascade': rec.get('cascade')} if rec else None,
            'app': app_for(offers, {'app': APP_FOR.get(js)}, task), 'oss': shelf(task, entries), 'n_items': sum(len(x['items']) for x in sets)}
@@ -304,8 +197,8 @@ def main():
         print('office: no data/office.json, skipped')
         return None
     tasks = jl(J('data', 'tasks.json'), [])
-    ucs = {u['id']: u for u in jl(J('data', 'usecases.json'), [])}
-    ex = match_examples(tasks, ucs)
+    RI = jl(J('data', 'room-items.json'), {}) or {}
+    ri = RI.get('rooms', {})
     offers = (jl(J('data', 'offers.json'), {}) or {}).get('offers', [])
     entries = [e for e in jl(J('data', 'entries.json'), []) if e.get('verify') != 'Falsified']
     ads = jl(J('data', 'ads.json'), {}) or {}
@@ -325,13 +218,21 @@ def main():
             for r in p['rooms']:
                 jobs = []
                 for js in r['jobs']:
-                    job, sets = build_job(js, tasks, ucs, ex, offers, entries)
-                    jobs.append({k: job[k] for k in ('slug', 'job', 'n_items', 'size')})
-                    items[js] = dict(job, sets=sets)
-                rooms.append({'slug': r['slug'], 'label': r['label'], 'covers': r['covers'], 'jobs': jobs, 'n_items': sum(j['n_items'] for j in jobs)})
+                    job, sets = build_job(js, r['slug'], ri, tasks, offers, entries)
+                    jobs.append({k: job[k] for k in ('slug', 'job', 'n_items', 'size', 'media')})
+                    if js in items:  # the same job in two rooms of one floor: keep both rooms' sets
+                        items[js]['sets'] += sets
+                    else:
+                        items[js] = dict(job, sets=sets)
+                rooms.append({'slug': r['slug'], 'label': r['label'], 'covers': r['covers'], 'jobs': jobs, 'n_items': sum(j['n_items'] for j in jobs),
+                              'media': any(j['media'] for j in jobs)})
             oss = {o['u'] for js in items.values() for o in js['oss']}
             out[kind].append({'slug': p['slug'], 'n': p['n'], 'name': p['name'], 'kind': p['kind'], 'rooms': rooms, 'n_oss': len(oss), 'n_jobs': sum(len(r['jobs']) for r in rooms)})
             json.dump(items, open(os.path.join(SITE, 'office', p['slug'] + '.json'), 'w'), separators=(',', ':'))
+    gm = open(J('bench', 'gemini', 'results.md')).read() if os.path.exists(J('bench', 'gemini', 'results.md')) else ''
+    num = lambda pat: (re.search(pat, gm) or [None, None])[1]
+    if num(r'Throughput: (\d+) items per minute'):  # Gemini's public media run, shown in the media rooms
+        out['gemini_run'] = {'ipm': int(num(r'Throughput: (\d+) items per minute')), 'items': int(num(r'Items: (\d+)')), 'cost': float(num(r'Cost: \$(\d+\.\d+)')), 'src': 'bench/gemini/results.md'}
     room_place = {r['slug']: p['slug'] for p in out['floors'] + out['shops'] for r in p['rooms']}
     for label, rid in ROLES:
         if rid in room_place:

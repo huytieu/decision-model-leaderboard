@@ -340,6 +340,8 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .bimg{float:right;width:96px;height:96px;object-fit:cover;border:3px solid var(--ink);margin:0 0 6px 8px;image-rendering:auto}
 .bstage{margin:8px 0;border:3px solid var(--ink);background:#5ec8f2;line-height:0;text-align:center}.bstage canvas{image-rendering:pixelated;max-width:100%}
 .brows{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.vstrip{display:block;width:120px;height:90px;background-size:calc(var(--n) * 100%) 100%;background-repeat:no-repeat;border:3px solid var(--ink);animation:vstrip 1.8s steps(5) infinite alternate;float:right;margin:0 0 6px 10px}@keyframes vstrip{from{background-position:0 0}to{background-position:100% 0}}@media (prefers-reduced-motion:reduce){.vstrip{animation:none}}
+.cantrow{opacity:.75}.cantrow .ans{font-style:italic}
 .brows li b small{display:block;font-family:var(--ui);font-size:10px;color:var(--mute)}.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:12px;list-style:none;padding:0}.legend li{display:flex;align-items:center;gap:6px}.legend canvas{width:24px;height:24px;image-rendering:pixelated}.legend small{color:var(--mute)}
 .brows li{display:grid;grid-template-columns:7.5em 1fr minmax(60px,30%) 4em;gap:8px;align-items:center;font-size:13px;border-left:8px solid var(--c);padding:2px 6px;background:var(--paper)}
 .brows li b{font-family:var(--px);font-weight:400;font-size:11px}.brows .bar{display:block;height:10px;border:2px solid var(--ink);background:var(--W)}.brows .bar i{display:block;height:100%;background:var(--c);transition:width .4s}
@@ -1117,7 +1119,9 @@ const expScore = d => d.reduce((s, p, i) => s + p * i, 0);
 /* the item, readable as text: field name, then the text; pairs side by side */
 function itemHTML(it, set) {
   const f = Object.entries(it.f || {});
-  return `<p class="bq"><b>${esc(set.q)}</b></p>${it.img ? `<img class="bimg" src="${esc(ROOT + it.img)}" alt="Benchmark photo" width="96" height="96">` : ''}
+  const med = !it.img ? '' : it.frames ? `<span class="bimg vstrip" role="img" aria-label="Video clip, ${it.frames} frames" style="background-image:url('${esc(ROOT + it.img)}');--n:${it.frames}"></span>`
+    : `<img class="bimg" src="${esc(ROOT + it.img)}" alt="${it.kind === 'pdf' ? 'First page of the PDF' : 'The image'}" loading="lazy">`;
+  return `<p class="bq"><b>${esc(set.q)}</b></p>${med}
     <div class="bf${f.length === 2 ? ' two' : ''}">${f.map(([k, v]) => `<p><span class="k">${esc(k.replace(/_/g, ' '))}</span> ${esc(v)}</p>`).join('')}</div>
     ${set.opts.length ? `<p class="bo">Options: ${set.opts.map(o => `<span>${esc(o)}</span>`).join(' ')}</p>` : ''}`;
 }
@@ -1134,10 +1138,12 @@ function battle(box, o = {}) {
   function show(it, set) {
     cancelAnimationFrame(raf); fit();
     const arch = archOf(set), lat = it.a.map(a => a[2] || 1), mx = Math.max(...lat, .1);
-    const acts = it.a.map((a, j) => ({m: a[0], d: a[1], lat: a[2], at: .35 + 2.1 * (a[2] || 1) / mx, pick: pickOf(a[1]), conf: Math.max(...a[1]), x: 34 + j * (172 / Math.max(1, it.a.length - 1)), hp: 1}));
-    S = {it, set, arch, acts, t0: performance.now(), T: 0, end: 4.2, reveal: 2.9, done: false};
+    const acts = it.a.map((a, j) => ({m: a[0], d: a[1], lat: a[2], at: .35 + 2.1 * (a[2] || 1) / mx, pick: pickOf(a[1]), conf: Math.max(...a[1]), x: 34 + a[0] * (172 / 3), hp: 1}));
+    const off = [...(it.cant || []).map(m => ({m, why: it.kind === 'pdf' ? "CAN'T READ PDF" : "CAN'T SEE VIDEO"})), ...(it.err || []).map(e => ({m: e[0], why: /dimension/i.test(e[1]) ? 'IMAGE TOO SMALL' : 'ERROR', detail: e[1]}))].map(o => ({...o, x: 34 + o.m * (172 / 3)}));
+    S = {it, set, arch, acts, off, t0: performance.now(), T: 0, end: 4.2, reveal: 2.9, done: false};
     box.querySelector('.bitem').innerHTML = itemHTML(it, set);
-    box.querySelector('.brows').innerHTML = acts.map(a => `<li style="--c:${MCOL[a.m]}"><b>${esc(KN[a.m].short)} <small>${esc(KN[a.m].co)}</small></b><span class="ans">thinking</span><i class="bar"><i style="width:0"></i></i><span class="lat">${a.lat ? a.lat.toFixed(2) + ' s' : ''}</span></li>`).join('');
+    box.querySelector('.brows').innerHTML = acts.map(a => `<li style="--c:${MCOL[a.m]}"><b>${esc(KN[a.m].short)} <small>${esc(KN[a.m].co)}</small></b><span class="ans">thinking</span><i class="bar"><i style="width:0"></i></i><span class="lat">${a.lat ? a.lat.toFixed(2) + ' s' : ''}</span></li>`).join('')
+      + off.map(o => `<li class="cantrow" style="--c:${MCOL[o.m]}"><b>${esc(KN[o.m].short)} <small>${esc(KN[o.m].co)}</small></b><span class="ans">${o.detail ? `miss: stored API error "${esc(o.detail)}"` : `cannot take ${it.kind === 'pdf' ? 'a PDF' : 'video'}: HTTP 400 or no field in the probe (bench/media/probe.json)`}</span><i></i><span class="lat"></span></li>`).join('');
     box.querySelector('.bres').textContent = '';
     if (RM) S.t0 -= 10000;
     loop();
@@ -1182,6 +1188,10 @@ function battle(box, o = {}) {
       TX(KN[a.m].short.toUpperCase(), x, y + 4, INK, 'center', 5); TX(KN[a.m].co, x, y + 9, '#3a4466', 'center', 4);
       if (hurt) TX('-' + Math.round((1 - a.d[S.it.t] || 0) * 10), x, y - 24 - Math.min(6, (T - S.reveal) * 8), '#ff4f7b');
       if (S.win === a && T >= S.reveal + .3) SP(18, x - 6, y - 30 - Math.max(0, 6 - (T - S.reveal - .3) * 20), 12, 12); });
+    (S.off || []).forEach(o => { const gy = place({m: o.m, x: o.x, pick: 0}, 0, 0)[1], sh = T > .4 && T < 2.4 ? (Math.floor(T * 6) % 2 ? 1 : -1) : 0;  // the funny reaction: head shake and a bubble
+      KS(o.m, o.x - 8 + sh, gy - 16, false); lbl(o.why, o.x, gy - 24, '#f4f8ff'); TX('?', o.x + 9, gy - 15, '#ff4f7b', 'center', 8);
+      TX(KN[o.m].short.toUpperCase(), o.x, gy + 4, INK, 'center', 5); TX(KN[o.m].co, o.x, gy + 9, '#3a4466', 'center', 4);
+      });
   }
   const scenes = {
     banner(T) { /* review scroll in the middle; each model raises its answer banner, higher when surer */
@@ -1224,7 +1234,7 @@ function battle(box, o = {}) {
     },
     conveyor(T) { /* the photo rides the belt into the bin of each model's answer */
       R(0, 100, LW, 20, '#c0cbdc'); R(0, 100, LW, 1, INK); R(0, 60, LW, 6, '#3a4466'); for (let i = 0; i < 24; i++) R((i * 10 + T * 30) % LW, 62, 4, 2, '#8b9bb4');
-      const im = S.it.img && imgOf(S.it.img), px = Math.min(1, T / 1.6) * 100; if (im && im.complete && im.naturalWidth) g.drawImage(im, Math.round((8 + px) * k), Math.round(30 * k), 30 * k, 30 * k); else SP(17, 8 + px, 40);
+      const im = S.it.img && imgOf(S.it.img), px = Math.min(1, T / 1.6) * 100; if (im && im.complete && im.naturalWidth) { const nf = S.it.frames || 1, fw = im.naturalWidth / nf, fi = nf > 1 ? Math.floor(T * 4) % nf : 0, h = Math.min(30, 30 * im.naturalHeight / fw); g.drawImage(im, fi * fw, 0, fw, im.naturalHeight, Math.round((8 + px) * k), Math.round((45 - h / 2) * k), 30 * k, Math.round(h * k)); } else SP(17, 8 + px, 40);
       const n = S.set.opts.length, bx = S.set.opts.map((o2, i) => 20 + (i + .5) * (200 / n));
       bx.forEach((x, i) => { R(x - 16, 74, 32, 14, i === S.it.t && T >= S.reveal ? '#ffd23f' : '#eaa56c'); R(x - 16, 74, 32, 1, INK); TX(S.set.opts[i].slice(0, 8), x, 81, INK, 'center', 5); });
       const at = {}; chars(T, (a, j, p) => { const n2 = at[a.pick] = (at[a.pick] || 0) + 1, tx = bx[a.pick] - 8 + (n2 - 1) * 6; return [a.x + (tx - a.x) * p, 116]; });
@@ -2013,7 +2023,10 @@ function office(O) {
       for (let j = 0; j < Math.min(6, st.tray[i] || 0); j++) SP(icon, x + 2 + (j % 3) * 5, 88 - Math.floor(j / 3) * 3, 10, 10); });
     SP(8, 214, 64, 22, 22); R(212, 88, 26, 7, '#ffd23f'); for (let j = 0; j < Math.min(5, st.senior); j++) SP(19, 212 + j * 4, 78 - j, 8, 8);
     /* the bots */
-    if (st.phase !== 'pain') room.bots.forEach((m, j) => { const x = 104 + j * 24, a = st.act && st.act.byM[m], up = a && T >= a.at && T < a.at + .5, [ix, iy] = RM ? [0, 0] : IDLE(m, T);
+    const it0 = st.act && st.act.q.it, offM = it0 ? [...(it0.cant || []), ...(it0.err || []).map(e => e[0])] : [];
+    if (it0 && it0.cant && it0.cant.length) { for (let i = 0; i < 6; i++) R(104 + 2 * 24 + 8 - (4 + i * 3), 30 + i * 8, 2 * (4 + i * 3), 8, 'rgba(255,210,63,.18)'); }  // Gemini's spotlight on video and PDF
+    if (st.phase !== 'pain') room.bots.forEach((m, j) => { if (offM.includes(m)) { const sh = Math.floor(T * 6) % 2 ? 1 : -1; SP(m, 104 + j * 24 + sh, 72, 16, 16); SP(14, 104 + j * 24 + 9, 58, 10, 10); return; }
+      const x = 104 + j * 24, a = st.act && st.act.byM[m], up = a && T >= a.at && T < a.at + .5, [ix, iy] = RM ? [0, 0] : IDLE(m, T);
       if (up && !a.said) { a.said = 1; if (st.qi < 4) VOICE[m](); }
       const lift = up ? (m === 1 ? 3 : m === 3 ? 4 : 6 * (a.conf - .4) * 2) : 0;
       if (m === 2 && up && (T - a.at) > .15 && (T - a.at) < .3) SP(18, x + 3, 74, 10, 10); else SP((up || IDLEUP(m, T) ? 4 : 0) + m, x + ix, 72 - lift + iy, 16, 16); });
@@ -2026,6 +2039,7 @@ function office(O) {
     tag('SENIOR $', 225, 124, '#ffd23f');
     if (st.phase !== 'pain' && W > 520) room.bots.forEach((m, j) => tag(KN[m].short.toUpperCase(), 112 + j * 24, 93, '#f4f8ff', INK));
     if (st.act) Object.values(st.act.byM).forEach(a => { if (T >= a.at) tag(a.conf.toFixed(2), 112 + room.bots.indexOf(a.m) * 24, 64 - 14, MCOL[a.m], INK); });
+    if (it0) { (it0.cant || []).forEach(m => tag(it0.kind === 'pdf' ? 'NO PDF?' : 'NO VIDEO?', 112 + room.bots.indexOf(m) * 24, 64 - 14, '#f4f8ff', INK)); (it0.err || []).forEach(e => tag(/dimension/i.test(e[1]) ? 'TOO SMALL' : 'ERROR', 112 + room.bots.indexOf(e[0]) * 24, 64 - 14, '#ffb4c6', INK)); }
     tag(adFor(O, 'room-poster-' + room.r.slug).house ? 'YOUR TOOL' : 'SPONSORED', 87, 25, '#ffd23f', INK);
     if (st.phase === 'pain') tag(`STRESS ${Math.round(st.stress * 100)}%`, 6, 33, '#ff4f7b', '#f4f8ff', 'left');
   }
@@ -2090,13 +2104,13 @@ function office(O) {
     panel.innerHTML = `<div class="opl"><h2>${floor ? 'Floor ' + p.n + ': ' : ''}${esc(p.name)}</h2><p class="note">${floor ? 'Each room holds a few jobs. Pick a room to see the pile on its desk and let the decision bots sort it.' : 'What piles up at this shop. Step inside to let the decision bots sort it.'}</p>
       <div class="orooms">${p.rooms.map(r => `<button type="button" class="btn" data-room="${esc(r.slug)}"><b>${esc(floor ? r.label : 'Step inside')}</b><span>${esc(r.covers || r.jobs.map(j => j.job).join(', '))}</span><span>${r.jobs.length} jobs, ${r.n_items} sample items</span></button>`).join('')}</div>
       ${adHTML(O, floor ? 'floor-sign-' + p.n : 'shop-window-' + p.slug, 'wide')}<div id="poss"></div></div>`;
-    panel.querySelector('.orooms').onclick = e => { const b = e.target.closest('[data-room]'); if (b) openRoom(p, p.rooms.find(r => r.slug === b.dataset.room)); };
+    panel.querySelector('.orooms').onclick = e => { const b = e.target.closest('#opanel [data-room]'); if (b) openRoom(p, p.rooms.find(r => r.slug === b.dataset.room)); };
     loadItems(p).then(J => { const el = $('poss'); if (!el || !J) return; const seen = new Set(), oss = [];
       Object.values(J).forEach(j => (j.oss || []).forEach(o => { if (!seen.has(o.u)) { seen.add(o.u); oss.push(o); } })); oss.sort((a, b) => b.s - a.s);
       el.innerHTML = oss.length ? `<h3>${oss.length} open-source projects ${floor ? 'on this floor' : 'for this shop'}</h3><ul class="shelf">${oss.slice(0, 12).map(shelfLi).join('')}</ul><p class="note"><a href="#catalog">Browse the full catalog</a></p>` : ''; });
   }
   const shelfLi = o => `<li><a href="${esc(safeUrl(o.u))}" rel="noopener" target="_blank">${esc(o.n)}</a>${o.s ? ` <span class="note">${o.s.toLocaleString()} stars</span>` : ''}<br><span class="note">${esc(o.h)}</span></li>`;
-  panel.addEventListener('click', e => { const b = e.target.closest('[data-place]'); if (b) goPlace(PLACES.find(p => p.slug === b.dataset.place)); });
+  panel.addEventListener('click', e => { const b = e.target.closest('#opanel [data-place]'); if (b) goPlace(PLACES.find(p => p.slug === b.dataset.place)); });
   /* the room: the pile grows, then the bots sort the real items */
   const ICON = t => /photo|image|shelf|listing/i.test(t) ? 17 : /star|review|rating/i.test(t) ? 18 : /receipt|expense|invoice|bookkeep/i.test(t) ? 16 : /mail|email|outreach|lead|quote|form/i.test(t) ? 15 : /message|chat|ticket|toxic|moderat|support|whatsapp|booking|enquiry|intake/i.test(t) ? 14 : 13;
   async function openRoom(p, r, nopush) {
@@ -2104,16 +2118,17 @@ function office(O) {
     if (!nopush) push(p, r); track('room_open', {room: r.slug});
     const J = (await loadItems(p)) || {}, jobs = r.jobs.map(j => J[j.slug]).filter(Boolean), queue = [];
     /* interleave the jobs so the pile shows every kind of work in the room */
-    const lists = jobs.map(j => (j.sets || []).flatMap(s => s.items.map(it => ({it, set: s, job: j}))));
+    const lists = jobs.map(j => (j.sets || []).filter(s => !s.room || s.room === r.slug).flatMap(s => s.items.map(it => ({it, set: s, job: j}))));
     for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (l[i]) queue.push(l[i]); });
-    const job0 = jobs.find(j => j.n_items) || jobs[0] || {job: r.label, opts: [], type: 'noul', oss: [], app: {name: 'My Arena', url: 'pricing/#my_arena', product: 'my_arena', price: 4, job: ''}};
+    const job0 = (queue[0] && queue[0].job) || jobs[0] || {job: r.label, opts: [], type: 'noul', oss: [], app: {name: 'My Arena', url: 'pricing/#my_arena', product: 'my_arena', price: 4, job: ''}};
     room = {place: p, r, jobs, job: job0, idx: PLACES.indexOf(p), icon: ICON(r.label + ' ' + (r.covers || '') + ' ' + job0.job), queue, bots: [0, 1, 2, 3]};
-    setJob(job0);
+    setJob(job0, queue[0] && queue[0].set);
     RS.t0 = performance.now(); RS.st = {phase: 'pain', pile: 0, stress: .1, fly: [], tray: [], senior: 0, act: null, done: 0, right: 0, lab: 0, cost: 0, lat: 0, next: 0, qi: 0};
     mode = 'room'; resize(); setCrumb(); roomPanel(); if (RM) { RS.st.pile = 9; RS.st.stress = .8; }
+    if (!queue.length) showPick();  // no items for this room: its pick card, never another room's items
   }
-  function setJob(j) { room.job = j; const champ = (j.pick && j.pick.best || '').toLowerCase(); room.champ = KN.findIndex(k => champ.includes(k.short.toLowerCase()));
-    room.trays = j.type === 'score' ? ['low', 'middle', 'high'] : (j.opts || []).slice(0, 4).map(String); if (!room.trays.length) room.trays = ['done']; }
+  function setJob(j, set) { room.job = j; room.set = set || (j.sets || []).find(x => !x.room || x.room === room.r.slug) || j; const champ = (j.pick && j.pick.best || '').toLowerCase(); room.champ = KN.findIndex(k => champ.includes(k.short.toLowerCase()));
+    const ts = room.set; room.trays = ts.type === 'score' ? ['low', 'middle', 'high'] : (ts.opts || []).slice(0, 6).map(String); if (!room.trays.length) room.trays = ['done']; }
   const SENIOR = {cost: .01, s: 4};  /* assumed: a large chat model at about $0.01 and 4 s per item */
   function roomStep(t) {
     const st = RS.st, T = (t - RS.t0) / 1000;
@@ -2123,7 +2138,7 @@ function office(O) {
     if (!st.act && st.phase === 'sort') { if (!room.queue.length || st.qi >= room.queue.length) { st.phase = 'done'; showPick(); return; } startAct(T); }
   }
   function startAct(T) {
-    const st = RS.st, q = room.queue[st.qi % room.queue.length]; st.qi++; if (q.job !== room.job) { setJob(q.job); st.tray = []; } st.pile = Math.max(0, st.pile - 1); st.stress = Math.max(.05, st.stress - .06);
+    const st = RS.st, q = room.queue[st.qi % room.queue.length]; st.qi++; if (q.set !== room.set) { setJob(q.job, q.set); st.tray = []; } st.pile = Math.max(0, st.pile - 1); st.stress = Math.max(.05, st.stress - .06);
     const lat = q.it.a.map(a => a[2] || 1), mx = Math.max(...lat, .1), byM = {};
     q.it.a.forEach(a => { byM[a[0]] = {m: a[0], d: a[1], at: T + .15 + .6 * (a[2] || 1) / mx, conf: Math.max(...a[1]), pick: pickOf(a[1])}; });
     const c = byM[room.champ] || Object.values(byM).reduce((b, a) => a.conf > b.conf ? a : b);
@@ -2138,13 +2153,13 @@ function office(O) {
     counters();
   }
   function showItem(q) {
-    card.hidden = false; card.innerHTML = `<p class="note" style="margin:0"><b>${esc(q.job.job)}</b>. Real item${q.it.src ? ` from ${esc(q.it.src)}` : ''}${q.it.t == null ? ' (no answer key)' : ''}${/photo/.test(q.it.src || '') && !/dessert|dog/i.test(q.job.job) ? '. The photos stand in for your files' : ''}</p>${itemHTML(q.it, q.set)}<button type="button" class="btn sm" data-watch>Watch the models compete on this item</button>`;
+    card.hidden = false; card.innerHTML = `<p class="note" style="margin:0"><b>${esc(q.job.job)}</b>. Real item${q.it.src ? ` from ${esc(q.it.src)}` : ''}${q.it.t == null ? ' (no answer key)' : ''}${q.it.note ? `. Reference: ${esc(q.it.note)}` : ''}</p>${itemHTML(q.it, q.set)}<button type="button" class="btn sm" data-watch>Watch the models compete on this item</button>`;
     card.querySelector('[data-watch]').onclick = () => watch(q);
   }
   function counters() {
     const st = RS.st, vol = Math.max(1, num($('ovol') && $('ovol').value) || 500), share = st.done ? st.senior / st.done : .2;
     const ipm = st.done ? Math.round(8 * 60 / (st.lat / st.done)) : 0, hrs = vol * (1 - share) * 30 / 3600;
-    $('octr').innerHTML = `<span>Sorted <b>${st.done}</b></span><span>Items per minute <b>${ipm || '-'}</b></span><span>Accuracy <b>${st.lab ? Math.round(st.right / st.lab * 100) + '%' : 'no key'}</b></span><span>Cost so far <b>$${st.cost.toFixed(4)}</b></span><span>To the senior <b>${st.senior}</b></span>`;
+    $('octr').innerHTML = `<span>Sorted <b>${st.done}</b></span><span>Items per minute <b>${ipm || '-'}</b></span><span>Accuracy <b>${st.lab ? Math.round(st.right / st.lab * 100) + '%' : 'no key'}</b></span><span>Cost so far <b>$${st.cost.toFixed(4)}</b></span><span>To the senior <b>${st.senior}</b></span>` + (room.r.media && O.gemini_run ? `<span>Gemini full media run <b>${O.gemini_run.ipm} items a minute</b>, <b>$${O.gemini_run.cost.toFixed(2)}</b> for <b>${O.gemini_run.items.toLocaleString()}</b> items</span>` : '');
     $('ohrs').textContent = `You'd save about ${hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)} hours a week.`;
   }
   function roomPanel() {
@@ -2154,6 +2169,7 @@ function office(O) {
       <div class="hudc" id="octr"></div><ul class="legend" id="olegend" aria-label="The four decision models"></ul>
       <p class="hrs"><label>Items a week <input id="ovol" type="number" min="1" step="50" value="${shop ? 150 : 500}"></label> <b id="ohrs"></b></p>
       <p class="note">${n ? `${n} real item${n > 1 ? 's' : ''} with each model's real answer from the public runs.` : 'No sample items for these jobs yet: the picks below come from measured results.'} Speed assumes 8 calls in parallel; hours assume 30 seconds per item by hand. Unsure answers (below 0.80) go to the senior, a large chat model assumed at $0.01 and 4 s per item.</p>
+      ${r.media ? `<p class="lesson"><b>Gemini's room.</b> Images go to all four models. Video and PDF go to Gemini Decision 1 alone: in the probe the other three returned HTTP 400 or have no field for them (bench/media/probe.json).${O.gemini_run ? ` Its full public run sorted ${O.gemini_run.items.toLocaleString()} media items at ${O.gemini_run.ipm} a minute for $${O.gemini_run.cost.toFixed(2)} (${esc(O.gemini_run.src)}).` : ''}</p>` : ''}
       <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
       <div id="opick"></div><div id="obattle" hidden></div>
       ${adHTML(O, 'room-poster-' + r.slug, 'wide')}
