@@ -137,6 +137,9 @@ def main():
         shutil.copy(sc, os.path.join(SITE, 'showcase.json'))
     if os.path.isdir(os.path.join(ROOT, 'showcase', 'media')):
         shutil.copytree(os.path.join(ROOT, 'showcase', 'media'), os.path.join(SITE, 'showcase', 'media'), dirs_exist_ok=True)
+    room_items = load('room-items.json', None)
+    if room_items:
+        json.dump(room_items, open(os.path.join(SITE, 'room-items.json'), 'w'), separators=(',', ':'))
     office = load('office.json', None)
     if office:
         json.dump(office, open(os.path.join(SITE, 'office.json'), 'w'))

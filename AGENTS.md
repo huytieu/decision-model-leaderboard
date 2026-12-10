@@ -38,6 +38,7 @@ Money never changes rank, picks, items or wording: `SPONSORS.md`.
 
 - `data/tasks.json`: best, runner-up and open-source model for 64 use cases, each with a recipe (question, threshold, cascade), `sector`, `business_size` and `seen_in_wild` projects.
 - `data/office.json`: which office room or Main Street shop each use case belongs to.
+- `data/room-items.json`: 12 to 20 inbox-style items per room and shop, each set asking that job's own question, with a reference answer and real per-option probabilities and latency from the four decision models. Media thumbnails and their licences: `web/assets/media/` (`NOTES.md`).
 - `data/usecases.json`: 61 ready requests by team.
 - `data/entries.json`: the catalog.
 - `data/bench-results.json`: benchmark results.

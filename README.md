@@ -229,6 +229,7 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 <!-- entries-line:end -->
 - [`data/tasks.json`](data/tasks.json): best pick, runner-up, open-source option, recipe, sector, business size and real projects for 64 use cases.
 - [`data/office.json`](data/office.json): office floors, rooms and Main Street shops, each listing its use cases.
+- [`data/room-items.json`](data/room-items.json): 485 items that look like each room's real inbox, with reference answers and the real answers of all four decision models.
 - [`data/season2.json`](data/season2.json): 8 Season 2 battle candidates with public labelled datasets on Hugging Face.
 - [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.
 
