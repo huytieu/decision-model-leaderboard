@@ -644,7 +644,7 @@ const track = (name, props) => { try { if (typeof window.dmlTrack === 'function'
 /* ===== engine: one LittleJS instance, moved between the realm, the duel stage and the survival arena ===== */
 const STAGE = {cur: null, want: [], vis: new WeakMap(), root: null, ready: null, io: null};
 const U = 16;
-let TT, TD, TS, SIL, CC;
+let TT, TD, TS, SIL, CC, TREEC;
 function loadEngine() {
   if (STAGE.ready) return STAGE.ready;
   return STAGE.ready = new Promise((res, rej) => {
@@ -653,7 +653,7 @@ function loadEngine() {
       setShowSplashScreen(false); setInputPreventDefault(false); setTouchInputEnable(false); setCanvasPixelated(true); setTilesPixelated(true);
       setCanvasPixelRatio(Math.min(3, window.devicePixelRatio || 1)); setCanvasClearColor(new Color(0, 0, 0, 0)); setCanvasFixedSize(vec2(320, 180));
       const mk = t => { const a = []; return i => a[i] || (a[i] = tile(i, 16, t)); }; TT = mk(0); TD = mk(1); TS = mk(2);
-      const cc = {}; CC = h => cc[h] || (cc[h] = new Color().setHex(h)); SIL = {c: new Color(0, 0, 0, 1), add: new Color(1, 1, 1, 0)};
+      TREEC = {c: new Color(.6, .78, .6)}; const cc = {}; CC = h => cc[h] || (cc[h] = new Color().setHex(h)); SIL = {c: new Color(0, 0, 0, 1), add: new Color(1, 1, 1, 0)};
       const root = STAGE.root = document.createElement('div'); root.id = 'gameroot'; root.style.cssText = 'position:absolute;inset:0;background:transparent';
       $('enginepark').append(root);
       engineInit(() => {}, () => {}, () => {}, stageRender, stageRenderPost,
@@ -1233,7 +1233,7 @@ function survival(A) {
       const W2 = LW(); let ox = 0, oy = 0; if (T < G.shake) { ox = Math.round(Math.random() * 2 - 1) * G.amp; oy = Math.round(Math.random() * 2 - 1) * G.amp; }
       stageCam(W2 / 2 - ox, LH / 2 - oy, P.k, P.dpr); const imp = T < G.impact;
       if (imp) RECT(-4, -4, W2 + 8, LH + 8, INK);
-      else for (let y = 0; y < LH; y += 16) for (let x = 0; x < W2; x += 16) { const h = (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 3 & 7; SPR(TT(h === 3 ? 1 : h === 5 ? 2 : 0), x, y); if (x < 16 || y < 16 || x + 32 > W2 || y + 16 >= LH) SPR(TT(h % 2 ? 4 : 16), x, y); }
+      else for (let y = 0; y < LH; y += 16) for (let x = 0; x < W2; x += 16) { const h = (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 3 & 7; SPR(TT(h === 3 ? 1 : h === 5 ? 2 : 0), x, y); if (x < 16 || y < 16 || x + 32 > W2 || y + 16 >= LH) SPR(TT(4), x, y, 16, 16, TREEC); }
       for (const g of G.gems) SPR(TS(13), Math.round(g.x) - 8, Math.round(g.y) - 8 + (Math.floor(G.tick / 3) % 2));
       for (const m of G.mons) { if (m.gone) continue; const mx = Math.round(m.x), my = Math.round(m.y);
         if (m.dead >= 0) { const n = G.tick - m.dead; if (n < 4) poof(mx, my, n, PAL.W); continue; }
@@ -1589,7 +1589,7 @@ function realm(R) {
       if (k === 6) { const d = bdir[gy * COLS + gx]; SPR(d === 3 ? TT(25) : TS(d === 1 ? 3 : 4), x, y); continue; }
       const L = R.lands[at(gx, gy)], bk = AREA_BIOME[L && L.area] || 'meadow', o = TINT[bk], h = hash(gx, gy);
       SPR(TT(h < .7 ? 0 : h < .85 ? 1 : 2), x, y, 16, 16, o);
-      if (k === 3) SPR(TT(bk === 'autumn' ? (h < .5 ? 3 : 27) : (h < .5 ? 4 : 16)), x, y, 16, 16, o);
+      if (k === 3) SPR(TT(bk === 'autumn' ? 3 : 4), x, y, 16, 16, o || TREEC);
       else if (k === 4) SPR(TS(14), x, y);
     }
     const ph = dayPhase(), lights = [];

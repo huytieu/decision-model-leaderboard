@@ -149,11 +149,12 @@ def launch(browser, base, W, H):
     vid = pg.video.path()
     ctx.close()
     wav = os.path.join(tmp, 'sfx.wav')
-    chip([(t - start, f, s, k) for t, f, s, k in ev], end - start + 0.5, wav)
+    k = min(1.0, 18.0 / (end - start))  # a slow machine records slower than real time; play it back at 18 s at most
+    chip([((t - start) * k, f, s, kd) for t, f, s, kd in ev], (end - start) * k + 0.5, wav)
     out = os.path.join(OUT, f'launch-{W}x{H}.mp4')
-    ff('-ss', f'{start:.2f}', '-i', vid, '-i', wav, '-t', f'{end - start:.2f}', '-r', '30', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p',
+    ff('-ss', f'{start:.2f}', '-i', vid, '-i', wav, '-t', f'{(end - start) * k:.2f}', '-r', '30', '-vf', f'setpts={k:.4f}*PTS,scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p',
        '-c:v', 'libx264', '-c:a', 'aac', '-movflags', '+faststart', out)
-    print('launch', out, f'{end - start:.1f} s')
+    print('launch', out, f'{(end - start) * k:.1f} s')
 
 
 def main():
