@@ -82,3 +82,12 @@ details summary{font-family:var(--ui);font-size:14px;cursor:pointer;padding:10px
 .tablinks a{font-family:var(--ui);border:3px solid var(--ink);padding:8px 14px;text-decoration:none;color:var(--ink);background:var(--paper)}
 .tablinks a[aria-current=page]{background:var(--Y)}
 .tiers+.colhead{margin-top:32px}
+
+/* Pricing: four equal cards. Teams: wrapping grid. */
+.tiers.four{grid-template-columns:repeat(4,1fr)}
+.tiers.teams{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1000px){.tiers.four{grid-template-columns:repeat(2,1fr)}.tiers.teams{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.tiers.four,.tiers.teams{grid-template-columns:1fr}}
+.tier .who{font-size:13px;color:var(--mute)}
+.tier .btn{white-space:nowrap}
+.teamline{margin:18px 0 6px;font-size:15px}

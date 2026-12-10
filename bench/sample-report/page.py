@@ -43,7 +43,7 @@ def main():
                            f"with accuracy {f(next(s for s in m['sweep'] if s['t'] == THRESH)['accuracy_kept'])}.</li>" for m in ms[1:])
     conf = ''.join(f"<li>{esc(a)} read as {esc(b)}: {c}</li>" for a, b, c in pick['top_confusions'])
     cost_total = sum(m['cost_usd'] or 0 for m in ms)
-    body = f"""<p class="small"><a href="{BASE}pricing/#private_report">Private arena report</a>, sample. Every number below comes from <a href="https://github.com/huytieu/decision-model-leaderboard/tree/main/bench/sample-report">raw calls in the repo</a>.</p>
+    body = f"""<p class="small"><a href="{BASE}teams/#private_report">Private arena report</a>, sample. Every number below comes from <a href="https://github.com/huytieu/decision-model-leaderboard/tree/main/bench/sample-report">raw calls in the repo</a>.</p>
 <h1>Sample private arena report: support-ticket intent</h1>
 <p class="lede">The buyer's question: which decision model should route our support messages to 27 intents, at what confidence do we trust it, and what does it cost at volume?</p>
 <div class="pick"><div class="k">Pick</div><div class="v">{esc(NAMES[pick['model']])}, answer alone at confidence &ge; {THRESH}</div>
@@ -70,7 +70,7 @@ def main():
 <li>Snap's cost is an estimate from its listed price. The other three costs are billed amounts.</li>
 <li>One run on one day. Model versions: those returned by the APIs on 2026-12-10.</li></ul>
 <h2>Cost of this report</h2><p>${cost_total:.3f} in OpenRouter calls for the three OpenRouter models. SubQ returned no cost for the 200 Snap calls.</p>
-<div class="btns"><a class="btn primary buy" data-offer="private_report" href="{BASE}pricing/#private_report">Get a report on your data, $299</a><a class="btn" href="{BASE}pricing/#my_arena" data-track="price_click" data-product="my_arena">Try My Arena, $4</a></div>
+<div class="btns"><a class="btn primary buy" data-offer="private_report" href="{BASE}teams/#private_report">Get a report on your data, $299</a><a class="btn" href="{BASE}pricing/#my_arena" data-track="price_click" data-product="my_arena">Try My Arena, $4</a></div>
 <script>document.addEventListener('click',function(e){{var a=e.target.closest&&e.target.closest('a.buy');if(a&&window.track)track('price_click',{{product:'private_report'}});}});</script>"""
     out = os.path.join(ROOT, 'web', 'sponsor', 'sample-report', 'index.html')
     os.makedirs(os.path.dirname(out), exist_ok=True)

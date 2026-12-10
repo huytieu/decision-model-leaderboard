@@ -31,7 +31,7 @@ slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
 NAV = [('dir', 'Directory', 'catalog/', ('catalog/', 'area/', 'models/', 'list/')),
        ('jobs', 'Jobs', 'use-cases/', ('use-cases/', 'tasks/', 'use/')),
        ('play', 'Play', 'office/', ('office/', 'arena/', 'realm/')),
-       ('pricing', 'Pricing', 'pricing/', ('pricing/', 'advertise/', 'apps/', 'requests/', 'sponsor/'))]
+       ('pricing', 'Pricing', 'pricing/', ('pricing/', 'teams/', 'advertise/', 'apps/', 'requests/', 'sponsor/'))]
 BRAND_SVG = ('<svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/>'
              '<rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg>')
 SETTINGS_BTN = ('<button type="button" class="btn sm icon" id="setbtn" aria-haspopup="dialog" aria-label="Sound and settings" title="Sound and settings">'
@@ -85,7 +85,7 @@ def footer(base=BASE, shell=False, fine=''):
                               f'<details><summary>Areas ({len(A)})</summary><div class="areas">{area_links}</div></details>'])
             + col('Jobs', [a('use-cases/', 'All jobs'), a('benchmark/', 'Benchmark'), a('install/', 'Install'), a('scan.md', 'scan.md')])
             + col('Play', [a('office/', 'Office'), a('arena/', 'Arena'), a('realm/', 'Realm')])
-            + col('About', [a('learn/', 'Learn'), a('about/', 'About'), a('pricing/', 'Pricing'), a('requests/', 'Requests and bounties'),
+            + col('About', [a('learn/', 'Learn'), a('about/', 'About'), a('pricing/', 'Pricing'), a('teams/', 'For teams and vendors'), a('requests/', 'Requests and bounties'),
                             a(f'https://github.com/{REPO}', 'GitHub', ' data-track="star_click"'), a('llms.txt', 'llms.txt'), a('.well-known/offers.json', 'offers.json')]))
     tail = (f'<p class="fine">Results are published win or lose. Money never changes rank, picks, items or wording: '
             f'<a href="https://github.com/{REPO}/blob/main/SPONSORS.md">integrity policy</a>. Contact: <a href="mailto:{CONTACT}">{CONTACT}</a>. {fine}</p>')
@@ -161,7 +161,7 @@ def redirect_stub(to, label='the new page', base=BASE):
 
 REDIRECTS = [('projects/', 'catalog/'), ('library/', 'catalog/'), ('models/', 'catalog/'), ('area/', 'catalog/'),
              ('use/', 'use-cases/'), ('tasks/', 'use-cases/'), ('quests/', 'use-cases/'), ('survival/', 'arena/#survival'),
-             ('tutorial/', 'office/#tutorial'), ('bounties/', 'requests/#bounties'), ('sponsor/', 'pricing/')]
+             ('tutorial/', 'office/#tutorial'), ('bounties/', 'requests/#bounties'), ('sponsor/', 'teams/')]
 ARENA_TASKS = ['sentiment', 'nli', 'preference', 'ordinal', 'safety']
 
 

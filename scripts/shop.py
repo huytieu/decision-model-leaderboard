@@ -105,55 +105,64 @@ def tier_card(o, status, body, button, extra=''):
             f'<div class="price">{esc(price)} <small>{esc(billing)}</small></div>{body}<div class="btns">{button}</div>{extra}</section>')
 
 
+def free_card(base):
+    return ('<section class="tier" id="free"><div class="status">Free</div><h2>Free</h2><div class="price">$0 <small>always</small></div>'
+            '<p>The MCP server, the CLI, the directory, the leaderboard and a free listing for your project.</p>'
+            '<p class="who">For anyone picking a model or listing a project.</p>'
+            f'<div class="btns"><a class="btn" data-track="price_click" data-product="listing_free" href="{base}list/">List your project</a></div></section>')
+
+
+def small_card(o, who, body, button):
+    price, billing = price_text(o)
+    return (f'<section class="tier" id="{o["id"]}"><div class="status">{esc(who[0])}</div><h2>{esc(o["name"])}</h2>'
+            f'<div class="price">{esc(price)} <small>{esc(billing)}</small></div><p>{body}</p><p class="who">{esc(who[1])}</p><div class="btns">{button}</div></section>')
+
+
 def pricing_page(base):
     of = offers()
     by = {o['id']: o for o in of['offers']}
-    fast, rep, run, fnd = by['fast_listing'], by['private_report'], by['sponsor_run'], by['founder']
-    ads, feat, apps_ = by['ad_slot'], by['featured_slot'], [o for o in of['offers'] if o.get('app')]
-    soon = [by[k] for k in ('recipe_pack', 'my_arena', 'pick_pro')]
-    fp, _ = price_text(fast)
-    t1 = tier_card({**fast, 'name': 'Get listed', 'price_usd': 0, 'billing': 'free'}, 'Free route live',
-        f'<p>Put your open project in the directory. Free listings are reviewed within 7 days.</p>'
-        f'<p class="plus">Need it sooner? <a id="fast_listing" data-track="price_click" data-product="fast_listing" href="{esc(request_link(fast))}">Fast-track, {esc(fp)}</a>: live within 48 hours plus a New this week slot. Not live yet, request only.</p>',
-        f'<a class="btn primary" data-track="price_click" data-product="listing_free" href="{base}list/">List your project</a>')
-    t2 = tier_card(rep, 'Request only, not live yet',
-        '<p>Send 100 to 500 labelled items. Every available decision model runs on them. You get the pick, threshold, cost and calibration. Your data is deleted after.</p>',
-        f'<a class="btn primary" data-track="price_click" data-product="private_report" href="{esc(request_link(rep))}">Request a report</a>',
-        f'<p class="small"><a href="{base}sponsor/sample-report/">See a sample report</a>. Requests go by private email.</p>')
-    t3 = tier_card(run, 'Request only, not live yet',
-        '<p>For decision-model vendors. Your model joins the next season within 7 days and runs on every battle in public, win or lose.</p>',
-        f'<a class="btn primary" data-track="price_click" data-product="sponsor_run" href="{esc(request_link(run))}">Request a run</a>',
-        '<p class="small">Requests go by private email.</p>')
-    fprice, fbill = price_text(fnd)
-    ap_lo = min(o['price_usd'] for o in apps_ if isinstance(o['price_usd'], (int, float)))
-    ap_hi = max(o['price_usd'] for o in apps_ if isinstance(o['price_usd'], (int, float)))
-    row = lambda rid, name, price, desc, act, st='': (f'<div class="prow" id="{rid}"><div class="pn"><b>{name}</b>{st}</div>'
-                                                   f'<div class="pp">{price}</div><div class="pd">{desc}</div><div class="pa">{act}</div></div>')
-    rows = ''.join([
-        row('founder', 'Founder knight', f'{esc(fprice)} <small>{esc(fbill)}</small>', 'Your name in the Hall of Fame, a custom knight color, early access to new seasons. Cosmetic only.',
-            f'<a class="btn primary sm" data-track="price_click" data-product="founder" href="{esc(fnd["checkout_url"])}">Buy now</a>', '<span class="tag live">Live</span>'),
-        row('ad_slot', 'Featured and in-world ads', '$29 to $199 <small>per month</small>',
-            'Directory featured slot, $49 a month (3 Sponsored-row slots, rotating). In-world slots in the office and on Main Street, $29 to $199. Always labelled Sponsored, never on picks.',
-            f'<a data-track="price_click" data-product="ad_slot" href="{base}advertise/">Book a slot</a>', '<span class="tag">Request</span>'),
-        row('apps', 'Mini apps', f'${ap_lo} to ${ap_hi} <small>per app</small>', 'Five small apps that each do one decision job on your own model key.',
-            f'<a data-track="waitlist" data-product="apps" href="{base}apps/">Join a waitlist</a>', '<span class="tag">Waitlist</span>'),
-        row('battle_request', 'Battle request and bounties', '$99 <small>one-time</small>', 'A battle request adds your use case as a public Arena battle next season. A bounty pays a contributor for work you want; you set the amount.',
-            f'<a data-track="price_click" data-product="battle_request" href="{base}requests/">Open the board</a>', '<span class="tag">Request</span>'),
-    ])
-    soon_li = ''.join(f'<li id="{o["id"]}"><b>{esc(o["name"])}</b>, {esc(price_text(o)[0])} {esc(price_text(o)[1])}. {esc(o["summary"])}</li>' for o in soon)
-    wl = issue_url('waitlist.yml', 'Waitlist: coming soon list')
+    fnd, arena, pack = by['founder'], by['my_arena'], by['recipe_pack']
+    c1 = free_card(base)
+    c2 = small_card(fnd, ('Live', 'For fans who want their name on the Hall of Fame.'),
+        'Your name in the Hall of Fame, a custom knight color and early access to new seasons. Cosmetic only.',
+        f'<a class="btn primary" data-track="price_click" data-product="founder" href="{esc(fnd["checkout_url"])}">Buy, $15</a>')
+    c3 = small_card(arena, ('Waitlist', 'For anyone who wants the pick for their own task.'),
+        'Paste 10 to 50 of your items. Every decision model battles on them and you get a result card.',
+        f'<a class="btn out" data-track="waitlist" data-product="my_arena" href="{esc(request_link(arena))}">Join the waitlist</a>')
+    c4 = small_card(pack, ('Waitlist', 'For builders who want tested recipes to copy.'),
+        '100 decision recipes as a Claude and Codex skill: question wording, thresholds and the model pick.',
+        f'<a class="btn out" data-track="waitlist" data-product="recipe_pack" href="{esc(request_link(pack))}">Join the waitlist</a>')
     body = f"""<h1>Pricing</h1>
-<p class="lede">The directory, the leaderboard, the CLI and the MCP server stay free. Results are published win or lose. Sponsors and buyers never change rank, picks, items or wording. <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">Read the policy</a>.</p>
-<div class="tiers">{t1}{t2}{t3}</div>
-<h2 class="colhead">Also available</h2>
-<div class="prows">{rows}</div>
-<details class="soon" id="coming-soon"><summary>Coming soon ({len(soon)})</summary><ul>{soon_li}</ul>
-<p><a data-track="waitlist" data-product="coming_soon" href="{esc(wl)}">Join the waitlist</a> for any of these. Nothing is charged.</p></details>
-<p class="small">For agents: <a href="{base}.well-known/offers.json">/.well-known/offers.json</a>, or the MCP tool <code>request_service</code> from <code>npx -y decision-model-leaderboard mcp</code>. {esc(of['payment_note'])}</p>
-<script>
-(function () {{ var d = document.getElementById('coming-soon'); function o() {{ var t = location.hash.slice(1); if (d && t && d.querySelector('[id="' + t.replace(/"/g, '') + '"]')) d.open = true; }} o(); addEventListener('hashchange', o); }})();
-</script>"""
-    return shell(base, 'Pricing | decision.land', 'What you can buy or request on decision.land: get listed free, a $299 private arena report, a $750 sponsored run. The directory, CLI and MCP stay free.', 'pricing/', body)
+<p class="lede">Most of decision.land is free. Results are published win or lose, and money never changes rank or picks. <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">Read the policy</a>.</p>
+<div class="tiers four">{c1}{c2}{c3}{c4}</div>
+<p class="small teamline"><a data-track="price_click" data-product="teams" href="{base}teams/">Teams and vendors: private reports, sponsored runs and placements &rarr;</a></p>"""
+    return shell(base, 'Pricing | decision.land', 'Free MCP, CLI, directory and leaderboard, plus a $15 Founder Knight. Teams and vendors have private reports, sponsored runs and placements.', 'pricing/', body)
+
+
+def teams_page(base):
+    of = offers()
+    by = {o['id']: o for o in of['offers']}
+    mt = lambda o, label, sub=None: f'<a class="btn primary" data-track="price_click" data-product="{o["id"]}" href="{esc(mailto({**o, "name": sub or o["name"]}))}">{label}</a>'
+    rep, run, feat, ads_, battle, fast, bounty = (by[k] for k in ('private_report', 'sponsor_run', 'featured_slot', 'ad_slot', 'battle_request', 'fast_listing', 'bounty'))
+    cards = [
+        tier_card(rep, 'Private, by email', '<p>Send 100 to 500 labelled items. Every available decision model runs on them. You get the pick, threshold, cost and calibration. Your data is deleted after.</p>',
+                  mt(rep, 'Request a report'), f'<p class="small"><a href="{base}sponsor/sample-report/">See a sample report</a></p>'),
+        tier_card(run, 'Private, by email', '<p>For decision-model vendors. Your model joins the next season within 7 days and runs on every battle in public, win or lose.</p>', mt(run, 'Request a run')),
+        tier_card(feat, 'By email, invoiced', '<p>One of 3 rotating Sponsored slots at the top of the directory, on the home page and on /catalog/. Labelled Sponsored, never on picks.</p>',
+                  mt(feat, 'Book a slot')),
+        tier_card({**ads_, 'name': 'In-world ads'}, 'By email, invoiced', f'<p>Posters, shelves, signs and windows in the office and on Main Street. Always labelled Sponsored.</p>',
+                  mt({**ads_, 'name': 'In-world ads'}, 'Book an ad'), f'<p class="small"><a href="{base}advertise/">See the slots and traffic</a></p>'),
+        tier_card(battle, 'By email', '<p>Your use case becomes a public Arena battle next season. Results are published win or lose.</p>', mt(battle, 'Request a battle')),
+        tier_card(fast, 'By email', '<p>Review within 48 hours plus a New this week slot. The free listing takes up to 7 days.</p>', mt(fast, 'Request Fast-track'),
+                  f'<p class="small"><a href="{base}list/">Free listing instead</a></p>'),
+        tier_card(bounty, 'Public board', '<p>Pay a contributor for work you want. You set the amount and pay them directly; this site holds no money.</p>',
+                  f'<a class="btn" data-track="price_click" data-product="bounty" href="{base}requests/#bounties">Open the bounty board</a>'),
+    ]
+    body = f"""<h1>For teams and vendors</h1>
+<p class="lede">Private reports, sponsored runs and paid placements. Paid placements are booked by email and invoiced. Nothing is charged until you agree. Results stay win or lose, and money never changes rank, picks, items or wording. <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">Read the policy</a>.</p>
+<div class="tiers teams">{''.join(cards)}</div>
+<p class="small">Questions: <a href="mailto:{EMAIL}">{EMAIL}</a>. Self-serve items are on <a href="{base}pricing/">Pricing</a>. For agents: <a href="{base}.well-known/offers.json">/.well-known/offers.json</a>.</p>"""
+    return shell(base, 'For teams and vendors | decision.land', 'Private arena reports ($299), sponsored runs ($750), directory and in-world placements, battle requests and bounties. Booked by email and invoiced.', 'teams/', body)
 
 
 BOARD_JS = """<script>
@@ -205,7 +214,7 @@ def board_section(tab, title, lede, label, form, form_label, offer_id, empty):
 def requests_page(base):
     """One board for battle requests and bounties (the old /bounties/ redirects to #bounties)."""
     req = board_section('requests', 'Battle requests',
-        'Battles people asked for. A <a href="/pricing/#battle_request">battle request</a> ($99) adds your use case as a public Arena battle next season. Vote for the ones you want with a thumbs-up on the issue.',
+        'Battles people asked for. A <a href="/teams/#battle_request">battle request</a> ($99) adds your use case as a public Arena battle next season. Vote for the ones you want with a thumbs-up on the issue.',
         'battle-request', 'battle-request.yml', 'Request a battle, $99', 'battle_request',
         '<p>No open requests yet. <a href="FORM">Ask for the first battle</a>.</p>')
     bnt = board_section('bounties', 'Bounties',
@@ -331,7 +340,7 @@ def area_page(base, area, items):
                  f"<button class=\"copy\" type=\"button\" data-for=\"b{i}\" data-ev=\"badge_copied\" data-product=\"{esc(ms[:24])}\">Copy</button></details></td></tr>")
     body = (f"<h1>{esc(area)}</h1><p class=lede>{len(items)} projects, sorted by GitHub stars. Listed projects can add the badge to their README.</p>"
             f"<div class=tbl><table><tr><th>Project</th><th>Stars</th><th>Badge</th></tr>{rows}</table></div>"
-            f"<p>Missing a project? <a href=\"https://github.com/{REPO}/issues/new?template=add-entry.yml\">Add it for free</a>, or use the <a href=\"{base}pricing/#fast_listing\">48-hour fast track</a>.</p>{COPY_JS}")
+            f"<p>Missing a project? <a href=\"https://github.com/{REPO}/issues/new?template=add-entry.yml\">Add it for free</a>, or use the <a href=\"{base}teams/#fast_listing\">48-hour fast track</a>.</p>{COPY_JS}")
     md = f'# {area}\n\n' + '\n'.join(f"- [{e['name']}]({base}models/{slug(e['name'])}/index.md): {str(e.get('what', ''))[:140]}" for e in items) + '\n'
     return path, shell(base, f'{area}: {len(items)} decision-model projects | decision.land', f'{len(items)} projects in {area}.', path, body), md
 
@@ -390,14 +399,14 @@ def advertise_page(base, ads, t):
         sl = by.get(k, [])
         if not sl: continue
         name, what = KIND[k]
-        book = issue_url('ad-booking.yml', f'Ad booking: {sl[0]["id"]}', {'slot': sl[0]['id']})
+        book = mailto({'name': f'Ad booking {sl[0]["id"]}'})
         cards.append(f'<section class="offer" id="{k}"><div class="top"><h3>{esc(name)}</h3><div class="price">${sl[0]["price_usd_month"]} <small>per month</small></div></div>'
                   f'<p>{esc(what)}</p><div class="duel" style="background:#f6f9ff">{mock_svg(k)}</div>'
                   f'<p class="small">Creative: {esc(sl[0]["size"])}.</p>'
                   f'<div class="btns"><a class="btn primary" data-track="waitlist" data-product="ad_{k}" href="{esc(book)}">Book a {esc(name.lower())}, ${sl[0]["price_usd_month"]}/mo</a></div></section>')
     feat = (f'<section class="offer flag" id="featured"><div class="top"><h3>Featured in the directory</h3><div class="price">$49 <small>per month</small></div></div>'
             f'<p>One of 3 slots in the Sponsored row at the top of the directory, on the home page and on /catalog/. Slots rotate.</p>'
-            f'<div class="btns"><a class="btn primary" data-track="waitlist" data-product="ad_featured" href="{base}list/#featured">Book a featured slot, $49/mo</a></div></section>')
+            f'<div class="btns"><a class="btn primary" data-track="waitlist" data-product="ad_featured" href="{base}teams/#featured_slot">Book a featured slot, $49/mo</a></div></section>')
     cards.insert(0, feat)
     v, p, st, npm = t.get('visits'), t.get('picks'), t.get('stars'), t.get('npm_week')
     num = lambda x: 'not available' if x is None else f'{x:,}'
@@ -412,7 +421,7 @@ def advertise_page(base, ads, t):
 <div class="offer flag"><h2>Just want your project listed?</h2><p>Listing in the directory is free and reviewed within 7 days. Ads are for a place at the top.</p>
 <div class="btns"><a class="btn primary" href="{base}list/">List your project, free</a></div></div>
 <p class="lede">Rent a Sponsored place in the directory, or a sign, poster, shelf or window in the office building and on Main Street, where visitors look for the right decision model for a job.</p>
-<div class="proof">To book: open the booking form on any slot, or email <a href="mailto:{layout.CONTACT}?subject=decision.land%20ad">{layout.CONTACT}</a>. Decision Land replies with an invoice before the slot goes live, billed monthly. {esc(ads['launch_offer'])} Sponsored slots never touch picks, results or rankings.</div>
+<div class="proof">Paid placements are booked by email and invoiced: use the button on any slot, or email <a href="mailto:{layout.CONTACT}?subject=decision.land%20ad">{layout.CONTACT}</a>. Decision Land replies with an invoice before the slot goes live, billed monthly. All paid offers are on <a href="{base}teams/">For teams and vendors</a>. {esc(ads['launch_offer'])} Sponsored slots never touch picks, results or rankings.</div>
 <h2>Slots</h2><div class="cols"><div>{''.join(cards[0::2])}</div><div>{''.join(cards[1::2])}</div></div>
 <h2>Rules</h2><ul>{rules}</ul>
 <p>Empty slots show a house ad, "Your tool here", that links to this page.</p>
@@ -424,7 +433,7 @@ def advertise_page(base, ads, t):
 def llms_lines(base):
     of = offers()
     out = ['', '## Offers (request-only, no payment taken online yet)', '',
-           f"Machine-readable: {base}.well-known/offers.json. MCP tool: `request_service` returns a prefilled request URL, price and payment note. Pricing page: {base}pricing/. Results are published win or lose; money never changes rank or picks.", '']
+           f"Machine-readable: {base}.well-known/offers.json. MCP tool: `request_service` returns a prefilled request URL, price and payment note. Pricing page: {base}pricing/. Teams and vendors page (private report, sponsored run, placements; booked by email and invoiced): {base}teams/. Results are published win or lose; money never changes rank or picks.", '']
     for o in of['offers']:
         p, b = price_text(o)
         buy = f" Buy: {o['checkout_url']}" if o.get('checkout_url') else ''
@@ -437,11 +446,12 @@ def build(site, base, entries, tasks, bench, write):
     of = offers()
     write('.well-known/offers.json', json.dumps({**of, 'offers': [{**o, 'request_url': request_link(o), 'email': mailto(o)} for o in of['offers']]}, indent=1, ensure_ascii=False))
     write('pricing/index.html', pricing_page(base))
+    write('teams/index.html', teams_page(base))
     write('requests/index.html', requests_page(base))
     ads = json.load(open(os.path.join(ROOT, 'data', 'ads.json')))
     write('ads.json', json.dumps(ads, indent=1))
     write('advertise/index.html', advertise_page(base, ads, traffic()))
-    urls = [base + p for p in ('pricing/', 'advertise/', 'requests/', 'sponsor/sample-report/')]
+    urls = [base + p for p in ('pricing/', 'teams/', 'advertise/', 'requests/', 'sponsor/sample-report/')]
     uses = []
     for t in tasks:
         path, page_html, md = use_page(base, t, bench)

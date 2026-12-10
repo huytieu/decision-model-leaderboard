@@ -118,7 +118,7 @@ def arena_data():
 def llms_short(entries, tasks, areas, doms):
     """The ~5 KB agent entry point. Everything long lives in llms-full.txt, entries.json and tasks.json."""
     of = shop.offers()
-    paid = [f"- {o['name']}: " + ('amount set by the poster' if o['price_usd'] == 'poster sets' else ' '.join(shop.price_text(o))) for o in of['offers']]
+    paid = [f"- {o['name']}: " + ('amount set by the poster' if o['price_usd'] == 'poster sets' else ' '.join(shop.price_text(o))) + (' (teams and vendors, booked by email and invoiced, ' + BASE + 'teams/)' if o.get('page', '').endswith('/teams/') else '') for o in of['offers']]
     L = [f'# {NAME}', '',
          f'> A directory of {len(entries):,} open decision projects in {len(areas)} areas (libraries, open-weights models, hosted APIs, benchmarks), plus a live head-to-head benchmark of decision models and the best model per job. '
          'A decision model answers a typed question with calibrated probabilities and writes no text.', '',
@@ -132,7 +132,8 @@ def llms_short(entries, tasks, areas, doms):
          f'- Benchmark (four decision models on public items): {BASE}benchmark/',
          f'- Play (office, arena, realm): {BASE}office/',
          f'- Install for 9 agents: {BASE}install/',
-         f'- Pricing and what can be requested: {BASE}pricing/',
+         f'- Pricing (free, Founder Knight $15, two waitlists): {BASE}pricing/',
+         f'- Teams and vendors (private report $299, sponsored run $750, placements, battle requests, bounties; by email): {BASE}teams/',
          f'- Each entry: {BASE}models/<slug>/ (add index.md for markdown). Each job: {BASE}tasks/<slug>/ (add index.md). Each area: {BASE}area/<slug>/', '',
          '## Machine-readable files', '',
          f'- {BASE}entries.json: all entries (name, org, kind, area, license, what, best_for, use_cases, url, stars, verify)',
