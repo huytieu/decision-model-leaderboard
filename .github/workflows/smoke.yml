@@ -1,0 +1,17 @@
+name: smoke
+on:
+  push:
+  pull_request:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: CLI and MCP server start
+        run: |
+          node --check index.js bin/mcp.js bin/cli.js
+          node bin/cli.js pick "dedupe bug reports" | grep -q "best:"
+          printf '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' | timeout 10 node bin/mcp.js | grep -q '"pick_model"'
