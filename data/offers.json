@@ -294,6 +294,25 @@
    ]
   },
   {
+   "id": "ad_slot",
+   "type": "ad_slot",
+   "for": "companies",
+   "name": "In-world ad slot",
+   "price_usd": "29-199",
+   "billing": "per month",
+   "live": false,
+   "template": "ad-booking.yml",
+   "summary": "A sponsored poster, shelf spot, floor sign, lobby screen, billboard or shop window in the office building or on Main Street. Always labelled Sponsored, relevant to the room, never on picks or results. First 10 sponsors: first month at half price.",
+   "board": "https://decision.land/advertise/",
+   "includes": [
+    "room shelf featured spot $29/month",
+    "room poster $49/month",
+    "floor sign $99/month",
+    "lobby screen or Main Street billboard $199/month",
+    "free shelf listing for open-source projects through a pull request"
+   ]
+  },
+  {
    "id": "bounty",
    "type": "bounty",
    "for": "companies",

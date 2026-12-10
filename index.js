@@ -47,12 +47,12 @@ async function decide({ state, questions, model = 'google/gemini-decision-1', ap
 const FORM_FIELDS = {
   'sponsor-run.yml': ['company', 'model', 'contact', 'access'], 'private-report.yml': ['team', 'contact', 'task'],
   'founder-knight.yml': ['name', 'color', 'checkout', 'contact'], 'fast-listing.yml': ['url', 'name', 'what', 'contact'],
-  'battle-request.yml': ['use_case', 'data', 'contact'], 'bounty.yml': ['amount', 'work'], 'waitlist.yml': ['product', 'use', 'contact'],
+  'battle-request.yml': ['use_case', 'data', 'contact'], 'ad-booking.yml': ['slot', 'dates', 'creative', 'alt', 'link', 'contact'], 'bounty.yml': ['amount', 'work'], 'waitlist.yml': ['product', 'use', 'contact'],
 };
 function requestService(type, fields = {}) {
   const o = offers.offers.find(x => x.type === type || x.id === type);
   if (!o) return { error: `Unknown type ${type}`, types: offers.offers.map(x => x.type) };
-  const q = new URLSearchParams({ template: o.template, title: o.template === 'waitlist.yml' ? `Waitlist: ${o.name}` : `${o.name}: ${fields.title || fields.name || fields.company || fields.model || ''}`.trim() });
+  const q = new URLSearchParams({ template: o.template, title: o.template === 'waitlist.yml' ? `Waitlist: ${o.name}` : `${o.name}: ${fields.title || fields.name || fields.company || fields.model || fields.slot || ''}`.trim() });
   if (o.template === 'waitlist.yml') q.set('product', o.name);
   for (const k of FORM_FIELDS[o.template] || []) if (fields[k] != null && fields[k] !== '' && !(o.template === 'waitlist.yml' && k === 'product')) q.set(k, String(fields[k]).slice(0, 1500));
   return {

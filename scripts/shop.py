@@ -53,7 +53,7 @@ def shell(base, title, desc, path, body, extra_head=''):
 <link rel="stylesheet" href="{base}assets/shop.css">{extra_head}
 <script src="{base}assets/track.js" defer></script></head>
 <body><nav class="nav"><div class="wrap"><a class="brand" href="{base}">decision.land</a>
-<a class="l" href="{base}use/">Use cases</a><a class="l" href="{base}apps/">Apps</a><a class="l" href="{base}pricing/">Pricing</a><a class="l" href="{base}requests/">Requests</a><a class="l" href="{base}bounties/">Bounties</a>
+<a class="l" href="{base}use/">Use cases</a><a class="l" href="{base}apps/">Apps</a><a class="l" href="{base}pricing/">Pricing</a><a class="l" href="{base}advertise/">Advertise</a><a class="l" href="{base}requests/">Requests</a><a class="l" href="{base}bounties/">Bounties</a>
 <a class="l" href="https://github.com/{REPO}" data-track="star_click">GitHub</a></div></nav>
 <main class="wrap">{body}</main>
 <footer><div class="wrap">Results are published win or lose. Money never changes rank, picks, items or wording: <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">integrity policy</a>.
@@ -269,6 +269,93 @@ def area_page(base, area, items):
     return path, shell(base, f'{area}: {len(items)} decision-model projects | decision.land', f'{len(items)} projects in {area}.', path, body), md
 
 
+def traffic():
+    """Visits and picks from the track.js counters, GitHub stars and npm downloads. Any failure gives None."""
+    import urllib.request
+    def get(url, key, headers=None):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'decision-land-build', **(headers or {})})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return json.loads(r.read()).get(key)
+        except Exception:
+            return None
+    gh = {'Authorization': 'Bearer ' + os.environ['GITHUB_TOKEN']} if os.environ.get('GITHUB_TOKEN') else None
+    ab = 'https://abacus.jasoncameron.dev/get/decision-land/'
+    return {'visits': get(ab + 'visit.all.all', 'value'), 'picks': get(ab + 'pick_shown.all.all', 'value'),
+            'stars': get(f'https://api.github.com/repos/{REPO}', 'stargazers_count', gh),
+            'npm_week': get('https://api.npmjs.org/downloads/point/last-week/decision-model-leaderboard', 'downloads'),
+            'since': '2026-12-10'}
+
+
+MOCK = {  # pixel mockups, 4x scale: (width, height, frame colour, label)
+    'lobby_screen': (256, 128, '#1d1b2e', 'LOBBY SCREEN'), 'main_street_billboard': (384, 128, '#7a4b22', 'BILLBOARD'),
+    'floor_sign': (192, 64, '#2f6fd6', 'FLOOR SIGN'), 'room_poster': (128, 192, '#a8235a', 'POSTER'),
+    'room_shelf': (192, 96, '#7a4b22', 'SHELF'), 'shop_window': (192, 128, '#2f9e44', 'SHOP WINDOW')}
+KIND = {
+    'room_shelf': ('Room shelf featured spot', 'One box on the shelf of a room, first in line, with your label. The room is the catalog area your tool belongs to.'),
+    'room_poster': ('Room poster', 'A poster on the wall of one room. Visitors read it while they browse that area.'),
+    'floor_sign': ('Floor sign', 'The sign by the stairs on one floor. Every visitor to that floor passes it.'),
+    'lobby_screen': ('Lobby screen', 'The screen in the office lobby. Every visitor who enters the building sees it.'),
+    'main_street_billboard': ('Main Street billboard', 'A billboard on Main Street, the road from the spawn point to the office.'),
+    'shop_window': ('Shop window', 'A window display in one Main Street shop.')}
+
+
+def mock_svg(kind):
+    w, h, frame, label = MOCK[kind]
+    inner = f'<rect x="8" y="8" width="{w - 16}" height="{h - 16}" fill="#ffe7a8"/>'
+    if kind == 'room_shelf':
+        inner = (f'<rect x="8" y="{h - 28}" width="{w - 16}" height="12" fill="#b07a42"/>'
+                 + ''.join(f'<rect x="{16 + i * 36}" y="{h - 60}" width="28" height="32" fill="{c}"/>' for i, c in enumerate(['#c9cde0', '#ff4f7b', '#c9cde0', '#c9cde0', '#c9cde0']))
+                 + f'<rect x="48" y="{h - 64}" width="36" height="40" fill="none" stroke="#ffd23f" stroke-width="4"/>')
+    text = '' if kind == 'room_shelf' else f'<text x="{w / 2}" y="{h / 2 + 6}" text-anchor="middle" font-family="Silkscreen,monospace" font-size="{18 if w > 150 else 12}" fill="#1d1b2e">YOUR TOOL HERE</text>'
+    tag = f'<rect x="{w - 92}" y="0" width="92" height="18" fill="#1d1b2e"/><text x="{w - 46}" y="13" text-anchor="middle" font-family="Silkscreen,monospace" font-size="10" fill="#f6f9ff">SPONSORED</text>'
+    return (f'<svg viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{label} mockup" shape-rendering="crispEdges" style="max-width:100%;height:auto">'
+            f'<rect width="{w}" height="{h}" fill="{frame}"/>{inner}{text}{tag}</svg>')
+
+
+def advertise_page(base, ads, t):
+    by = {}
+    for sl in ads['slots']:
+        by.setdefault(sl['kind'], []).append(sl)
+    order = ['room_shelf', 'room_poster', 'floor_sign', 'lobby_screen', 'main_street_billboard', 'shop_window']
+    cards = []
+    for k in order:
+        sl = by.get(k, [])
+        if not sl: continue
+        name, what = KIND[k]
+        free = sum(1 for x in sl if not x['sponsor'])
+        book = issue_url('ad-booking.yml', f'Ad booking: {sl[0]["id"]}', {'slot': sl[0]['id']})
+        cards.append(f'<section class="offer" id="{k}"><div class="top"><h3>{esc(name)}</h3><div class="price">${sl[0]["price_usd_month"]} <small>per month</small></div></div>'
+                  f'<p>{esc(what)}</p><div class="duel" style="background:#f6f9ff">{mock_svg(k)}</div>'
+                  f'<p class="small">Creative: {esc(sl[0]["size"])}. {free} of {len(sl)} open.</p>'
+                  f'<div class="btns"><a class="btn primary buy" data-offer="ad_{k}" href="{esc(book)}">Book a {esc(name.lower())}, ${sl[0]["price_usd_month"]}/mo</a></div>'
+                  f'<div class="notlive" id="nl-ad_{k}" hidden><p><b>Booking is by invoice. Open the booking issue or email, and Decision Land replies with an invoice before the slot goes live.</b></p>'
+                  f'<div class="btns"><a class="btn y" data-track="waitlist" data-product="ad_{k}" href="{esc(book)}">Open the booking issue</a>'
+                  f'<a class="btn" data-track="waitlist" data-product="ad_{k}-email" href="mailto:{EMAIL}?subject=decision.land%20ad%3A%20{esc(k)}">Email {EMAIL}</a></div></div></section>')
+    v, p, st, npm = t.get('visits'), t.get('picks'), t.get('stars'), t.get('npm_week')
+    num = lambda x: 'not available' if x is None else f'{x:,}'
+    small = (v or 0) < 5000
+    traffic_html = (f"<p>{'New site, numbers are small. ' if small else ''}Counts at the last build, counted from {t['since']}:</p>"
+                    f"<div class=tbl><table><tr><th>Measure</th><th>Count</th></tr><tr><td>Page visits (all pages)</td><td>{num(v)}</td></tr>"
+                    f"<tr><td>Picks shown</td><td>{num(p)}</td></tr><tr><td>GitHub stars</td><td>{num(st)}</td></tr>"
+                    f"<tr><td>npm downloads, last 7 days</td><td>{num(npm)}</td></tr></table></div>"
+                    f"<p class=small>Visits come from public no-cookie counters, so they include bots that run JavaScript. We do not sell impressions: the price is per month, whatever the traffic.</p>")
+    rows = ''.join(f"<tr><td><code>{esc(x['id'])}</code></td><td>{esc(x['location'])}</td><td>${x['price_usd_month']}</td><td>{'Open' if not x['sponsor'] else 'Booked to ' + esc(x['ends'])}</td></tr>" for x in ads['slots'])
+    rules = ''.join(f'<li>{esc(r)}</li>' for r in ads['rules'])
+    body = f"""<h1>Advertise in the realm</h1>
+<p class="lede">Rent a sponsored slot in the office building or on Main Street, where visitors look for the right decision model for a job. Each room of the office is one area of the catalog, so a room slot reaches people working on that job.</p>
+<div class="proof">Launch offer: {esc(ads['launch_offer'])} Billed monthly by invoice. Sponsored slots never touch picks, results or rankings.</div>
+<h2>Slots</h2><div class="cols"><div>{''.join(cards[0::2])}</div><div>{''.join(cards[1::2])}</div></div>
+<h2>Rules</h2><ul>{rules}</ul>
+<p>Empty slots show a house ad, "Your tool here", that links to this page.</p>
+<h2>Free listing</h2><p>Any open-source project can sit on its room shelf for free: <a href="https://github.com/{REPO}/issues/new?template=add-entry.yml">add it to the catalog</a> or open a pull request. A paid shelf spot only moves a box to the featured place with a label. It never changes rank or a best pick.</p>
+<h2>Traffic</h2>{traffic_html}
+<h2>All slots</h2><p>Machine-readable: <a href="{base}ads.json">/ads.json</a>. Agents can book with the MCP tool <code>request_service</code>, type <code>ad_slot</code>.</p>
+<div class=tbl><table><tr><th>Slot id</th><th>Where</th><th>Price</th><th>Status</th></tr>{rows}</table></div>
+{FAKE_DOOR_JS}"""
+    return shell(base, 'Advertise | decision.land', 'Sponsored slots in the decision.land office and Main Street, from $29 a month. Always labelled, never on picks or results.', 'advertise/', body)
+
+
 def llms_lines(base):
     of = offers()
     out = ['', '## Offers (request-only, no payment taken online yet)', '',
@@ -292,7 +379,10 @@ def build(site, base, entries, tasks, bench, write):
     write('bounties/index.html', board_page(base, 'bounties/', 'Bounty board',
           'Post a bounty on a benchmark or integration you want. You set the amount and pay the contributor yourself when the work merges. This site takes no cut and holds no money.',
           'bounty', 'bounty.yml', 'Post a bounty', 'bounty'))
-    urls = [base + p for p in ('pricing/', 'requests/', 'bounties/', 'sponsor/sample-report/')]
+    ads = json.load(open(os.path.join(ROOT, 'data', 'ads.json')))
+    write('ads.json', json.dumps(ads, indent=1))
+    write('advertise/index.html', advertise_page(base, ads, traffic()))
+    urls = [base + p for p in ('pricing/', 'advertise/', 'requests/', 'bounties/', 'sponsor/sample-report/')]
     uses = []
     for t in tasks:
         path, page_html, md = use_page(base, t, bench)

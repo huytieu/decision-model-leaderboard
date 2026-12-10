@@ -227,7 +227,7 @@ This repo runs on the models it lists: every triage and ranking call above goes 
 
 ## Support and sponsorship
 
-Everything here stays free. Paid items fund the benchmark runs: My Arena on your own items ($4), a decision recipe pack ($9), sponsored runs for model vendors, private reports and battle requests. See [decision.land/pricing](https://decision.land/pricing/). Results are published win or lose, and money never changes rank or picks: [SPONSORS.md](SPONSORS.md).
+Everything here stays free. Paid items fund the benchmark runs: My Arena on your own items ($4), a decision recipe pack ($9), sponsored runs for model vendors, private reports and battle requests. See [decision.land/pricing](https://decision.land/pricing/). Tools can also rent labelled in-world slots: [decision.land/advertise](https://decision.land/advertise/). Results are published win or lose, and money never changes rank or picks: [SPONSORS.md](SPONSORS.md).
 
 ## Contributing
 

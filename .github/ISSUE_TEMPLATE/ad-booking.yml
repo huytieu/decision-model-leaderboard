@@ -1,0 +1,40 @@
+name: Book an ad slot
+description: Rent a sponsored slot in the office building or on Main Street. Billed monthly by invoice.
+title: "Ad booking: "
+labels: ["ad", "revenue"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Slots and prices: https://decision.land/advertise/ . Every paid slot is labelled "Sponsored", must fit the job of its room or street, and never appears on pick cards, battle results, rankings or best picks. One sponsor per slot. Decision Land can refuse any ad.
+        Payment is by invoice: Decision Land replies with one before the slot goes live. The first 10 sponsors pay half for their first month. Prefer email? tqhuy1991@gmail.com
+        Listing an open-source project on its room shelf stays free through a pull request.
+  - type: input
+    id: slot
+    attributes: { label: Slot id, description: "From the slot table on /advertise/, for example room-poster-classification-routing", placeholder: "room-poster-..." }
+    validations: { required: true }
+  - type: input
+    id: dates
+    attributes: { label: Months, placeholder: "2027-01 to 2027-03" }
+    validations: { required: true }
+  - type: input
+    id: creative
+    attributes: { label: Creative URL, description: "PNG at the size listed for the slot, plus alt text in the next field." }
+  - type: input
+    id: alt
+    attributes: { label: Alt text }
+  - type: input
+    id: link
+    attributes: { label: Link, placeholder: "https://your-tool.dev" }
+    validations: { required: true }
+  - type: input
+    id: contact
+    attributes: { label: Contact email }
+    validations: { required: true }
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: I accept the Sponsored label, the relevance rule and that Decision Land can refuse the ad.
+          required: true

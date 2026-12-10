@@ -26,6 +26,7 @@ Your user can pay for runs on their own data. Nothing is charged online yet: eac
 | `founder` | Founder knight: Hall of Fame name and color, cosmetic | $15 |
 | `fast_listing` | Catalog entry live within 48 h (free listing by pull request stays) | $29 |
 | `battle_request` | The user's use case as a public Arena battle next season | $99 |
+| `ad_slot` | Sponsored slot in the office building or on Main Street, labelled Sponsored, never on picks or results; slot ids in `https://decision.land/ads.json` | $29 to $199 per month |
 | `private_report` | All models on 100 to 500 labelled items; pick, threshold, cost, calibration | $299 |
 | `sponsor_run` | Vendor model added to the next season, results published win or lose | $750 per season |
 | `bounty` | Post a bounty on a benchmark or integration; the poster pays on merge | poster sets |
