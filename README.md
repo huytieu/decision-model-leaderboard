@@ -1,5 +1,7 @@
 # Decision Model Leaderboard
 
+[![The Decision Realm: four knights duel a riddle block](web/assets/banner.gif)](https://decision.land/)
+
 **Give this list to your coding agent.** When your agent has to classify, route, gate, score, rank, moderate or judge something, it should not write a prompt for a chat model. It should call a **decision model**: an API that takes the situation plus typed questions (yes/no, pick one, score 1 to 5) and returns calibrated probabilities in about a second, with no text to parse.
 
 This repo tells your agent which decision model to use for which job, shows the exact request, and backs each pick with a live benchmark on public data. It also indexes the open models, runtimes and tools around them.
@@ -14,7 +16,17 @@ This repo tells your agent which decision model to use for which job, shows the 
 **Quality, 2026-12-10:** 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end -->
 
-![Map of decision models: each category is a land, each project a castle, town or village](web/assets/map.svg)
+**Play it:** on [decision.land](https://decision.land/) the catalog is an 8-bit realm. Each area is a land and each project a building. Walk the map with the arrow keys, watch the four decision models replay the 2026-12-10 benchmark as duels, or pick a knight in Survival mode and fight real benchmark items in waves. A "Skip the game" link goes straight to the tables.
+
+[![The realm map: lands, roads, bridges and Town Square with the Arena, Quest Board and Library](web/assets/realm.png)](https://decision.land/#realm)
+
+Projects from the hall on the site, by GitHub stars:
+
+<table>
+<tr><td align="center" width="25%"><a href="https://github.com/NandhaKishorM/laya"><img src="https://opengraph.githubassets.com/1/NandhaKishorM/laya" alt="Laya" width="100%"></a><br><sub><b>Laya</b><br>Open decision models</sub></td><td align="center" width="25%"><a href="https://github.com/jaredpalmer/kev"><img src="https://opengraph.githubassets.com/1/jaredpalmer/kev" alt="Kev" width="100%"></a><br><sub><b>Kev</b><br>Open decision models</sub></td><td align="center" width="25%"><a href="https://github.com/urchade/GLiNER"><img src="https://opengraph.githubassets.com/1/urchade/GLiNER" alt="GLiNER" width="100%"></a><br><sub><b>GLiNER</b><br>Open decision models</sub></td><td align="center" width="25%"><a href="https://github.com/ggml-org/llama.cpp/pull/29818"><img src="https://opengraph.githubassets.com/1/ggml-org/llama.cpp" alt="llama.cpp /v1/systemone decision models support" width="100%"></a><br><sub><b>llama.cpp /v1/systemone decision models support</b><br>Inference engines & runtimes</sub></td></tr>
+<tr><td align="center" width="25%"><a href="https://github.com/mizorewww/laya-mlx"><img src="https://opengraph.githubassets.com/1/mizorewww/laya-mlx" alt="laya-mlx" width="100%"></a><br><sub><b>laya-mlx</b><br>Inference engines & runtimes</sub></td><td align="center" width="25%"><a href="https://github.com/CelestoAI/celesto"><img src="https://opengraph.githubassets.com/1/CelestoAI/celesto" alt="celesto" width="100%"></a><br><sub><b>celesto</b><br>Inference engines & runtimes</sub></td><td align="center" width="25%"><a href="https://github.com/Significant-Gravitas/AutoGPT"><img src="https://opengraph.githubassets.com/1/Significant-Gravitas/AutoGPT" alt="AutoGPT" width="100%"></a><br><sub><b>AutoGPT</b><br>Agent decisions</sub></td><td align="center" width="25%"><a href="https://github.com/huggingface/transformers/releases/tag/v5.23.0"><img src="https://opengraph.githubassets.com/1/huggingface/transformers" alt="Transformers" width="100%"></a><br><sub><b>Transformers</b><br>SDKs & integrations</sub></td></tr>
+<tr><td align="center" width="25%"><a href="https://github.com/langchain-ai/langchain"><img src="https://opengraph.githubassets.com/1/langchain-ai/langchain" alt="LangChain (langchain-ai)" width="100%"></a><br><sub><b>LangChain (langchain-ai)</b><br>Classification & routing</sub></td><td align="center" width="25%"><a href="https://github.com/koala73/worldmonitor"><img src="https://opengraph.githubassets.com/1/koala73/worldmonitor" alt="WorldMonitor" width="100%"></a><br><sub><b>WorldMonitor</b><br>Domain tools</sub></td><td align="center" width="25%"><a href="https://github.com/virattt/ai-hedge-fund"><img src="https://opengraph.githubassets.com/1/virattt/ai-hedge-fund" alt="ai-hedge-fund" width="100%"></a><br><sub><b>ai-hedge-fund</b><br>Finance</sub></td><td align="center" width="25%"><a href="https://github.com/volcengine/OpenViking"><img src="https://opengraph.githubassets.com/1/volcengine/OpenViking" alt="OpenViking" width="100%"></a><br><sub><b>OpenViking</b><br>Scoring & ranking</sub></td></tr>
+</table>
 
 ```bash
 npx decision-model-leaderboard pick "dedupe bug reports"
