@@ -3,7 +3,9 @@
 Called from build.py. Every page is static HTML readable without JS; JS only adds click counting
 (web/assets/track.js), copy buttons and the live issue lists. Offers come from data/offers.json.
 """
-import html, json, os, re, urllib.parse
+import html, json, os, re, sys, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'huytieu/decision-model-leaderboard'
@@ -44,21 +46,8 @@ def price_text(o):
 
 
 def shell(base, title, desc, path, body, extra_head=''):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="{esc(str(desc)[:300])}">
-<link rel="canonical" href="{base}{path}"><meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(str(desc)[:300])}">
-<meta property="og:url" content="{base}{path}"><meta name="twitter:card" content="summary">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="{FONTS}">
-<link rel="stylesheet" href="{base}assets/shop.css">{extra_head}
-<script src="{base}assets/track.js" defer></script></head>
-<body><nav class="nav"><div class="wrap"><a class="brand" href="{base}">decision.land</a>
-<a class="l" href="{base}use/">Use cases</a><a class="l" href="{base}apps/">Apps</a><a class="l" href="{base}pricing/">Pricing</a><a class="l" href="{base}advertise/">Advertise</a><a class="l" href="{base}requests/">Requests</a><a class="l" href="{base}bounties/">Bounties</a>
-<a class="l" href="https://github.com/{REPO}" data-track="star_click">GitHub</a></div></nav>
-<main class="wrap">{body}</main>
-<footer><div class="wrap">Results are published win or lose. Money never changes rank, picks, items or wording: <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">integrity policy</a>.
-Questions: <a href="mailto:{EMAIL}">{EMAIL}</a>. Agents: <a href="{base}.well-known/offers.json">offers.json</a>, <a href="{base}llms.txt">llms.txt</a>.</div></footer>
-</body></html>"""
+    """Light page template; the header, footer and head tags live in layout.py."""
+    return layout.doc_page(title, desc, path, body, extra_head=extra_head, base=base)
 
 
 FAKE_DOOR_JS = """<script>
@@ -121,12 +110,6 @@ def pricing_page(base):
 <p>{esc(of['payment_note'])}</p>
 {FAKE_DOOR_JS}"""
     return shell(base, 'Pricing | decision.land', 'Decision model benchmark offers: My Arena $4, recipe pack $9, sponsored runs $750, private arena reports $299. Results published win or lose.', 'pricing/', body)
-
-
-def redirect_page(base, to):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved to Pricing</title>
-<meta http-equiv="refresh" content="0; url={base}{to}"><link rel="canonical" href="{base}{to}"><meta name="robots" content="noindex"></head>
-<body><p>This page moved to <a href="{base}{to}">{base}{to}</a>. The sample report stays at <a href="{base}sponsor/sample-report/">{base}sponsor/sample-report/</a>.</p></body></html>"""
 
 
 BOARD_JS = """<script>
@@ -219,7 +202,7 @@ def usecase_md(t):
 
 def use_page(base, t, bench):
     s = slug(t['task'])
-    path = f'use/{s}/'
+    path = f'tasks/{s}/'
     bt = next((b for k, b in BENCH_FOR if k in t['task'].lower()), None)
     rows = ''
     if bt and bench:
@@ -375,7 +358,6 @@ def build(site, base, entries, tasks, bench, write):
     of = offers()
     write('.well-known/offers.json', json.dumps({**of, 'offers': [{**o, 'request_url': request_link(o), 'email': mailto(o)} for o in of['offers']]}, indent=1, ensure_ascii=False))
     write('pricing/index.html', pricing_page(base))
-    write('sponsor/index.html', redirect_page(base, 'pricing/'))
     write('requests/index.html', board_page(base, 'requests/', 'Request board',
           'Battles people asked for. A <a href="/pricing/#battle_request">battle request</a> ($99) adds your use case as a public Arena battle next season. Vote for the ones you want with a thumbs-up on the issue.',
           'battle-request', 'battle-request.yml', 'Request a battle, $99', 'battle_request'))
@@ -391,10 +373,6 @@ def build(site, base, entries, tasks, bench, write):
         path, page_html, md = use_page(base, t, bench)
         write(path + 'index.html', page_html); write(path + 'index.md', md)
         urls.append(base + path); uses.append((t, path))
-    idx = ''.join(f"<li><a href=\"{base}{p}\">{esc(t['task'])}</a>: {esc(t['best'])}{' <span class=small>(seen in ' + esc(', '.join(x['name'] for x in t['seen_in_wild'][:3])) + ')</span>' if t.get('seen_in_wild') else ''}</li>" for t, p in uses)
-    write('use/index.html', shell(base, 'Best decision model per use case | decision.land', 'The pick for each decision job.', 'use/',
-                                  f'<h1>Best decision model per use case</h1><ul>{idx}</ul>'))
-    urls.append(base + 'use/')
     areas = {}
     for e in entries:
         areas.setdefault(e.get('area') or 'Other', []).append(e)

@@ -13,7 +13,7 @@ NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quality import stats as quality_stats
-import shop
+import shop, layout
 Q = quality_stats()
 QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
            f"areas set by two decision models with {Q['agree_pct']}% agreement.")
@@ -34,17 +34,8 @@ def write(rel, text):
 
 
 def page(title, desc, path, body, ld):
-    ldj = json.dumps(ld).replace('</', '<\\/')
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="{esc(str(desc)[:300])}">
-<link rel="canonical" href="{BASE}{path}"><link rel="alternate" type="text/markdown" href="{BASE}{path}index.md">
-<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(str(desc)[:300])}">
-<meta property="og:url" content="{BASE}{path}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="{BASE}assets/page.css">
-<script type="application/ld+json">{ldj}</script></head>
-<body><header><a href="{BASE}">{NAME}</a></header><main>{body}</main>
-<footer>Updated {TODAY}. {esc(QUALITY)} <a href="https://github.com/huytieu/decision-model-leaderboard">Source and data on GitHub</a>. <code>npx decision-model-leaderboard pick "your task"</code></footer></body></html>"""
+    """Light content page (entries, team hubs): the shared template in layout.py."""
+    return layout.doc_page(title, desc, path, body, ld=ld, md_alt=True, kind='article', base=BASE)
 
 
 def entry_md(e):
@@ -112,6 +103,40 @@ def arena_data():
                 if 'brier' in c:
                     questions.setdefault('cells', []).append({k: c.get(k) for k in ('model', 'task', 'accuracy', 'brier', 'ece10', 'p50_s', 'cost_usd', 'n_items')})
     return {'run': '2026-12-10', 'models': ARENA_MODELS, 'items': out, 'cost_per_call': cost, 'cells': questions.get('cells', [])}
+
+
+def llms_short(entries, tasks, areas, doms):
+    """The ~5 KB agent entry point. Everything long lives in llms-full.txt, entries.json and tasks.json."""
+    of = shop.offers()
+    paid = [f"- {o['name']}: " + ('amount set by the poster' if o['price_usd'] == 'poster sets' else ' '.join(shop.price_text(o))) for o in of['offers']]
+    L = [f'# {NAME}', '',
+         f'> A directory of {len(entries):,} open decision projects in {len(areas)} areas (libraries, open-weights models, hosted APIs, benchmarks), plus a live head-to-head benchmark of decision models and the best model per job. '
+         'A decision model answers a typed question with calibrated probabilities and writes no text.', '',
+         '## Use it from an agent', '',
+         '- Install the MCP server: `npx -y decision-model-leaderboard mcp`. Tools: pick_model, find_use_cases, search_catalog, benchmark, build_request, ask, request_service. Prompt: scan_repo.',
+         '- CLI: `npx decision-model-leaderboard pick "<task>"`.',
+         f'- Scan a repo for LLM calls a decision model can take over: {BASE}scan.md', '',
+         '## Pages', '',
+         f'- Directory ({len(entries):,} entries, search and filters): {BASE}catalog/',
+         f'- Jobs ({len(tasks)} jobs, the model to pick for each): {BASE}use-cases/',
+         f'- Benchmark (four decision models on public items): {BASE}benchmark/',
+         f'- Play (office, arena, realm): {BASE}office/',
+         f'- Install for 9 agents: {BASE}install/',
+         f'- Pricing and what can be requested: {BASE}pricing/',
+         f'- Each entry: {BASE}models/<slug>/ (add index.md for markdown). Each job: {BASE}tasks/<slug>/ (add index.md). Each area: {BASE}area/<slug>/', '',
+         '## Machine-readable files', '',
+         f'- {BASE}entries.json: all entries (name, org, kind, area, license, what, best_for, use_cases, url, stars, verify)',
+         f'- {BASE}tasks.json: the pick, runner-up, open-source option and recipe per job',
+         f'- {BASE}bench-results.json: accuracy, Brier, calibration, latency and cost per model and task',
+         f'- {BASE}usecases.json and {BASE}office.json: worked examples by team and the office map',
+         f'- {BASE}.well-known/offers.json and {BASE}ads.json: offers and ad slots with prices',
+         f'- {BASE}llms-full.txt: the long listing, every job, area and entry as text', '',
+         '## Prices', '',
+         'The directory, the leaderboard, the CLI and the MCP server are free. Offers, with request links in offers.json:'] + paid + [
+         '', 'Results are published win or lose. Money never changes rank, picks, items or wording.', '',
+         '## Citing', '',
+         f'Cite a model or job page with its URL. Numbers on those pages come from the 2026-12-10 benchmark run and each entry\'s source link. Source: https://github.com/huytieu/decision-model-leaderboard']
+    return '\n'.join(L) + '\n'
 
 
 def main():
@@ -182,18 +207,7 @@ def main():
         write(path + 'index.html', page(f"{e['name']}: {e.get('category', '')} profile | {NAME}", e.get('what', ''), path, body, ld))
         write(path + 'index.md', entry_md(e))
         urls.append(BASE + path)
-    for t in tasks:
-        path = f"tasks/{slug(t['task'])}/"
-        q = f"What is the best decision model for {t['task'].lower()}?"
-        ans = f"{t['best']}. Runner-up: {t['runner_up']}. Open-source option: {t['oss']}. {t['why']}"
-        body = (f"<h1>Best model for {esc(t['task'].lower())}</h1><table><tr><th>Best</th><td>{esc(t['best'])}</td></tr>"
-                f"<tr><th>Runner-up</th><td>{esc(t['runner_up'])}</td></tr><tr><th>Open source</th><td>{esc(t['oss'])}</td></tr></table>"
-                f"<h2>Why</h2><p>{esc(t['why'])}</p>" + shop.recipe_html(t) + shop.wild_html(t))
-        ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
-            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}}]}
-        write(path + 'index.html', page(f"Best decision model for {t['task'].lower()} | {NAME}", ans, path, body, ld))
-        write(path + 'index.md', f"# {q}\n\n{ans}\n" + shop.usecase_md(t))
-        urls.append(BASE + path)
+    # /tasks/<slug>/ pages (and their markdown) are written by shop.build with the shared template
     if os.path.isdir(os.path.join(ROOT, 'web', 'sponsor')):  # static sample report (bench/sample-report/page.py)
         shutil.copytree(os.path.join(ROOT, 'web', 'sponsor'), os.path.join(SITE, 'sponsor'), dirs_exist_ok=True)
     shop_urls, shop_llms = shop.build(SITE, BASE, entries, tasks, bench, write)
@@ -216,12 +230,13 @@ def main():
     llms += ['', f'## Areas ({len(entries)} entries)'] + [f'- {a}: {n} entries' for a, n in sorted(areas.items(), key=lambda x: -x[1])]
     llms += ['', '## Entries'] + [f"- [{e['name']}]({BASE}models/{slug(e['name'])}/index.md): {e.get('what', '')[:160]}" for e in entries]
     llms += shop_llms
-    write('llms.txt', '\n'.join(llms) + '\n')
-    full = [f'# {NAME}: full text', '']
+    # llms-full.txt: the long listing (tasks, rooms, areas, every entry) plus the dossier and each entry's profile text
+    full = list(llms) + ['']
     if os.path.exists(os.path.join(ROOT, 'data', 'dossier.md')):
         full.append(open(os.path.join(ROOT, 'data', 'dossier.md')).read())
     full += [entry_md(e) for e in entries]
     write('llms-full.txt', '\n'.join(full))
+    write('llms.txt', llms_short(entries, tasks, areas, doms))
     src = open(os.path.join(ROOT, 'web', 'index.html')).read()
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<link rel="canonical" href="{BASE}"><meta property="og:title" content="{NAME}"><meta property="og:url" content="{BASE}">'
@@ -231,12 +246,25 @@ def main():
     import home  # the first screen: proof numbers, model cards, jobs strip
     src = home.render(src, arena)
     src = src.replace('{{ENTRY_COUNT}}', f'{len(entries):,}').replace('{{AREA_COUNT}}', str(len(areas)))
-    write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
+    src = re.sub(r'<title>[^<]*</title>', f'<title>{layout.title(NAME)}</title>', src, 1)
+    src, links = layout.apply_shell(src, BASE, SITE)  # shared header and footer, CSS and JS as cached files
+    write('index.html', head + src.replace('\x00SPLIT', links + '</head><body>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
     import office  # the office tower and Main Street: office.json, per-place items, static room pages
     office.main()
     import routes  # static routes (/arena/, /quests/, /library/, /survival/), share images and badges
     routes.main()
+    moved = layout.write_redirects(write, tasks, BASE)  # stubs replace the old pages; they leave the sitemap
+    sm = os.path.join(SITE, 'sitemap.xml')
+    keep = re.findall(r'<url>.*?</url>', open(sm).read())
+    seen = set()
+    rows = []
+    for u in keep:
+        loc = re.search(r'<loc>([^<]+)</loc>', u).group(1)
+        if loc not in moved and loc not in seen:
+            seen.add(loc); rows.append(f'<url><loc>{loc}</loc><lastmod>{TODAY}</lastmod></url>')
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n')
+    print(f'{len(moved)} redirect stubs, {len(rows)} sitemap urls')
 
 
 if __name__ == '__main__':

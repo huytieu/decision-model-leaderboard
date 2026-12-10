@@ -1,0 +1,21 @@
+/* Header and footer shared by every page (light pages and the app shell). Uses the page's own --ink, --paper, --px, --ui, --Y tokens. */
+.nav{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:10px;padding:8px max(4vw,16px);min-height:60px}
+.nav .brand{display:flex;align-items:center;gap:10px;font-family:var(--px);font-size:11px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.nav .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;justify-content:flex-end}
+.nav .links a{flex:none;font-family:var(--ui);font-size:15px;color:var(--ink);text-decoration:none;padding:8px 12px;white-space:nowrap;border-bottom:3px solid transparent}
+.nav .links a:hover{background:var(--Y)}
+.nav .links a[aria-current]{border-bottom-color:var(--P,#ff4f7b)}
+html[data-route=catalog] .nav [data-k=dir],html[data-route=use-cases] .nav [data-k=jobs],html[data-route=office] .nav [data-k=play],html[data-route=arena] .nav [data-k=play],html[data-route=realm] .nav [data-k=play]{border-bottom-color:var(--P,#ff4f7b)}
+@media(max-width:700px){.nav .brand span{display:none}.nav .links a{padding:8px 6px;font-size:13px}}
+@media(max-width:480px){.nav{gap:4px;padding:8px 8px}.nav .links{justify-content:flex-start}.nav .links a{padding:12px 8px;font-size:11px}.nav .btn.icon{padding:4px 6px;min-height:36px}.nav .brand svg{width:26px;height:26px}}
+.sitefoot{border-top:3px solid var(--ink);margin-top:40px;padding:24px 0 32px;color:var(--mute,#45425e);font-size:13px;background:var(--paper)}
+.sitefoot .wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+.sitefoot .fcols{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 24px}
+.sitefoot h2{font-family:var(--ui);font-size:14px;margin:0 0 8px;color:var(--ink);text-transform:none}
+.sitefoot ul{list-style:none;margin:0;padding:0}.sitefoot li{margin:0 0 6px}
+.sitefoot a{color:var(--ink)}
+.sitefoot details{background:none;border:0;margin:0;padding:0}.sitefoot summary{font-family:inherit;font-size:inherit;min-height:0;padding:0;cursor:pointer}
+.sitefoot .areas{display:flex;flex-direction:column;gap:4px;margin-top:6px;max-height:260px;overflow:auto}
+.sitefoot .fine{margin:20px 0 0;padding-top:14px;border-top:2px solid var(--L,#c9cde0)}
+@media(max-width:700px){.sitefoot .fcols{grid-template-columns:1fr 1fr}}
+main.wrap{padding-top:20px}

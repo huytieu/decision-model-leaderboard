@@ -1487,7 +1487,7 @@ function duel(A) {
   window.dmlDuel = t => { if (!$('survBox').hidden) setMode('duel'); setTask(t); start(); };
   window.dmlBattleOf = (t, id) => { const x = items.find(y => y.it.t === t && (id == null || String(y.it.id) === String(id))); if (x) { cur = x; B.show(x.d, TASKQ[t]); } return !!x; };
   shuffle(); score();
-  { const dt = document.documentElement.dataset.task, dq = new URLSearchParams(location.search).get('duel'); setTask(dt);
+  { const dt = document.documentElement.dataset.task, dq = new URLSearchParams(location.search).get('duel'); setTask(dt || new URLSearchParams(location.search).get('task'));
     const x = dq && items.find(y => String(y.it.id) === dq); if (x) { setTask(x.it.t); shuffle(); deck.push(x); }
     start(); }
 }
@@ -2600,7 +2600,7 @@ function socialSpecs(A) {
 const rl = (p, s) => { const b = $('rlbar'); if (b) b.style.width = p + '%'; if (s && $('rlnote')) $('rlnote').textContent = s; };
 get('office.json').then(office).catch(err => { $('oload').innerHTML = '<p>The office did not load. Every job and project is still listed below.</p>'; console.error(err); });
 get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
-get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') setMode('surv'); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
+get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival' || (ROUTE === 'arena' && location.hash === '#survival')) setMode('surv'); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
 Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
 get('assets/founders.json').then(fame, () => fame([]));
 rl(15, 'map data');

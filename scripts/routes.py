@@ -11,6 +11,10 @@ import html
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
@@ -83,13 +87,14 @@ def survival_html(arena):
 
 def route_page(src, depth, route, title, desc, path, body, og, task='', attrs=''):
     root = '../' * depth
+    page_title = layout.title(title)  # one '| decision.land' suffix on every title
     s = src.replace('<html lang="en">', f'<html lang="en" data-root="{root}" data-route="{route}" data-task="{task}"{attrs}>', 1)
     s = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{BASE}{path}">', s, 1)
     s = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{BASE}{path}">', s, 1)
-    s = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{esc(title)}">', s, 1)
+    s = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{esc(page_title)}">', s, 1)
     s = re.sub(r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{BASE}og/{og}">', s, 1)
     s = re.sub(r'<meta name="twitter:image" content="[^"]*">', f'<meta name="twitter:image" content="{BASE}og/{og}">', s, 1)
-    s = re.sub(r'<title>[^<]*</title>', f'<title>{esc(title)}</title>', s, 1)
+    s = re.sub(r'<title>[^<]*</title>', f'<title>{esc(page_title)}</title>', s, 1)
     s = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', s, 1)
     s = re.sub(r'((?:src|href)=")(?!https?:|#|/|data:|mailto:|\$|javascript:)', lambda m: m.group(1) + root, s)
     s = re.sub(r'url\((?=[\'"]?assets/)', 'url(' + root, s)  # CSS asset urls only: the page script has its own url(p, r)

@@ -12,10 +12,6 @@ h3{font-size:12px;margin:0 0 8px}
 code,pre{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
 pre{white-space:pre-wrap;background:var(--K);color:var(--W);padding:12px;margin:8px 0;border:3px solid var(--ink)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-.nav{border-bottom:3px solid var(--ink);background:var(--paper)}
-.nav .wrap{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;min-height:56px}
-.nav .brand{font-family:var(--px);font-size:11px;color:var(--ink);text-decoration:none;margin-right:auto}
-.nav a.l{font-family:var(--ui);font-size:14px;color:var(--ink);text-decoration:none;padding:6px 4px}
 .lede{color:var(--mute);max-width:70ch}
 .proof{font-family:var(--ui);font-size:13px;background:var(--ink);color:var(--W);padding:10px 12px;margin:14px 0;box-shadow:4px 4px 0 var(--P)}
 .proof a{color:var(--Y)}
@@ -52,7 +48,6 @@ details summary{font-family:var(--ui);font-size:14px;cursor:pointer;padding:10px
 .duel img{max-width:100%;image-rendering:pixelated;display:block}
 .board li{margin:8px 0}
 .votes{font-family:var(--ui);background:var(--Y);border:2px solid var(--ink);padding:0 6px;margin-right:8px}
-footer{border-top:3px solid var(--ink);margin-top:40px;padding:16px 0 32px;color:var(--mute);font-size:13px}
 .copy{font-family:var(--ui);font-size:12px;min-height:32px;padding:4px 8px;border:2px solid var(--ink);background:var(--Y);cursor:pointer}
 .bar{display:inline-block;height:12px;background:var(--D);border:2px solid var(--ink);vertical-align:middle}
 .small{font-size:13px;color:var(--mute)}
