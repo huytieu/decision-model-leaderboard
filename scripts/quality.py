@@ -248,6 +248,49 @@ def links():
     print(Counter(e['link_status'] for e in entries), Counter(e['verify'] for e in entries))
 
 
+def hf_check(url):
+    """Hugging Face rate-limits page loads; its API answers the same question."""
+    m = re.match(r'https?://huggingface\.co/(datasets/|spaces/|papers/)?([^/?#]+(?:/[^/?#]+)?)', url)
+    if not m:
+        return http_check(url)
+    kind, rid = m.group(1) or '', m.group(2)
+    api = {'': 'models', 'datasets/': 'datasets', 'spaces/': 'spaces', 'papers/': 'papers'}[kind]
+    if not kind and '/' not in rid:
+        return http_check(url)  # an org page
+    for t in range(5):
+        r = http_check(f'https://huggingface.co/api/{api}/{rid}')
+        if r['code'] != 429:
+            break
+        time.sleep(10 * (t + 1))
+    if r['status'] in ('ok', 'redirect'):
+        r.update(status='ok', title=rid.replace('/', ' '), final=url)
+    return r
+
+
+def recheck():
+    """Second pass over links whose first check was inconclusive (429, 403, timeouts)."""
+    entries = load()
+    cache = json.load(open(CACHE))
+    todo = sorted({e['url'] for e in entries if e.get('link_status') == 'unknown'})
+    with ThreadPoolExecutor(3) as ex:
+        res = dict(zip(todo, ex.map(lambda u: hf_check(u) if 'huggingface.co' in u else http_check(u), todo)))
+    for e in entries:
+        h = res.get(e['url'])
+        if not h:
+            continue
+        e['link_status'] = h['status']
+        facts = {**cache.get(e['url'], {}), 'title': h['title'] or cache.get(e['url'], {}).get('title', ''), 'code': h['code'], 'status': h['status']}
+        cache[e['url']] = facts
+        if h['status'] == 'dead':
+            e['verify'], e['falsified_reason'] = 'Falsified', f'link dead on {TODAY}'
+        elif e.get('verify') == 'Listed' and h['status'] in ('ok', 'redirect') and matches(e, facts):
+            e['verify'] = 'Checked'
+    save(entries)
+    json.dump(cache, open(CACHE, 'w'), indent=1, ensure_ascii=False)
+    from collections import Counter
+    print(Counter(e['link_status'] for e in entries), Counter(e['verify'] for e in entries))
+
+
 # ---------- areas ----------
 
 URL = 'https://openrouter.ai/api/alpha/decisions'
@@ -368,6 +411,47 @@ def apply_areas(entries, done):
     print(summary)
 
 
+# ---------- what ----------
+
+VERB = re.compile(r"\b(is|are|was|were|be|been|has|have|had|can|could|will|would|does|do|did|lets|let|get|gets|\w+(?:s|ed))\b", re.I)
+FRAGMENT = re.compile(r'^(but|and|or|so|which|that|because|beating|in [^,]+, \w+\.$)', re.I)
+
+
+def needs_rewrite(e):
+    w = e.get('what', '').strip()
+    if len(w) < 40:
+        return 'short'
+    if not re.search(r'[.!?)"\'`]$', w) or re.search(r'(\.\.\.|…)$', w):
+        return 'cut off'
+    if FRAGMENT.search(w):
+        return 'fragment'
+    if not VERB.search(w):
+        return 'no verb'
+    return None
+
+
+def what():
+    """Apply rewrites from a JSON map {url: new what}; the map is written by a person or model from the cached description."""
+    src = sys.argv[2] if len(sys.argv) > 2 else None
+    entries = load()
+    if not src:
+        cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+        rows = [{'url': e['url'], 'name': e['name'], 'why': needs_rewrite(e), 'what': e.get('what', ''),
+                 'source': cache.get(e['url'], {}).get('description') or cache.get(e['url'], {}).get('desc') or cache.get(e['url'], {}).get('title') or ''}
+                for e in entries if e.get('verify') != 'Falsified' and needs_rewrite(e)]
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+        return
+    new = json.load(open(src))
+    n = 0
+    for e in entries:
+        if new.get(e['url']) and new[e['url']] != e.get('what'):
+            e.setdefault('what_listed', e.get('what', ''))
+            e['what'] = new[e['url']]
+            n += 1
+    save(entries)
+    print(n, 'what lines rewritten')
+
+
 # ---------- stats ----------
 
 def stats():
@@ -385,4 +469,4 @@ def stats():
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'stats'
-    {'dedupe': dedupe, 'links': links, 'areas': areas, 'stats': lambda: print(stats())}[cmd]()
+    {'dedupe': dedupe, 'links': links, 'recheck': recheck, 'areas': areas, 'what': what, 'stats': lambda: print(stats())}[cmd]()
