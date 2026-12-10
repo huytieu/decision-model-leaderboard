@@ -187,7 +187,7 @@ def build(entries):
 
 
 if __name__ == '__main__':
-    entries = [e for e in json.load(open(os.path.join(ROOT, 'data', 'entries.json'))) if e.get('verify') != 'Falsified']
+    entries = [e for e in json.load(open(os.path.join(ROOT, 'data', 'entries.json'))) if e.get('verify') not in ('Falsified', 'Listed')]  # the map shows checked entries only
     svg = build(entries)
     os.makedirs(os.path.join(ROOT, 'web', 'assets'), exist_ok=True)
     open(os.path.join(ROOT, 'web', 'assets', 'map.svg'), 'w').write(svg)

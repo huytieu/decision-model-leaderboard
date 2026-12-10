@@ -1,1 +1,30 @@
-{"last_run":"2026-11-01","seen":[],"pages":{},"fails":{}}
+{
+ "last_run": "2026-11-01",
+ "seen": [
+  "https://github.com/Alex314618-create/JevRev",
+  "https://github.com/Bodila51/grok-bot-jev",
+  "https://github.com/Bodila51/muse-jev-playbook",
+  "https://github.com/JYeswak/jev_playground",
+  "https://github.com/Patrick-SCH03/jev-issue-radar",
+  "https://github.com/Querio-App/duckdb-jev",
+  "https://github.com/Rajmeet/jev-phone",
+  "https://github.com/WanLanglin/jev-skills",
+  "https://github.com/choxos/jev-reviewer",
+  "https://github.com/choxos/jevchess",
+  "https://github.com/dingw530/playwright-jev",
+  "https://github.com/divingsbysangam/typesafe-jev-salesforce",
+  "https://github.com/edgardcham/huncho",
+  "https://github.com/flazouh/ego-jev",
+  "https://github.com/haseeb-heaven/jev-system-one",
+  "https://github.com/jiawei686/jev-review-mcp",
+  "https://github.com/jiawei686/jev-screen-mcp",
+  "https://github.com/kenhuangus/jev-usecases",
+  "https://github.com/ringzerosec/jev-runtime-security",
+  "https://github.com/sumitrevolt/leadgenrationaivoiceagent",
+  "https://github.com/thijmenkam/jev-benchmarks",
+  "https://github.com/usenotra/notra",
+  "https://github.com/zzz1YAO/DataJev"
+ ],
+ "pages": {},
+ "fails": {}
+}

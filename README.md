@@ -4,6 +4,10 @@ A benchmarked list of **decision models**: hosted APIs that answer typed questio
 
 **Site:** https://huytieu.github.io/decision-model-leaderboard/
 
+<!-- badges:start -->
+![entries](https://img.shields.io/badge/entries-2157-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1506-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-189-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-241-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)
+<!-- badges:end -->
+
 ![Map of decision models: each category is a land, each project a castle, town or village](web/assets/map.svg)
 
 ```bash
@@ -11,6 +15,36 @@ npx decision-model-leaderboard pick "dedupe bug reports"
 npx decision-model-leaderboard list --category router
 OPENROUTER_API_KEY=... npx decision-model-leaderboard compare "This review is positive" --state "Battery died in two days."
 ```
+
+## Browse by area
+
+Each entry sits in one area. Pages list entries by GitHub stars, with Code, Model and Website badges.
+
+<!-- areas:start -->
+| Area | Entries | What is in it |
+|---|---|---|
+| [Hosted decision APIs](areas/hosted-decision-apis.md) | 71 | Vendor endpoints that return typed, calibrated answers |
+| [Open decision models](areas/open-decision-models.md) | 188 | Open-weight decision models and their checkpoints |
+| [Inference engines & runtimes](areas/inference-engines-runtimes.md) | 115 | Servers and runtimes that run decision models locally or at scale |
+| [SDKs & integrations](areas/sdks-integrations.md) | 260 | Client libraries, framework adapters, provider listings and cookbooks |
+| [Classification & routing](areas/classification-routing.md) | 177 | Triage, intent, tagging and model or tool routing |
+| [Verification & guardrails](areas/verification-guardrails.md) | 172 | Checks, gates, moderation and policy enforcement |
+| [Scoring & ranking](areas/scoring-ranking.md) | 112 | Rubric scoring, reranking, preference and reward models |
+| [Agent decisions](areas/agent-decisions.md) | 120 | Choosing the next step, tool or escalation inside an agent loop |
+| [Browser & OS action](areas/browser-os-action.md) | 70 | Picking the next click, key or window action |
+| [CLI & pipelines](areas/cli-pipelines.md) | 67 | Command-line tools, hooks and batch pipelines |
+| [Evaluation & benchmarks](areas/evaluation-benchmarks.md) | 239 | Benchmarks, leaderboards, harnesses and datasets |
+| [Calibration & research](areas/calibration-research.md) | 200 | Papers, studies, reproductions and calibration work |
+| [Data labeling & curation](areas/data-labeling-curation.md) | 16 | Labeling, dedupe and dataset curation |
+| [Domain tools](areas/domain-tools.md) | 32 | Applications for one industry or workflow |
+| [Creative & media](areas/creative-media.md) | 27 | Image, video, music and design tools |
+| [Voice & conversation](areas/voice-conversation.md) | 11 | Speech, calls and dialogue |
+| [Games & simulation](areas/games-simulation.md) | 95 | Games, simulations and interactive demos |
+| [Robotics & physical](areas/robotics-physical.md) | 15 | Robots, devices and sensors |
+| [Finance](areas/finance.md) | 17 | Trading, payments and finance workflows |
+| [Compliance & legal](areas/compliance-legal.md) | 11 | Contracts, policy and regulatory checks |
+| [Related lists & discussions](areas/related-lists-discussions.md) | 142 | Awesome lists, articles, threads and talks |
+<!-- areas:end -->
 
 ## Live benchmark (2026-12-10)
 
@@ -42,7 +76,9 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 
 ## Contents
 
-- [`data/entries.json`](data/entries.json): 241 entries, each checked against its source.
+<!-- entries-line:start -->
+- [`data/entries.json`](data/entries.json): 2157 entries. 241 were checked against their source; the rest come from community lists and carry `verify: Listed`.
+<!-- entries-line:end -->
 - [`data/tasks.json`](data/tasks.json): best pick, runner-up and open-source option for 22 tasks.
 - [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.
 

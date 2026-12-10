@@ -89,9 +89,9 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   <div>
     <h1>Decision Model Leaderboard</h1>
     <p class="lede">SubQ Snap 1.3 led or tied on 4 of 5 public tasks in a live run of 1,200 calls, and it was the fastest and best calibrated. GPT-6 Luna Decisions won only the star-rating task.</p>
-    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, names the best pick for 22 tasks, and shows 61 use cases by team.</p>
+    <p>Decision models answer typed questions with probabilities and write no text. This page lists {{ENTRY_COUNT}} of them and the tools around them, names the best pick for 22 tasks, and shows 61 use cases by team.</p>
     <div class="figs">
-      <div class="fig"><b id="f-entries">241</b><span>models, tools and benchmarks</span></div>
+      <div class="fig"><b id="f-entries">{{ENTRY_COUNT}}</b><span>models, tools and benchmarks</span></div>
       <div class="fig"><b>0.900</b><span>Snap pooled accuracy, 300 items</span></div>
       <div class="fig"><b>0.7 s</b><span>Snap median latency</span></div>
       <div class="fig"><b>$0.02</b><span>inference cost for all 1,200 calls</span></div>
@@ -175,11 +175,13 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 
 <section class="band" id="catalog"><div class="wrap">
   <h2>Catalog</h2>
-  <p class="note">Every row was checked against its source by an independent verifier on 2026-12-10. "Weakened" means one field could not be confirmed.</p>
+  <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
   <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
   <div class="chips" id="chips"></div>
+  <label class="note"><input type="checkbox" id="cchk"> Checked entries only</label>
   <p class="status" id="ccount"></p>
   <div class="scroll"><table class="stack" id="ctable"></table></div>
+  <p><button type="button" id="cmore" hidden style="font:inherit;font-size:14px;padding:8px 14px;min-height:36px;border-radius:8px;border:1px solid var(--g1);background:var(--bg);color:var(--ink);cursor:pointer">Show more</button></p>
 </div></section>
 
 <section class="band soft" id="procedure"><div class="wrap two">
@@ -264,19 +266,27 @@ function tasks(list) {
 
 function catalog(list) {
   document.getElementById('f-entries').textContent = list.length;
-  const cats = ['all', ...Object.entries(list.reduce((a, e) => (a[e.category] = (a[e.category] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).map(([c]) => c)];
-  let cat = 'all';
-  const chips = document.getElementById('chips'), q = document.getElementById('cq');
-  chips.innerHTML = cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === 'all'}">${esc(c.replace(/-/g, ' '))}</button>`).join('');
+  const areaOf = e => e.area || 'Other';
+  const counts = list.reduce((a, e) => (a[areaOf(e)] = (a[areaOf(e)] || 0) + 1, a), {});
+  const areas = ['all', ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
+  let area = 'all', checkedOnly = false, limit = 100;
+  const chips = document.getElementById('chips'), q = document.getElementById('cq'), more = document.getElementById('cmore'), chk = document.getElementById('cchk');
+  chips.innerHTML = areas.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === 'all'}">${esc(c === 'all' ? 'All areas' : c)}${c === 'all' ? '' : ` (${counts[c]})`}</button>`).join('');
+  const stars = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
   const render = () => {
     const w = q.value.toLowerCase();
-    const rows = list.filter(e => (cat === 'all' || e.category === cat) && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for}`.toLowerCase().includes(w)));
-    document.getElementById('ccount').textContent = `${rows.length} of ${list.length} entries`;
-    document.getElementById('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Type</th><th>License</th><th>What it does</th></tr></thead><tbody>' +
-      rows.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Type" style="white-space:nowrap">${esc(e.category)}</td><td data-l="License">${esc(e.license)}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+    const rows = list.filter(e => (area === 'all' || areaOf(e) === area) && (!checkedOnly || e.verify !== 'Listed') && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for} ${e.area}`.toLowerCase().includes(w)))
+      .sort((a, b) => (b.stars || 0) - (a.stars || 0));
+    const shown = rows.slice(0, limit);
+    document.getElementById('ccount').textContent = `${rows.length} of ${list.length} entries${rows.length > shown.length ? `, showing the top ${shown.length} by GitHub stars` : ''}`;
+    document.getElementById('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Area</th><th>Stars</th><th>What it does</th></tr></thead><tbody>' +
+      shown.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area" style="white-space:nowrap">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+    more.hidden = rows.length <= shown.length;
   };
-  chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
-  q.oninput = render; render();
+  chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; area = b.dataset.c; limit = 100; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+  more.onclick = () => { limit += 200; render(); };
+  chk.onchange = () => { checkedOnly = chk.checked; limit = 100; render(); };
+  q.oninput = () => { limit = 100; render(); }; render();
 }
 
 

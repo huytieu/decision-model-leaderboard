@@ -43,7 +43,7 @@ def page(title, desc, path, body, ld):
 
 def entry_md(e):
     rows = [f"# {e['name']}", '', e.get('what', ''), '']
-    for k in ('org', 'kind', 'category', 'license', 'pricing', 'best_for', 'url', 'verify'):
+    for k in ('org', 'kind', 'category', 'area', 'license', 'pricing', 'best_for', 'url', 'stars', 'source_list', 'verify'):
         if e.get(k):
             rows.append(f"- {k.replace('_', ' ')}: {e[k]}")
     if e.get('use_cases'):
@@ -85,17 +85,17 @@ def main():
         urls.append(BASE + path)
     by_cat = {}
     for e in entries:
-        by_cat.setdefault(e.get('category', 'other'), []).append(e)
+        by_cat.setdefault(e.get('area') or e.get('category', 'other'), []).append(e)
     for e in entries:
         s, path = slug(e['name']), f"models/{slug(e['name'])}/"
-        peers = [p for p in by_cat.get(e.get('category'), []) if p is not e][:8]
+        peers = sorted([p for p in by_cat.get(e.get('area') or e.get('category'), []) if p is not e], key=lambda p: -(p.get('stars') or 0))[:8]
         facts = ''.join(f"<tr><th>{esc(k.replace('_', ' '))}</th><td>{esc(e.get(k))}</td></tr>"
-                        for k in ('org', 'kind', 'category', 'license', 'pricing', 'limits', 'best_for', 'verify') if e.get(k))
+                        for k in ('org', 'kind', 'category', 'area', 'license', 'pricing', 'limits', 'best_for', 'stars', 'verify') if e.get(k))
         uses = ''.join(f'<li>{esc(u)}</li>' for u in e.get('use_cases') or [])
         body = (f"<h1>{esc(e['name'])}</h1><p class=lede>{esc(e.get('what'))}</p><table>{facts}</table>"
                 + (f'<h2>Use cases</h2><ul>{uses}</ul>' if uses else '')
                 + f"<p><a href=\"{esc(e['url'] if str(e['url']).startswith(('http://', 'https://')) else '#')}\" rel=nofollow>Official page</a></p>"
-                + ('<h2>Others in this category</h2><ul>' + ''.join(
+                + ('<h2>Others in this area</h2><ul>' + ''.join(
                     f"<li><a href=\"{BASE}models/{slug(p['name'])}/\">{esc(p['name'])}</a>: {esc(str(p.get('what', ''))[:140])}</li>" for p in peers) + '</ul>' if peers else ''))
         typ = 'Dataset' if e.get('kind') in ('dataset', 'benchmark') else 'SoftwareApplication'
         ld = {'@context': 'https://schema.org', '@type': typ, 'name': e['name'], 'description': e.get('what'),
@@ -125,6 +125,10 @@ def main():
             '- CLI: `npx decision-model-leaderboard pick "<task>"`', '', '## Best model per task']
     llms += [f"- [{t['task']}]({BASE}tasks/{slug(t['task'])}/index.md): {t['best']}" for t in tasks]
     llms += ['', '## Use cases by team'] + [f"- [{dn}]({BASE}use-cases/{d}/index.md)" for (d, dn) in doms]
+    areas = {}
+    for e in entries:
+        areas[e.get('area') or 'Other'] = areas.get(e.get('area') or 'Other', 0) + 1
+    llms += ['', f'## Areas ({len(entries)} entries)'] + [f'- {a}: {n} entries' for a, n in sorted(areas.items(), key=lambda x: -x[1])]
     llms += ['', '## Entries'] + [f"- [{e['name']}]({BASE}models/{slug(e['name'])}/index.md): {e.get('what', '')[:160]}" for e in entries]
     write('llms.txt', '\n'.join(llms) + '\n')
     full = [f'# {NAME}: full text', '']
@@ -137,6 +141,7 @@ def main():
             f'<link rel="canonical" href="{BASE}"><meta property="og:title" content="{NAME}"><meta property="og:url" content="{BASE}">'
             '<meta property="og:description" content="Benchmarked list of decision models, reward models, LLM judges, guard classifiers and routers, with the best model per task.">'
             f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt">')
+    src = src.replace('{{ENTRY_COUNT}}', str(len(entries))).replace('{{AREA_COUNT}}', str(len(areas)))
     write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
 

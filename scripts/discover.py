@@ -1,10 +1,13 @@
 """Find new candidates for the atlas. Stdlib only.
 
 Sources: Hugging Face model search, GitHub repo search, arXiv, the OpenRouter
-model list, the AnotiaWang/awesome-decision-models README, and vendor doc pages
+model list, the community lists in awesome_lists.LISTS (Jev and System One awesome lists, including
+yibie's category files), and vendor doc pages
 (changes flagged by hash). Writes data/candidates.json.
 """
 import hashlib, json, os, re, sys, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import awesome_lists
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.join(ROOT, 'data', 'state.json')
@@ -21,7 +24,6 @@ VENDOR_PAGES = [
     'https://ai.google.dev/gemini-api/docs/models',
     'https://platform.openai.com/docs/models',
 ]
-AWESOME = 'https://raw.githubusercontent.com/AnotiaWang/awesome-decision-models/main/README.md'
 DECISION_HINT = re.compile(r'decision|jev|snap|system.?one', re.I)
 
 
@@ -92,10 +94,12 @@ def openrouter():
 
 
 def awesome_list():
-    links = re.findall(r'\[([^\]]+)\]\((https?://[^)\s]+)\)', get(AWESOME))
-    skip = re.compile(r'shields\.io|badge|AnotiaWang|awesome\.re|sindresorhus/awesome|#')
-    return [{'name': n, 'source': 'awesome-decision-models', 'url': u} for n, u in links
-            if not n.startswith('!') and not skip.search(u)]
+    """Every entry of every list in awesome_lists.LISTS, with its area hint and badge links."""
+    out = []
+    for p in awesome_lists.fetch_all():
+        out.append({'name': p['name'], 'source': 'awesome:' + p['list'], 'url': p['url'], 'what': p['desc'][:300],
+                    'section': p['section'], 'hf': p['hf'], 'website': p['website']})
+    return out
 
 
 def vendor_changes(state):
