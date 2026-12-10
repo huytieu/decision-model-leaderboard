@@ -46,3 +46,13 @@ python3 scripts/areas.py
 ```
 
 `areas.py` rewrites `areas/*.md` and the README tables. Do not edit those by hand.
+
+## Get your badge
+
+Every listed project has a badge at `https://decision.land/badge/<slug>.svg`, where the slug is the project name in lower case with runs of other characters turned into `-`. The badge shows the project's area and links to its profile page:
+
+```markdown
+[![Listed on decision.land](https://decision.land/badge/<slug>.svg)](https://decision.land/models/<slug>/)
+```
+
+The same snippet, with the slug filled in, is in each project's dialog on the site.

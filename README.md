@@ -24,7 +24,7 @@ This repo tells your agent which decision model to use for which job, shows the 
 **Quality, 2026-12-10:** 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end -->
 
-**Play it:** on [decision.land](https://decision.land/) the catalog is an 8-bit realm. Each area is a land and each project a building. Walk the map with the arrow keys, watch the four decision models replay the 2026-12-10 benchmark as duels, or pick a knight in Survival mode and fight real benchmark items in waves. A "Skip the game" link goes straight to the tables.
+**Play it:** [decision.land](https://decision.land/) opens on the realm, where a villager asks what your agent should decide and answers with a pick, the runner-up, an open-source option and a duel replay. Each area of the catalog is a land and each project a building; the Arena replays the 2026-12-10 benchmark as duels, Survival turns real benchmark items into waves of monsters, and every duel has a share link and an animated card. A "Skip the game" link goes straight to the tables.
 
 [![The realm map: lands, roads, bridges and Town Square with the Arena, Quest Board and Library](web/assets/realm.png)](https://decision.land/#realm)
 
@@ -174,6 +174,10 @@ This repo runs on the models it lists: every triage and ranking call above goes 
 ## Contributing
 
 Use the [Add an entry](https://github.com/huytieu/decision-model-leaderboard/issues/new?template=add-entry.yml) form, or [report a stale entry](https://github.com/huytieu/decision-model-leaderboard/issues/new?template=report-stale.yml). A decision model triages each issue first and a person confirms. Corrections to numbers need a source link. Entry template and checks: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+The realm runs on [LittleJS](https://github.com/KilledByAPixel/LittleJS) 1.30.1 by Frank Force (MIT), with its built-in [ZzFX](https://github.com/KilledByAPixel/ZzFX) sound. Tiles, villagers, knights, monsters, key hints and frames come from Kenney's CC0 packs [Tiny Town](https://kenney.nl/assets/tiny-town), [Tiny Dungeon](https://kenney.nl/assets/tiny-dungeon), [Input Prompts Pixel 16x](https://kenney.nl/assets/input-prompts-pixel) and [UI Pack Pixel Adventure](https://kenney.nl/assets/ui-pack-pixel-adventure). The pixel fonts are [Silkscreen](https://github.com/googlefonts/silkscreen) by Jason Kottke (SIL Open Font License) and [m5x7](https://managore.itch.io/m5x7) by Daniel Linssen. Licence files sit next to each pack in [web/assets/vendor](web/assets/vendor).
 
 ## License
 
