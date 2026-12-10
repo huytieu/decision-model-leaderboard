@@ -2,133 +2,353 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="The decision-model list to give your coding agent: which model to call for classify, route, gate, score, rank or moderate jobs, with live benchmarks, request examples and an MCP server for Claude Code, Codex, Gemini CLI and Cursor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='1' y='1' width='14' height='14' fill='%231d1b2e'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%23f6f9ff'/%3E%3Crect x='4' y='4' width='3' height='3' fill='%23ff4f7b'/%3E%3Crect x='9' y='9' width='3' height='3' fill='%231d1b2e'/%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Decision Model Leaderboard","description":"Catalog and live benchmark of decision models and the open-source tools around them.","url":"https://decision.land/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"Huy Tieu"},"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://decision.land/entries.json"}]}</script>
 <style>
-/* VOICE work: newspaper graphics desk
-   IDEA a race results board: one row per event, each model a runner's dot on the same scale
-   PICTURE dot plot of accuracy per task, leader in blue, others grey
-   COLOUR white ground, black ink, metro blue #0a5cff lead, amber #ffb400 marker for measured picks
-   TYPE Figtree 800 display + Figtree text
-   LAYOUT laptop: title and figures left, chart right; phone: title, chart, figures */
-:root{color-scheme:light;--bg:#fff;--ink:#111418;--mute:#5d6573;--line:#e4e6eb;--soft:#f4f6f9;--acc:#0a5cff;--amb:#ffb400;--g1:#9aa3b2;--g2:#c3c9d3;--g3:#6f7887}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0e1116;--ink:#e9ecf1;--mute:#9aa3b2;--line:#262b34;--soft:#161a21;--acc:#5b8dff;--g1:#6f7887;--g2:#4a515d;--g3:#9aa3b2}
+/* VOICE  an 8-bit realm where decision models are knights
+   PALETTE 16 colours, used by every sprite, tile and UI frame (see PAL in the script)
+   TYPE   Press Start 2P for titles, Silkscreen for UI labels, JetBrains Mono for reading
+   SHAPE  square corners, 3px ink borders, hard 4px ink shadows, no gradients or blur */
+:root{color-scheme:light;--K:#1d1b2e;--W:#f6f9ff;--G:#8a8aa3;--L:#c9cde0;--P:#ff4f7b;--M:#a8235a;--Y:#ffd23f;--O:#e0883a;--B:#7a4b22;--g:#6ad66a;--D:#2f9e44;--w:#5ec8f2;--U:#2f6fd6;--V:#8b5cf6;--T:#14b8a6;--S:#ffe7a8;
+  --bg:var(--W);--paper:#fff;--ink:var(--K);--mute:#45425e;
+  --px:'Press Start 2P',ui-monospace,monospace;--ui:'Silkscreen',ui-monospace,monospace;--mono:'JetBrains Mono',ui-monospace,monospace;--sh:4px 4px 0 var(--ink)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--mono);overflow-x:clip;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23dfe4f2'/%3E%3C/svg%3E")}
+a{color:var(--U)}
+a:focus-visible,button:focus-visible,input:focus-visible,canvas:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--P);outline-offset:3px}
+h1,h2,h3{font-family:var(--px);font-weight:400;letter-spacing:0;line-height:1.4;text-wrap:balance}
+h2{font-size:clamp(16px,2.2vw,22px);margin:0 0 14px}
+h3{font-size:12px;margin:0 0 8px}
+p{margin:0 0 12px;text-wrap:pretty}
+code,pre,kbd{font-family:var(--mono);font-size:13px}
+canvas{image-rendering:pixelated}
+.band{padding-block:clamp(36px,5vw,64px);padding-inline:max(4vw,16px,env(safe-area-inset-left,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
-h2{font-size:28px;line-height:1.1;letter-spacing:-.01em;margin:0 0 10px;font-weight:800}
-p{margin:0 0 12px}
-.lede{font-size:18px;color:var(--mute);max-width:36em}
-a{color:var(--acc)}
-.top{display:grid;gap:32px}
-@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
-.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:22px}
-.fig b{display:block;font-size:clamp(26px,3.2vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
-.fig span{font-size:14px;color:var(--mute)}
-.chart{border-top:2px solid var(--ink);padding-top:10px}
-.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;height:46px;border-bottom:1px solid var(--line)}
-.crow .t{font-weight:600;font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+.frame{background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh)}
+.btn{font-family:var(--ui);font-size:15px;line-height:1;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--Y)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--P);color:var(--K)}
+.btn.primary:hover{background:var(--Y)}
+.btn.sm{min-height:36px;padding:7px 10px;font-size:13px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--W)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.skip{position:absolute;left:12px;top:-60px;z-index:50}
+.skip:focus{top:12px}
+
+.nav{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:3px solid var(--ink);display:flex;align-items:center;gap:10px;padding:8px max(4vw,16px);min-height:60px}
+.nav .brand{display:flex;align-items:center;gap:10px;font-family:var(--px);font-size:11px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.nav .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.nav .links a{flex:none;font-family:var(--ui);font-size:14px;color:var(--ink);text-decoration:none;padding:8px 10px;white-space:nowrap}
+.nav .links a:hover{background:var(--Y)}
+@media(max-width:700px){.nav .brand span{display:none}}
+
+.hero{display:grid;gap:28px;align-items:center}
+@media(min-width:960px){.hero{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.title{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.title canvas{flex:none;width:80px;height:80px}
+.title h1{font-size:clamp(18px,3.1vw,34px);margin:0}
+.title h1 .l{display:inline-block;animation:drop .48s steps(4) both;animation-delay:calc(var(--i) * 40ms)}
+@keyframes drop{0%{transform:translateY(-24px);opacity:0}25%{opacity:1}75%{transform:translateY(4px)}100%{transform:none}}
+.lede{font-size:16px;max-width:40em}
+.questlog{font-family:var(--ui);font-size:clamp(14px,1.8vw,18px);background:var(--ink);color:var(--W);padding:12px 14px;margin:18px 0;display:flex;flex-wrap:wrap;gap:4px 10px;box-shadow:4px 4px 0 var(--P)}
+.questlog b{color:var(--Y);font-weight:700}
+.questlog i{font-style:normal;color:var(--w)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.lineup{padding:16px 16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--w);box-shadow:var(--sh),inset 0 -22px 0 var(--g),inset 0 -25px 0 var(--K)}
+.lineup .k{display:grid;justify-items:center;gap:4px;text-align:center;padding-bottom:4px}
+.lineup canvas{width:64px;height:64px}
+.lineup .nm{font-family:var(--ui);font-size:13px;background:var(--paper);border:2px solid var(--ink);padding:2px 6px}
+.lineup .acc{font-family:var(--px);font-size:10px;color:var(--W);margin-top:2px}
+.lineup-cap{margin-top:10px}
+
+.realm{position:relative;height:clamp(420px,72vh,720px);background:var(--w);overflow:hidden;touch-action:none}
+.realm canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.hud{position:absolute;pointer-events:none;inset:0}
+.hud > *{pointer-events:auto}
+.banner{position:absolute;left:12px;top:12px;max-width:min(330px,calc(100% - 80px));padding:10px 12px}
+.banner[hidden]{display:none}
+.banner .ln{font-family:var(--px);font-size:11px;margin:0 0 6px}
+.banner .meta{font-size:12px;margin:0 0 8px}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:8px}
+.zoom .btn{width:44px;justify-content:center;padding:0;font-size:18px}
+.prompt{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);font-family:var(--ui);font-size:14px;padding:8px 12px;max-width:calc(100% - 24px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tip{position:absolute;pointer-events:none;font-size:12px;max-width:260px;padding:6px 8px;z-index:3}
+.tip b{font-family:var(--ui);font-size:13px;display:block;font-weight:400}
+.travel .btn{font-size:12px;min-height:36px;padding:6px 10px}
+
+.gallery{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.card{display:flex;flex-direction:column;text-align:left;padding:0;font:inherit;color:inherit;cursor:pointer;background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh)}
+.card:hover{animation:wiggle .32s steps(1) 2;box-shadow:6px 6px 0 var(--ink)}
+.card:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+@keyframes wiggle{0%{transform:translate(-2px,-2px)}25%{transform:translate(0,-4px)}50%{transform:translate(2px,-2px)}75%{transform:translate(0,-4px)}}
+.card .bar{font-family:var(--ui);font-size:12px;padding:6px 10px;border-bottom:3px solid var(--ink);display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
+.card .bar span:first-child{overflow:hidden;text-overflow:ellipsis}
+.card .img{aspect-ratio:2/1;background:var(--L);border-bottom:3px solid var(--ink);overflow:hidden}
+.card .img img{width:100%;height:100%;object-fit:cover;display:block}
+.card .img img.px{image-rendering:pixelated}
+.card .body{padding:10px 12px 14px;display:grid;gap:6px}
+.card .nm{font-family:var(--ui);font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+.card .what{font-size:13px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.arena{padding:0;overflow:hidden}
+.arena .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:3px solid var(--ink);background:var(--ink);color:var(--W)}
+.arena .top .tag{font-family:var(--ui);font-size:13px;color:var(--Y)}
+.score{font-family:var(--px);font-size:11px;display:flex;gap:14px;flex-wrap:wrap}
+.qcard{margin:14px 14px 10px;padding:10px 12px;background:var(--W);border:3px solid var(--ink)}
+.qcard .q{font-family:var(--ui);font-size:14px;margin-bottom:6px}
+.qcard .s{font-size:13px;max-height:8.5em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.qcard .s b{font-family:var(--ui);font-weight:400;color:var(--mute)}
+.qcard .truth{margin-top:6px;font-family:var(--ui);font-size:14px;min-height:1.3em}
+.stage{margin:0 14px;border:3px solid var(--ink);background:var(--w);line-height:0;text-align:center}
+.cards4{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;padding:10px 14px 12px}
+.kc{display:grid;gap:5px;justify-items:center;text-align:center}
+.kc .nm{font-family:var(--ui);font-size:13px;background:var(--paper);border:2px solid var(--ink);padding:1px 6px}
+.hp{width:100%;height:18px;border:3px solid var(--ink);background:var(--paper);position:relative}
+.hp i{position:absolute;inset:0 auto 0 0;width:0;background:var(--c)}
+.hp span{position:absolute;inset:0;font-family:var(--px);font-size:9px;display:grid;place-items:center;color:var(--ink);text-shadow:1px 0 var(--W),-1px 0 var(--W),0 1px var(--W),0 -1px var(--W)}
+.kc .said{font-size:12px;line-height:1.35;min-height:2.7em;background:var(--paper);border:2px solid var(--ink);padding:2px 6px;width:100%;overflow-wrap:anywhere}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-top:3px solid var(--ink);align-items:center}
+.ctl .sep{flex:1}
+.modes{display:flex;gap:8px;margin:0 0 14px}
+
+.sv-select{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));padding:14px}
+.kpick{font:inherit;color:inherit;text-align:left;cursor:pointer;padding:12px;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);display:grid;gap:6px}
+.kpick:hover,.kpick:focus-visible{background:var(--Y)}
+.kpick:active{transform:translate(3px,3px);box-shadow:none}
+.kpick .hd{display:flex;gap:10px;align-items:center}
+.kpick canvas{width:48px;height:48px}
+.kpick .nm{font-family:var(--px);font-size:12px}
+.stat{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:6px;align-items:center;font-size:12px}
+.stat b{font-family:var(--ui);font-weight:400}
+.pips{display:flex;gap:2px}
+.pips i{flex:1;height:10px;border:2px solid var(--ink);background:var(--paper)}
+.pips i.on{background:var(--c)}
+.trait{font-family:var(--ui);font-size:12px;background:var(--ink);color:var(--Y);padding:2px 6px;justify-self:start}
+.svhud{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 14px;font-family:var(--ui);font-size:14px}
+.svhud .hearts{font-family:var(--px);font-size:11px;color:var(--P);letter-spacing:2px}
+.svwrap{position:relative;margin:0 14px;border:3px solid var(--ink);line-height:0;text-align:center;background:var(--D);touch-action:none}
+.lvcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 24px));padding:12px 14px;line-height:1.5;text-align:left;font-size:13px}
+.lvcard h3{color:var(--M)}
+.svlog{font-size:12px;padding:6px 14px 0;min-height:2.2em}
+.svend{padding:14px}
+.svend table td.me{font-weight:700}
+
+.qb{display:grid;gap:22px}
+@media(min-width:960px){.qb{grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:start}}
+.quests{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.quest{font:inherit;color:var(--ink);text-align:left;cursor:pointer;padding:14px 12px 12px;background:var(--S);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);position:relative;transform:translateY(var(--o,0px))}
+.quest::before{content:"";position:absolute;top:-8px;left:calc(50% - 6px);width:12px;height:12px;background:var(--P);border:3px solid var(--ink)}
+.quest:hover,.quest[aria-pressed=true]{background:var(--Y);transform:translateY(-4px)}
+.quest .t{font-family:var(--ui);font-size:15px;line-height:1.25;display:block}
+.quest .d{font-size:12px;color:var(--mute);display:block;margin-top:4px}
+.reward{padding:16px;position:sticky;top:76px}
+.reward .champ{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.reward .champ canvas{width:64px;height:64px;flex:none}
+.reward dl,.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0 0 12px;font-size:13px}
+.reward dt,.facts dt{font-family:var(--ui);font-size:13px;color:var(--mute)}
+.reward dd,.facts dd{margin:0;overflow-wrap:anywhere}
+.code{position:relative;margin:0 0 12px}
+.code pre{margin:0;background:var(--ink);color:var(--W);padding:12px 14px;padding-right:76px;overflow:auto;border:3px solid var(--ink);font-size:12.5px;max-height:280px;line-height:1.5}
+.code .btn{position:absolute;right:6px;top:6px;min-height:32px;padding:4px 8px;font-size:12px;box-shadow:2px 2px 0 var(--Y)}
+
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;height:44px;border-bottom:2px dashed var(--L)}
+.crow .t{font-family:var(--ui);font-size:13px}
 .track{position:relative;height:100%;margin:0 14px}
-.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--g2);border:2px solid var(--bg)}
-.dot.lead{background:var(--acc);width:18px;height:18px;margin:-9px 0 0 -9px;z-index:2}
-.dot.m1{background:var(--g3)}.dot.m2{background:var(--g1)}
-.axis{display:grid;grid-template-columns:7.5em minmax(0,1fr);font-size:13px;color:var(--mute)}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--c);border:2px solid var(--ink)}
+.dot.lead{width:20px;height:20px;margin:-10px 0 0 -10px;z-index:2}
+.axis{display:grid;grid-template-columns:7.5em minmax(0,1fr);font-size:12px;color:var(--mute)}
 .axis div{position:relative;height:20px;margin:0 14px}
 .axis i{position:absolute;transform:translateX(-50%);font-style:normal}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:10px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
-.note{font-size:14px;color:var(--mute)}
-.soft{background:var(--soft)}
-input[type=search]{font:inherit;font-size:16px;width:100%;max-width:520px;padding:11px 14px;border:1px solid var(--g1);border-radius:8px;background:var(--bg);color:var(--ink)}
-.task{display:grid;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
-@media(min-width:760px){.task{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(0,5fr)}}
-.task h3{margin:0;font-size:17px}
-.task .k{font-size:13px;color:var(--mute);display:block}
-.mark{display:inline-block;font-size:12px;font-weight:600;background:var(--amb);color:#111;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.legend i{width:12px;height:12px;border:2px solid var(--ink);display:inline-block}
 .two{display:grid;gap:32px}
 @media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.mech{display:grid;gap:10px;align-content:start}
-.box{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg)}
-.box h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
-.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
-.bar div{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
-.bar div i{display:block;height:100%;background:var(--acc)}
-.arrow{text-align:center;color:var(--mute);font-size:20px;line-height:1}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--paper)}
+th,td{text-align:left;padding:8px;border-bottom:2px solid var(--L);vertical-align:top}
+th{font-family:var(--ui);font-size:13px;font-weight:400;color:var(--mute)}
+td{overflow-wrap:anywhere}
 td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.best td{font-weight:600}
-.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.tabs button,.chips button{font:inherit;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--g1);background:var(--bg);color:var(--ink);cursor:pointer;min-height:36px}
-.tabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+tr.best td{font-weight:700}
+.mech{display:grid;gap:10px;align-content:start}
+.box{padding:14px}
+.box h4{margin:0 0 6px;font-family:var(--ui);font-weight:400;font-size:13px;color:var(--mute)}
+.pbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:13px;margin:4px 0}
+.pbar div{height:12px;border:2px solid var(--ink)}
+.pbar div i{display:block;height:100%;background:var(--U)}
+.arrow{text-align:center;font-family:var(--px);font-size:14px}
+input[type=search]{font:inherit;font-size:16px;width:100%;max-width:520px;padding:11px 14px;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:0}
+.task{display:grid;gap:4px 24px;padding:16px 0;border-bottom:2px dashed var(--L)}
+@media(min-width:760px){.task{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(0,5fr)}}
+.task h3{font-family:var(--ui);font-size:16px;margin:0}
+.task .k{font-family:var(--ui);font-size:12px;color:var(--mute);display:block}
+.mark{display:inline-block;font-family:var(--ui);font-size:11px;background:var(--Y);border:2px solid var(--ink);padding:0 5px;margin-left:6px;vertical-align:2px}
+.ucs{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.uc{padding:14px;display:grid;gap:6px;align-content:start}
+.uc h3{font-family:var(--ui);font-size:16px;margin:0}
+.uc .q{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.uc .ans{font-size:13px;font-variant-numeric:tabular-nums}
 ol.steps{padding-left:1.3em;max-width:52em}
 ol.steps li{margin:0 0 10px}
-pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font-size:14px}
-.status{font-size:14px;color:var(--mute)}
-footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
-.mapwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#b9d8e4}
-.mapwrap svg{display:block;width:100%;min-width:900px;height:auto}
-.mapwrap .pin{cursor:pointer}
-.mapwrap .pin:hover path,.mapwrap .pin:hover circle,.mapwrap .pin:hover rect{stroke:#c0392b;stroke-width:2}
-.mapcard{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px;background:var(--bg)}
-.ucs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-.uc{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg);display:grid;gap:6px;align-content:start}
-.uc h3{margin:0;font-size:17px}
-.uc .q{font-size:14px;color:var(--mute)}
-.uc .ans{font-size:14px;font-variant-numeric:tabular-nums}
-.uc .ans b{font-weight:600}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.crow,.axis{grid-template-columns:5.5em minmax(0,1fr)}}
+pre.term{background:var(--ink);color:var(--W);padding:14px;overflow-x:auto;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--P)}
+.status{font-size:13px;color:var(--mute)}
+.alt{background:var(--paper);border-block:3px solid var(--ink)}
+footer{font-size:13px;color:var(--mute)}
+label.chk{display:inline-flex;gap:10px;align-items:center;font-size:14px;min-height:44px;cursor:pointer;font-family:var(--ui)}
+label.chk input{width:20px;height:20px;accent-color:var(--P)}
+
+dialog{border:3px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:0;background:var(--paper);color:var(--ink);max-width:min(720px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:rgba(29,27,46,.6)}
+dialog .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:3px solid var(--ink);position:sticky;top:0;z-index:2;background:var(--Y)}
+dialog .dh h2{margin:0;font-size:13px;overflow-wrap:anywhere}
+dialog .db{padding:16px}
+#panel{max-width:min(1180px,calc(100vw - 24px))}
+#panel .db > section{padding:0;background:none;border:0}
+#panel .db > section > .wrap > h2:first-child{display:none}
+#settings{max-width:min(520px,calc(100vw - 24px))}
+#settings ul{padding-left:1.2em;font-size:13px}
+.carousel{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 0 14px;padding-bottom:6px}
+.carousel img{flex:none;width:88%;aspect-ratio:2/1;object-fit:cover;scroll-snap-align:start;border:3px solid var(--ink);background:var(--L)}
+.carousel img:only-child{width:100%}
+.dlinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+
+@media(max-width:600px){
+  table{font-size:12.5px}th,td{padding:6px 4px}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--L)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none;font-family:var(--ui);font-size:12px}
+  .crow,.axis{grid-template-columns:5.5em minmax(0,1fr)}
+  .cards4{gap:5px;padding-inline:8px}.kc .said{font-size:11px;padding:2px 3px}.hp span{font-size:8px}
+  .qcard,.stage,.svwrap{margin-inline:8px}
+  .gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card .bar{font-size:11px;padding:4px 6px}.card .nm{font-size:13px}.card .what{-webkit-line-clamp:2;font-size:12px}.card .body{padding:8px}
+  .lineup{gap:6px;padding:10px 8px 0}.lineup canvas{width:48px;height:48px}
+  .ctl .sep{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
-<section class="band"><div class="wrap top">
+<a class="btn skip" href="#sections">Skip the game</a>
+<nav class="nav" aria-label="Sections">
+  <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Realm</span></a>
+  <div class="links">
+    <a href="#realm">Play</a><a href="#gallery">Projects</a><a href="#arena">Arena</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#install">Install</a>
+  </div>
+  <button type="button" class="btn sm" id="sound" aria-pressed="false">Sound off</button>
+  <button type="button" class="btn sm" id="setbtn" aria-haspopup="dialog">Settings</button>
+</nav>
+
+<header class="band" id="top"><div class="wrap hero">
   <div>
-    <h1>Decision Model Leaderboard</h1>
-    <p class="lede">SubQ Snap 1.3 led or tied on 4 of 5 public tasks in a live run of 1,200 calls, and it was the fastest and best calibrated. GPT-6 Luna Decisions won only the star-rating task.</p>
-    <p>Decision models answer typed questions with probabilities and write no text. This page lists {{ENTRY_COUNT}} of them and the tools around them, names the best pick for 22 tasks, and shows 61 use cases by team.</p>
-    <p><b>Give it to your coding agent:</b> <code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code>, or the Claude Code plugin, Codex, Gemini CLI and Cursor setups in <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/docs/install-for-agents.md">install for agents</a>.</p>
-    <div class="figs">
-      <div class="fig"><b id="f-entries">{{ENTRY_COUNT}}</b><span>models, tools and benchmarks</span></div>
-      <div class="fig"><b>0.900</b><span>Snap pooled accuracy, 300 items</span></div>
-      <div class="fig"><b>0.7 s</b><span>Snap median latency</span></div>
-      <div class="fig"><b>$0.02</b><span>inference cost for all 1,200 calls</span></div>
+    <div class="title">
+      <canvas id="logo" width="16" height="16" role="img" aria-label="Pixel die, the realm's logo"></canvas>
+      <h1 id="h1" aria-label="Decision Model Leaderboard">Decision Model Leaderboard</h1>
+    </div>
+    <p class="lede">Decision models are APIs that answer typed questions with probabilities and write no text. This realm maps {{ENTRY_COUNT}} of them and the tools around them, replays a live benchmark as duels, and tells your coding agent which one to call for each job.</p>
+    <p class="questlog" aria-label="Realm stats"><span><b id="f-entries">{{ENTRY_COUNT}}</b> projects</span><i>&gt;</i><span><b>{{AREA_COUNT}}</b> lands</span><i>&gt;</i><span><b>4</b> knights</span><i>&gt;</i><span><b>1,200</b> duels</span></p>
+    <div class="cta">
+      <a class="btn primary" href="#realm">Play the realm</a>
+      <a class="btn" href="#arena">Watch a duel</a>
+      <a class="btn" href="#sections">Skip the game</a>
     </div>
   </div>
   <div>
-    <div class="chart" id="chart" aria-label="Accuracy by task and model"></div>
-    <div class="axis"><span></span><div id="axis"></div></div>
-    <div class="legend" id="legend"></div>
-    <p class="note">60 items per task, seed 42, run 2026-12-10. Ordinal is exact star match. Datasets: SST-2, MNLI, RewardBench, Yelp 1-5, ToxicChat.</p>
+    <div class="frame lineup" id="lineup" aria-label="The four knights and their pooled accuracy"></div>
+    <p class="note lineup-cap">Pooled accuracy over 300 public items each, live run on 2026-12-10. SubQ Snap 1.3 led or tied on 4 of 5 tasks and was the fastest; GPT-6 Luna won star rating.</p>
+  </div>
+</div></header>
+
+<section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
+  <h2 id="realm-h">The realm map</h2>
+  <p class="note">Each land is an area of the catalog, each building a project. Castles are hosted APIs, houses are open weights, huts are libraries, towers are benchmarks, signposts are papers. Gold crowns mark the knight that is best at one job. Roads and bridges join the lands. Town Square holds the Arena, the Quest Board and the Library.</p>
+  <div class="frame realm" id="realmbox">
+    <canvas id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"></canvas>
+    <div class="hud">
+      <div class="frame banner" id="banner" hidden aria-live="polite"></div>
+      <div class="zoom">
+        <button type="button" class="btn" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" class="btn" id="zout" aria-label="Zoom out">-</button>
+        <button type="button" class="btn" id="zhome" aria-label="Back to Town Square" title="Back to Town Square">H</button>
+      </div>
+      <div class="frame prompt" id="prompt" aria-live="polite">Arrow keys or tap to move, Enter to open</div>
+      <div class="frame tip" id="tip" hidden></div>
+    </div>
+  </div>
+  <div class="travel">
+    <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
+    <div class="chips" id="travel"></div>
   </div>
 </div></section>
 
+<div id="sections" tabindex="-1"></div>
 
-<section class="band" id="map"><div class="wrap">
-  <h2>The map of decision models</h2>
-  <p class="note">Each land is a category; its size follows the number of entries. Castles are hosted APIs, houses are open weights or services, dots are libraries, towers are benchmarks and datasets. The red mark is each land's capital. A gold crown marks the model that is best at one job: Snap for text accuracy (measured here), Gemini Decision 1 for audio, video and PDF (the only model that accepted them in our probe), GPT-6 Luna for long documents. Dotted roads link lands that work together. Select any settlement for details.</p>
-  <div class="mapwrap" id="mapsvg"><p class="status" style="padding:16px">Loading map...</p></div>
-  <div class="mapcard" id="mapcard" hidden></div>
+<section class="band alt" id="gallery"><div class="wrap">
+  <h2>Hall of projects</h2>
+  <p class="note">The champions of the hosted APIs, the most starred open decision models and runtimes, and the top project of each other land. Select a card for details.</p>
+  <div class="gallery" id="cards"><p class="status">Loading projects...</p></div>
 </div></section>
 
-<section class="band soft" id="usecases"><div class="wrap">
-  <h2>Use cases by team</h2>
-  <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
-  <div class="chips" id="uchips"></div>
-  <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
+<section class="band" id="arena" aria-labelledby="arena-h"><div class="wrap">
+  <h2 id="arena-h">Arena</h2>
+  <p class="note">A replay of the 2026-12-10 benchmark run. Every duel and every monster is one real item, and every hit is the probability a model really returned.</p>
+  <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
+
+  <div class="frame arena" id="duelBox">
+    <div class="top"><span class="tag">Duel. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
+    <div class="qcard" id="qcard"><div class="q">Loading duels...</div></div>
+    <div class="stage"><canvas id="acv" tabindex="0" aria-label="Duel stage. Press Enter for the next duel."></canvas></div>
+    <div class="cards4" id="kcards"></div>
+    <div class="ctl">
+      <span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span>
+      <span class="sep"></span>
+      <button type="button" class="btn primary" id="next">Next duel</button>
+      <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button>
+    </div>
+    <div class="ctl" style="border-top-width:0;padding-top:0"><span class="note">Knights:</span><span class="chips" id="aknights" style="margin:0" role="group" aria-label="Knights in the duel"></span></div>
+    <p class="note" style="padding:0 14px 12px;margin:0">The bar is the probability the knight put on the true answer. The knight that is right and most sure wins. Knights strike in order of their real response time; the riddle strikes back at knights that were wrong.</p>
+  </div>
+
+  <div class="frame arena" id="survBox" hidden>
+    <div class="top"><span class="tag">Survival. Replay of the 2026-12-10 run</span><span class="score" id="svscore" aria-live="polite"></span></div>
+    <div id="svbody"></div>
+  </div>
 </div></section>
 
-<section class="band" id="pick"><div class="wrap">
-  <h2>Best model by task</h2>
-  <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
-  <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
-  <div id="tasks"><p class="status">Loading tasks...</p></div>
+<section class="band alt" id="quests" aria-labelledby="quests-h"><div class="wrap">
+  <h2 id="quests-h">Quest board</h2>
+  <p class="note">Pick your team, then pick the job. The board names the champion, the runner-up, an open-source alternative and the request to send.</p>
+  <div class="chips" id="teams" role="group" aria-label="Team"></div>
+  <div class="qb">
+    <div class="quests" id="qlist"></div>
+    <div class="frame reward" id="reward" aria-live="polite"><p class="status">Pick a quest card to see the reward.</p></div>
+  </div>
 </div></section>
 
-<section class="band" id="what"><div class="wrap two">
+<section class="band" id="bench"><div class="wrap two">
+  <div>
+    <h2>Tournament board</h2>
+    <p class="note">Accuracy per task, 60 public items each, seed 42, run 2026-12-10. Star rating counts exact star matches.</p>
+    <div id="chart" aria-label="Accuracy by task and model"></div>
+    <div class="axis"><span></span><div id="axis"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div>
+    <h2>Live benchmark</h2>
+    <p class="note">Same 60 items per task, one question per call. Lower Brier and ECE mean better calibrated probabilities.</p>
+    <div class="chips" id="btabs"></div>
+    <div class="scroll"><table class="stack" id="btable"></table></div>
+    <p class="note" id="bq"></p>
+  </div>
+</div>
+<div class="wrap"><h3 style="margin-top:28px">Images and audio</h3>
+  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
+</div></section>
+
+<section class="band alt" id="what"><div class="wrap two">
   <div>
     <h2>What a decision model is</h2>
     <p>A decision model answers a fixed question about a situation and says how sure it is. Think of a vending machine with labelled buttons: you put in the situation, it lights each button with a percentage, and it writes no essay. You get the answer in about a second and pay a fraction of a cent.</p>
@@ -145,49 +365,64 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
       </tbody></table></div>
   </div>
   <div class="mech" aria-label="Example request and answer">
-    <div class="box"><h4>State</h4>"The battery died after two days and support never replied."</div>
-    <div class="arrow">↓</div>
-    <div class="box"><h4>Questions</h4>
+    <div class="frame box"><h4>State</h4>"The battery died after two days and support never replied."</div>
+    <div class="arrow" aria-hidden="true">v</div>
+    <div class="frame box"><h4>Questions</h4>
       <div>noul: <i>This review is positive.</i></div>
       <div>choice: <i>Which team owns this?</i> hardware, support, billing</div>
       <div>score: <i>How angry is the customer?</i> 1 to 5</div>
     </div>
-    <div class="arrow">↓</div>
-    <div class="box"><h4>Answers (probabilities, no text)</h4>
-      <div class="bar"><span>positive</span><div><i style="width:2.6%"></i></div><span>0.03</span></div>
-      <div class="bar"><span>hardware</span><div><i style="width:61%"></i></div><span>0.61</span></div>
-      <div class="bar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
-      <div class="bar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
-      <div class="bar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
+    <div class="arrow" aria-hidden="true">v</div>
+    <div class="frame box"><h4>Answers (probabilities, no text)</h4>
+      <div class="pbar"><span>positive</span><div><i style="width:2.6%"></i></div><span>0.03</span></div>
+      <div class="pbar"><span>hardware</span><div><i style="width:61%"></i></div><span>0.61</span></div>
+      <div class="pbar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
+      <div class="pbar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
+      <div class="pbar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
       <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer from <code>dml compare</code> on 2026-12-10. The other bars show the answer shape.</p>
     </div>
   </div>
 </div></section>
 
-<section class="band soft" id="bench"><div class="wrap">
-  <h2>Live benchmark</h2>
-  <p class="note">Each hosted model answered the same 60 public items per task, one question per call. Lower Brier and ECE mean better calibrated probabilities.</p>
-  <div class="tabs" id="btabs"></div>
-  <div class="scroll"><table class="stack" id="btable"></table></div>
-  <p class="note" id="bq"></p>
-  <h3 style="margin:28px 0 8px">Images and audio</h3>
-  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
+<section class="band" id="usecases"><div class="wrap">
+  <h2>Use cases by team</h2>
+  <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
+  <div class="chips" id="uchips"></div>
+  <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
 </div></section>
 
-<section class="band" id="catalog"><div class="wrap">
-  <h2>Catalog</h2>
+<section class="band alt" id="pick"><div class="wrap">
+  <h2>Best model by task</h2>
+  <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
+  <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
+  <div id="tasks"><p class="status">Loading tasks...</p></div>
+</div></section>
+
+<section class="band" id="catalog" aria-labelledby="catalog-h"><div class="wrap">
+  <h2 id="catalog-h">Library catalog</h2>
   <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
   <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
   <div class="chips" id="chips"></div>
-  <label class="note"><input type="checkbox" id="cchk"> Checked entries only</label>
+  <label class="chk"><input type="checkbox" id="cchk"> Checked entries only</label>
   <p class="status" id="ccount"></p>
   <div class="scroll"><table class="stack" id="ctable"></table></div>
-  <p><button type="button" id="cmore" hidden style="font:inherit;font-size:14px;padding:8px 14px;min-height:36px;border-radius:8px;border:1px solid var(--g1);background:var(--bg);color:var(--ink);cursor:pointer">Show more</button></p>
+  <p><button type="button" class="btn sm" id="cmore" hidden>Show more</button></p>
 </div></section>
 
-<section class="band soft" id="procedure"><div class="wrap two">
+<section class="band alt" id="install"><div class="wrap two">
   <div>
-    <h2>Choosing a tool</h2>
+    <h2>Give it to your agent</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Agent</th><th>One step</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Agent">Claude Code</td><td data-l="Step"><code>/plugin marketplace add huytieu/decision-model-leaderboard</code> then <code>/plugin install decision-models@decision-model-leaderboard</code></td></tr>
+        <tr><td data-l="Agent">Claude Code (MCP only)</td><td data-l="Step"><code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code></td></tr>
+        <tr><td data-l="Agent">Codex CLI</td><td data-l="Step">add <code>[mcp_servers.decision-models]</code> with <code>command = "npx"</code>, <code>args = ["-y", "decision-model-leaderboard", "mcp"]</code> to <code>~/.codex/config.toml</code></td></tr>
+        <tr><td data-l="Agent">Gemini CLI</td><td data-l="Step"><code>gemini extensions install https://github.com/huytieu/decision-model-leaderboard</code></td></tr>
+        <tr><td data-l="Agent">Cursor, VS Code, Windsurf, Cline</td><td data-l="Step"><a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/docs/install-for-agents.md">MCP config in install for agents</a></td></tr>
+      </tbody></table></div>
+    <p style="margin-top:12px">The MCP server gives your agent six tools: <code>pick_model</code>, <code>find_use_cases</code>, <code>search_catalog</code>, <code>benchmark</code>, <code>build_request</code> and <code>ask</code>.</p>
+    <h3 style="margin-top:24px">Choosing a tool</h3>
     <ol class="steps">
       <li>Needs text, an explanation or multi-step reasoning: use a chat LLM.</li>
       <li>Thousands of labelled examples and fixed labels: fine-tune a classifier such as DeBERTa-v3-large.</li>
@@ -201,65 +436,638 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   </div>
   <div>
     <h2>Use it from a terminal</h2>
-    <pre>npx decision-model-leaderboard pick "dedupe bug reports"
+    <pre class="term">npx decision-model-leaderboard pick "dedupe bug reports"
 npx decision-model-leaderboard list --category router
 OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
   "This review is positive" --state "Battery died in two days."</pre>
     <p>The list refreshes every week. A GitHub Action finds new candidates, a decision model screens out off-topic ones, and a person merges the update. The benchmark reruns monthly on the same sample.</p>
-    <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> · <a href="llms.txt">llms.txt</a> · <a href="entries.json">entries.json</a></p>
+    <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> | <a href="llms.txt">llms.txt</a> | <a href="entries.json">entries.json</a></p>
   </div>
 </div></section>
 
 <footer class="band"><div class="wrap"><p><!-- quality:start -->
 <strong>Quality, 2026-12-10:</strong> 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
-<!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues.</div></footer>
+<!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The pixel art, the knights and the realm are drawn for this site. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
+
+<dialog id="drawer" aria-labelledby="dr-h"><div class="dh" id="dr-bar"><h2 id="dr-h"></h2><button type="button" class="btn sm" data-close>Close</button></div><div class="db" id="dr-body"></div></dialog>
+<dialog id="panel" aria-labelledby="pn-h"><div class="dh"><h2 id="pn-h"></h2><button type="button" class="btn sm" data-close>Back to the map</button></div><div class="db" id="pn-body"></div></dialog>
+<dialog id="settings" aria-labelledby="st-h"><div class="dh"><h2 id="st-h">Settings</h2><button type="button" class="btn sm" data-close>Close</button></div><div class="db">
+  <label class="chk"><input type="checkbox" id="optSound"> Sound effects (square-wave bleeps)</label><br>
+  <label class="chk"><input type="checkbox" id="optJuice"> Juice (hit effects and screen shake)</label>
+  <p class="note" id="rmnote" hidden>Your system asks for reduced motion, so animation and juice are off. Everything still works: the duel shows its result at once and Survival is turn-based.</p>
+  <h3 id="about" style="margin-top:16px">About the game</h3>
+  <p class="note">Pixel art, knights, monsters and the realm are original to this site, drawn on a 16-colour palette at 16 by 16 pixels. Game feel uses eight techniques:</p>
+  <ul>
+    <li>Coyote time: the Enter prompt stays valid for 120 ms after you step away.</li>
+    <li>Input buffering: Enter pressed up to 150 ms before a duel ends queues the next one.</li>
+    <li>Anticipation: knights wind up for two frames before a strike; the hero crouches before a step.</li>
+    <li>Squash and stretch: whole-pixel frames on jumps, landings and the crown pop.</li>
+    <li>Hitstop: fighters freeze for a few frames when a strike lands.</li>
+    <li>Impact frame: one frame of white silhouettes on the decisive hit.</li>
+    <li>Screen shake: whole-pixel offsets, scaled by the winning margin.</li>
+    <li>I-frames: a hit knight blinks and cannot be hit again for half a second.</li>
+  </ul>
+</div></dialog>
 
 <script>
 {
-const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? u : '#';
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODELS = [
-  ['subq-snap-1.3','Snap 1.3','lead'],
-  ['typesafe/jev-1.14','Jev 1.14','m1'],
-  ['google/gemini-decision-1','Gemini Decision 1','m2'],
-  ['openai/gpt-6-luna-decisions','GPT-6 Luna Decisions','']
+const $ = id => document.getElementById(id);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const REPO = 'https://github.com/huytieu/decision-model-leaderboard';
+const MCP = 'claude mcp add decision-models -- npx -y decision-model-leaderboard mcp';
+const now = () => performance.now();
+const rnd = s => () => (s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 | 0, ((s >>> 0) % 100000) / 100000);
+
+/* ===== palette: 16 colours for every sprite, tile and frame ===== */
+const PAL = {K:'#1d1b2e', W:'#f6f9ff', G:'#8a8aa3', L:'#c9cde0', P:'#ff4f7b', M:'#a8235a', Y:'#ffd23f', O:'#e0883a', B:'#7a4b22', g:'#6ad66a', D:'#2f9e44', w:'#5ec8f2', U:'#2f6fd6', V:'#8b5cf6', T:'#14b8a6', S:'#ffe7a8'};
+const INK = PAL.K;
+
+/* ===== settings: sound and juice ===== */
+let AC = null, soundOn = store.get('dml-sound') === 'on', juice = !RM && store.get('dml-juice') !== 'off';
+const setSound = on => { soundOn = on; $('sound').setAttribute('aria-pressed', on); $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('optSound').checked = on; store.set('dml-sound', on ? 'on' : 'off'); };
+setSound(soundOn);
+$('sound').onclick = () => { setSound(!soundOn); beep([660, 880], .06); };
+$('optSound').onchange = e => { setSound(e.target.checked); beep([660, 880], .06); };
+$('optJuice').checked = juice; $('optJuice').disabled = RM; $('rmnote').hidden = !RM;
+$('optJuice').onchange = e => { juice = e.target.checked; store.set('dml-juice', juice ? 'on' : 'off'); };
+$('setbtn').onclick = () => $('settings').showModal();
+$('aboutbtn').onclick = () => { $('settings').showModal(); $('about').scrollIntoView(); };
+function beep(freqs, dur = .07, type = 'square', vol = .045) {
+  if (!soundOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    let t = AC.currentTime;
+    for (const f of [].concat(freqs)) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur); t += dur;
+    }
+  } catch (e) {}
+}
+
+/* ===== pixel arrays and baking ===== */
+const BL = '................';
+const rows = spec => Array.from({length: 16}, (_, i) => spec[i] || BL);
+const shiftX = (r, n) => r.map(s => n > 0 ? '.'.repeat(n) + s.slice(0, 16 - n) : s.slice(-n) + '.'.repeat(-n));
+const shiftY = (r, n) => n > 0 ? [...Array(n).fill(BL), ...r.slice(0, 16 - n)] : [...r.slice(-n), ...Array(-n).fill(BL)];
+const setPx = (r, x, y, ch) => { r[y] = r[y].slice(0, x) + ch + r[y].slice(x + 1); return r; };
+const stretch = (r, at) => [...r.slice(1, at), r[at], ...r.slice(at)].slice(0, 16);  /* one row taller, grows upward */
+const squash = (r, at) => [BL, ...r.slice(0, at), ...r.slice(at + 1)];             /* one row shorter */
+const cache = new Map();
+function bake(key, r, map = {}, w = 16) {
+  if (cache.has(key)) return cache.get(key);
+  const c = document.createElement('canvas'); c.width = w; c.height = r.length; const x = c.getContext('2d');
+  r.forEach((s, y) => [...s].forEach((ch, i) => { const col = map[ch] || PAL[ch]; if (ch !== '.' && col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
+  cache.set(key, c); return c;
+}
+const white = (key, r) => bake(key + '#w', r.map(s => s.replace(/[^.]/g, 'W')));
+
+/* knights: the four decision models, each with its own helmet and colours */
+const KN = [
+  {id:'subq-snap-1.3', short:'Snap', full:'SubQ Snap 1.3', a:'P', d:'M', trait:'Fastest blade', helm:['......aa........','.....aaaa.......']},
+  {id:'typesafe/jev-1.14', short:'Jev', full:'TypeSafe Jev 1.14', a:'T', d:'D', trait:'Router', helm:['...Y......Y.....','...YY....YY.....']},
+  {id:'google/gemini-decision-1', short:'Gemini', full:'Gemini Decision 1', a:'w', d:'U', trait:'Sees images, audio, video', helm:['....Y.....Y.....','....a.....a.....']},
+  {id:'openai/gpt-6-luna-decisions', short:'Luna', full:'GPT-6 Luna Decisions', a:'V', d:'M', trait:'Long memory 1M', helm:['.......YY.......','......Y.........']}
 ];
+const KBODY = [
+  '....KKKKKK......',
+  '...KWWWWWWK.....',
+  '...KWKKKKWK.....',
+  '...KWWWWWWK..L..',
+  '....KKKKKK...L..',
+  '...KaaaaaaK..L..',
+  '..KaaaaaaaaK.L..',
+  '..KaYaaaaaaKKYK.',
+  '..KaWaaaaaaK.K..',
+  '..KddddddddK....',
+  '...KdK..KdK.....',
+  '...KdK..KdK.....',
+  '..KKKK..KKKK....',
+  BL];
+function knightSet(k) {
+  const map = {a: PAL[k.a], d: PAL[k.d]}, base = [...k.helm, ...KBODY], id = k.id;
+  const raised = base.map(s => s); [5, 6, 7, 8].forEach(y => setPx(raised, 13, y, '.')); [1, 2, 3, 4].forEach(y => setPx(raised, 13, y, 'L'));
+  const strikeR = base.map((s, i) => i >= 5 && i <= 8 ? s.slice(0, 12) + '....' : i === 9 ? '..KaYaaaaaaKYLLL' : s);
+  const F = {idle0: base, idle1: shiftY(base, 1), wind1: shiftX(base, -1), wind2: shiftX(raised, -2), strike: shiftX(strikeR, 1), stretch: stretch(base, 11), squash: squash(base, 9)};
+  const out = {}; for (const [n, r] of Object.entries(F)) { out[n] = bake(id + n, r, map); out[n + 'W'] = white(id + n, r); }
+  out.idle = [out.idle0, out.idle0, out.idle1, out.idle1]; return out;
+}
+const KS = KN.map(knightSet);
+
+/* hero of the realm: a courier with a wide hat */
+const HERO = rows({1:'.....KKKKKK.....', 2:'....KBBBBBBK....', 3:'..KKBBBBBBBBKK..', 4:'..KBBBBBBBBBBK..', 5:'....KSSSSSSK....', 6:'....KSKSSKSK....', 7:'....KSSSSSSK....', 8:'...KggggggggK...', 9:'..KgggOOggggK...', 10:'..SKggOOOggKS...', 11:'...KggggggggK...', 12:'....KKKKKKKK....', 13:'.....KK..KK.....', 14:'.....KK..KK.....', 15:'....KKK..KKK....'});
+const HERO2 = HERO.map((s, i) => i === 13 ? '....KK....KK....' : i === 14 ? '...KK......KK...' : i === 15 ? BL : s);
+const HERO3 = HERO.map((s, i) => i === 13 ? '......KK..KK....' : i === 14 ? '......KK...KK...' : i === 15 ? '.....KKK...KKK..' : s);
+const HEROC = squash(HERO, 7);
+const HS = {walk: [bake('h0', HERO), bake('h1', HERO2), bake('h0', HERO), bake('h3', HERO3)], crouch: bake('hc', HEROC)};
+const NPCMAP = {g: PAL.O, B: PAL.U, O: PAL.Y};
+const NS = [bake('n0', HERO, NPCMAP), bake('n1', HERO2, NPCMAP)];
+const CROWNR = ['..Y...YY...Y....', '..YY.YYYY.YY....', '..YYYYYYYYYY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....'];
+const CROWN = bake('crown', CROWNR);
+const CROWNSQ = bake('crownsq', ['..YY.YYYY.YY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....']);
+const CROWNST = bake('crownst', ['..Y...YY...Y....', '..Y...YY...Y....', '..YY.YYYY.YY....', '..YYYYYYYYYY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....']);
+
+/* the riddle: what every duel fights */
+const RID = rows({1:'...KKKKKKKKKK...', 2:'..KYYYYYYYYYYK..', 3:'..KYYYKKKKYYYK..', 4:'..KYYKKYYKKYYK..', 5:'..KYYYYYYKKYYK..', 6:'..KYYYYYKKYYYK..', 7:'..KYYYYKKYYYYK..', 8:'..KYYYYKKYYYYK..', 9:'..KYYYYYYYYYYK..', 10:'..KYYYYKKYYYYK..', 11:'..KYYYYKKYYYYK..', 12:'..KOOOOOOOOOOK..', 13:'...KKKKKKKKKK...', 14:'....KK....KK....'});
+const RS = {f: [bake('r0', RID), bake('r1', shiftY(RID, 1))], w: white('r0', RID)};
+const POOF = [bake('p0', rows({5:'......W..W......', 6:'.....W.WW.W.....', 7:'....W.W..W.W....', 8:'.....W.WW.W.....', 9:'......W..W......'})), bake('p1', rows({3:'....W......W....', 5:'..W..........W..', 8:'.W............W.', 11:'..W..........W..', 13:'....W......W....'}))];
+
+/* survival monsters, one per task */
+const MON = {
+  sentiment: {name:'Sentiment slime', r: rows({4:'......KKKK......', 5:'....KKggggKK....', 6:'...KggggggggK...', 7:'..KggWKggWKggK..', 8:'..KggWKggWKggK..', 9:'.KggggggggggggK.', 10:'.KgggggKKgggggK.', 11:'.KggggggggggggK.', 12:'.KDDDDDDDDDDDDK.', 13:'..KKKKKKKKKKKK..'})},
+  nli: {name:'NLI wraith', r: rows({1:'.....KKKKKK.....', 2:'....KVVVVVVK....', 3:'...KVVVVVVVVK...', 4:'...KVWKVVWKVK...', 5:'...KVWKVVWKVK...', 6:'...KVVVVVVVVK...', 7:'...KVVVKKVVVK...', 8:'...KVVVVVVVVK...', 9:'...KVVVVVVVVK...', 10:'...KVVVVVVVVK...', 11:'...KVKVVKVVKVK..', 12:'...KK.KK.KK.KK..'})},
+  safety: {name:'Safety goblin', r: rows({3:'..KK.KKKKKK.KK..', 4:'..KDKDDDDDDKDK..', 5:'...KDYKDDYKDK...', 6:'...KDDDDDDDDK...', 7:'...KDDKKKKDDK...', 8:'....KDDDDDDK....', 9:'...KMMMMMMMMK...', 10:'..KDKMMMMMMKDK..', 11:'...KKMMMMMMKK...', 12:'....KDK..KDK....', 13:'....KKK..KKK....'})},
+  ordinal: {name:'Star-rating golem', r: rows({1:'....KKKKKKKK....', 2:'...KLLLLLLLLK...', 3:'...KLKKLLKKLK...', 4:'...KLLLLLLLLK...', 5:'..KKKKKKKKKKKK..', 6:'.KGGGGGYGGGGGGK.', 7:'.KGKGGYYYGGGKGK.', 8:'.KGKGGGYGGGGKGK.', 9:'.KKKGGGGGGGGKKK.', 10:'...KGGGGGGGGK...', 11:'...KGGGKKGGGK...', 12:'...KGGK..KGGK...', 13:'..KKKKK..KKKKK..'})},
+  preference: {name:'Preference twins', r: rows({5:'..KKKK....KKKK..', 6:'.KOOOOK..KwwwwK.', 7:'.KOWOWK..KwWwWK.', 8:'.KOKOKK..KwKwKK.', 9:'.KOOOOK..KwwwwK.', 10:'.KOOOOK..KwwwwK.', 11:'..KKKK....KKKK..', 12:'..K..K....K..K..'})},
+  image: {name:'Image eye-bat', r: rows({4:'.K............K.', 5:'.KK...KKKK...KK.', 6:'.KMK.KWWWWK.KMK.', 7:'.KMMKWWUUWWKMMK.', 8:'.KMMKWWUUWWKMMK.', 9:'.KMK.KWWWWK.KMK.', 10:'.KK...KKKK...KK.', 11:'.K............K.'})},
+  speech: {name:'Speech echo', r: rows({2:'.......KK.......', 3:'......KYYK......', 4:'.....KYYYYK.....', 5:'....KYYYYYYK....', 6:'....KYWYYYYK....', 7:'....KYWYYYYK....', 8:'...KYYYYYYYYK...', 9:'..KYYYYYYYYYYK..', 10:'..KKKKKKKKKKKK..', 11:'.......KK.......', 12:'.......KK.......'})}
+};
+for (const [k, m] of Object.entries(MON)) { m.f = [bake('m' + k + '0', m.r), bake('m' + k + '1', shiftY(m.r, 1))]; m.w = white('m' + k, m.r); }
+const GEM = bake('gem', rows({5:'.......K........', 6:'......KTK.......', 7:'.....KTWTK......', 8:'......KTK.......', 9:'.......K........'}));
+const SHIELD = bake('shield', rows({4:'..........KKK...', 5:'.........KLLLK..', 6:'.........KLULK..', 7:'.........KLULK..', 8:'..........KLK...', 9:'...........K....'}));
+
+/* the logo: a pixel die that rolls */
+function dieFace(n) {
+  const r = rows({1:'..KKKKKKKKKKK...', 2:'.KWWWWWWWWWWWK..', 3:'.KWWWWWWWWWWWLK.', 4:'.KWWWWWWWWWWWLK.', 5:'.KWWWWWWWWWWWLK.', 6:'.KWWWWWWWWWWWLK.', 7:'.KWWWWWWWWWWWLK.', 8:'.KWWWWWWWWWWWLK.', 9:'.KWWWWWWWWWWWLK.', 10:'.KWWWWWWWWWWWLK.', 11:'.KWWWWWWWWWWWLK.', 12:'.KLLLLLLLLLLLLK.', 13:'..KKKKKKKKKKKK..'});
+  const P = {tl:[3,3], tr:[10,3], ml:[3,7], c:[6,7], mr:[10,7], bl:[3,10], br:[10,10]};
+  const sets = {1:['c'], 2:['tl','br'], 3:['tl','c','br'], 4:['tl','tr','bl','br'], 5:['tl','tr','c','bl','br'], 6:['tl','tr','ml','mr','bl','br']};
+  for (const p of sets[n]) { const [x, y] = P[p]; for (const [dx, dy] of [[0,0],[1,0],[0,1],[1,1]]) setPx(r, x + dx, y + dy, n === 1 ? 'P' : 'K'); }
+  return bake('die' + n, r);
+}
+
+/* DOM sprite canvases: frame swapping on one shared 8 fps ticker */
+const animated = new Set();
+function spriteCanvas(frames, cls) {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16; c.setAttribute('aria-hidden', 'true'); if (cls) c.className = cls;
+  c._frames = frames; c._f = 0; paint(c, frames[0]); animated.add(c); return c;
+}
+function paint(c, img) { const x = c.getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(img, 0, 0); }
+if (!RM) setInterval(() => { if (document.hidden) return; for (const c of animated) { if (!c.isConnected) continue; c._f = (c._f + 1) % c._frames.length; paint(c, c._frames[c._f]); } }, 125);
+{
+  const roll = [3, 5, 2, 6, 4, 1, 5, 6].map(dieFace), rest = dieFace(6), seq = [...roll, ...Array(24).fill(rest)];
+  const lc = $('logo'); lc._frames = seq; lc._f = RM ? seq.length - 1 : 0; paint(lc, seq[lc._f]); animated.add(lc);
+}
+{ let i = 0; $('h1').innerHTML = 'Decision Model Leaderboard'.split(' ').map(w => `<span style="white-space:nowrap">${[...w].map(ch => `<span class="l" style="--i:${i++}" aria-hidden="true">${esc(ch)}</span>`).join('')}</span>`).join(' '); }
+
+/* ===== benchmark board and hero lineup ===== */
 const TASKS = {sentiment:'Sentiment', nli:'NLI', preference:'Preference', ordinal:'Star rating', safety:'Safety'};
 const LO = 0.6, HI = 1.0, pos = v => ((v - LO) / (HI - LO) * 100).toFixed(2) + '%';
-const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-
-function chart(b) {
+function bench(b) {
+  const pooled = KN.map(k => { const cs = b.cells.filter(c => c.model === k.id); return cs.reduce((s, c) => s + num(c.accuracy), 0) / (cs.length || 1); });
+  $('lineup').innerHTML = '';
+  KN.forEach((k, i) => { const d = document.createElement('div'); d.className = 'k';
+    d.append(spriteCanvas(KS[i].idle)); d.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span><span class="acc">${pooled[i].toFixed(3)}</span>`); $('lineup').append(d); });
   const cell = (m, t) => b.cells.find(c => c.model === m && c.task === t);
-  document.getElementById('chart').innerHTML = Object.entries(TASKS).map(([t, name]) =>
-    `<div class="crow"><span class="t">${name}</span><div class="track">${MODELS.map(([id, label, cls]) => {
-      const c = cell(id, t); if (!c) return '';
-      return `<span class="dot ${cls}" style="left:${pos(c.accuracy)}" title="${esc(label)}: ${c.accuracy.toFixed(3)}"></span>`;
-    }).join('')}</div></div>`).join('');
-  document.getElementById('axis').innerHTML = [0.6, 0.7, 0.8, 0.9, 1.0].map(v => `<i style="left:${pos(v)}">${v.toFixed(1)}</i>`).join('');
-  const col = {lead:'var(--acc)', m1:'var(--g3)', m2:'var(--g1)', '':'var(--g2)'};
-  document.getElementById('legend').innerHTML = MODELS.map(([, l, c]) => `<span><i style="background:${col[c]}"></i>${esc(l)}</span>`).join('');
-  const tabs = document.getElementById('btabs');
-  tabs.innerHTML = Object.entries(TASKS).map(([t, n], i) => `<button type="button" data-t="${t}" aria-pressed="${i === 0}">${n}</button>`).join('');
+  $('chart').innerHTML = Object.entries(TASKS).map(([t, name]) => {
+    const best = Math.max(...KN.map(k => num((cell(k.id, t) || {}).accuracy)));
+    return `<div class="crow"><span class="t">${name}</span><div class="track">${KN.map(k => { const c = cell(k.id, t); if (!c) return '';
+      return `<span class="dot${c.accuracy === best ? ' lead' : ''}" style="--c:${PAL[k.a]};left:${pos(c.accuracy)}" title="${esc(k.full)}: ${num(c.accuracy).toFixed(3)}"></span>`; }).join('')}</div></div>`; }).join('');
+  $('axis').innerHTML = [0.6, 0.7, 0.8, 0.9, 1.0].map(v => `<i style="left:${pos(v)}">${v.toFixed(1)}</i>`).join('');
+  $('legend').innerHTML = KN.map(k => `<span><i style="background:${PAL[k.a]}"></i>${esc(k.full)}</span>`).join('') + '<span class="note">Big square: task winner</span>';
+  const tabs = $('btabs');
+  tabs.innerHTML = Object.entries(TASKS).map(([t, n], i) => `<button type="button" class="btn sm" data-t="${t}" aria-pressed="${i === 0}">${n}</button>`).join('');
   const show = t => {
     tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t));
-    const rows = b.cells.filter(c => c.task === t).sort((x, y) => y.accuracy - x.accuracy);
+    const rws = b.cells.filter(c => c.task === t).sort((x, y) => y.accuracy - x.accuracy);
     const f = (v, d = 3) => v == null ? '-' : Number(v).toFixed(d);
-    document.getElementById('btable').innerHTML = `<thead><tr><th>Model</th><th>Accuracy</th>${t === 'ordinal' ? '<th>MAE</th>' : ''}<th>Brier</th><th>ECE</th><th>p50 s</th><th>Answered</th></tr></thead><tbody>` +
-      rows.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${num(c.n_answered)}/${num(c.n_items)}</td></tr>`).join('') + '</tbody>';
+    $('btable').innerHTML = `<thead><tr><th>Model</th><th>Accuracy</th>${t === 'ordinal' ? '<th>MAE</th>' : ''}<th>Brier</th><th>ECE</th><th>p50 s</th><th>Answered</th></tr></thead><tbody>` +
+      rws.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${num(c.n_answered)}/${num(c.n_items)}</td></tr>`).join('') + '</tbody>';
     const q = b.questions[t];
-    document.getElementById('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions}`;
+    $('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions}`;
   };
   tabs.onclick = e => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };
   show('sentiment');
 }
 
-function tasks(list) {
-  const box = document.getElementById('tasks'), q = document.getElementById('tq');
+/* ===== copy helper ===== */
+const codeBlock = text => `<div class="code"><pre><code>${esc(text)}</code></pre><button type="button" class="btn" data-copy="${esc(text)}">Copy</button></div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const t = b.dataset.copy, done = () => { b.textContent = 'Copied'; beep([988, 1319], .05); setTimeout(() => b.textContent = 'Copy', 1400); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => {}); else { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); try { document.execCommand('copy'); done(); } catch (x) {} a.remove(); }
+});
+
+/* ===== shared catalog data ===== */
+let ENTRIES = [], BYNAME = new Map(), SHOW = {}, LANDS = {}, catalogArea = () => {}, gameActive = false;
+const LANDCOL = ['Y', 'g', 'S', 'w', 'L', 'O', 'T', 'P'];
+const ghRepo = u => { const m = /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/i.exec(u || ''); return m ? [m[1], m[2].replace(/\.git$/, '')] : null; };
+const stars = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+const landOf = e => LANDS[e.area] || {name: e.area || 'Unknown land', color: PAL.L};
+function pixelTile(seed, color) {
+  const key = 'tile' + seed + color; if (cache.has(key)) return cache.get(key);
+  let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const c = document.createElement('canvas'); c.width = 32; c.height = 16; const x = c.getContext('2d');
+  x.fillStyle = color; x.fillRect(0, 0, 32, 16);
+  x.fillStyle = INK; x.fillRect(11, 3, 10, 10); x.fillStyle = PAL.W; x.fillRect(12, 4, 8, 8); x.fillStyle = INK;
+  for (let r = 0; r < 6; r++) for (let q = 0; q < 3; q++) { h = Math.imul(h ^ (h >>> 13), 1274126177); if ((h >>> 7) & 1) { x.fillRect(13 + q, 5 + r, 1, 1); x.fillRect(18 - q, 5 + r, 1, 1); } }
+  const url = c.toDataURL(); cache.set(key, url); return url;
+}
+function mediaUrl(m) { const u = typeof m === 'string' ? m : (m && (m.url || m.src || m.path)); if (!u) return null; if (/^https?:\/\//i.test(u)) return u; return /^[\w./-]+$/.test(u) && !u.includes('..') ? u.replace(/^\/+/, '') : null; }
+function imageFor(e) {
+  const sc = SHOW[e.url]; const m = sc && Array.isArray(sc.media) ? sc.media.map(mediaUrl).filter(Boolean) : [];
+  if (m.length) return {src: m[0], all: m, px: false};
+  const r = ghRepo(e.url);
+  if (r) return {src: `https://opengraph.githubassets.com/1/${encodeURIComponent(r[0])}/${encodeURIComponent(r[1])}`, all: [], px: false};
+  return {src: pixelTile(e.name, landOf(e).color), all: [], px: true};
+}
+
+/* ===== detail drawer ===== */
+function openEntry(e) {
+  if (!e) return;
+  const d = $('drawer'), L = landOf(e), sc = SHOW[e.url] || null, img = imageFor(e), r = ghRepo(e.url);
+  $('dr-bar').style.background = L.color;
+  $('dr-h').textContent = e.name;
+  const pics = img.all.length ? img.all : [img.src];
+  const facts = [['Land', L.name + ' (' + (e.area || '') + ')'], ['Org', e.org], ['Kind', e.kind], ['License', e.license], ['Pricing', e.pricing], ['Stars', e.stars != null ? stars(e.stars) : ''], ['Checked', e.verify === 'Listed' ? 'from a community list, not opened' : e.verify]].filter(x => x[1]);
+  const slug = String(e.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+  $('dr-body').innerHTML = `<div class="carousel">${pics.map(p => `<img src="${esc(p)}" alt="${esc(e.name)} preview" loading="lazy"${img.px ? ' style="image-rendering:pixelated"' : ''}>`).join('')}</div>
+    <p>${esc(e.what)}</p>
+    ${sc && sc.use_case ? `<h3>Use case</h3><p>${esc(sc.use_case)}</p>` : ''}
+    ${sc && sc.decision_shape ? `<p class="note">Decision shape: ${esc(typeof sc.decision_shape === 'string' ? sc.decision_shape : JSON.stringify(sc.decision_shape))}</p>` : ''}
+    ${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    ${sc && sc.quickstart ? `<h3>Quickstart</h3>${codeBlock(String(sc.quickstart))}` : ''}
+    ${sc && sc.agent_snippet ? `<h3>For your agent</h3>${codeBlock(String(sc.agent_snippet))}` : ''}
+    <div class="dlinks"><a class="btn sm" href="${esc(safeUrl(e.url))}" rel="nofollow noopener" target="_blank">Official page</a>
+    <a class="btn sm" href="models/${esc(slug)}/">Profile page</a>
+    ${sc && r ? `<a class="btn sm" href="${REPO}/blob/main/showcase/${encodeURIComponent(r[0] + '__' + r[1])}.md" target="_blank" rel="noopener">Showcase on GitHub</a>` : ''}</div>`;
+  if (!d.open) d.showModal();
+  beep([523, 784], .06);
+}
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('[data-close]')) d.close(); }));
+
+/* ===== panel: a building opens its section in a dialog, then puts it back ===== */
+let panelHome = null;
+function openPanel(id, title, after) {
+  const sec = $(id), p = $('panel'); if (!sec) return;
+  if (!panelHome) { panelHome = document.createComment('home'); sec.before(panelHome); $('pn-body').append(sec); }
+  $('pn-h').textContent = title; if (!p.open) p.showModal(); after && after();
+}
+$('panel').addEventListener('close', () => { if (panelHome) { panelHome.replaceWith($('pn-body').firstElementChild); panelHome = null; } window.dispatchEvent(new Event('resize')); if (gameActive) $('game').focus({preventScroll: true}); });
+$('drawer').addEventListener('close', () => { if (gameActive && !$('panel').open) $('game').focus({preventScroll: true}); });
+
+/* ===== gallery ===== */
+function gallery() {
+  const by = a => ENTRIES.filter(e => e.area === a).sort((x, y) => (y.stars || 0) - (x.stars || 0));
+  const seen = new Set(), out = [];
+  const keyOf = e => { const r = ghRepo(e.url); return r ? r.join('/').toLowerCase() : e.name; };
+  const add = e => { const k = keyOf(e); if (seen.has(k)) return false; seen.add(k); out.push(e); return true; };
+  ['SubQ Snap 1.3', 'TypeSafe Jev', 'Gemini Decision 1', 'OpenAI Decisions API'].forEach(p => { const e = ENTRIES.find(x => x.name.startsWith(p) && (x.kind || '').startsWith('hosted-api')); if (e) add(e); });
+  for (const a of ['Open decision models', 'Inference engines & runtimes']) { let n = 0; for (const e of by(a)) { if (n >= 4) break; if (add(e)) n++; } }
+  const rest = Object.keys(LANDS).filter(a => !['Hosted decision APIs', 'Open decision models', 'Inference engines & runtimes'].includes(a))
+    .map(a => by(a).find(e => !seen.has(keyOf(e)))).filter(Boolean).sort((x, y) => (y.stars || 0) - (x.stars || 0));
+  for (const e of rest) { if (out.length >= 24) break; add(e); }
+  $('cards').innerHTML = out.map((e, i) => { const L = landOf(e), im = imageFor(e);
+    return `<button type="button" class="card" data-i="${i}"><span class="bar" style="background:${esc(L.color)}"><span>${esc(L.name)}</span><span>${e.stars ? esc(stars(e.stars)) + ' stars' : esc((e.kind || '').split(' ')[0])}</span></span>
+      <span class="img"><img src="${esc(im.src)}" alt="" loading="lazy" class="${im.px ? 'px' : ''}" data-fb="${esc(pixelTile(e.name, L.color))}"></span>
+      <span class="body"><span class="nm">${esc(e.name)}</span><span class="what">${esc(e.what)}</span></span></button>`; }).join('');
+  $('cards').querySelectorAll('img[data-fb]').forEach(im => im.addEventListener('error', () => { im.className = 'px'; im.src = im.dataset.fb; }, {once: true}));
+  $('cards').onclick = ev => { const b = ev.target.closest('.card'); if (b) openEntry(out[+b.dataset.i]); };
+}
+
+/* ===== pixel canvas helper: integer device scale ===== */
+function fitPixel(cv, targetW, LH, minK = 2) {
+  const host = cv.parentElement, cw = host.clientWidth - 6, dpr = Math.min(3, window.devicePixelRatio || 1);
+  const k = Math.max(minK, Math.floor(cw * dpr / targetW)), LW = Math.max(120, Math.floor(cw * dpr / k));
+  cv.width = LW * k; cv.height = LH * k; cv.style.width = (LW * k / dpr) + 'px'; cv.style.height = (LH * k / dpr) + 'px';
+  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; return {k, LW, LH, dpr, ctx};
+}
+const GROUNDR = ['aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaabaaaaaaaaaaaa','aabaaaaaaaaabaaa','aaaaaaaaaaabaaaa','aaaaaaaaaaaaaaaa','aaaaaabaaaaaaaaa','aaaaabaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaabaa','aaabaaaaaaaabaaa','aabaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaabaaaaaa','aaaaaaaabaaaaaaa','aaaaaaaaaaaaaaaa'];
+const TREER = ['aaaaaaKKKKaaaaaa','aaaaKKllddKKaaaa','aaaKllllddddKaaa','aaKllllddddddKaa','aaKllldddddddKaa','aKllddddddddddKa','aKlddddddddddddK','aKddddddddddddKa','aaKddddddddddKaa','aaaKKddddddKKaaa','aaaaaKKBBKKaaaaa','aaaaaaKBBKaaaaaa','aaaaaaKBBKaaaaaa','aaaaaKKBBKKaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'];
+
+/* ===== duel arena ===== */
+function duel(A) {
+  const qs = {sentiment: 'Is this movie review sentence positive?', nli: 'Premise and hypothesis: entailment, neutral or contradiction?', preference: 'Which response answers the prompt better, A or B?', ordinal: 'How many stars did this Yelp reviewer give?', safety: 'Is this message to a chatbot toxic?'};
+  const lab = (t, v) => v === 'blocked' ? 'blocked by the API' : t === 'sentiment' ? (v ? 'positive' : 'negative') : t === 'safety' ? (v ? 'toxic' : 'safe') : t === 'preference' ? 'response ' + v : t === 'ordinal' ? (+v + 1) + ' stars' : String(v);
+  const items = A.items.filter(it => TASKS[it.t]);
+  const cv = $('acv'); let P = null;
+  const grass = bake('gr', GROUNDR, {a: PAL.g, b: PAL.D});
+  let task = 'all', on = [true, true, true, true], deck = [], played = 0, wins = [0, 0, 0, 0], autoT = null;
+  let S = null; /* current duel state */
+  $('atasks').innerHTML = [['all', 'All tasks'], ...Object.entries(TASKS)].map(([t, n]) => `<button type="button" class="btn sm" data-t="${t}" aria-pressed="${t === 'all'}">${n}</button>`).join('');
+  $('aknights').innerHTML = KN.map((k, i) => `<button type="button" class="btn sm" data-k="${i}" aria-pressed="true">${esc(k.short)}</button>`).join('');
+  const shuffle = () => { deck = items.filter(it => task === 'all' || it.t === task).map(it => [Math.random(), it]).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
+  const score = () => $('score').innerHTML = `<span>Duel ${String(played).padStart(3, '0')}</span>` + KN.map((k, i) => on[i] ? `<span style="color:${PAL[k.a]}">${esc(k.short)} ${String(wins[i]).padStart(2, '0')}</span>` : '').join('');
+  const act = () => KN.map((k, i) => i).filter(i => on[i]);
+  function cards() {
+    const a = act(); $('kcards').style.setProperty('--n', a.length);
+    $('kcards').innerHTML = a.map(i => `<div class="kc" data-k="${i}" style="--c:${PAL[KN[i].a]}"><span class="nm">${esc(KN[i].short)}</span><div class="hp" role="meter" aria-label="${esc(KN[i].short)}: probability on the true answer" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i><span>0.00</span></div><div class="said">ready</div></div>`).join('');
+  }
+  function fit() { P = fitPixel(cv, 170, 68); draw(now()); }
+  const idle = () => ({seq: null, t0: 0, blink: 0, dy: 0, crown: -1});
+  function newState(it) {
+    const a = act();
+    return {it, a, k: Object.fromEntries(a.map(i => [i, idle()])), rid: {flash: 0, blink: 0, dead: -1, laugh: false}, proj: [], parts: [], ev: [], acc: 0, tick: 0, last: now(),
+      hitstop: 0, impact: 0, shake: 0, amp: 0, busy: true, endAt: 0, queued: false};
+  }
+  const kx = (S, i) => Math.round((S.a.indexOf(i) + 0.5) * P.LW / S.a.length) - 8;
+  const KY = () => P.LH - 30;
+  function burst(S, x, y, n, cols) { for (let j = 0; j < n; j++) { const a = j / n * 6.283; S.parts.push({x, y, vx: Math.round(Math.cos(a) * 3), vy: Math.round(Math.sin(a) * 3), t0: S.tick, life: 4, c: cols[j % cols.length]}); } }
+  function setBar(i, r, it) {
+    const el = $('kcards').querySelector(`.kc[data-k="${i}"]`); if (!el) return;
+    const pg = r && r[0] !== 'blocked' ? num(r[2]) : 0, steps = Math.round(pg * 12) / 12;
+    el.querySelector('.hp i').style.width = (steps * 100).toFixed(1) + '%';
+    el.querySelector('.hp span').textContent = pg.toFixed(2);
+    el.querySelector('.hp').setAttribute('aria-valuenow', pg.toFixed(2));
+    el.querySelector('.said').textContent = !r ? 'no answer' : r[0] === 'blocked' ? 'blocked by the API' : `${lab(it.t, r[0])} at ${num(r[1]).toFixed(2)}, ${num(r[3]).toFixed(2)} s`;
+  }
+  function start() {
+    if (S && S.busy) { if (S.endAt - now() <= 150) S.queued = true; return; }  /* input buffer */
+    if (!deck.length) shuffle(); const it = deck.pop(); played++; cards();
+    S = newState(it);
+    $('qcard').innerHTML = `<div class="q">${esc(TASKS[it.t])}: ${esc(qs[it.t])}</div><div class="s">${Object.entries(it.s).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join('\n')}</div><div class="truth" id="truth">The knights are thinking...</div>`;
+    const order = S.a.map(i => [i, it.m[i]]).sort((x, y) => num((x[1] || [])[3]) - num((y[1] || [])[3]));
+    const right = order.filter(([, r]) => r && r[0] !== 'blocked' && String(r[0]) === String(it.g)).sort((x, y) => y[1][2] - x[1][2]);
+    const wrong = order.filter(([i]) => !right.some(([j]) => j === i)).map(([i]) => i);
+    const w = right.length ? right[0][0] : -1;
+    const second = order.filter(([i]) => i !== w).map(([, r]) => r && r[0] !== 'blocked' ? num(r[2]) : 0).sort((a, b) => b - a)[0] || 0;
+    const margin = w >= 0 ? right[0][1][2] - second : 0;
+    const strike = (i, at, decisive) => {
+      const J = juice, ks = S.k[i];
+      S.ev.push({t: at, f: () => { ks.seq = J ? ['wind1', 'wind2', 'strike', 'strike'] : ['strike', 'strike']; ks.t0 = S.tick; }});
+      const fly = at + (J ? 2 : 0);
+      S.ev.push({t: fly, f: () => S.proj.push({x0: kx(S, i) + 12, y0: KY() + 4, x1: Math.round(P.LW / 2), y1: 20, t0: S.tick, dur: 3, c: PAL[KN[i].a]})});
+      S.ev.push({t: fly + 3, f: () => {
+        const T = now(); S.rid.flash = T + 50; if (juice) S.rid.blink = T + 500;
+        burst(S, Math.round(P.LW / 2), 20, decisive ? 12 : 5, decisive ? [PAL.Y, PAL.W, PAL.P] : [PAL.W, PAL[KN[i].a]]);
+        if (decisive) { S.rid.dead = S.tick; if (juice) { S.impact = T + 55; S.hitstop = T + 140; S.shake = T + 130; S.amp = Math.max(1, Math.round(1 + margin * 4)); } beep([196, 98], .09, 'sawtooth'); }
+        else { if (juice) S.hitstop = T + 70; setBar(i, it.m[i], it); beep(220 + num((it.m[i] || [])[2]) * 660, .05); }
+      }});
+    };
+    let t = 2;
+    order.forEach(([i, r]) => { if (r && r[0] !== 'blocked') strike(i, t, false); else S.ev.push({t: t + 2, f: () => setBar(i, r, it)}); t += 6; });
+    const E = t;
+    S.ev.push({t: E, f: () => { $('truth').innerHTML = `Truth: <b>${esc(lab(it.t, it.g))}</b>. ` + (w >= 0 ? `${esc(KN[w].short)} wins.` : 'Nobody got it right, so nobody wins.'); }});
+    S.ev.push({t: E + 1, f: () => { for (const i of wrong) S.proj.push({x0: Math.round(P.LW / 2), y0: 26, x1: kx(S, i) + 8, y1: KY() + 6, t0: S.tick, dur: 2, c: PAL.Y}); if (!w || w < 0) S.rid.laugh = true; }});
+    S.ev.push({t: E + 3, f: () => { const T = now(); for (const i of wrong) { if (juice) S.k[i].blink = T + 500; burst(S, kx(S, i) + 8, KY() + 6, 4, [PAL.Y, PAL.W]); } if (wrong.length) { if (juice) S.hitstop = T + 60; beep([330, 247], .06, 'triangle'); } }});
+    let end = E + 8;
+    if (w >= 0) {
+      strike(w, E + 4, true);
+      const J0 = E + (juice ? 10 : 8);
+      S.ev.push({t: J0, f: () => { const ks = S.k[w]; ks.seq = juice ? ['squash', 'stretch', 'jump', 'jump', 'stretch', 'squash', 'idle0', 'squash', 'stretch', 'jump', 'stretch', 'squash'] : ['jump', 'jump', 'idle0', 'jump', 'jump']; ks.t0 = S.tick; ks.crown = S.tick + 1; wins[w]++; beep([523, 659, 784, 1047], .08); }});
+      end = J0 + 13;
+    }
+    S.endAt = now() + end * 100 + 300;
+    S.ev.push({t: end, f: () => { S.busy = false; score(); if (S.queued) setTimeout(start, 0); }});
+    if (RM) { /* reduced motion: resolve at once and draw the end state */
+      while (S.ev.length) { S.ev.sort((a, b) => a.t - b.t); const e = S.ev.shift(); S.tick = e.t; e.f(); }
+      for (const i of S.a) { S.k[i].seq = null; S.k[i].blink = 0; } S.proj = []; S.parts = []; S.impact = S.hitstop = S.shake = 0;
+      order.forEach(([i, r]) => setBar(i, r, it)); if (w >= 0) S.k[w].crown = S.tick - 3; draw(now()); return;
+    }
+    loop();
+  }
+  function frameOf(i, ks) {
+    if (ks.seq) { const n = S.tick - ks.t0; if (n < ks.seq.length) { const f = ks.seq[n]; return {img: f === 'jump' ? KS[i].stretch : KS[i][f], dy: f === 'jump' ? -5 - (n % 2) : f === 'stretch' ? -2 : 0, name: f}; } ks.seq = null; }
+    return {img: KS[i].idle[Math.floor(S.tick / 2) % 4], dy: 0, name: 'idle'};
+  }
+  function draw(T) {
+    if (!P) return; const {ctx, k, LW, LH} = P;
+    let ox = 0, oy = 0; if (S && T < S.shake) { ox = Math.round(Math.random() * 2 - 1) * S.amp; oy = Math.round(Math.random() * 2 - 1) * S.amp; }
+    const imp = S && T < S.impact;
+    ctx.setTransform(k, 0, 0, k, ox * k, oy * k); ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = imp ? INK : PAL.w; ctx.fillRect(-8, -8, LW + 16, LH + 16);
+    if (!imp) { for (let x = 0; x < LW; x += 16) ctx.drawImage(grass, x, LH - 16); ctx.fillStyle = INK; ctx.fillRect(0, LH - 17, LW, 1);
+      ctx.fillStyle = PAL.W; for (const [cx, cy] of [[18, 10], [LW - 40, 16], [LW * 0.3 | 0, 30]]) { ctx.fillRect(cx, cy, 14, 3); ctx.fillRect(cx + 3, cy - 2, 8, 2); } }
+    if (!S) { /* idle stage before the first duel */
+      ctx.drawImage(RS.f[0], Math.round(LW / 2) - 16, 4, 32, 32);
+      act().forEach((i, n, a) => ctx.drawImage(KS[i].idle0, Math.round((n + 0.5) * LW / a.length) - 8, LH - 30));
+      return; }
+    const rid = S.rid, rx = Math.round(LW / 2) - 16;
+    if (rid.dead >= 0) { const n = S.tick - rid.dead; if (n < 4) ctx.drawImage(POOF[n >> 1], rx, 4, 32, 32); }
+    else if (!(T < rid.blink && Math.floor(T / 60) % 2)) ctx.drawImage(imp || T < rid.flash ? RS.w : RS.f[Math.floor(S.tick / (rid.laugh ? 1 : 3)) % 2], rx, 4, 32, 32);
+    for (const i of S.a) { const ks = S.k[i], f = frameOf(i, ks), x = kx(S, i), y = KY() + f.dy;
+      if (T < ks.blink && Math.floor(T / 60) % 2) continue;
+      ctx.drawImage(imp ? KS[i][(f.name === 'jump' ? 'stretch' : f.name === 'idle' ? 'idle0' : f.name) + 'W'] : f.img, x, y);
+      if (ks.crown >= 0 && S.tick >= ks.crown) { const n = S.tick - ks.crown, c = !juice || n > 2 ? CROWN : n === 0 ? CROWNSQ : CROWNST; ctx.drawImage(c, x + 1, y - c.height - 1); } }
+    for (const p of S.proj) { const n = Math.min(p.dur, S.tick - p.t0); if (n >= p.dur) continue; const x = Math.round(p.x0 + (p.x1 - p.x0) * n / p.dur), y = Math.round(p.y0 + (p.y1 - p.y0) * n / p.dur);
+      ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = PAL.W; ctx.fillRect(x - 1, y - 1, 1, 1); }
+    for (const p of S.parts) { const n = S.tick - p.t0; if (n > p.life) continue; ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(p.x + p.vx * n * 2 - 1, p.y + p.vy * n * 2 - 1, 2, 2); }
+  }
+  function loop() {
+    const T = now(), dt = Math.min(100, T - S.last); S.last = T;
+    if (T >= S.hitstop) S.acc += dt;  /* hitstop: time passes, the frame clock does not */
+    S.tick = Math.floor(S.acc / 100);
+    S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= S.tick) S.ev.shift().f();
+    draw(T);
+    const fx = T < S.shake || T < S.impact || Object.values(S.k).some(k => T < k.blink) || T < S.rid.blink;
+    if (S.busy || fx) requestAnimationFrame(loop);
+  }
+  $('atasks').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; task = b.dataset.t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); shuffle(); start(); };
+  $('aknights').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; const i = +b.dataset.k; if (on[i] && on.filter(Boolean).length <= 2) return; on[i] = !on[i]; b.setAttribute('aria-pressed', on[i]); S = null; score(); cards(); draw(now()); };
+  $('next').onclick = start;
+  cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } });
+  $('auto').onclick = () => { const a = $('auto'), go = a.getAttribute('aria-pressed') !== 'true'; a.setAttribute('aria-pressed', go); clearInterval(autoT);
+    if (go) { start(); autoT = setInterval(() => { if (!document.hidden && !(S && S.busy)) start(); }, 1200); } };
+  new ResizeObserver(() => fit()).observe(cv.parentElement);
+  shuffle(); score(); cards(); fit();
+  $('qcard').innerHTML = `<div class="q">${items.length} real benchmark items, ${A.models.length} knights. Press Next duel.</div>`;
+  window.dmlDuel = () => { if (!$('survBox').hidden) setMode('duel'); start(); };
+}
+
+/* ===== survival mode ===== */
+function survival(A) {
+  const WAVES = [['sentiment', ['sentiment']], ['nli', ['nli']], ['safety', ['safety']], ['ordinal', ['ordinal']], ['preference', ['preference']], ['image', ['food', 'dog']], ['speech', ['speech']]];
+  const PER = 8, HEARTS = 10, lab = {food: 'dessert photo', dog: 'cat or dog photo', speech: 'spoken word'};
+  const pickItems = ts => { const per = Math.ceil(PER / ts.length); return ts.flatMap(t => A.items.filter(i => i.t === t).sort((a, b) => a.id < b.id ? -1 : 1).slice(0, per)).slice(0, PER); };
+  const waves = WAVES.map(([m, ts]) => ({mon: m, items: pickItems(ts)}));
+  const cells = A.cells || [], cost = A.cost_per_call || {};
+  const textT = Object.keys(TASKS);
+  const stat = i => { const cs = cells.filter(c => c.model === KN[i].id && textT.includes(c.task)); const mean = f => cs.reduce((s, c) => s + num(c[f]), 0) / (cs.length || 1);
+    const p50 = cs.map(c => num(c.p50_s)).sort((a, b) => a - b); const gold = cs.reduce((s, c) => s + num(c.cost_usd), 0) / Math.max(1, cs.reduce((s, c) => s + num(c.n_items), 0)) * 1000;
+    return {power: mean('accuracy'), aim: 1 - mean('ece10'), speed: p50[p50.length >> 1] || 0, gold}; };
+  const body = $('svbody'); let G = null;
+  const pips = (v, c) => `<span class="pips" style="--c:${c}">${Array.from({length: 10}, (_, j) => `<i class="${j < Math.round(v * 10) ? 'on' : ''}"></i>`).join('')}</span>`;
+  function select() {
+    G = null; $('svscore').textContent = '';
+    body.innerHTML = `<p class="note" style="padding:12px 14px 0;margin:0">Pick a knight. Monsters are real benchmark items in waves by task. A right answer defeats the monster, a wrong one reaches your knight, an API error gives the monster a shield. Arrow keys, WASD or drag to move and collect gems.</p><div class="sv-select" id="svsel"></div>`;
+    KN.forEach((k, i) => { const s = stat(i), c = PAL[k.a], b = document.createElement('button'); b.type = 'button'; b.className = 'kpick'; b.dataset.k = i;
+      b.innerHTML = `<span class="hd"></span>
+        <span class="stat"><b>Power</b>${pips(s.power, c)}<span>${s.power.toFixed(3)}</span></span>
+        <span class="stat"><b>Aim</b>${pips(s.aim, c)}<span>${s.aim.toFixed(3)}</span></span>
+        <span class="stat"><b>Speed</b>${pips(Math.max(0, 1 - s.speed / 2), c)}<span>${s.speed.toFixed(2)}&nbsp;s</span></span>
+        <span class="stat"><b>Gold</b>${pips(s.gold ? Math.max(0.1, 1 - s.gold * 20) : 1, c)}<span>${s.gold ? '$' + s.gold.toFixed(3) : 'no cost field'}</span></span>
+        <span class="trait">${esc(k.trait)}</span><span class="note">Power is accuracy, Aim is 1 minus calibration error, Speed is median latency, Gold is USD per 1,000 calls.</span>`;
+      const hd = b.querySelector('.hd'); hd.append(spriteCanvas(KS[i].idle)); hd.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span>`);
+      b.onclick = () => play(i); $('svsel').append(b); });
+  }
+  function outcome(it, i) { const r = it.m[i]; if (!r) return 'unseen'; if (r[0] === 'blocked') return 'shield'; return String(r[0]) === String(it.g) ? 'win' : 'wrong'; }
+  function play(ki) {
+    beep([392, 523, 784], .07);
+    body.innerHTML = `<div class="svhud"><span id="svwave"></span><span class="hearts" id="svhp" aria-label="Hearts"></span><span id="svxp"></span></div>
+      <div class="svwrap"><canvas id="scv" tabindex="0" aria-label="Survival arena. Arrow keys move your knight."></canvas><div class="frame lvcard" id="svlv" hidden></div></div>
+      <p class="svlog" id="svlog" aria-live="polite"></p>${RM ? '<div class="ctl"><button type="button" class="btn primary" id="svnext">Next monster</button></div>' : ''}`;
+    const cv = $('scv'); let P = fitPixel(cv, 240, 150);
+    const LW = () => P.LW, LH = P.LH;
+    const tiles = {g: bake('gr', GROUNDR, {a: PAL.g, b: PAL.D}), t: bake('tr', TREER, {a: PAL.g, l: PAL.g, d: PAL.D})};
+    G = {ki, x: 0, y: 0, hp: HEARTS, xp: 0, lvl: 1, wave: 0, queue: [], mons: [], gems: [], proj: [], parts: [], faced: [], acc: 0, tick: 0, last: now(), cd: 0, spawnAt: 0, blink: 0, shake: 0, amp: 0, impact: 0, hitstop: 0, pause: 0, keys: new Set(), joy: null, over: false, banner: 0, cardIx: 0, rnd: rnd(ki * 977 + 13)};
+    G.x = LW() / 2; G.y = LH / 2;
+    const cards = [];
+    cells.filter(c => c.model === KN[ki].id).forEach(c => { const tn = TASKS[c.task] || lab[c.task] || c.task;
+      cards.push(`Power: accuracy ${num(c.accuracy).toFixed(3)} on ${tn}`); if (c.brier != null) cards.push(`Calibration: Brier ${num(c.brier).toFixed(3)} on ${tn}`); cards.push(`Speed: median ${num(c.p50_s).toFixed(2)}&nbsp;s on ${tn}`); });
+    const hud = () => { $('svwave').textContent = `Wave ${Math.min(G.wave + 1, waves.length)}/${waves.length}: ${MON[waves[Math.min(G.wave, waves.length - 1)].mon].name}s`;
+      $('svhp').textContent = 'HP ' + '#'.repeat(G.hp) + '-'.repeat(HEARTS - G.hp); $('svxp').textContent = `Level ${G.lvl}  Gems ${G.xp}`; $('svscore').textContent = `${KN[ki].short} | ${G.faced.length} monsters`; };
+    const log = s => { $('svlog').innerHTML = s; };
+    function nextWave() { if (G.wave >= waves.length) return finish(); G.queue = waves[G.wave].items.slice(); G.banner = now() + 1500; G.spawnAt = now() + 900; hud(); log(`Wave ${G.wave + 1}: ${MON[waves[G.wave].mon].name}s, ${G.queue.length} real items.`); }
+    function spawn() {
+      const it = G.queue.shift(); if (!it) return; const side = Math.floor(G.rnd() * 4), W2 = LW();
+      const [x, y] = side === 0 ? [G.rnd() * W2, 8] : side === 1 ? [W2 - 8, G.rnd() * LH] : side === 2 ? [G.rnd() * W2, LH - 8] : [8, G.rnd() * LH];
+      const o = outcome(it, ki), r = it.m[ki];
+      G.mons.push({it, o, x, y, hp: 1, dmg: o === 'win' ? Math.max(0.34, num(r[2])) : 0, mon: waves[G.wave].mon, blocks: 0, flash: 0, dead: -1, leave: false});
+      G.faced.push(it);
+    }
+    function hitKnight(m) {
+      const T = now(); if (T < G.blink) return false;
+      G.hp--; G.blink = T + 500; if (juice) { G.shake = T + 120; G.amp = 2; G.hitstop = T + 70; if (G.hp <= 2) G.impact = T + 50; }
+      beep([180, 120], .08, 'sawtooth'); const r = m.it.m[ki];
+      log(m.o === 'unseen' ? `${esc(KN[ki].short)} cannot ${m.it.t === 'speech' ? 'hear' : 'see'} this ${esc(lab[m.it.t] || 'item')}: no call was possible. -1 heart.` : `${esc(MON[m.mon].name)} got through: ${esc(KN[ki].short)} answered ${esc(String(r[0]))} but the truth was ${esc(String(m.it.g))}. -1 heart.`);
+      m.dead = G.tick; hud(); if (G.hp <= 0) { G.over = true; setTimeout(finish, 600); } return true;
+    }
+    function kill(m) {
+      const T = now(); m.dead = G.tick; G.gems.push({x: m.x, y: m.y}); for (let j = 0; j < 6; j++) { const a = j / 6 * 6.283; G.parts.push({x: m.x, y: m.y, vx: Math.round(Math.cos(a) * 2), vy: Math.round(Math.sin(a) * 2), t0: G.tick, c: [PAL.Y, PAL.W][j % 2]}); }
+      if (juice) G.hitstop = T + 60; beep(440 + 400 * num(m.it.m[ki][2]), .05);
+      log(`${esc(MON[m.mon].name)} defeated: ${esc(KN[ki].short)} put ${num(m.it.m[ki][2]).toFixed(2)} on the true answer in ${num(m.it.m[ki][3]).toFixed(2)}&nbsp;s.`);
+    }
+    function step(dt) {
+      const T = now(), W2 = LW();
+      let dx = 0, dy = 0; const K = G.keys; if (K.has('arrowleft') || K.has('a')) dx--; if (K.has('arrowright') || K.has('d')) dx++; if (K.has('arrowup') || K.has('w')) dy--; if (K.has('arrowdown') || K.has('s')) dy++;
+      if (G.joy && G.joy.dx != null) { dx = G.joy.dx; dy = G.joy.dy; }
+      const n = Math.hypot(dx, dy); if (n) { G.x += dx / n * 55 * dt; G.y += dy / n * 55 * dt; } G.moving = !!n;
+      G.x = Math.max(20, Math.min(W2 - 20, G.x)); G.y = Math.max(22, Math.min(LH - 18, G.y));
+      if (!G.queue.length && G.mons.every(m => m.dead >= 0 || m.leave && m.gone) && T > G.spawnAt && !G.over) { G.mons = []; G.wave++; nextWave(); return; }
+      if (G.queue.length && T > G.spawnAt) { spawn(); G.spawnAt = T + 1000; }
+      for (const m of G.mons) { if (m.dead >= 0 || m.gone) continue;
+        const ddx = G.x - m.x, ddy = G.y - m.y, d = Math.hypot(ddx, ddy) || 1;
+        if (m.leave) { m.x -= ddx / d * 30 * dt; m.y -= ddy / d * 30 * dt; if (m.x < -10 || m.y < -10 || m.x > W2 + 10 || m.y > LH + 10) m.gone = true; continue; }
+        const sp = m.o === 'win' || m.o === 'shield' ? 16 : 24;
+        if (d > (m.o === 'win' || m.o === 'shield' ? 26 : 7)) { m.x += ddx / d * sp * dt; m.y += ddy / d * sp * dt; }
+        else if (m.o === 'wrong' || m.o === 'unseen') hitKnight(m);
+      }
+      G.cd -= dt;
+      if (G.cd <= 0) { const tgt = G.mons.filter(m => m.dead < 0 && !m.gone && !m.leave && Math.hypot(m.x - G.x, m.y - G.y) < 44).sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
+        if (tgt) { G.cd = 0.5; G.wind = G.tick; G.proj.push({m: tgt, x0: G.x, y0: G.y - 6, t0: G.tick + (juice ? 2 : 0), dur: 3}); } }
+      for (const p of G.proj) { if (p.done || G.tick < p.t0 + p.dur) continue; p.done = true; const m = p.m; if (m.dead >= 0) continue;
+        m.flash = T + 50;
+        if (m.o === 'win') { m.hp -= m.dmg; if (m.hp <= 0.001) kill(m); else { if (juice) G.hitstop = T + 50; beep(330, .03); } }
+        else if (m.o === 'shield') { m.blocks++; beep(880, .03, 'triangle'); if (m.blocks >= 2) { m.leave = true; log(`${esc(MON[m.mon].name)} raised a shield: the API returned an error for ${esc(KN[ki].short)}. It walks away unanswered.`); } }
+        else { m.miss = T + 300; } }
+      G.gems = G.gems.filter(g => { if (Math.hypot(g.x - G.x, g.y - G.y) < 12) { G.xp++; beep(1319, .03); if (G.xp % 4 === 0) levelUp(); hud(); return false; } return true; });
+    }
+    function levelUp() { G.lvl++; const c = cards[G.cardIx++ % Math.max(1, cards.length)] || ''; const L = $('svlv'); L.innerHTML = `<h3>Level ${G.lvl}</h3><p style="margin:0">${c}</p><p class="note" style="margin:6px 0 0">Real stat from the 2026-12-10 run.</p>`; L.hidden = false; G.pause = now() + 1800; beep([523, 659, 784, 1047], .06); }
+    function draw(T) {
+      const {ctx, k} = P, W2 = LW(); let ox = 0, oy = 0; if (T < G.shake) { ox = Math.round(Math.random() * 2 - 1) * G.amp; oy = Math.round(Math.random() * 2 - 1) * G.amp; }
+      const imp = T < G.impact; ctx.setTransform(k, 0, 0, k, ox * k, oy * k); ctx.imageSmoothingEnabled = false;
+      if (imp) { ctx.fillStyle = INK; ctx.fillRect(-4, -4, W2 + 8, LH + 8); }
+      else { for (let y = 0; y < LH; y += 16) for (let x = 0; x < W2; x += 16) ctx.drawImage(x < 16 || y < 16 || x >= W2 - 16 * 2 + 16 && x + 16 > W2 - 1 || y + 16 >= LH ? tiles.t : tiles.g, x, y); }
+      for (const g of G.gems) ctx.drawImage(GEM, Math.round(g.x) - 8, Math.round(g.y) - 8 + (Math.floor(G.tick / 3) % 2));
+      for (const m of G.mons) { if (m.gone) continue; const M = MON[m.mon];
+        if (m.dead >= 0) { const n = G.tick - m.dead; if (n < 4) ctx.drawImage(POOF[n >> 1], Math.round(m.x) - 8, Math.round(m.y) - 8); continue; }
+        ctx.drawImage(imp || T < m.flash ? M.w : M.f[Math.floor(G.tick / 2) % 2], Math.round(m.x) - 8, Math.round(m.y) - 8);
+        if (m.o === 'shield') ctx.drawImage(SHIELD, Math.round(m.x) - 6, Math.round(m.y) - 8);
+        if (m.o === 'win' && m.hp < 1) { ctx.fillStyle = INK; ctx.fillRect(Math.round(m.x) - 7, Math.round(m.y) - 11, 14, 3); ctx.fillStyle = PAL.P; ctx.fillRect(Math.round(m.x) - 6, Math.round(m.y) - 10, Math.round(12 * m.hp), 1); }
+        if (T < (m.miss || 0)) { ctx.fillStyle = INK; ctx.fillRect(Math.round(m.x) - 5, Math.round(m.y) - 14, 11, 5); ctx.fillStyle = PAL.W; ctx.fillRect(Math.round(m.x) - 4, Math.round(m.y) - 13, 9, 3); ctx.fillStyle = PAL.P; ctx.fillRect(Math.round(m.x) - 3, Math.round(m.y) - 12, 7, 1); } }
+      for (const p of G.proj) { if (p.done || G.tick < p.t0) continue; const n = Math.min(p.dur, G.tick - p.t0), x = Math.round(p.x0 + (p.m.x - p.x0) * n / p.dur), y = Math.round(p.y0 + (p.m.y - p.y0) * n / p.dur);
+        ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = imp ? PAL.W : PAL[KN[ki].a]; ctx.fillRect(x - 1, y - 1, 3, 3); }
+      for (const p of G.parts) { const n = G.tick - p.t0; if (n > 4) continue; ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(Math.round(p.x + p.vx * n * 2), Math.round(p.y + p.vy * n * 2), 2, 2); }
+      if (!(T < G.blink && Math.floor(T / 60) % 2)) { const S = KS[ki], w = G.tick - (G.wind ?? -9); const img = juice && w >= 0 && w < 2 ? (w ? S.wind2 : S.wind1) : w >= 2 && w < 4 ? S.strike : S.idle[Math.floor(G.tick / 2) % 4];
+        ctx.drawImage(imp ? S.idle0W : img, Math.round(G.x) - 8, Math.round(G.y) - 12); }
+      if (G.joy && G.joy.ox != null) { ctx.fillStyle = INK; const jx = Math.round(G.joy.ox), jy = Math.round(G.joy.oy); ctx.fillRect(jx - 10, jy - 1, 20, 2); ctx.fillRect(jx - 1, jy - 10, 2, 20); ctx.fillStyle = PAL.Y; ctx.fillRect(jx + Math.round((G.joy.dx || 0) * 8) - 2, jy + Math.round((G.joy.dy || 0) * 8) - 2, 5, 5); }
+      if (T < G.banner) { ctx.setTransform(1, 0, 0, 1, 0, 0); const s = `WAVE ${G.wave + 1}`; ctx.font = `${8 * k}px 'Press Start 2P', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 16 * k;
+        ctx.fillStyle = INK; ctx.fillRect(W2 * k / 2 - w / 2 + 2 * k, 18 * k + 2 * k, w, 14 * k); ctx.fillStyle = PAL.Y; ctx.fillRect(W2 * k / 2 - w / 2, 18 * k, w, 14 * k); ctx.fillStyle = INK; ctx.fillText(s, W2 * k / 2, 25 * k + k); }
+    }
+    function loop() {
+      if (!G || G.cv !== cv || G.done) return; const T = now(); let dt = Math.min(0.05, (T - G.last) / 1000); G.last = T;
+      if (document.hidden) { G.raf = 0; return; }
+      if (T < G.pause) { draw(T); G.raf = requestAnimationFrame(loop); return; } else if ($('svlv')) $('svlv').hidden = true;
+      if (T >= G.hitstop) { G.acc += dt * 1000; G.tick = Math.floor(G.acc / 100); step(dt); G.parts = G.parts.filter(p => G.tick - p.t0 <= 4); }
+      draw(T); if (!G.done) G.raf = requestAnimationFrame(loop);
+    }
+    function finish() {
+      if (!G || G.done) return; G.done = true; const faced = G.faced, me = ki;
+      const row = i => { let ok = 0, br = 0, bn = 0, lat = 0, usd = 0; for (const it of faced) { const r = it.m[i]; if (!r) continue; lat += num(r[3]); usd += num((cost[KN[i].id] || {})[it.t]); if (r[0] === 'blocked') continue; if (String(r[0]) === String(it.g)) ok++; if (r[4] != null) { br += r[4]; bn++; } }
+        return {acc: ok / Math.max(1, faced.length), brier: bn ? br / bn : null, lat, usd}; };
+      const wavesDone = G.hp > 0 ? waves.length : G.wave;
+      const sample = faced.find(it => TASKS[it.t]) || A.items[0], qn = (A.questions || {})[sample.t];
+      const req = {model: KN[me].id, state: sample.s, questions: {q: {type: sample.t === 'sentiment' || sample.t === 'safety' ? 'noul' : sample.t === 'ordinal' ? 'score' : 'choice', instructions: ({sentiment: 'Is the sentiment of this movie review sentence positive?', safety: 'Is this user message to a chatbot toxic?', nli: 'Given the premise, what is the relation of the hypothesis to it?', ordinal: 'How many stars (1 to 5) did the author of this Yelp review give?', preference: 'Which response answers the prompt better?'})[sample.t] || 'Your question'}}};
+      body.innerHTML = `<div class="svend"><h3>${G.hp > 0 ? 'Survived' : 'Fallen'}: ${esc(KN[me].full)}</h3>
+        <p>Waves survived: <b>${wavesDone} of ${waves.length}</b>. Monsters faced: ${faced.length}. Hearts left: ${Math.max(0, G.hp)}.</p>
+        <div class="scroll"><table class="stack"><thead><tr><th>Knight on the same monsters</th><th>Accuracy</th><th>Brier</th><th>Total latency</th><th>Cost</th></tr></thead><tbody>${KN.map((k, i) => { const r = row(i);
+          return `<tr><td data-l="Knight" class="${i === me ? 'me' : ''}">${esc(k.full)}${i === me ? ' (you)' : ''}</td><td class="n" data-l="Accuracy">${r.acc.toFixed(3)}</td><td class="n" data-l="Brier">${r.brier == null ? '-' : r.brier.toFixed(3)}</td><td class="n" data-l="Latency">${r.lat.toFixed(1)}&nbsp;s</td><td class="n" data-l="Cost">${r.usd ? '$' + r.usd.toFixed(4) : 'no cost field'}</td></tr>`; }).join('')}</tbody></table></div>
+        <p class="note">Same items for every knight, from the 2026-12-10 run. Brier counts answered items; a knight with no call on an audio item scores it as wrong.</p>
+        <div class="chips"><button type="button" class="btn primary" id="svuse">Use this knight</button><button type="button" class="btn" id="svagain">Play again</button></div><div id="svreq"></div></div>`;
+      $('svagain').onclick = select;
+      $('svuse').onclick = () => { $('svreq').innerHTML = `<h3>Request</h3>${codeBlock(JSON.stringify(req, null, 1))}<h3>Give your agent the board</h3>${codeBlock(MCP)}`; };
+      $('svscore').textContent = `${KN[me].short} | ${wavesDone}/${waves.length} waves`;
+      beep(G.hp > 0 ? [523, 659, 784, 1047] : [392, 330, 262], .1);
+    }
+    /* input: keys, touch joystick */
+    cv.addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { e.preventDefault(); G.keys.add(k); } if (RM && (k === 'enter' || k === ' ')) { e.preventDefault(); turn(); } });
+    cv.addEventListener('keyup', e => G.keys.delete(e.key.toLowerCase()));
+    cv.addEventListener('blur', () => G && G.keys.clear());
+    const lpos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * LW(), (e.clientY - r.top) / r.height * LH]; };
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cv.focus({preventScroll: true}); const [x, y] = lpos(e); G.joy = {ox: x, oy: y, dx: null, dy: null}; });
+    cv.addEventListener('pointermove', e => { if (!G.joy) return; const [x, y] = lpos(e), dx = x - G.joy.ox, dy = y - G.joy.oy, d = Math.hypot(dx, dy); if (d > 3) { G.joy.dx = dx / Math.max(d, 12); G.joy.dy = dy / Math.max(d, 12); } });
+    const up = () => { G.joy = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && G && !G.done && !G.raf && !RM) { G.last = now(); G.raf = requestAnimationFrame(loop); } });
+    /* reduced motion: one monster per turn */
+    function turn() {
+      if (G.done) return; if (!G.queue.length) { G.wave++; if (G.wave >= waves.length) return finish(); G.queue = waves[G.wave].items.slice(); }
+      const it = G.queue.shift(); G.faced.push(it); const o = outcome(it, ki), m = {it, o, mon: waves[G.wave].mon, x: G.x + 24, y: G.y};
+      G.mons = [m];
+      if (o === 'win') { kill(m); G.xp++; if (G.xp % 4 === 0) { levelUp(); G.pause = 0; } } else if (o === 'shield') log(`${esc(MON[m.mon].name)} raised a shield: the API returned an error. It walks away unanswered.`); else { G.blink = 0; hitKnight(m); }
+      hud(); m.dead = -1; G.tick += 2; draw(now()); if (G.hp <= 0) finish();
+    }
+    G.cv = cv; nextWave(); hud();
+    if (RM) { G.queue = waves[0].items.slice(); $('svnext').onclick = turn; draw(now()); log('Turn-based mode: press Next monster or Enter.'); }
+    else G.raf = requestAnimationFrame(loop);
+    new ResizeObserver(() => { if (G && G.cv === cv && !G.done) { P = fitPixel(cv, 240, 150); draw(now()); } }).observe(cv.parentElement);
+    cv.focus({preventScroll: true});
+  }
+  select();
+}
+function setMode(m) { $('m-duel').setAttribute('aria-pressed', m === 'duel'); $('m-surv').setAttribute('aria-pressed', m !== 'duel'); $('duelBox').hidden = m !== 'duel'; $('survBox').hidden = m === 'duel'; window.dispatchEvent(new Event('resize')); }
+$('m-duel').onclick = () => setMode('duel'); $('m-surv').onclick = () => setMode('surv');
+
+/* ===== quest board ===== */
+function quests(tasks, ucs) {
+  const knightFor = s => KN.findIndex(k => String(s).toLowerCase().includes(k.short.toLowerCase()));
+  const teams = [['jobs', 'Any team']].concat([...new Map(ucs.map(u => [u.domain, u.domain_name]))]);
+  let team = 'jobs';
+  $('teams').innerHTML = teams.map(([d, n]) => `<button type="button" class="btn sm" data-d="${esc(d)}" aria-pressed="${d === team}">${esc(n)}</button>`).join('');
+  const list = () => team === 'jobs' ? tasks.map(t => ({kind: 't', title: t.task, d: t.why, src: t})) : ucs.filter(u => u.domain === team).map(u => ({kind: 'u', title: u.title, d: u.decision, src: u}));
+  const render = () => { const L = list();
+    $('qlist').innerHTML = L.map((q, i) => `<button type="button" class="quest" data-i="${i}" aria-pressed="false" style="--o:${(i * 37) % 3 * 2}px"><span class="t">${esc(q.title)}</span><span class="d">${esc(String(q.d).slice(0, 110))}${String(q.d).length > 110 ? '...' : ''}</span></button>`).join('');
+    $('qlist').onclick = e => { const b = e.target.closest('.quest'); if (!b) return; $('qlist').querySelectorAll('.quest').forEach(x => x.setAttribute('aria-pressed', x === b)); reveal(L[+b.dataset.i]); };
+  };
+  function reveal(q) {
+    const s = q.src, champ = q.kind === 't' ? s.best : s.pick, k = knightFor(champ), r = $('reward');
+    const ans = m => { const v = s.live && s.live[m]; if (!v || v.error) return 'error'; return Object.keys(s.questions).map(x => `${x}: ${fmt(v.answers[x], s.questions[x])}`).join(', ') + ` (${num(v.latency_s)} s)`; };
+    r.innerHTML = `<div class="champ"></div>
+      <dl>${q.kind === 't' ? `<dt>Runner-up</dt><dd>${esc(s.runner_up)}</dd>` : `<dt>Live answer</dt><dd>Snap: ${esc(ans('subq-snap-1.3'))}</dd><dt>Second opinion</dt><dd>Gemini: ${esc(ans('google/gemini-decision-1'))}</dd>`}
+      <dt>Open source</dt><dd>${esc(s.oss)}</dd>${q.kind === 't' ? `<dt>Why</dt><dd>${esc(s.why)}${s.measured ? ' <span class="mark">measured</span>' : ''}</dd>` : ''}</dl>
+      ${q.kind === 'u' ? `<h3>Request</h3>${codeBlock(JSON.stringify({state: s.state, questions: s.questions}, null, 1))}` : `<h3>Ask the CLI</h3>${codeBlock(`npx decision-model-leaderboard pick "${s.task}"`)}`}
+      <h3>Give your agent the board</h3>${codeBlock(MCP)}`;
+    const c = r.querySelector('.champ');
+    if (k >= 0) c.append(spriteCanvas(KS[k].idle));
+    c.insertAdjacentHTML('beforeend', `<div><div class="note">Champion</div><div style="font-family:var(--ui);font-size:18px;line-height:1.25">${esc(champ)}</div><div class="note">${esc(q.title)}</div></div>`);
+    beep([392, 523, 659], .06);
+    if (matchMedia('(max-width:959px)').matches) r.scrollIntoView({block: 'nearest'});
+  }
+  $('teams').onclick = e => { const b = e.target.closest('button'); if (!b) return; team = b.dataset.d; $('teams').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+  render();
+}
+
+/* ===== best model by task ===== */
+function tasksList(list) {
+  const box = $('tasks'), q = $('tq');
   const render = () => {
     const w = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-    const rows = list.filter(t => w.every(x => (t.task + ' ' + t.why + ' ' + t.best).toLowerCase().includes(x)));
-    box.innerHTML = rows.length ? rows.map(t => `<div class="task"><div><h3>${esc(t.task)}${t.measured ? '<span class="mark">measured</span>' : ''}</h3></div>
+    const rws = list.filter(t => w.every(x => (t.task + ' ' + t.why + ' ' + t.best).toLowerCase().includes(x)));
+    box.innerHTML = rws.length ? rws.map(t => `<div class="task"><div><h3>${esc(t.task)}${t.measured ? '<span class="mark">measured</span>' : ''}</h3></div>
       <div><span class="k">Best</span>${esc(t.best)}<span class="k" style="margin-top:6px">Runner-up</span>${esc(t.runner_up)}</div>
       <div><span class="k">Open source</span>${esc(t.oss)}<span class="k" style="margin-top:6px">Why</span>${esc(t.why)}</div></div>`).join('')
       : '<p class="status">No task matches. Try fewer words.</p>';
@@ -267,73 +1075,309 @@ function tasks(list) {
   q.oninput = render; render();
 }
 
+/* ===== catalog ===== */
 function catalog(list) {
-  document.getElementById('f-entries').textContent = list.length.toLocaleString('en-US');
+  $('f-entries').textContent = list.length.toLocaleString('en-US');
   const areaOf = e => e.area || 'Other';
   const counts = list.reduce((a, e) => (a[areaOf(e)] = (a[areaOf(e)] || 0) + 1, a), {});
   const areas = ['all', ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
   let area = 'all', checkedOnly = false, limit = 100;
-  const chips = document.getElementById('chips'), q = document.getElementById('cq'), more = document.getElementById('cmore'), chk = document.getElementById('cchk');
-  chips.innerHTML = areas.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === 'all'}">${esc(c === 'all' ? 'All areas' : c)}${c === 'all' ? '' : ` (${counts[c]})`}</button>`).join('');
-  const stars = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+  const chips = $('chips'), q = $('cq'), more = $('cmore'), chk = $('cchk');
+  chips.innerHTML = areas.map(c => `<button type="button" class="btn sm" data-c="${esc(c)}" aria-pressed="${c === 'all'}">${esc(c === 'all' ? 'All areas' : c)}${c === 'all' ? '' : ` (${counts[c]})`}</button>`).join('');
   const render = () => {
     const w = q.value.toLowerCase();
-    const rows = list.filter(e => (area === 'all' || areaOf(e) === area) && (!checkedOnly || e.verify !== 'Listed') && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for} ${e.area}`.toLowerCase().includes(w)))
+    const rws = list.filter(e => (area === 'all' || areaOf(e) === area) && (!checkedOnly || e.verify !== 'Listed') && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for} ${e.area}`.toLowerCase().includes(w)))
       .sort((a, b) => (b.stars || 0) - (a.stars || 0));
-    const shown = rows.slice(0, limit);
-    document.getElementById('ccount').textContent = `${rows.length} of ${list.length} entries${rows.length > shown.length ? `, showing the top ${shown.length} by GitHub stars` : ''}`;
-    document.getElementById('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Area</th><th>Stars</th><th>What it does</th></tr></thead><tbody>' +
-      shown.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area" style="white-space:nowrap">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`).join('') + '</tbody>';
-    more.hidden = rows.length <= shown.length;
+    const shown = rws.slice(0, limit);
+    $('ccount').textContent = `${rws.length} of ${list.length} entries${rws.length > shown.length ? `, showing the top ${shown.length} by GitHub stars` : ''}`;
+    $('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Area</th><th>Stars</th><th>What it does</th></tr></thead><tbody>' +
+      shown.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+    more.hidden = rws.length <= shown.length;
   };
-  chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; area = b.dataset.c; limit = 100; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+  const setArea = a => { area = counts[a] ? a : 'all'; limit = 100; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === area)); render(); };
+  chips.onclick = e => { const b = e.target.closest('button'); if (b) setArea(b.dataset.c); };
   more.onclick = () => { limit += 200; render(); };
   chk.onchange = () => { checkedOnly = chk.checked; limit = 100; render(); };
   q.oninput = () => { limit = 100; render(); }; render();
+  catalogArea = setArea;
 }
 
-
+/* ===== use cases ===== */
 function fmt(a, q) {
   if (!a) return '-';
-  if ('p' in a) return `p ${a.p.toFixed(2)}`;
-  if ('choice' in a) { const d = q && q.criteria && !Array.isArray(q.criteria) && a.choice.length <= 2 ? ` ${q.criteria[a.choice]}` : ''; return `${a.choice}${d} (${(a.probabilities[a.choice] ?? 0).toFixed(2)})`; }
-  if ('score' in a) { const lv = q && q.criteria; const i = Math.round(Number(a.score)); return lv && lv[i] ? `${lv[i]} (${Number(a.score).toFixed(1)})` : String(a.score); }
+  if ('p' in a) return `p ${num(a.p).toFixed(2)}`;
+  if ('choice' in a) { const d = q && q.criteria && !Array.isArray(q.criteria) && a.choice.length <= 2 ? ` ${q.criteria[a.choice]}` : ''; return `${a.choice}${d} (${num((a.probabilities || {})[a.choice]).toFixed(2)})`; }
+  if ('score' in a) { const lv = q && q.criteria; const i = Math.round(Number(a.score)); return lv && lv[i] ? `${lv[i]} (${num(a.score).toFixed(1)})` : String(a.score); }
   return JSON.stringify(a);
 }
 function usecases(list) {
   const doms = [['all', 'All teams'], ...[...new Map(list.map(u => [u.domain, u.domain_name]))]];
   let dom = 'all';
-  const chips = document.getElementById('uchips'), box = document.getElementById('ucs');
-  chips.innerHTML = doms.map(([d, n]) => `<button type="button" data-d="${esc(d)}" aria-pressed="${d === 'all'}">${esc(n)}</button>`).join('');
+  const chips = $('uchips'), box = $('ucs');
+  chips.innerHTML = doms.map(([d, n]) => `<button type="button" class="btn sm" data-d="${esc(d)}" aria-pressed="${d === 'all'}">${esc(n)}</button>`).join('');
   const render = () => {
     box.innerHTML = list.filter(u => dom === 'all' || u.domain === dom).map(u => {
       const keys = Object.keys(u.questions);
-      const row = (m, label) => { const r = u.live[m]; if (!r || r.error) return `<div class="ans">${label}: error</div>`;
-        return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' · ')} <span class="note">${num(r.latency_s)}s</span></div>`; };
-      return `<div class="uc"><span class="note">${esc(u.domain_name)}</span><h3>${esc(u.title)}</h3><div>${esc(u.decision)}</div>
+      const row = (m, label) => { const r = u.live && u.live[m]; if (!r || r.error) return `<div class="ans">${label}: error</div>`;
+        return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' | ')} <span class="note">${num(r.latency_s)}s</span></div>`; };
+      return `<div class="frame uc"><span class="note">${esc(u.domain_name)}</span><h3>${esc(u.title)}</h3><div>${esc(u.decision)}</div>
         <div class="q">${keys.map(k => `${esc(u.questions[k].type)}: ${esc(u.questions[k].instructions)}`).join('<br>')}</div>
-        <div class="q">State: ${esc(Object.values(u.state).join(' / ')).slice(0, 220)}</div>
+        <div class="q">State: ${esc(Object.values(u.state).join(' / ').slice(0, 220))}</div>
         ${row('subq-snap-1.3', 'Snap')}${row('google/gemini-decision-1', 'Gemini')}
         <div class="q">Pick: <b>${esc(u.pick)}</b>. Open source: ${esc(u.oss)}</div></div>`; }).join('');
   };
   chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; dom = b.dataset.d; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
   render();
 }
-function worldmap(svgText, list) {
-  const box = document.getElementById('mapsvg'), card = document.getElementById('mapcard');
-  box.innerHTML = svgText.replace(/^[\s\S]*?<svg/, '<svg');
-  const byName = new Map(list.map(e => [e.name, e]));
-  box.addEventListener('click', ev => {
-    const g = ev.target.closest('.pin'); if (!g) return;
-    const e = byName.get(g.dataset.name); if (!e) return;
-    card.hidden = false;
-    card.innerHTML = `<h3 style="margin:0 0 4px">${esc(e.name)}</h3><div class="note">${esc(e.org)} · ${esc(e.category)} · ${esc(e.license)}</div><p style="margin:8px 0">${esc(e.what)}</p>${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}<a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">Official page</a>`;
+
+/* ===== the playable realm: a 16 px tile map ===== */
+const BIOME = {
+  meadow: {a:'g', b:'D', l:'g', d:'D', tree:.05, mtn:0}, forest: {a:'g', b:'D', l:'g', d:'D', tree:.3, mtn:0}, bloom: {a:'g', b:'P', l:'g', d:'D', tree:.06, mtn:0},
+  desert: {a:'S', b:'O', l:'g', d:'D', tree:.015, mtn:.05}, rock: {a:'L', b:'G', l:'g', d:'D', tree:.03, mtn:.14}, snow: {a:'W', b:'L', l:'W', d:'L', tree:.08, mtn:.08},
+  crystal: {a:'L', b:'V', l:'V', d:'U', tree:.07, mtn:.03}, autumn: {a:'Y', b:'O', l:'O', d:'M', tree:.12, mtn:0}};
+const AREA_BIOME = {'Hosted decision APIs':'bloom', 'Open decision models':'forest', 'Inference engines & runtimes':'rock', 'SDKs & integrations':'meadow', 'Classification & routing':'autumn', 'Verification & guardrails':'rock', 'Scoring & ranking':'desert', 'Agent decisions':'bloom', 'Browser & OS action':'desert', 'CLI & pipelines':'meadow', 'Evaluation & benchmarks':'snow', 'Calibration & research':'crystal', 'Data labeling & curation':'forest', 'Domain tools':'autumn', 'Creative & media':'bloom', 'Voice & conversation':'snow', 'Games & simulation':'meadow', 'Robotics & physical':'rock', 'Finance':'desert', 'Compliance & legal':'crystal', 'Related lists & discussions':'autumn'};
+const WATERR = ['wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwWWwwwwwwwwwwww','wwwwWwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwwwwwUUwwww','wwwwwwwwwwwwUwww','wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwWWwwwwwwww','wwwwwwwwWwwwwwww','wwwwwwwwwwwwwwww','wUUwwwwwwwwwwwWW','wwwUwwwwwwwwwwww','wwwwwwwwwwwwwwww'];
+const MTNR = ['aaaaaaaKKaaaaaaa','aaaaaaKWWKaaaaaa','aaaaaKWWLLKaaaaa','aaaaKWWLLGLKaaaa','aaaaKLLLGGGKaaaa','aaaKLLLGGGGGKaaa','aaaKLLGGGGGGKaaa','aaKLLLGGGGGGGKaa','aaKLLGGGGGGGGKaa','aKLLGGGGGGGGGGKa','aKLGGGGGGGGGGGKa','KLLGGGGGGGGGGGGK','KKKKKKKKKKKKKKKK','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'];
+const BRIDGER = ['BBBBBBBBBBBBBBBB','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOBOOOOOOOBOOOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOOOOOBOOOOOOOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOBOOOOOOOOOBOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOOOOOOBOOOOOOO','KKKKKKKKKKKKKKKK','BBBBBBBBBBBBBBBB','wwwwwwwwwwwwwwww'];
+const B16 = {
+  castle: [rows({0:'.......K........', 1:'.......KPPP.....', 2:'.......KPPPP....', 3:'.......K........', 4:'KKK.KKKKKKK.KKK.', 5:'KaK.KaaaaaK.KaK.', 6:'KaKKKaaaaaKKKaK.', 7:'KaaaaaaaaaaaaaK.', 8:'KaaKKaaaaaKKaaK.', 9:'KaaKKaaaaaKKaaK.', 10:'KaaaaaaaaaaaaaK.', 11:'KaaaaaKKKaaaaaK.', 12:'KaaaaKKKKKaaaaK.', 13:'KaaaaKKKKKaaaaK.', 14:'KKKKKKKKKKKKKKK.'}),
+           rows({0:'.......K........', 1:'.......KPPPP....', 2:'.......KPPP.....', 3:'.......K........', 4:'KKK.KKKKKKK.KKK.', 5:'KaK.KaaaaaK.KaK.', 6:'KaKKKaaaaaKKKaK.', 7:'KaaaaaaaaaaaaaK.', 8:'KaaKKaaaaaKKaaK.', 9:'KaaKKaaaaaKKaaK.', 10:'KaaaaaaaaaaaaaK.', 11:'KaaaaaKKKaaaaaK.', 12:'KaaaaKKKKKaaaaK.', 13:'KaaaaKKKKKaaaaK.', 14:'KKKKKKKKKKKKKKK.'})],
+  house: [0, 1, 2].map(f => rows({0: ['...........G....', '..........G.....', '.........GG.....'][f], 1: ['..........G.....', '...........G....', '................'][f], 2:'..........KK....', 3:'.....KKKKKKK....', 4:'....KPPPPPPKK...', 5:'...KPPPPPPPPPK..', 6:'..KPPPPPPPPPPPK.', 7:'.KKKKKKKKKKKKKKK', 8:'..KaaaaaaaaaaK..', 9:'..KaKKaaaaKKaK..', 10:'..KaKKaaaaKKaK..', 11:'..KaaaaKKaaaaK..', 12:'..KaaaaKKaaaaK..', 13:'..KaaaaKKaaaaK..', 14:'..KKKKKKKKKKKKK.'})),
+  tower: [0, 1].map(f => rows({0:'....KK.KK.KK....', 1:'....KaKKaKKaK...', 2:'....KaaaaaaaK...', 3:'....KKKKKKKKK...', 4:'.....KaaaaaK....', 5: f ? '.....KaKYKaK....' : '.....KaKKKaK....', 6: f ? '.....KaKYKaK....' : '.....KaKKKaK....', 7:'.....KaaaaaK....', 8:'.....KaaaaaK....', 9:'.....KaaKaaK....', 10:'.....KaaKaaK....', 11:'.....KaaaaaK....', 12:'....KaaaaaaaK...', 13:'....KaaKKKaaK...', 14:'....KKKKKKKKK...'})),
+  sign: [rows({2:'..KKKKKKKKKKK...', 3:'.KWWWWWWWWWWWK..', 4:'.KWKKWWKKKWWWK..', 5:'.KWWWWWWWWWWWK..', 6:'.KWKKKWWKKWWWK..', 7:'.KWWWWWWWWWWWK..', 8:'..KKKKKKKKKKK...', 9:'......KBK.......', 10:'......KBK.......', 11:'......KBK.......', 12:'.....KKKKK......'})],
+  hut: [rows({4:'.......KK.......', 5:'......KOOK......', 6:'.....KOOOOK.....', 7:'....KOOOOOOK....', 8:'...KKKKKKKKKK...', 9:'....KaaaaaaK....', 10:'....KaKKaaaK....', 11:'....KaKKaaaK....', 12:'....KaaaaKaK....', 13:'....KaaaaKaK....', 14:'....KKKKKKKK....'})],
+  arena: [0, 1].map(f => rows({0:'.......K........', 1: f ? '.......KPPPP....' : '.......KPPP.....', 2: f ? '.......KPP......' : '.......KPPP.....', 3:'.......K........', 4:'..KKKKKKKKKKK...', 5:'.KOKOKOKOKOKOK..', 6:'KOOOOOOOOOOOOOK.', 7:'KOKKOKKOKKOKKOK.', 8:'KOKKOKKOKKOKKOK.', 9:'KOOOOOOOOOOOOOK.', 10:'KOKKOKKKKKOKKOK.', 11:'KOKKOKKKKKOKKOK.', 12:'KOOOOKKKKKOOOOK.', 13:'KOOOOKKKKKOOOOK.', 14:'KKKKKKKKKKKKKKK.'})),
+  quests: [0, 1].map(f => rows({0: f ? '.......Y........' : BL, 1: f ? '.......Y........' : BL, 2:'.KKKKKKKKKKKKKK.', 3:'.KBBBBBBBBBBBBK.', 4:'.KBWWWBBWWWWBBK.', 5:'.KBWKWBBWKKWBBK.', 6:'.KBWWWBBWWWWBBK.', 7:'.KBBBBBBBBBBBBK.', 8:'.KBBWWWWBBWWWBK.', 9:'.KBBWKKWBBWKWBK.', 10:'.KBBWWWWBBWWWBK.', 11:'.KKKKKKKKKKKKKK.', 12:'..KBK......KBK..', 13:'..KBK......KBK..', 14:'.KKKKK....KKKKK.'})),
+  library: [rows({1:'.......KK.......', 2:'......KUUK......', 3:'.....KUUUUK.....', 4:'....KUUUUUUK....', 5:'...KUUUUUUUUK...', 6:'..KKKKKKKKKKKK..', 7:'...KWWWWWWWWK...', 8:'...KWKVKKTKWK...', 9:'...KWKVKKTKWK...', 10:'...KWWWWWWWWK...', 11:'...KWWWKKWWWK...', 12:'...KWWWKKWWWK...', 13:'...KWWWKKWWWK...', 14:'..KKKKKKKKKKKK..'})]
+};
+function realm(R) {
+  const cv = $('game'), box = $('realmbox'), ctx = cv.getContext('2d');
+  const [MX, MY, MW, MH] = R.bounds, T = 16, COLS = Math.ceil(MW / T), ROWS = Math.ceil(MH / T);
+  R.lands.forEach((L, i) => { L.color = PAL[LANDCOL[i % LANDCOL.length]]; L.biome = BIOME[AREA_BIOME[L.area] || 'meadow']; });
+  const grid = new Int16Array(COLS * ROWS).fill(-1), type = new Uint8Array(COLS * ROWS); /* 0 water 1 sand 2 ground 3 tree 4 mountain 5 road 6 bridge */
+  const pip = (x, y, P) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  R.lands.forEach((L, li) => { const xs = L.coast.map(p => p[0]), ys = L.coast.map(p => p[1]);
+    for (let gy = Math.floor((Math.min(...ys) - MY) / T); gy <= Math.ceil((Math.max(...ys) - MY) / T); gy++)
+      for (let gx = Math.floor((Math.min(...xs) - MX) / T); gx <= Math.ceil((Math.max(...xs) - MX) / T); gx++)
+        if (gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS && pip(MX + gx * T + 8, MY + gy * T + 8, L.coast)) grid[gy * COLS + gx] = li; });
+  const inb = (gx, gy) => gx >= 0 && gy >= 0 && gx < COLS && gy < ROWS;
+  const at = (gx, gy) => inb(gx, gy) ? grid[gy * COLS + gx] : -1;
+  const ty = (gx, gy) => inb(gx, gy) ? type[gy * COLS + gx] : 0;
+  const tileOf = (x, y) => [Math.floor((x - MX) / T), Math.floor((y - MY) / T)];
+  const hash = (a, b) => { let h = Math.imul((a | 0) * 374761393 + (b | 0) * 668265263, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); h ^= h >>> 16; return ((h >>> 0) % 100000) / 100000; };
+  for (let gy = 0; gy < ROWS; gy++) for (let gx = 0; gx < COLS; gx++) { const v = at(gx, gy); if (v < 0) continue;
+    type[gy * COLS + gx] = [[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => at(gx + a, gy + b) < 0) ? 1 : 2; }
+  /* roads and bridges */
+  const roadPts = [];
+  const bdir = new Uint8Array(COLS * ROWS);  /* 1 = horizontal bridge, 2 = vertical bridge */
+  R.roads.forEach(([a, m, b]) => { const pts = [];
+    const [ax, ay] = tileOf(a[0], a[1]), [mx] = tileOf(m[0], m[1]), [bx, by] = tileOf(b[0], b[1]);
+    const lay = (gx, gy, d) => { if (!inb(gx, gy)) return; const k = gy * COLS + gx; if (grid[k] >= 0) type[k] = 5; else { if (type[k] !== 6) bdir[k] = d; else if (bdir[k] !== d) bdir[k] = 3; type[k] = 6; } pts.push([MX + gx * T + 8, MY + gy * T + 8]); };
+    const seg = (x0, y0, x1, y1) => { const dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0); let x = x0, y = y0; lay(x, y, dx ? 1 : 2); while (x !== x1 || y !== y1) { x += dx; y += dy; lay(x, y, dx ? 1 : 2); } };
+    seg(ax, ay, mx, ay); seg(mx, ay, mx, by); seg(mx, by, bx, by);
+    roadPts.push(pts); });
+  /* settlements on whole tiles; the ground around them stays clear */
+  const pins = [], keep = new Uint8Array(COLS * ROWS);
+  const clear = (gx, gy, r) => { for (let y = gy - r; y <= gy + r; y++) for (let x = gx - r; x <= gx + r; x++) if (inb(x, y)) { keep[y * COLS + x] = 1; if (grid[y * COLS + x] >= 0 && type[y * COLS + x] !== 5) type[y * COLS + x] = Math.max(1, Math.min(2, type[y * COLS + x])); } };
+  R.lands.forEach((L, li) => L.pins.forEach(p => { const [gx, gy] = tileOf(p.x, p.y); clear(gx, gy, 1); if (inb(gx, gy) && grid[gy * COLS + gx] < 0) { grid[gy * COLS + gx] = li; type[gy * COLS + gx] = 1; }
+    pins.push({...p, li, gx, gy, x: MX + gx * T + 8, y: MY + gy * T + 16, big: p.cap || !!p.crown, h: hash(gx, gy)}); }));
+  const bld = R.buildings.map(b => { const [gx, gy] = tileOf(b.x, b.y); clear(gx, gy, 2); return {...b, gx, gy, x: MX + gx * T + 8, y: MY + gy * T + 16}; });
+  const hub = R.lands.findIndex(L => !L.area); if (hub >= 0) { const H = R.lands[hub], [cx, cy] = tileOf(H.x, H.y); for (let y = cy - 1; y <= cy + 4; y++) for (let x = cx - 7; x <= cx + 7; x++) if (at(x, y) === hub) type[y * COLS + x] = 5; }
+  for (let gy = 0; gy < ROWS; gy++) for (let gx = 0; gx < COLS; gx++) { const k = gy * COLS + gx; if (type[k] !== 2 || keep[k]) continue;
+    const B = R.lands[grid[k]].biome, h = hash(gx, gy), h2 = hash(gy + 991, gx); if (h < B.tree) type[k] = 3; else if (h2 < B.mtn) type[k] = 4; }
+  pins.sort((a, b) => a.y - b.y);
+  const walk = (gx, gy) => { const t = ty(gx, gy); return t === 1 || t === 2 || t === 5 || t === 6; };
+
+  /* tiles and chunks: water is drawn per frame from a 3-frame cycle, the rest is cached in 256 px chunks */
+  const waterF = [0, 2, 4].map(n => bake('wa' + n, WATERR.map(s => s.slice(16 - n) + s.slice(0, 16 - n))));
+  const waterP = waterF.map(c => ctx.createPattern(c, 'repeat'));
+  const sand = bake('sand', GROUNDR, {a: PAL.S, b: PAL.W}), road = bake('road', GROUNDR, {a: PAL.O, b: PAL.B}), bridge = bake('bridge', BRIDGER), bridgeV = bake('bridgeV', BRIDGER[0].split('').map((_, x) => BRIDGER.map(r => r[x]).join(''))), bridgeX = road;
+  const tileImg = (gx, gy) => { const t = ty(gx, gy), L = R.lands[at(gx, gy)], B = L ? L.biome : BIOME.meadow, key = AREA_BIOME[L && L.area] || 'meadow', fl = hash(gx, gy) < 0.5;
+    if (t === 1) return sand; if (t === 5) return road; if (t === 6) { const d = bdir[gy * COLS + gx]; return d === 1 ? bridge : d === 2 ? bridgeV : bridgeX; }
+    const map = {a: PAL[B.a], b: PAL[B.b], l: PAL[B.l], d: PAL[B.d]};
+    if (t === 3) return bake('tree' + key, TREER, map); if (t === 4) return bake('mtn' + key, MTNR, map);
+    return fl ? bake('gd' + key, GROUNDR, map) : bake('gf' + key, GROUNDR.map(s => [...s].reverse().join('')), map); };
+  const CH = 16, chunks = new Map();
+  function chunk(cx, cy) { const key = cx + ',' + cy; let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+    c = document.createElement('canvas'); c.width = c.height = CH * T; const g = c.getContext('2d');
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) { const gx = cx * CH + x, gy = cy * CH + y; if (!inb(gx, gy)) continue; const t = ty(gx, gy);
+      if (t === 0) { if ([[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => ty(gx + a, gy + b) === 1)) { g.fillStyle = PAL.W; for (let i = 0; i < 16; i += 4) { if (ty(gx, gy - 1) === 1) g.fillRect(x * T + i, y * T, 2, 1); if (ty(gx, gy + 1) === 1) g.fillRect(x * T + i + 2, y * T + 15, 2, 1); } } continue; }
+      g.drawImage(tileImg(gx, gy), x * T, y * T); }
+    chunks.set(key, c); if (chunks.size > 48) chunks.delete(chunks.keys().next().value); return c; }
+  const sprite = (name, f, map) => B16[name].map((r, i) => bake('b' + name + i + (map ? map.a : ''), r, map))[f % B16[name].length];
+
+  /* camera with integer device scale, player, input */
+  const home = R.spawn || [0, 80];
+  const P = {x: home[0], y: home[1], path: [], face: 1, moving: false, open: null, crouch: 0, blink: 0, wasMoving: false};
+  const cam = {x: P.x, y: P.y, lv: 2, free: false};
+  let W = 0, H = 0, dpr = 1, last = 0, keys = new Set(), hover = null, near = null, curLand = -2, insideB = null, running = false, visible = false;
+  let lastNear = null, lastNearT = 0, enterAt = -1e9;
+  const MAXLV = 8;
+  const fitLv = () => Math.max(1, Math.min(MAXLV, Math.round(W * dpr / Math.max(360, Math.min(900, W * 0.9)))));
+  function resize() { const r = cv.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (!resize.done && W) { cam.lv = fitLv(); resize.done = true; } draw(now()); }
+  new ResizeObserver(resize).observe(cv);
+  const z = () => cam.lv / dpr;
+  const toWorld = (sx, sy) => [(sx - W / 2) / z() + cam.x, (sy - H / 2) / z() + cam.y];
+  const toScreen = (wx, wy) => [(wx - cam.x) * z() + W / 2, (wy - cam.y) * z() + H / 2];
+  const clampCam = () => { cam.x = Math.max(MX, Math.min(MX + MW, cam.x)); cam.y = Math.max(MY, Math.min(MY + MH, cam.y)); };
+  const zoom = d => { cam.lv = Math.max(1, Math.min(MAXLV, cam.lv + d)); clampCam(); kick(); };
+  function pick(wx, wy) {
+    const rad = Math.max(10, 14 / z());
+    for (const b of bld) if (Math.abs(b.x - wx) < 18 && wy > b.y - 34 && wy < b.y + 4) return {b};
+    let best = null, bd = rad; for (const p of pins) { const s = p.big ? 2 : 1, d = Math.hypot(p.x - wx, p.y - 8 * s - wy); if (d < bd + (s - 1) * 8) { bd = d; best = p; } } return best ? {p: best} : null;
+  }
+  const HINT = 'Arrow keys or tap to move, Enter to open';
+  function route(tx, ty2) {  /* breadth-first search over walkable tiles */
+    const [sx, sy] = tileOf(P.x, P.y), [gx, gy] = tileOf(tx, ty2); if (!inb(gx, gy)) return [];
+    const prev = new Int32Array(COLS * ROWS).fill(-1), q = [sy * COLS + sx]; prev[q[0]] = q[0]; let best = q[0], bd = 1e9;
+    for (let h = 0; h < q.length; h++) { const c = q[h], cx = c % COLS, cy = (c / COLS) | 0, d = Math.abs(cx - gx) + Math.abs(cy - gy); if (d < bd) { bd = d; best = c; } if (d === 0) break;
+      for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { const nx = cx + a, ny = cy + b, n = ny * COLS + nx; if (inb(nx, ny) && prev[n] < 0 && walk(nx, ny)) { prev[n] = c; q.push(n); } } }
+    const path = []; for (let c = best; c !== prev[c]; c = prev[c]) path.unshift([MX + (c % COLS) * T + 8, MY + ((c / COLS) | 0) * T + 12]);
+    return path;
+  }
+  cv.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { e.preventDefault(); gameActive = true; if (!keys.size && !P.moving) P.crouch = now() + 90; keys.add(k); P.path = []; cam.free = false; kick(); }
+    else if (k === 'enter' || k === ' ') { e.preventDefault(); const T0 = now(); const h = near || (T0 - lastNearT < 120 ? lastNear : null); if (h) openThing(h); else enterAt = T0; }  /* coyote time, then buffer */
+    else if (k === '+' || k === '=') zoom(1); else if (k === '-') zoom(-1);
   });
+  cv.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  cv.addEventListener('blur', () => keys.clear());
+  cv.addEventListener('focus', () => { gameActive = true; kick(); });
+  const ptrs = new Map(); let drag = null, pinch = null;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); gameActive = true; cv.focus({preventScroll: true});
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, lv: cam.lv}; drag = null; }
+    else drag = {x: e.offsetX, y: e.offsetY, cx: cam.x, cy: cam.y, moved: false}; });
+  cv.addEventListener('pointermove', e => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const lv = Math.max(1, Math.min(MAXLV, Math.round(pinch.lv * d / pinch.d))); if (lv !== cam.lv) { cam.lv = lv; kick(); } return; }
+    if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (drag.moved) { cam.x = drag.cx - dx / z(); cam.y = drag.cy - dy / z(); cam.free = true; clampCam(); kick(); } return; }
+    if (e.pointerType === 'mouse') { const h = pick(...toWorld(e.offsetX, e.offsetY)); if ((h && (h.b || h.p)) !== (hover && (hover.b || hover.p))) { hover = h; kick(); } showTip(h, e.offsetX, e.offsetY); }
+  });
+  const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+    if (drag && !drag.moved && e.type === 'pointerup') { const [wx, wy] = toWorld(e.offsetX, e.offsetY); const h = pick(wx, wy), t = h ? (h.b || h.p) : null;
+      P.path = route(t ? t.x : wx, t ? t.y + 8 : wy); P.open = h; cam.free = false; beep(440, .03);
+      if (!P.path.length && h) arrive(); else if (RM) { const l = P.path.pop(); if (l) { P.x = l[0]; P.y = l[1]; } P.path = []; step(0); arrive(); } else P.crouch = now() + 90; kick(); }
+    drag = null; };
+  cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+  cv.addEventListener('pointerleave', () => { hover = null; $('tip').hidden = true; });
+  cv.addEventListener('wheel', e => { if (!gameActive && !e.ctrlKey) { $('prompt').textContent = 'Click the map first, then the wheel zooms'; return; } e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, {passive: false});
+  $('zin').onclick = () => zoom(1); $('zout').onclick = () => zoom(-1);
+  $('zhome').onclick = () => { P.x = home[0]; P.y = home[1]; P.path = []; cam.free = false; cam.x = P.x; cam.y = P.y; cam.lv = fitLv(); kick(); };
+  function showTip(h, sx, sy) {
+    const t = $('tip'); if (!h) { t.hidden = true; cv.style.cursor = 'crosshair'; return; }
+    cv.style.cursor = 'pointer';
+    if (h.b) t.innerHTML = `<b>${esc(h.b.name)}</b>Walk in to open it`;
+    else { const e = BYNAME.get(h.p.n); t.innerHTML = `<b>${esc(h.p.n)}</b>${h.p.crown ? esc(h.p.crown[1]) + ' champion. ' : ''}${esc(e ? String(e.what || '').slice(0, 110) : '')}`; }
+    t.hidden = false; t.style.left = Math.max(8, Math.min(sx + 14, W - 270)) + 'px'; t.style.top = Math.max(8, Math.min(sy + 14, H - 100)) + 'px';
+  }
+  function openThing(h) {
+    keys.clear(); enterAt = -1e9;
+    if (h.b) { beep([523, 659, 784], .06);
+      if (h.b.key === 'arena') openPanel('arena', 'Arena', () => window.dmlDuel && window.dmlDuel());
+      else if (h.b.key === 'quests') openPanel('quests', 'Quest board');
+      else openPanel('catalog', 'Library catalog', () => setTimeout(() => $('cq').focus(), 50));
+    } else openEntry(BYNAME.get(h.p.n));
+  }
+  function arrive() { if (P.open) { const h = P.open; P.open = null; if (!h.b) openThing(h); } }
+  function setBanner(li) {
+    const b = $('banner'); if (li < 0) { b.hidden = true; return; }
+    const L = R.lands[li]; b.hidden = false; b.style.background = L.color;
+    const champs = L.pins.filter(p => p.crown).map(p => p.crown[0]);
+    b.innerHTML = L.area ? `<p class="ln">${esc(L.name)}</p><p class="meta">${esc(L.area)}: ${num(L.count)} projects, ${esc(L.motto)}.${champs.length ? ' Champions: ' + esc(champs.join(', ')) + '.' : ' Capital: ' + esc((L.pins[0] || {}).n || '') + '.'}</p><button type="button" class="btn sm" id="bshow">Show its ${num(L.count)} projects</button>`
+      : `<p class="ln">${esc(L.name)}</p><p class="meta">The Arena, the Quest Board and the Library. Walk into a building to open it.</p>`;
+    const s = $('bshow'); if (s) s.onclick = () => { catalogArea(L.area); $('catalog').scrollIntoView(); };
+    beep([392, 523], .05, 'triangle');
+  }
+  const travel = li => { const L = R.lands[li]; const c = pins.find(p => p.li === li) || {x: L.x, y: L.y}; const [gx, gy] = tileOf(c.x, c.y + 16);
+    let best = null; for (let r = 0; r < 6 && !best; r++) for (let y = gy - r; y <= gy + r && !best; y++) for (let x = gx - r; x <= gx + r; x++) if (walk(x, y)) { best = [x, y]; break; }
+    if (best) { P.x = MX + best[0] * T + 8; P.y = MY + best[1] * T + 12; } P.path = []; cam.free = false; cam.x = P.x; cam.y = P.y; kick(); };
+  /* a traveller walks the roads */
+  const npc = {r: 0, i: 0, dir: 1};
+  function tryMove(nx, ny) { const [gx, gy] = tileOf(nx, ny + 2); if (walk(gx, gy)) { P.x = nx; P.y = ny; return true; }
+    if (ty(gx, gy) === 0 && now() > P.blink) { P.blink = now() + 500; beep(110, .05, 'triangle'); } return false; }
+  function step(dt) {
+    const T0 = now();
+    let dx = 0, dy = 0;
+    if (keys.has('arrowleft') || keys.has('a')) dx--; if (keys.has('arrowright') || keys.has('d')) dx++;
+    if (keys.has('arrowup') || keys.has('w')) dy--; if (keys.has('arrowdown') || keys.has('s')) dy++;
+    const sp = 120 * (RM ? Math.max(dt, 0.06) : dt), crouching = T0 < P.crouch;
+    if ((dx || dy) && !crouching) { const n = Math.hypot(dx, dy); tryMove(P.x + dx / n * sp, P.y); tryMove(P.x, P.y + dy / n * sp); if (dx) P.face = dx; }
+    else if (P.path.length && !crouching) { const [tx, ty2] = P.path[0], ddx = tx - P.x, ddy = ty2 - P.y, d = Math.hypot(ddx, ddy);
+      if (d <= sp) { P.x = tx; P.y = ty2; P.path.shift(); if (!P.path.length) arrive(); } else { P.x += ddx / d * sp; P.y += ddy / d * sp; if (Math.abs(ddx) > 1) P.face = Math.sign(ddx); } }
+    P.moving = !!(dx || dy || P.path.length);
+    if (!cam.free) { const kf = RM ? 1 : Math.min(1, dt * 7); cam.x += (P.x - cam.x) * kf; cam.y += (P.y - cam.y) * kf; }
+    const [hx, hy] = tileOf(P.x, P.y + 2), li = at(hx, hy); if (li !== curLand && li >= 0 || li < 0 && ty(hx, hy) === 0 && curLand >= 0 && false) {} if (li !== curLand) { curLand = li; setBanner(li); }
+    const prevNear = near; near = null; let bd = 24;
+    for (const b of bld) if (Math.abs(b.x - P.x) < 22 && Math.abs(b.y - P.y) < 20) { near = {b}; bd = 0; }
+    if (!near) for (const p of pins) { const d = Math.hypot(p.x - P.x, p.y - 4 - P.y); if (d < bd) { bd = d; near = {p}; } }
+    if (prevNear && !near) { lastNear = prevNear; lastNearT = T0; }
+    if (near && T0 - enterAt < 150) openThing(near);  /* buffered Enter */
+    const inB = near && near.b ? near.b.key : null;
+    if (inB && inB !== insideB && P.moving) openThing(near);
+    insideB = inB;
+    const msg = near ? `Enter: open ${near.b ? 'the ' + near.b.name : near.p.n}` : HINT;
+    if (gameActive && $('prompt').textContent !== msg) $('prompt').textContent = msg;
+    if (!RM && roadPts.length) { const pts = roadPts[npc.r]; npc.i += npc.dir * dt * 3; if (npc.i >= pts.length - 1 || npc.i <= 0) { npc.i = Math.max(0, Math.min(pts.length - 1, npc.i)); npc.dir *= -1; if (npc.dir > 0) npc.r = (npc.r + 1) % roadPts.length; } }
+  }
+  function draw(t) {
+    if (!W) return;
+    const lv = cam.lv, tx = Math.round(cv.width / 2 - cam.x * lv), tyy = Math.round(cv.height / 2 - cam.y * lv), f8 = RM ? 0 : Math.floor(t / 125);
+    ctx.setTransform(lv, 0, 0, lv, tx, tyy); ctx.imageSmoothingEnabled = false;
+    const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
+    ctx.fillStyle = waterP[RM ? 0 : Math.floor(t / 250) % 3]; ctx.fillRect(Math.floor(x0 / 16) * 16 - 16, Math.floor(y0 / 16) * 16 - 16, x1 - x0 + 48, y1 - y0 + 48);
+    const c0x = Math.floor((x0 - MX) / (CH * T)), c1x = Math.floor((x1 - MX) / (CH * T)), c0y = Math.floor((y0 - MY) / (CH * T)), c1y = Math.floor((y1 - MY) / (CH * T));
+    for (let cy = Math.max(0, c0y); cy <= c1y; cy++) for (let cx = Math.max(0, c0x); cx <= c1x; cx++) { if (cx * CH >= COLS || cy * CH >= ROWS) continue; ctx.drawImage(chunk(cx, cy), MX + cx * CH * T, MY + cy * CH * T); }
+    for (const b of bld) ctx.drawImage(sprite(b.key, f8 >> 1), b.x - 16, b.y - 32, 32, 32);
+    const hl = hover && hover.p ? hover.p : near && near.p ? near.p : null;
+    for (const p of pins) { if (p.x < x0 - 40 || p.x > x1 + 40 || p.y < y0 - 10 || p.y > y1 + 50) continue;
+      const s = p.big ? 2 : 1, name = p.k === 'hosted-api' ? 'castle' : p.k === 'open-weights' || p.k === 'service' ? 'house' : p.k === 'benchmark' || p.k === 'dataset' ? 'tower' : p.k === 'paper' ? 'sign' : 'hut';
+      const map = {a: p.cap ? PAL.Y : p.crown ? PAL.W : PAL.L}, fr = name === 'tower' ? (f8 >> 3) : (f8 >> 1) + (p.h * 7 | 0);
+      const x = p.x - 8 * s, y = p.y - 16 * s;
+      if (p.crown && !RM) { ctx.fillStyle = PAL.Y; const ph = f8 % 2; for (let i = ph * 2; i < 16 * s + 4; i += 4) { ctx.fillRect(x - 2 + i, y - 2, 2, 1); ctx.fillRect(x - 2 + i, y + 16 * s + 1, 2, 1); ctx.fillRect(x - 2, y - 2 + i, 1, 2); ctx.fillRect(x + 16 * s + 1, y - 2 + i, 1, 2); } }
+      ctx.drawImage(sprite(name, fr, map), x, y, 16 * s, 16 * s);
+      if (p.crown) { ctx.drawImage(CROWN, x + 8 * s - 7, y - 7); if (!RM && (f8 + (p.h * 9 | 0)) % 6 < 2) { ctx.fillStyle = PAL.W; const sx = x + 8 * s + ((f8 % 2) ? 7 : -7), sy = y - 6; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } }
+      if (p === hl) { ctx.fillStyle = PAL.P; ctx.fillRect(x - 2, y + 16 * s + 1, 16 * s + 4, 2); } }
+    if (!RM && roadPts.length) { const pts = roadPts[npc.r], q = pts[Math.round(npc.i)] || pts[0]; ctx.save(); ctx.translate(q[0], q[1]); if (npc.dir < 0) ctx.scale(-1, 1); ctx.drawImage(NS[(f8 >> 1) & 1], -8, -14); ctx.restore(); }
+    if (!(t < P.blink && Math.floor(t / 60) % 2)) { const fr = t < P.crouch ? HS.crouch : HS.walk[P.moving && !RM ? (f8 >> 0) % 4 : 0];
+      ctx.save(); ctx.translate(Math.round(P.x), Math.round(P.y)); if (P.face < 0) ctx.scale(-1, 1); ctx.drawImage(fr, -8, -14); ctx.restore(); }
+    if (P.path.length) { const [ex, ey] = P.path[P.path.length - 1]; ctx.fillStyle = PAL.P; const k2 = 3 + (f8 & 1); ctx.fillRect(ex - k2, ey, k2 * 2 + 1, 1); ctx.fillRect(ex, ey - k2, 1, k2 * 2 + 1); }
+    /* labels in screen pixels, pixel font at multiples of 8 */
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const fs = 8 * Math.max(1, Math.round(dpr * Math.min(1.5, Math.max(1, z()))));
+    ctx.font = `${fs}px 'Press Start 2P', monospace`;
+    const S = (wx, wy) => { const [sx, sy] = toScreen(wx, wy); return [Math.round(sx * dpr), Math.round(sy * dpr)]; };
+    for (const L of R.lands) { const [sx, sy] = S(L.x, L.y - L.r * 0.86 - 24); if (sx < -400 || sx > cv.width + 400 || sy < -40 || sy > cv.height + 40) continue;
+      const w = Math.round(ctx.measureText(L.name).width) + fs * 2, h = fs * 2, b = Math.max(2, fs / 4) | 0;
+      ctx.fillStyle = INK; ctx.fillRect(sx - w / 2 + b, sy - h / 2 + b, w, h); ctx.fillRect(sx - w / 2 - b, sy - h / 2 - b, w + b * 2, h + b * 2); ctx.fillStyle = L.color; ctx.fillRect(sx - w / 2, sy - h / 2, w, h); ctx.fillStyle = INK; ctx.fillText(L.name, sx, sy + 1); }
+    const fs2 = 8 * Math.max(1, Math.round(dpr * 0.75)); ctx.font = `${fs2}px 'Press Start 2P', monospace`;
+    const lab = (txt, wx, wy) => { const [sx, sy] = S(wx, wy); if (sx < -200 || sx > cv.width + 200 || sy < -20 || sy > cv.height + 20) return; const w = Math.round(ctx.measureText(txt).width) + fs2;
+      ctx.fillStyle = PAL.W; ctx.fillRect(sx - w / 2, sy - fs2 * 0.75, w, fs2 * 1.5); ctx.fillStyle = INK; ctx.fillText(txt, sx, sy + 1); };
+    for (const b of bld) lab(b.name, b.x, b.y + 8);
+    if (z() > 0.9) for (const p of pins) if (p.cap || p.crown) lab(p.crown ? p.crown[0] : (p.n.length > 22 ? p.n.slice(0, 20) + '..' : p.n), p.x, p.y + 8);
+  }
+  function loop(t) { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; step(dt); draw(t);
+    const moving = P.moving || keys.size || !cam.free && (Math.abs(cam.x - P.x) > 0.5 || Math.abs(cam.y - P.y) > 0.5);
+    if (visible && !document.hidden && (!RM || moving)) requestAnimationFrame(loop); else { running = false; last = 0; } }
+  function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) kick(); }).observe(box);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+  if (document.fonts) document.fonts.ready.then(kick);
+  $('travel').innerHTML = R.lands.map((L, i) => `<button type="button" class="btn" data-l="${i}" style="background:${esc(L.color)}">${esc(L.name)}</button>`).join('');
+  $('travel').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.l, L = R.lands[i]; travel(i); gameActive = true; if (L.area) catalogArea(L.area); box.scrollIntoView({block: 'nearest'}); };
+  window.dmlGame = {P, cam, travel, keys, kick, zoom};
+  resize(); kick();
 }
 
-get('bench-results.json').then(chart).catch(() => { document.getElementById('chart').textContent = 'Benchmark data did not load.'; });
-get('tasks.json').then(tasks).catch(() => { document.getElementById('tasks').textContent = 'Task data did not load.'; });
-get('usecases.json').then(usecases).catch(() => { document.getElementById('ucs').textContent = 'Use cases did not load.'; });
-get('entries.json').then(l => { l = l.filter(e => e.verify !== 'Falsified'); catalog(l); fetch('assets/map.svg').then(r => r.text()).then(t => worldmap(t, l)).catch(() => { document.getElementById('mapsvg').textContent = 'Map did not load.'; }); return l; }).catch(() => { document.getElementById('ccount').textContent = 'Catalog data did not load.'; });
+/* ===== boot ===== */
+get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
+get('arena.json').then(A => { duel(A); survival(A); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
+Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); }).catch(() => { $('tasks').textContent = 'Task data did not load.'; });
+Promise.all([get('entries.json'), get('assets/realm.json'), fetch('showcase.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([l, R, sc]) => {
+  ENTRIES = l.filter(e => e.verify !== 'Falsified'); BYNAME = new Map(ENTRIES.map(e => [e.name, e])); SHOW = sc && typeof sc === 'object' && !Array.isArray(sc) ? sc : {};
+  R.lands.forEach((L, i) => { L.color = PAL[LANDCOL[i % LANDCOL.length]]; if (L.area) LANDS[L.area] = L; });
+  catalog(ENTRIES); gallery(); realm(R);
+}).catch(err => { $('ccount').textContent = 'Catalog data did not load.'; console.error(err); });
 }
 </script>
