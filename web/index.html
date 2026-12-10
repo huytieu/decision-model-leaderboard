@@ -3,24 +3,28 @@
 <meta name="description" content="The decision-model list to give your coding agent: which model to call for classify, route, gate, score, rank or moderate jobs, with live benchmarks, request examples and an MCP server for Claude Code, Codex, Gemini CLI and Cursor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/silkscreen-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='1' y='1' width='14' height='14' fill='%231d1b2e'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%23f6f9ff'/%3E%3Crect x='4' y='4' width='3' height='3' fill='%23ff4f7b'/%3E%3Crect x='9' y='9' width='3' height='3' fill='%231d1b2e'/%3E%3C/svg%3E">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Decision Model Leaderboard","description":"Catalog and live benchmark of decision models and the open-source tools around them.","url":"https://decision.land/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"Huy Tieu"},"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://decision.land/entries.json"}]}</script>
 <style>
+@font-face{font-family:'Silkscreen';src:url(assets/fonts/silkscreen-400.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'Silkscreen';src:url(assets/fonts/silkscreen-700.woff) format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:'m5x7';src:url(assets/fonts/m5x7.woff) format('woff');font-display:swap}
 /* VOICE  an 8-bit realm where decision models are knights
    PALETTE 16 colours, used by every sprite, tile and UI frame (see PAL in the script)
-   TYPE   Press Start 2P for titles, Silkscreen for UI labels, JetBrains Mono for reading
+   TYPE   Silkscreen (self-hosted) for titles and UI, m5x7 for game dialog, JetBrains Mono for reading
    SHAPE  square corners, 3px ink borders, hard 4px ink shadows, no gradients or blur */
 :root{color-scheme:light;--K:#1d1b2e;--W:#f6f9ff;--G:#8a8aa3;--L:#c9cde0;--P:#ff4f7b;--M:#a8235a;--Y:#ffd23f;--O:#e0883a;--B:#7a4b22;--g:#6ad66a;--D:#2f9e44;--w:#5ec8f2;--U:#2f6fd6;--V:#8b5cf6;--T:#14b8a6;--S:#ffe7a8;
   --bg:var(--W);--paper:#fff;--ink:var(--K);--mute:#45425e;
-  --px:'Press Start 2P',ui-monospace,monospace;--ui:'Silkscreen',ui-monospace,monospace;--mono:'JetBrains Mono',ui-monospace,monospace;--sh:4px 4px 0 var(--ink)}
+  --px:'Silkscreen',ui-monospace,monospace;--dlg:'m5x7','Silkscreen',ui-monospace,monospace;--ui:'Silkscreen',ui-monospace,monospace;--mono:'JetBrains Mono',ui-monospace,monospace;--sh:4px 4px 0 var(--ink)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--mono);overflow-x:clip;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23dfe4f2'/%3E%3C/svg%3E")}
 a{color:var(--U)}
 a:focus-visible,button:focus-visible,input:focus-visible,canvas:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--P);outline-offset:3px}
-h1,h2,h3{font-family:var(--px);font-weight:400;letter-spacing:0;line-height:1.4;text-wrap:balance}
+h1,h2,h3{font-family:var(--px);font-weight:700;letter-spacing:0;line-height:1.4;text-wrap:balance}
 h2{font-size:clamp(16px,2.2vw,22px);margin:0 0 14px}
 h3{font-size:12px;margin:0 0 8px}
 p{margin:0 0 12px;text-wrap:pretty}
@@ -229,6 +233,71 @@ dialog .db{padding:16px}
   .lineup{gap:6px;padding:10px 8px 0}.lineup canvas{width:48px;height:48px}
   .ctl .sep{display:none}
 }
+
+/* LittleJS hosts: one engine canvas moves between the realm, the duel stage and the survival arena */
+.host{position:relative;overflow:hidden;touch-action:none;line-height:1.4}
+.realm .host{position:absolute;inset:0;cursor:crosshair}
+.stage .host,.svwrap .host{display:inline-block;vertical-align:top;max-width:100%}
+#gameroot canvas{width:100%!important;height:100%!important;top:0!important;left:0!important;transform:none!important;image-rendering:pixelated}
+.host .ghost{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--ui);font-size:13px;color:var(--K);pointer-events:none;text-align:center;padding:8px}
+.host.live .ghost{display:none}
+.realm{height:clamp(440px,calc(100dvh - 150px),820px)}
+.rload{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;background:var(--K);color:var(--W);font-family:var(--ui)}
+.rload[hidden]{display:none}
+.rload .note{color:var(--L)}
+.rload .bar{width:min(320px,70vw);height:22px;border:3px solid var(--W);padding:3px}
+.rload .bar i{display:block;height:100%;width:0;background:var(--P);transition:width .25s steps(5)}
+/* Kenney UI Pack Pixel Adventure: nine-slice frames, scaled 2x */
+.kframe,dialog,.realm .banner,.realm .prompt,.realm .tip,.onb,.ask,.lvcard{border-width:10px!important;border-style:solid!important;border-color:transparent!important;border-image:url(assets/vendor/kenney-ui-pack-pixel-adventure/panel.png) 5 fill/10px/0 stretch!important;box-shadow:none!important;image-rendering:pixelated}
+dialog .dh{border-bottom:3px solid var(--ink)}
+.btn{border:8px solid transparent;border-image:url(assets/vendor/kenney-ui-pack-pixel-adventure/btn.png) 4/8px/0 stretch;background-clip:padding-box;box-shadow:none;filter:drop-shadow(3px 3px 0 var(--ink));padding:5px 10px;image-rendering:pixelated}
+.btn.primary{border-image-source:url(assets/vendor/kenney-ui-pack-pixel-adventure/btn-red.png)}
+.btn[aria-pressed="true"]{border-image-source:url(assets/vendor/kenney-ui-pack-pixel-adventure/btn-grey.png)}
+.btn:active{transform:translate(3px,3px);filter:none}
+.btn.sm{padding:3px 6px}
+dialog::backdrop{background-color:rgba(29,27,46,.72);background-image:linear-gradient(45deg,rgba(255,79,123,.2) 25%,transparent 25%,transparent 75%,rgba(255,79,123,.2) 75%),linear-gradient(45deg,rgba(94,200,242,.16) 25%,transparent 25%,transparent 75%,rgba(94,200,242,.16) 75%);background-size:32px 32px;background-position:0 0,16px 16px;animation:bdrop 2.4s steps(8) infinite}
+@keyframes bdrop{to{background-position:32px 32px,48px 48px}}
+.realm .banner .meta,.realm .tip,.realm .prompt,.svlog,.lvcard p,.onb li,.ask .say{font-family:var(--dlg);font-size:18px;line-height:1.15}
+.key{display:inline-block;width:24px;height:24px;background:url(assets/vendor/kenney-input-prompts-pixel/keys.png) no-repeat;background-size:168px 24px;image-rendering:pixelated;vertical-align:middle}
+.k-w{background-position:0 0}.k-a{background-position:-24px 0}.k-s{background-position:-48px 0}.k-d{background-position:-72px 0}.k-ent{width:48px;background-position:-96px 0}.k-ptr{background-position:-144px 0}
+.onb{position:absolute;left:12px;bottom:64px;padding:4px 8px;max-width:270px;background:var(--paper)}
+.onb[hidden]{display:none}
+.onb .ot{font-family:var(--ui);font-size:12px;margin:0 0 2px}
+.onb ol{list-style:none;margin:0;padding:0}
+.onb li{display:flex;align-items:center;gap:4px;padding:1px 0}
+.onb li.done{opacity:.45;text-decoration:line-through}
+.onb li.done::after{content:" ok";font-family:var(--ui);font-size:11px;color:var(--D)}
+.onb #onbx{position:absolute;right:-6px;top:-6px;min-height:28px;padding:0 6px}
+.hudc{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;margin-top:12px;padding:6px 10px;font-family:var(--ui);font-size:12px;background:var(--K);color:var(--L);border:3px solid var(--ink)}
+.hudc b{color:var(--Y);font-weight:400}
+.sharebox{padding:0 14px 12px}
+.sharebox[hidden]{display:none}
+.ask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;z-index:3;padding:6px 10px;background:var(--paper)}
+.ask[hidden]{display:none}
+.ask .who{display:flex;gap:10px;align-items:center}
+.ask .face{flex:none;width:48px;height:48px;background:url(assets/vendor/kenney-tiny-dungeon/tiny-dungeon.png) no-repeat;background-size:576px 528px;background-position:-144px -384px;image-rendering:pixelated}
+.ask h2{font-size:15px;margin:0}
+.ask form{display:flex;gap:8px;margin:10px 0 8px}
+.ask input{flex:1;min-height:44px;font:16px var(--mono);padding:6px 10px;border:3px solid var(--ink);background:var(--W);color:var(--ink)}
+.ask .chips .btn{font-size:12px}
+.ask .x{position:absolute;right:4px;top:4px;min-height:30px;padding:0 6px}
+.askbtn{position:absolute;left:50%;bottom:62px;transform:translateX(-50%)}
+.askbtn[hidden]{display:none}
+.pickc{margin-top:10px;padding-top:10px;border-top:3px solid var(--ink)}
+.pickc .win{display:flex;gap:10px;align-items:center}
+.pickc .win > span{flex:none;display:block;width:48px;height:48px}
+.pickc .win canvas{width:48px;height:48px;display:block}
+.pickc dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0;font-size:13px}
+.pickc dt{font-family:var(--ui);font-size:12px}
+.pickc dd{margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}
+.tabs .btn{font-size:12px}
+.endbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:10px;border-top:3px dashed var(--ink)}
+.proof{font-size:12px;color:var(--mute);margin:6px 0 0}
+.fame li{font-family:var(--ui)}
+.credits li{margin-bottom:6px}
+html.js .pre{display:none}
+@media(max-width:600px){.nav .btn.sm{font-size:11px;padding:1px 3px}.ask .chips .btn{font-size:10px;padding:1px 4px}.ask .chips{gap:6px}.onb{bottom:60px;left:8px;max-width:calc(100% - 16px)}.realm{height:clamp(420px,calc(100dvh - 120px),720px)}.ask h2{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
@@ -241,6 +310,44 @@ dialog .db{padding:16px}
   <button type="button" class="btn sm" id="sound" aria-pressed="false">Sound off</button>
   <button type="button" class="btn sm" id="setbtn" aria-haspopup="dialog">Settings</button>
 </nav>
+
+<section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
+  <h2 id="realm-h">The realm map</h2>
+  <div class="frame realm" id="realmbox">
+    <div class="host" id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"><div class="ghost">Select the map to play here</div></div>
+    <div class="rload" id="rload"><p style="margin:0">Loading the realm</p><div class="bar"><i id="rlbar"></i></div><p class="note" id="rlnote" style="margin:0">map data</p></div>
+    <div class="hud">
+      <div class="frame banner" id="banner" hidden aria-live="polite"></div>
+      <div class="zoom">
+        <button type="button" class="btn" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" class="btn" id="zout" aria-label="Zoom out">-</button>
+        <button type="button" class="btn" id="zhome" aria-label="Back to Town Square" title="Back to Town Square">H</button>
+      </div>
+      <div class="frame prompt" id="prompt" aria-live="polite">Arrow keys or tap to move, Enter to open</div>
+      <div class="frame tip" id="tip" hidden></div>
+      <div class="onb" id="onb" hidden><p class="ot">Quest log</p><ol>
+        <li data-s="move"><i class="key k-w"></i><i class="key k-a"></i><i class="key k-s"></i><i class="key k-d"></i> Move</li>
+        <li data-s="enter"><i class="key k-ent"></i> Enter a building</li>
+        <li data-s="duel"><i class="key k-ptr"></i> Watch a duel</li></ol>
+        <button type="button" class="btn sm" id="onbx" aria-label="Hide the quest log">x</button></div>
+      <button type="button" class="btn primary askbtn" id="askbtn" hidden>Ask the villager</button>
+      <div class="ask" id="ask" role="dialog" aria-labelledby="ask-h" hidden>
+        <button type="button" class="btn sm x" id="askx" aria-label="Close and walk the map">x</button>
+        <div class="who"><span class="face" aria-hidden="true"></span><div><p class="say" style="margin:0">A villager looks up from the road:</p><h2 id="ask-h">What should your agent decide?</h2></div></div>
+        <form id="askf"><label class="sr" for="askq" style="position:absolute;left:-9999px">Describe the decision</label><input id="askq" autocomplete="off" placeholder="route support tickets by intent"><button type="submit" class="btn primary">Pick</button></form>
+        <div class="chips" id="askchips"></div>
+        <p class="proof" id="askproof"></p>
+        <div id="pick" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Each land is an area of the catalog, each building a project. Castles are hosted APIs, houses are open weights, huts are libraries, towers are benchmarks, signposts are papers. Gold crowns mark the knight that is best at one job. Roads and bridges join the lands. Town Square holds the Arena, the Quest Board and the Library.</p>
+  <div class="hudc" id="hudc" aria-label="Your progress on this device"></div>
+  <div class="travel">
+    <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
+    <div class="chips" id="travel"></div>
+  </div>
+</div></section>
 
 <header class="band" id="top"><div class="wrap hero">
   <div>
@@ -262,27 +369,6 @@ dialog .db{padding:16px}
   </div>
 </div></header>
 
-<section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
-  <h2 id="realm-h">The realm map</h2>
-  <p class="note">Each land is an area of the catalog, each building a project. Castles are hosted APIs, houses are open weights, huts are libraries, towers are benchmarks, signposts are papers. Gold crowns mark the knight that is best at one job. Roads and bridges join the lands. Town Square holds the Arena, the Quest Board and the Library.</p>
-  <div class="frame realm" id="realmbox">
-    <canvas id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"></canvas>
-    <div class="hud">
-      <div class="frame banner" id="banner" hidden aria-live="polite"></div>
-      <div class="zoom">
-        <button type="button" class="btn" id="zin" aria-label="Zoom in">+</button>
-        <button type="button" class="btn" id="zout" aria-label="Zoom out">-</button>
-        <button type="button" class="btn" id="zhome" aria-label="Back to Town Square" title="Back to Town Square">H</button>
-      </div>
-      <div class="frame prompt" id="prompt" aria-live="polite">Arrow keys or tap to move, Enter to open</div>
-      <div class="frame tip" id="tip" hidden></div>
-    </div>
-  </div>
-  <div class="travel">
-    <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
-    <div class="chips" id="travel"></div>
-  </div>
-</div></section>
 
 <div id="sections" tabindex="-1"></div>
 
@@ -300,14 +386,16 @@ dialog .db{padding:16px}
   <div class="frame arena" id="duelBox">
     <div class="top"><span class="tag">Duel. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
     <div class="qcard" id="qcard"><div class="q">Loading duels...</div></div>
-    <div class="stage"><canvas id="acv" tabindex="0" aria-label="Duel stage. Press Enter for the next duel."></canvas></div>
+    <div class="stage"><div class="host" id="acv" tabindex="0" role="application" aria-label="Duel stage. Press Enter for the next duel."><div class="ghost">Press Next duel</div></div></div>
     <div class="cards4" id="kcards"></div>
     <div class="ctl">
       <span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span>
       <span class="sep"></span>
       <button type="button" class="btn primary" id="next">Next duel</button>
       <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button>
+      <button type="button" class="btn" id="share">Share this duel</button>
     </div>
+    <div class="sharebox" id="sharebox" hidden></div>
     <div class="ctl" style="border-top-width:0;padding-top:0"><span class="note">Knights:</span><span class="chips" id="aknights" style="margin:0" role="group" aria-label="Knights in the duel"></span></div>
     <p class="note" style="padding:0 14px 12px;margin:0">The bar is the probability the knight put on the true answer. The knight that is right and most sure wins. Knights strike in order of their real response time; the riddle strikes back at knights that were wrong.</p>
   </div>
@@ -445,18 +533,36 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
   </div>
 </div></section>
 
+<section class="band" id="fame" aria-labelledby="fame-h"><div class="wrap">
+  <h2 id="fame-h">Hall of Fame</h2>
+  <p class="note">Founder knights keep the realm running: the benchmark runs, the hosting and new seasons.</p>
+  <ul class="fame" id="famelist"><li>Be the first founder.</li></ul>
+  <p><a class="btn primary" href="https://decision.land/sponsor/">Support the realm</a></p>
+</div></section>
+
+<section class="band alt" id="credits" aria-labelledby="credits-h"><div class="wrap">
+  <h2 id="credits-h">Credits</h2>
+  <ul class="credits">
+    <li><a href="https://github.com/KilledByAPixel/LittleJS">LittleJS</a> 1.30.1 by Frank Force, MIT licence: the game engine, with its built-in <a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a> for sound.</li>
+    <li><a href="https://kenney.nl/assets/tiny-town">Tiny Town</a>, <a href="https://kenney.nl/assets/tiny-dungeon">Tiny Dungeon</a>, <a href="https://kenney.nl/assets/input-prompts-pixel">Input Prompts Pixel 16x</a> and <a href="https://kenney.nl/assets/ui-pack-pixel-adventure">UI Pack Pixel Adventure</a> by Kenney, CC0: tiles, villagers, monsters, key hints and frames. The four knights are Tiny Dungeon knights recoloured per model.</li>
+    <li><a href="https://github.com/googlefonts/silkscreen">Silkscreen</a> by Jason Kottke, SIL Open Font License, and <a href="https://managore.itch.io/m5x7">m5x7</a> by Daniel Linssen: the pixel fonts.</li>
+    <li>Water, bridges, mountains, crowns, gems, flags and smoke are drawn for this site on the same 16 by 16 grid. Each pack keeps its licence file in <a href="https://github.com/huytieu/decision-model-leaderboard/tree/main/web/assets/vendor">web/assets/vendor</a>.</li>
+  </ul>
+</div></section>
+
 <footer class="band"><div class="wrap"><p><!-- quality:start -->
 <strong>Quality, 2026-12-10:</strong> 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
-<!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The pixel art, the knights and the realm are drawn for this site. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
+<!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The realm runs on LittleJS with Kenney's CC0 tiles; see the credits. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
 
 <dialog id="drawer" aria-labelledby="dr-h"><div class="dh" id="dr-bar"><h2 id="dr-h"></h2><button type="button" class="btn sm" data-close>Close</button></div><div class="db" id="dr-body"></div></dialog>
 <dialog id="panel" aria-labelledby="pn-h"><div class="dh"><h2 id="pn-h"></h2><button type="button" class="btn sm" data-close>Back to the map</button></div><div class="db" id="pn-body"></div></dialog>
 <dialog id="settings" aria-labelledby="st-h"><div class="dh"><h2 id="st-h">Settings</h2><button type="button" class="btn sm" data-close>Close</button></div><div class="db">
   <label class="chk"><input type="checkbox" id="optSound"> Sound effects (square-wave bleeps)</label><br>
-  <label class="chk"><input type="checkbox" id="optJuice"> Juice (hit effects and screen shake)</label>
+  <label class="chk"><input type="checkbox" id="optJuice"> Juice (hit effects and screen shake)</label><br>
+  <label class="chk"><input type="checkbox" id="optMusic"> Music (a generated chiptune loop, off by default)</label>
   <p class="note" id="rmnote" hidden>Your system asks for reduced motion, so animation and juice are off. Everything still works: the duel shows its result at once and Survival is turn-based.</p>
   <h3 id="about" style="margin-top:16px">About the game</h3>
-  <p class="note">Pixel art, knights, monsters and the realm are original to this site, drawn on a 16-colour palette at 16 by 16 pixels. Game feel uses eight techniques:</p>
+  <p class="note">The realm runs on the LittleJS engine. Tiles, villagers, knights and monsters come from Kenney's CC0 packs on one 16 by 16 grid; see the credits. Game feel uses eight techniques:</p>
   <ul>
     <li>Coyote time: the Enter prompt stays valid for 120 ms after you step away.</li>
     <li>Input buffering: Enter pressed up to 150 ms before a duel ends queues the next one.</li>
@@ -468,15 +574,19 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <li>I-frames: a hit knight blinks and cannot be hit again for half a second.</li>
   </ul>
 </div></dialog>
+<div id="enginepark" hidden></div>
 
 <script>
+'use strict';
 {
 const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? String(u) : '#';
 const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+const ROOT = document.documentElement.dataset.root || '', ROUTE = document.documentElement.dataset.route || '';
+document.documentElement.classList.add('js');
+const get = f => fetch(ROOT + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const REPO = 'https://github.com/huytieu/decision-model-leaderboard';
 const MCP = 'claude mcp add decision-models -- npx -y decision-model-leaderboard mcp';
@@ -497,18 +607,225 @@ $('optJuice').checked = juice; $('optJuice').disabled = RM; $('rmnote').hidden =
 $('optJuice').onchange = e => { juice = e.target.checked; store.set('dml-juice', juice ? 'on' : 'off'); };
 $('setbtn').onclick = () => $('settings').showModal();
 $('aboutbtn').onclick = () => { $('settings').showModal(); $('about').scrollIntoView(); };
+/* ===== sound: ZzFX (built into LittleJS) once the engine is in, Web Audio before that ===== */
 function beep(freqs, dur = .07, type = 'square', vol = .045) {
   if (!soundOn) return;
+  const fs = [].concat(freqs);
+  if (typeof zzfx === 'function') { const sh = {sine: 0, triangle: 1, sawtooth: 2, square: 5}[type] ?? 5;
+    fs.forEach((f, i) => setTimeout(() => { try { zzfx(vol * 5, 0, f, 0, dur * .5, dur * .5, sh); } catch (e) {} }, i * dur * 1000)); return; }
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     let t = AC.currentTime;
-    for (const f of [].concat(freqs)) {
+    for (const f of fs) {
       const o = AC.createOscillator(), g = AC.createGain();
       o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
       o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur); t += dur;
     }
   } catch (e) {}
 }
+/* every hover and click gets a short blip; all sound stays off until the Sound button is on */
+let hovEl = null;
+document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('button,.btn,.card,.kpick'); if (b === hovEl) return; hovEl = b; if (b && e.pointerType === 'mouse') beep(1760, .018, 'square', .015); });
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('button,.btn,.card,.kpick,a')) beep(660, .025, 'square', .025); });
+/* optional chiptune bed: a seeded pentatonic loop, off by default */
+let musT = null;
+function music(on) {
+  clearInterval(musT); musT = null; $('optMusic').checked = on; if (!on) return; loadEngine().catch(() => {});
+  const R = rnd(11), SC = [0, 2, 4, 7, 9, 12, 14], BASS = [0, 5, 7, 3]; let i = 0;
+  musT = setInterval(() => { if (document.hidden || typeof zzfx !== 'function') return; const bar = (i >> 4) % 4, n = i % 16;
+    if (n % 2 === 0 && R() < .8) zzfx(.08, 0, 262 * 2 ** ((SC[(R() * SC.length) | 0] + BASS[bar]) / 12), .005, .05, .08, 5);
+    if (n % 4 === 0) zzfx(.12, 0, 65 * 2 ** (BASS[bar] / 12), .01, .14, .1, 1); i++; }, 150);
+}
+$('optMusic').onchange = e => music(e.target.checked);
+
+/* ===== analytics hook: the analytics agent wires window.dmlTrack; without it this does nothing ===== */
+const track = (name, props) => { try { if (typeof window.dmlTrack === 'function') window.dmlTrack(name, props || {}); } catch (e) {} };
+
+/* ===== engine: one LittleJS instance, moved between the realm, the duel stage and the survival arena ===== */
+const STAGE = {cur: null, want: [], vis: new WeakMap(), root: null, ready: null, io: null};
+const U = 16;
+let TT, TD, TS, SIL, CC;
+function loadEngine() {
+  if (STAGE.ready) return STAGE.ready;
+  return STAGE.ready = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = ROOT + 'assets/vendor/littlejs/littlejs.min.js'; s.onerror = () => rej(new Error('engine did not load'));
+    s.onload = () => {
+      setShowSplashScreen(false); setInputPreventDefault(false); setTouchInputEnable(false); setCanvasPixelated(true); setTilesPixelated(true);
+      setCanvasPixelRatio(Math.min(3, window.devicePixelRatio || 1)); setCanvasClearColor(new Color(0, 0, 0, 0)); setCanvasFixedSize(vec2(320, 180));
+      const mk = t => { const a = []; return i => a[i] || (a[i] = tile(i, 16, t)); }; TT = mk(0); TD = mk(1); TS = mk(2);
+      const cc = {}; CC = h => cc[h] || (cc[h] = new Color().setHex(h)); SIL = {c: new Color(0, 0, 0, 1), add: new Color(1, 1, 1, 0)};
+      const root = STAGE.root = document.createElement('div'); root.id = 'gameroot'; root.style.cssText = 'position:absolute;inset:0;background:transparent';
+      $('enginepark').append(root);
+      engineInit(() => {}, () => {}, () => {}, stageRender, stageRenderPost,
+        ['tiny-town', 'tiny-dungeon'].map(p => ROOT + `assets/vendor/kenney-${p}/${p}.png`).concat(ROOT + 'assets/sprites.png'), root).then(() => { res(); stagePick(true); }, rej);
+    };
+    document.head.append(s);
+  });
+}
+function stageRender() {
+  const s = STAGE.cur; if (!s) return; if (!s.host.isConnected) { stagePick(true); return; }
+  const r = s.host.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
+  if (w && h && (canvasFixedSize.x !== w || canvasFixedSize.y !== h)) setCanvasFixedSize(vec2(w, h));
+  s.render();
+}
+function stageRenderPost() { const s = STAGE.cur; if (!s || !s.post || !s.host.isConnected) return; const c = mainContext; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); s.post(c); c.restore(); }
+function stageUse(sc) { if (!STAGE.root || STAGE.cur === sc || !sc.host.isConnected) return; if (STAGE.cur) STAGE.cur.host.classList.remove('live'); sc.host.append(STAGE.root); sc.host.classList.add('live'); STAGE.cur = sc; }
+function stagePick(force) {
+  STAGE.want = STAGE.want.filter(x => x.host.isConnected); const c = STAGE.cur;
+  if (!force && c && c.host.isConnected && STAGE.vis.get(c.host)) return;
+  const n = STAGE.want.slice().reverse().find(x => STAGE.vis.get(x.host)) || (force || !c ? STAGE.want[STAGE.want.length - 1] : null); if (n) stageUse(n);
+}
+function stageAdd(sc) {
+  STAGE.io = STAGE.io || new IntersectionObserver(es => { for (const e of es) STAGE.vis.set(e.target, e.isIntersecting); stagePick(); });
+  if (!STAGE.want.includes(sc)) { STAGE.want.unshift(sc); STAGE.io.observe(sc.host); }
+}
+function stageWant(sc) { stageAdd(sc); STAGE.want = STAGE.want.filter(x => x !== sc).concat(sc); loadEngine().then(() => stageUse(sc), () => {}); }
+/* drawing in art pixels: x and y grow right and down, one world unit is one 16 px tile */
+const AP = (x, y, w, h) => vec2((x + w / 2) / U, -(y + h / 2) / U);
+const RECT = (x, y, w, h, c) => drawRect(AP(x, y, w, h), vec2(w / U, h / U), typeof c === 'string' ? CC(c) : c);
+const SPR = (t, x, y, w = 16, h = 16, o) => drawTile(AP(x, y, w, h), vec2(w / U, h / U), t, (o && o.c) || WHITE, (o && o.a) || 0, o && o.m, o && o.add);
+const stageCam = (cx, cy, k, dpr) => { setCameraPos(vec2(cx / U, -cy / U)); setCameraScale(U * k / dpr); };
+function fitStage(host, targetW, LH, minK = 2) {
+  const cw = host.parentElement.clientWidth - 6, dpr = Math.min(3, window.devicePixelRatio || 1);
+  const k = Math.max(minK, Math.floor(cw * dpr / targetW)), LW = Math.max(120, Math.floor(cw * dpr / k));
+  host.style.width = (LW * k / dpr) + 'px'; host.style.height = (LH * k / dpr) + 'px'; return {k, LW, LH, dpr};
+}
+/* knights are Tiny Dungeon knights recoloured per model (sprites.png row 1); squash, stretch and wind-up come from size and angle */
+function kdraw(i, f, x, y, sil, mirror) {
+  let w = 16, h = 16, dx = 0, dy = 0, a = 0;
+  if (f === 'squash') { w = 20; h = 12; } else if (f === 'stretch') { w = 13; h = 19; } else if (f === 'jump') { w = 13; h = 19; dy = -6; }
+  else if (f === 'wind1') dx = -1; else if (f === 'wind2') { dx = -2; a = -.3; } else if (f === 'strike') { dx = 2; a = .4; } else if (f === 'idle1') dy = 1;
+  SPR(TS(16 + i), x + dx - (w - 16) / 2, y + dy + 16 - h, w, h, sil ? SIL : {a, m: mirror});
+}
+function poof(x, y, n, c) { for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, r = 4 + n * 4; RECT(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2, c || PAL.W); } }
+const SHEET = new Image(); SHEET.src = ROOT + 'assets/sprites.png';
+const sheetReady = () => SHEET.complete && SHEET.naturalWidth ? Promise.resolve() : new Promise(r => SHEET.addEventListener('load', r, {once: true}));
+function kFrames(i) {
+  const fr = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 16; return c; });
+  const draw = () => fr.forEach((c, n) => { const x = c.getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, i * 16, 16, 16, 15, 0, n, 16, 15); });
+  sheetReady().then(() => { draw(); for (const c of animated) if (c.isConnected) paint(c, c._frames[c._f]); });
+  return [fr[0], fr[0], fr[1], fr[1]];
+}
+
+/* ===== progress on this device: quest log (onboarding) and HUD counters ===== */
+const PROG = (() => { try { const v = JSON.parse(store.get('dml-prog') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })();
+const saveProg = () => store.set('dml-prog', JSON.stringify(PROG));
+const pad = (n, k = 3) => String(n).padStart(k, '0');
+function hud() { const h = $('hudc'); if (h) h.innerHTML = `<span>Lands <b>${pad((PROG.lands || []).length, 2)}/22</b></span><span>Projects seen <b>${pad(PROG.seen || 0)}</b></span><span>Duels <b>${pad(PROG.duels || 0)}</b></span><span>Best survival <b>wave ${PROG.best || 0}</b></span>`; }
+function bump(k, v) {
+  if (k === 'lands') { PROG.lands = PROG.lands || []; if (PROG.lands.includes(v)) return; PROG.lands.push(v); }
+  else if (k === 'best') { if ((PROG.best || 0) >= v) return; PROG.best = v; } else PROG[k] = (PROG[k] || 0) + 1;
+  saveProg(); hud();
+}
+function onb(step) {
+  if (step) { PROG.onb = PROG.onb || {}; if (PROG.onb[step]) return; PROG.onb[step] = 1; saveProg(); beep([784, 1047], .05); }
+  const el = $('onb'); if (!el) return; const d = PROG.onb || {};
+  if (PROG.onbX || ['move', 'enter', 'duel'].every(s => d[s])) { el.hidden = true; return; }
+  el.hidden = false; el.querySelectorAll('li').forEach(li => li.classList.toggle('done', !!d[li.dataset.s]));
+}
+$('onbx').onclick = () => { PROG.onbX = 1; saveProg(); onb(); };
+PROG.visits = (PROG.visits || 0) + 1; saveProg(); hud(); onb();
+track('visit', {source: new URLSearchParams(location.search).get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : 'direct')});
+if (PROG.visits > 1) track('return_visit', {visits: PROG.visits});
+document.addEventListener('click', e => { const a = e.target.closest('a[href]'); if (!a) return; if (/github\.com\/huytieu\/decision-model-leaderboard\/?$/.test(a.href)) track('star_click'); if (/\/pricing\//.test(a.href)) track('price_click', {product: a.dataset.product || 'my-arena'}); });
+
+/* ===== share cards: animated GIF and video, drawn from the same sprites ===== */
+function cardDraw(g, sp, t, W, H) {
+  const u = Math.max(1, Math.floor(Math.min(W / 300, H / 160))), e = x => Math.max(0, Math.min(1, x)), kc = i => PAL[KN[i].a];
+  g.imageSmoothingEnabled = false; g.fillStyle = PAL.K; g.fillRect(0, 0, W, H);
+  const txt = (s, x, y, c, sz, al = 'center') => { g.font = `${sz * u}px Silkscreen, monospace`; g.textAlign = al; g.textBaseline = 'top'; g.fillStyle = c; g.fillText(s, Math.round(x), Math.round(y)); };
+  for (let i = 0; i < 40; i++) { g.fillStyle = i % 3 ? PAL.G : PAL.W; const sx = (i * 97 % 300) * W / 300, sy = (i * 53 % 90) * u; if ((i + Math.floor(t * 12)) % 7) g.fillRect(Math.round(sx), sy, u, u); }
+  g.fillStyle = PAL.K; g.fillRect(0, H - 15 * u, W, u); g.fillStyle = PAL.g; g.fillRect(0, H - 14 * u, W, 14 * u);
+  g.fillStyle = PAL.D; for (let x = 0; x < W; x += 7 * u) g.fillRect(x, H - 10 * u + ((x / u) % 14 ? 0 : 3 * u), u, u);
+  txt(String(sp.title).toUpperCase(), W / 2, 10 * u, PAL.Y, 12); txt(sp.sub || '', W / 2, 26 * u, PAL.L, 8);
+  const crown = (cx, y, w) => g.drawImage(SHEET, 192, 5, 16, 7, Math.round(cx - w / 2), Math.round(y), w, Math.round(w * 7 / 16));
+  if (sp.kind === 'calib') {
+    const n = sp.tasks.length, gx = W * .06, gw = W * .88, top = 50 * u, base = H - 56 * u, hm = base - top, mx = Math.max(.02, ...sp.vals.flat()) * 1.15;
+    KN.forEach((k, i) => txt(k.short.toUpperCase(), W / 2 + (i - 1.5) * 70 * u, 36 * u, kc(i), 8));
+    g.fillStyle = PAL.G; for (let j = 0; j <= 4; j++) g.fillRect(gx, Math.round(base - hm * j / 4), gw, u);
+    sp.tasks.forEach((tk, ti) => { const cx = gx + gw * (ti + .5) / n, bw = Math.max(u, Math.floor(gw / n / 6 / u) * u), gr = e((t - .08 - ti * .05) / .4), best = sp.vals[ti].indexOf(Math.min(...sp.vals[ti]));
+      sp.vals[ti].forEach((v, i) => { const h = Math.round(hm * v / mx * gr / u) * u, x = Math.round(cx + (i - 2) * bw * 1.25); g.fillStyle = kc(i); g.fillRect(x, base - h, bw, h);
+        if (i === best && t > .65) crown(x + bw / 2, base - h - 9 * u - (1 - e((t - .65) / .1)) * 30 * u, bw + 4 * u); });
+      txt((TASKS[tk] || tk).toUpperCase(), cx, base + 4 * u, PAL.W, 8); });
+  } else if (sp.kind === 'run') {
+    const ks = 56 * u, cx = W / 2, ky = 38 * u;
+    g.drawImage(SHEET, sp.k * 16, 16, 16, 16, Math.round(cx - ks / 2), ky + (Math.floor(t * 20) % 4 < 2 ? 0 : u), ks, ks);
+    const c = e((t - .1) / .5);
+    [['WAVE', `${Math.round(sp.wave * c)}/${sp.waves}`], ['SCORE', String(Math.round(sp.score * c))], ['MONSTERS DEFEATED', String(Math.round(sp.kills * c))]]
+      .forEach(([a, b], j) => { txt(a, cx - 4 * u, ky + ks + (8 + j * 13) * u, PAL.L, 8, 'right'); txt(b, cx + 4 * u, ky + ks + (8 + j * 13) * u, kc(sp.k), 8, 'left'); });
+    if (t > .6) for (let j = 0; j < 10; j++) { g.fillStyle = j < sp.hp ? PAL.P : PAL.G; g.fillRect(Math.round(cx - 50 * u + j * 10 * u), ky - 8 * u, 7 * u, 5 * u); }
+  } else {
+    const n = sp.vals.length, colW = W / n, ks = 32 * u, ky = Math.max(46 * u, H * .3);
+    sp.vals.forEach((v, i) => { const cx = colW * (i + .5), bob = Math.floor(t * 20 + i) % 4 < 2 ? 0 : u, gr = Math.round(e((t - .1) / .45) * 12) / 12;
+      g.drawImage(SHEET, i * 16, 16, 16, 16, Math.round(cx - ks / 2), Math.round(ky) + bob, ks, ks);
+      const bw = Math.min(colW * .72, 60 * u), bh = 7 * u, by = ky + ks + 8 * u;
+      g.fillStyle = PAL.W; g.fillRect(Math.round(cx - bw / 2 - u), by - u, Math.round(bw + 2 * u), bh + 2 * u); g.fillStyle = PAL.K; g.fillRect(Math.round(cx - bw / 2), by, Math.round(bw), bh);
+      g.fillStyle = kc(i); g.fillRect(Math.round(cx - bw / 2), by, Math.round(bw * e(v) * gr / u) * u, bh);
+      txt(sp.names ? sp.names[i] : KN[i].short.toUpperCase(), cx, by + bh + 6 * u, PAL.W, 8); txt(sp.labels[i], cx, by + bh + 17 * u, kc(i), 8);
+      if (i === sp.win && t > .6) { const d = e((t - .6) / .12), sq = d >= 1 && t < .7 ? 2 * u : 0; crown(cx, ky - 11 * u - (1 - d) * 50 * u + sq, ks); } });
+  }
+  if (t > .8) txt('DECISION.LAND', W / 2, H - 34 * u, Math.floor(t * 20) % 4 ? PAL.P : PAL.Y, 16);
+}
+function lzw(ix, minc) {
+  const clear = 1 << minc, eoi = clear + 1, out = []; let size = minc + 1, next = eoi + 1, dict = new Map(), cur = 0, nb = 0;
+  const emit = c => { cur |= c << nb; nb += size; while (nb >= 8) { out.push(cur & 255); cur >>>= 8; nb -= 8; } };
+  emit(clear); let pre = ix[0];
+  for (let i = 1; i < ix.length; i++) { const k = ix[i], key = (pre << 8) | k, c = dict.get(key); if (c !== undefined) { pre = c; continue; }
+    emit(pre); if (next === 4096) { emit(clear); dict = new Map(); size = minc + 1; next = eoi + 1; } else { if (next >= (1 << size)) size++; dict.set(key, next++); } pre = k; }
+  emit(pre); emit(eoi); if (nb > 0) out.push(cur & 255); return out;
+}
+async function cardGif(sp, W, H, secs = 5, fps = 10) {
+  if (document.fonts) await document.fonts.load('16px Silkscreen'); await sheetReady();
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', {willReadFrequently: true});
+  const n = secs * fps, pal = [], map = new Map(), o = [], b = v => o.push(v & 255), w = v => { b(v); b(v >> 8); };
+  const near = (r, gg, bb) => { let best = 0, bd = 1e9; for (let j = 0; j < pal.length; j++) { const c = pal[j], d = ((c >> 16) - r) ** 2 + ((c >> 8 & 255) - gg) ** 2 + ((c & 255) - bb) ** 2; if (d < bd) { bd = d; best = j; } } return best; };
+  const frames = [];
+  for (let f = 0; f < n; f++) { cardDraw(g, sp, f / (n - 1), W, H); const d = g.getImageData(0, 0, W, H).data, ix = new Uint8Array(W * H); let lk = -1, lv = 0;
+    for (let p = 0, q = 0; p < ix.length; p++, q += 4) { const key = d[q] << 16 | d[q + 1] << 8 | d[q + 2]; if (key !== lk) { lk = key; lv = map.get(key);
+        if (lv === undefined) { lv = pal.length < 256 ? pal.push(key) - 1 : near(d[q], d[q + 1], d[q + 2]); map.set(key, lv); } } ix[p] = lv; }
+    frames.push(ix); }
+  let bits = 1; while ((1 << bits) < pal.length) bits++; const minc = Math.max(2, bits);
+  [...'GIF89a'].forEach(c => b(c.charCodeAt(0))); w(W); w(H); b(0xF0 | (bits - 1)); b(0); b(0);
+  for (let i = 0; i < 1 << bits; i++) { const c = pal[i] || 0; b(c >> 16); b(c >> 8); b(c); }
+  b(0x21); b(0xFF); b(11); [...'NETSCAPE2.0'].forEach(c => b(c.charCodeAt(0))); b(3); b(1); w(0); b(0);
+  let prev = null, delay = 0;
+  const put = (ix, x0, y0, x1, y1, dl) => { b(0x21); b(0xF9); b(4); b(4); w(dl); b(0); b(0); b(0x2C); w(x0); w(y0); w(x1 - x0); w(y1 - y0); b(0); b(minc);
+    const sub = new Uint8Array((x1 - x0) * (y1 - y0)); for (let y = y0, k = 0; y < y1; y++) for (let x = x0; x < x1; x++) sub[k++] = ix[y * W + x];
+    const data = lzw(sub, minc); for (let p = 0; p < data.length; p += 255) { const m = Math.min(255, data.length - p); b(m); for (let k = 0; k < m; k++) o.push(data[p + k]); } b(0); };
+  const pend = [];
+  frames.forEach((ix, f) => { let x0 = W, y0 = H, x1 = 0, y1 = 0;
+    if (!prev) { x0 = 0; y0 = 0; x1 = W; y1 = H; } else for (let y = 0; y < H; y++) { const r = y * W; for (let x = 0; x < W; x++) if (ix[r + x] !== prev[r + x]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; } }
+    if (x1 > x0) pend.push([ix, x0, y0, x1, y1, 100 / fps]); else if (pend.length) pend[pend.length - 1][5] += 100 / fps; prev = ix; });
+  pend[pend.length - 1][5] += 150;
+  for (const [ix, x0, y0, x1, y1, dl] of pend) put(ix, x0, y0, x1, y1, Math.round(dl));
+  b(0x3B); return new Blob([new Uint8Array(o)], {type: 'image/gif'});
+}
+async function cardVideo(sp, W, H, secs = 5) {
+  if (document.fonts) await document.fonts.load('16px Silkscreen'); await sheetReady();
+  const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) throw new Error('no video recorder in this browser');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); cardDraw(g, sp, 0, W, H);
+  const rec = new MediaRecorder(cv.captureStream(30), {mimeType: type, videoBitsPerSecond: 5e6}), parts = [];
+  rec.ondataavailable = e => e.data.size && parts.push(e.data); const done = new Promise(r => rec.onstop = r); rec.start();
+  const t0 = performance.now(); await new Promise(r => { const f = () => { const t = (performance.now() - t0) / 1000 / secs; cardDraw(g, sp, Math.min(1, t), W, H); if (t < 1.2) requestAnimationFrame(f); else r(); }; f(); });
+  rec.stop(); await done; return new Blob(parts, {type: type.split(';')[0]});
+}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
+function shareRow(el, url, text, sp, base) {
+  el.hidden = false; track('card_shared', {kind: sp.kind, base});
+  el.innerHTML = `<p class="note" aria-live="polite" data-st>Link copied: ${esc(url)}</p><div class="chips">
+    <a class="btn sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}">Post on X</a>
+    <a class="btn sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}">Share on LinkedIn</a>
+    <button type="button" class="btn sm" data-f="gif" data-w="1200" data-h="675">GIF 1200x675</button><button type="button" class="btn sm" data-f="gif" data-w="1080" data-h="1350">GIF 1080x1350</button>
+    <button type="button" class="btn sm" data-f="vid" data-w="1200" data-h="675">Video 1200x675</button><button type="button" class="btn sm" data-f="vid" data-w="1080" data-h="1350">Video 1080x1350</button></div>`;
+  const st = el.querySelector('[data-st]');
+  try { navigator.clipboard.writeText(url).catch(() => { st.textContent = 'Copy this link: ' + url; }); } catch (e) { st.textContent = 'Copy this link: ' + url; }
+  let busy = false;
+  el.querySelectorAll('button[data-f]').forEach(b => b.onclick = async () => { if (busy) return; busy = true; const W = +b.dataset.w, H = +b.dataset.h; st.textContent = 'Drawing the card...';
+    try { const blob = b.dataset.f === 'gif' ? await cardGif(sp, W, H) : await cardVideo(sp, W, H); saveBlob(blob, `${base}-${W}x${H}.${blob.type.includes('gif') ? 'gif' : blob.type.includes('mp4') ? 'mp4' : 'webm'}`); st.textContent = 'Card saved.'; track('card_shared', {kind: sp.kind, format: b.dataset.f}); }
+    catch (err) { st.textContent = 'This browser could not record the card: ' + err.message; } busy = false; });
+}
+window.dmlCard = {gif: cardGif, video: cardVideo, draw: cardDraw, specs: () => []};
 
 /* ===== pixel arrays and baking ===== */
 const BL = '................';
@@ -534,48 +851,7 @@ const KN = [
   {id:'google/gemini-decision-1', short:'Gemini', full:'Gemini Decision 1', a:'w', d:'U', trait:'Sees images, audio, video', helm:['....Y.....Y.....','....a.....a.....']},
   {id:'openai/gpt-6-luna-decisions', short:'Luna', full:'GPT-6 Luna Decisions', a:'V', d:'M', trait:'Long memory 1M', helm:['.......YY.......','......Y.........']}
 ];
-const KBODY = [
-  '....KKKKKK......',
-  '...KWWWWWWK.....',
-  '...KWKKKKWK.....',
-  '...KWWWWWWK..L..',
-  '....KKKKKK...L..',
-  '...KaaaaaaK..L..',
-  '..KaaaaaaaaK.L..',
-  '..KaYaaaaaaKKYK.',
-  '..KaWaaaaaaK.K..',
-  '..KddddddddK....',
-  '...KdK..KdK.....',
-  '...KdK..KdK.....',
-  '..KKKK..KKKK....',
-  BL];
-function knightSet(k) {
-  const map = {a: PAL[k.a], d: PAL[k.d]}, base = [...k.helm, ...KBODY], id = k.id;
-  const raised = base.map(s => s); [5, 6, 7, 8].forEach(y => setPx(raised, 13, y, '.')); [1, 2, 3, 4].forEach(y => setPx(raised, 13, y, 'L'));
-  const strikeR = base.map((s, i) => i >= 5 && i <= 8 ? s.slice(0, 12) + '....' : i === 9 ? '..KaYaaaaaaKYLLL' : s);
-  const F = {idle0: base, idle1: shiftY(base, 1), wind1: shiftX(base, -1), wind2: shiftX(raised, -2), strike: shiftX(strikeR, 1), stretch: stretch(base, 11), squash: squash(base, 9)};
-  const out = {}; for (const [n, r] of Object.entries(F)) { out[n] = bake(id + n, r, map); out[n + 'W'] = white(id + n, r); }
-  out.idle = [out.idle0, out.idle0, out.idle1, out.idle1]; return out;
-}
-const KS = KN.map(knightSet);
 
-/* hero of the realm: a courier with a wide hat */
-const HERO = rows({1:'.....KKKKKK.....', 2:'....KBBBBBBK....', 3:'..KKBBBBBBBBKK..', 4:'..KBBBBBBBBBBK..', 5:'....KSSSSSSK....', 6:'....KSKSSKSK....', 7:'....KSSSSSSK....', 8:'...KggggggggK...', 9:'..KgggOOggggK...', 10:'..SKggOOOggKS...', 11:'...KggggggggK...', 12:'....KKKKKKKK....', 13:'.....KK..KK.....', 14:'.....KK..KK.....', 15:'....KKK..KKK....'});
-const HERO2 = HERO.map((s, i) => i === 13 ? '....KK....KK....' : i === 14 ? '...KK......KK...' : i === 15 ? BL : s);
-const HERO3 = HERO.map((s, i) => i === 13 ? '......KK..KK....' : i === 14 ? '......KK...KK...' : i === 15 ? '.....KKK...KKK..' : s);
-const HEROC = squash(HERO, 7);
-const HS = {walk: [bake('h0', HERO), bake('h1', HERO2), bake('h0', HERO), bake('h3', HERO3)], crouch: bake('hc', HEROC)};
-const NPCMAP = {g: PAL.O, B: PAL.U, O: PAL.Y};
-const NS = [bake('n0', HERO, NPCMAP), bake('n1', HERO2, NPCMAP)];
-const CROWNR = ['..Y...YY...Y....', '..YY.YYYY.YY....', '..YYYYYYYYYY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....'];
-const CROWN = bake('crown', CROWNR);
-const CROWNSQ = bake('crownsq', ['..YY.YYYY.YY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....']);
-const CROWNST = bake('crownst', ['..Y...YY...Y....', '..Y...YY...Y....', '..YY.YYYY.YY....', '..YYYYYYYYYY....', '..YKYYPPYYKY....', '..YYYYYYYYYY....', '..KKKKKKKKKK....']);
-
-/* the riddle: what every duel fights */
-const RID = rows({1:'...KKKKKKKKKK...', 2:'..KYYYYYYYYYYK..', 3:'..KYYYKKKKYYYK..', 4:'..KYYKKYYKKYYK..', 5:'..KYYYYYYKKYYK..', 6:'..KYYYYYKKYYYK..', 7:'..KYYYYKKYYYYK..', 8:'..KYYYYKKYYYYK..', 9:'..KYYYYYYYYYYK..', 10:'..KYYYYKKYYYYK..', 11:'..KYYYYKKYYYYK..', 12:'..KOOOOOOOOOOK..', 13:'...KKKKKKKKKK...', 14:'....KK....KK....'});
-const RS = {f: [bake('r0', RID), bake('r1', shiftY(RID, 1))], w: white('r0', RID)};
-const POOF = [bake('p0', rows({5:'......W..W......', 6:'.....W.WW.W.....', 7:'....W.W..W.W....', 8:'.....W.WW.W.....', 9:'......W..W......'})), bake('p1', rows({3:'....W......W....', 5:'..W..........W..', 8:'.W............W.', 11:'..W..........W..', 13:'....W......W....'}))];
 
 /* survival monsters, one per task */
 const MON = {
@@ -587,9 +863,6 @@ const MON = {
   image: {name:'Image eye-bat', r: rows({4:'.K............K.', 5:'.KK...KKKK...KK.', 6:'.KMK.KWWWWK.KMK.', 7:'.KMMKWWUUWWKMMK.', 8:'.KMMKWWUUWWKMMK.', 9:'.KMK.KWWWWK.KMK.', 10:'.KK...KKKK...KK.', 11:'.K............K.'})},
   speech: {name:'Speech echo', r: rows({2:'.......KK.......', 3:'......KYYK......', 4:'.....KYYYYK.....', 5:'....KYYYYYYK....', 6:'....KYWYYYYK....', 7:'....KYWYYYYK....', 8:'...KYYYYYYYYK...', 9:'..KYYYYYYYYYYK..', 10:'..KKKKKKKKKKKK..', 11:'.......KK.......', 12:'.......KK.......'})}
 };
-for (const [k, m] of Object.entries(MON)) { m.f = [bake('m' + k + '0', m.r), bake('m' + k + '1', shiftY(m.r, 1))]; m.w = white('m' + k, m.r); }
-const GEM = bake('gem', rows({5:'.......K........', 6:'......KTK.......', 7:'.....KTWTK......', 8:'......KTK.......', 9:'.......K........'}));
-const SHIELD = bake('shield', rows({4:'..........KKK...', 5:'.........KLLLK..', 6:'.........KLULK..', 7:'.........KLULK..', 8:'..........KLK...', 9:'...........K....'}));
 
 /* the logo: a pixel die that rolls */
 function dieFace(n) {
@@ -621,7 +894,7 @@ function bench(b) {
   const pooled = KN.map(k => { const cs = b.cells.filter(c => c.model === k.id); return cs.reduce((s, c) => s + num(c.accuracy), 0) / (cs.length || 1); });
   $('lineup').innerHTML = '';
   KN.forEach((k, i) => { const d = document.createElement('div'); d.className = 'k';
-    d.append(spriteCanvas(KS[i].idle)); d.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span><span class="acc">${pooled[i].toFixed(3)}</span>`); $('lineup').append(d); });
+    d.append(spriteCanvas(kFrames(i))); d.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span><span class="acc">${pooled[i].toFixed(3)}</span>`); $('lineup').append(d); });
   const cell = (m, t) => b.cells.find(c => c.model === m && c.task === t);
   $('chart').innerHTML = Object.entries(TASKS).map(([t, name]) => {
     const best = Math.max(...KN.map(k => num((cell(k.id, t) || {}).accuracy)));
@@ -695,10 +968,15 @@ function openEntry(e) {
     ${sc && sc.agent_snippet ? `<h3>For your agent</h3>${codeBlock(String(sc.agent_snippet))}` : ''}
     <div class="dlinks"><a class="btn sm" href="${esc(safeUrl(e.url))}" rel="nofollow noopener" target="_blank">Official page</a>
     <a class="btn sm" href="models/${esc(slug)}/">Profile page</a>
-    ${sc && r ? `<a class="btn sm" href="${REPO}/blob/main/showcase/${encodeURIComponent(r[0] + '__' + r[1])}.md" target="_blank" rel="noopener">Showcase on GitHub</a>` : ''}</div>`;
+    ${sc && r ? `<a class="btn sm" href="${REPO}/blob/main/showcase/${encodeURIComponent(r[0] + '__' + r[1])}.md" target="_blank" rel="noopener">Showcase on GitHub</a>` : ''}</div>
+    <h3 style="margin-top:14px">Get your badge</h3><p class="note">Maintainers can show the listing in their README.</p>
+    <p><img src="${ROOT}badge/${esc(slug)}.svg" alt="Listed on decision.land" height="24" style="image-rendering:pixelated"></p>
+    <div data-badge>${codeBlock(`[![Listed on decision.land](https://decision.land/badge/${slug}.svg)](https://decision.land/models/${slug}/)`)}</div>
+    ${endBar(duelTask((e.area || '') + ' ' + (e.what || '')), e.name)}`;
   if (!d.open) d.showModal();
   beep([523, 784], .06);
 }
+$('dr-body').addEventListener('click', ev => { if (ev.target.closest('[data-badge] [data-copy]')) track('badge_copied'); });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', ev => { if (ev.target === d || ev.target.closest('[data-close]')) d.close(); }));
 
 /* ===== panel: a building opens its section in a dialog, then puts it back ===== */
@@ -706,7 +984,8 @@ let panelHome = null;
 function openPanel(id, title, after) {
   const sec = $(id), p = $('panel'); if (!sec) return;
   if (!panelHome) { panelHome = document.createComment('home'); sec.before(panelHome); $('pn-body').append(sec); }
-  $('pn-h').textContent = title; if (!p.open) p.showModal(); after && after();
+  $('pn-h').textContent = title; let eb = $('pn-end'); if (!eb) { eb = document.createElement('div'); eb.id = 'pn-end'; eb.style.padding = '0 16px 16px'; p.append(eb); }
+  eb.innerHTML = endBar(id === 'arena' ? '' : '', title); if (!p.open) p.showModal(); after && after();
 }
 $('panel').addEventListener('close', () => { if (panelHome) { panelHome.replaceWith($('pn-body').firstElementChild); panelHome = null; } window.dispatchEvent(new Event('resize')); if (gameActive) $('game').focus({preventScroll: true}); });
 $('drawer').addEventListener('close', () => { if (gameActive && !$('panel').open) $('game').focus({preventScroll: true}); });
@@ -731,14 +1010,6 @@ function gallery() {
 }
 
 /* ===== pixel canvas helper: integer device scale ===== */
-function fitPixel(cv, targetW, LH, minK = 2) {
-  const host = cv.parentElement, cw = host.clientWidth - 6, dpr = Math.min(3, window.devicePixelRatio || 1);
-  const k = Math.max(minK, Math.floor(cw * dpr / targetW)), LW = Math.max(120, Math.floor(cw * dpr / k));
-  cv.width = LW * k; cv.height = LH * k; cv.style.width = (LW * k / dpr) + 'px'; cv.style.height = (LH * k / dpr) + 'px';
-  const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; return {k, LW, LH, dpr, ctx};
-}
-const GROUNDR = ['aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaabaaaaaaaaaaaa','aabaaaaaaaaabaaa','aaaaaaaaaaabaaaa','aaaaaaaaaaaaaaaa','aaaaaabaaaaaaaaa','aaaaabaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaabaa','aaabaaaaaaaabaaa','aabaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaabaaaaaa','aaaaaaaabaaaaaaa','aaaaaaaaaaaaaaaa'];
-const TREER = ['aaaaaaKKKKaaaaaa','aaaaKKllddKKaaaa','aaaKllllddddKaaa','aaKllllddddddKaa','aaKllldddddddKaa','aKllddddddddddKa','aKlddddddddddddK','aKddddddddddddKa','aaKddddddddddKaa','aaaKKddddddKKaaa','aaaaaKKBBKKaaaaa','aaaaaaKBBKaaaaaa','aaaaaaKBBKaaaaaa','aaaaaKKBBKKaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'];
 
 /* ===== duel arena ===== */
 function duel(A) {
@@ -746,7 +1017,6 @@ function duel(A) {
   const lab = (t, v) => v === 'blocked' ? 'blocked by the API' : t === 'sentiment' ? (v ? 'positive' : 'negative') : t === 'safety' ? (v ? 'toxic' : 'safe') : t === 'preference' ? 'response ' + v : t === 'ordinal' ? (+v + 1) + ' stars' : String(v);
   const items = A.items.filter(it => TASKS[it.t]);
   const cv = $('acv'); let P = null;
-  const grass = bake('gr', GROUNDR, {a: PAL.g, b: PAL.D});
   let task = 'all', on = [true, true, true, true], deck = [], played = 0, wins = [0, 0, 0, 0], autoT = null;
   let S = null; /* current duel state */
   $('atasks').innerHTML = [['all', 'All tasks'], ...Object.entries(TASKS)].map(([t, n]) => `<button type="button" class="btn sm" data-t="${t}" aria-pressed="${t === 'all'}">${n}</button>`).join('');
@@ -758,7 +1028,7 @@ function duel(A) {
     const a = act(); $('kcards').style.setProperty('--n', a.length);
     $('kcards').innerHTML = a.map(i => `<div class="kc" data-k="${i}" style="--c:${PAL[KN[i].a]}"><span class="nm">${esc(KN[i].short)}</span><div class="hp" role="meter" aria-label="${esc(KN[i].short)}: probability on the true answer" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i><span>0.00</span></div><div class="said">ready</div></div>`).join('');
   }
-  function fit() { P = fitPixel(cv, 170, 68); draw(now()); }
+  function fit() { P = fitStage(cv, 170, 68); }
   const idle = () => ({seq: null, t0: 0, blink: 0, dy: 0, crown: -1});
   function newState(it) {
     const a = act();
@@ -778,7 +1048,7 @@ function duel(A) {
   }
   function start() {
     if (S && S.busy) { if (S.endAt - now() <= 150) S.queued = true; return; }  /* input buffer */
-    if (!deck.length) shuffle(); const it = deck.pop(); played++; cards();
+    if (!deck.length) shuffle(); const it = deck.pop(); played++; cards(); track('duel_watched', {task: it.t});
     S = newState(it);
     $('qcard').innerHTML = `<div class="q">${esc(TASKS[it.t])}: ${esc(qs[it.t])}</div><div class="s">${Object.entries(it.s).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join('\n')}</div><div class="truth" id="truth">The knights are thinking...</div>`;
     const order = S.a.map(i => [i, it.m[i]]).sort((x, y) => num((x[1] || [])[3]) - num((y[1] || [])[3]));
@@ -786,7 +1056,7 @@ function duel(A) {
     const wrong = order.filter(([i]) => !right.some(([j]) => j === i)).map(([i]) => i);
     const w = right.length ? right[0][0] : -1;
     const second = order.filter(([i]) => i !== w).map(([, r]) => r && r[0] !== 'blocked' ? num(r[2]) : 0).sort((a, b) => b - a)[0] || 0;
-    const margin = w >= 0 ? right[0][1][2] - second : 0;
+    const margin = w >= 0 ? right[0][1][2] - second : 0; S.w = w;
     const strike = (i, at, decisive) => {
       const J = juice, ks = S.k[i];
       S.ev.push({t: at, f: () => { ks.seq = J ? ['wind1', 'wind2', 'strike', 'strike'] : ['strike', 'strike']; ks.t0 = S.tick; }});
@@ -813,52 +1083,41 @@ function duel(A) {
       end = J0 + 13;
     }
     S.endAt = now() + end * 100 + 300;
-    S.ev.push({t: end, f: () => { S.busy = false; score(); if (S.queued) setTimeout(start, 0); }});
+    S.ev.push({t: end, f: () => { S.busy = false; score(); bump('duels'); onb('duel'); if (S.queued) setTimeout(start, 0); }});
     if (RM) { /* reduced motion: resolve at once and draw the end state */
       while (S.ev.length) { S.ev.sort((a, b) => a.t - b.t); const e = S.ev.shift(); S.tick = e.t; e.f(); }
       for (const i of S.a) { S.k[i].seq = null; S.k[i].blink = 0; } S.proj = []; S.parts = []; S.impact = S.hitstop = S.shake = 0;
-      order.forEach(([i, r]) => setBar(i, r, it)); if (w >= 0) S.k[w].crown = S.tick - 3; draw(now()); return;
+      order.forEach(([i, r]) => setBar(i, r, it)); if (w >= 0) S.k[w].crown = S.tick - 3; stageWant(scene); return;
     }
-    loop();
+    S.last = now(); stageWant(scene);
   }
-  function frameOf(i, ks) {
-    if (ks.seq) { const n = S.tick - ks.t0; if (n < ks.seq.length) { const f = ks.seq[n]; return {img: f === 'jump' ? KS[i].stretch : KS[i][f], dy: f === 'jump' ? -5 - (n % 2) : f === 'stretch' ? -2 : 0, name: f}; } ks.seq = null; }
-    return {img: KS[i].idle[Math.floor(S.tick / 2) % 4], dy: 0, name: 'idle'};
-  }
+  function frameOf(ks) { if (ks.seq) { const n = S.tick - ks.t0; if (n < ks.seq.length) return ks.seq[n]; ks.seq = null; } return Math.floor(S.tick / 2) % 4 < 2 ? 'idle0' : 'idle1'; }
   function draw(T) {
-    if (!P) return; const {ctx, k, LW, LH} = P;
-    let ox = 0, oy = 0; if (S && T < S.shake) { ox = Math.round(Math.random() * 2 - 1) * S.amp; oy = Math.round(Math.random() * 2 - 1) * S.amp; }
+    const {LW, LH} = P; let ox = 0, oy = 0; if (S && T < S.shake) { ox = Math.round(Math.random() * 2 - 1) * S.amp; oy = Math.round(Math.random() * 2 - 1) * S.amp; }
+    stageCam(LW / 2 - ox, LH / 2 - oy, P.k, P.dpr);
     const imp = S && T < S.impact;
-    ctx.setTransform(k, 0, 0, k, ox * k, oy * k); ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = imp ? INK : PAL.w; ctx.fillRect(-8, -8, LW + 16, LH + 16);
-    if (!imp) { for (let x = 0; x < LW; x += 16) ctx.drawImage(grass, x, LH - 16); ctx.fillStyle = INK; ctx.fillRect(0, LH - 17, LW, 1);
-      ctx.fillStyle = PAL.W; for (const [cx, cy] of [[18, 10], [LW - 40, 16], [LW * 0.3 | 0, 30]]) { ctx.fillRect(cx, cy, 14, 3); ctx.fillRect(cx + 3, cy - 2, 8, 2); } }
-    if (!S) { /* idle stage before the first duel */
-      ctx.drawImage(RS.f[0], Math.round(LW / 2) - 16, 4, 32, 32);
-      act().forEach((i, n, a) => ctx.drawImage(KS[i].idle0, Math.round((n + 0.5) * LW / a.length) - 8, LH - 30));
-      return; }
-    const rid = S.rid, rx = Math.round(LW / 2) - 16;
-    if (rid.dead >= 0) { const n = S.tick - rid.dead; if (n < 4) ctx.drawImage(POOF[n >> 1], rx, 4, 32, 32); }
-    else if (!(T < rid.blink && Math.floor(T / 60) % 2)) ctx.drawImage(imp || T < rid.flash ? RS.w : RS.f[Math.floor(S.tick / (rid.laugh ? 1 : 3)) % 2], rx, 4, 32, 32);
-    for (const i of S.a) { const ks = S.k[i], f = frameOf(i, ks), x = kx(S, i), y = KY() + f.dy;
+    RECT(-8, -8, LW + 16, LH + 16, imp ? INK : PAL.w);
+    if (!imp) { for (let x = 0; x < LW; x += 16) SPR(TT((x >> 4) % 5 === 3 ? 2 : (x >> 4) % 3 === 1 ? 1 : 0), x, LH - 16); RECT(0, LH - 17, LW, 1, INK);
+      for (const [cx, cy] of [[18, 10], [LW - 40, 16], [LW * 0.3 | 0, 30]]) { RECT(cx, cy, 14, 3, PAL.W); RECT(cx + 3, cy - 2, 8, 2, PAL.W); } }
+    const rx = Math.round(LW / 2) - 16;
+    if (!S) { SPR(TD(90), rx, 4, 32, 32); act().forEach((i, n, a) => kdraw(i, 'idle0', Math.round((n + 0.5) * LW / a.length) - 8, LH - 30)); return; }
+    const rid = S.rid;
+    if (rid.dead >= 0) { const n = S.tick - rid.dead; if (n < 4) poof(rx + 16, 20, n, imp ? PAL.W : PAL.Y); else SPR(TT(93), rx + 8, 16 + (Math.floor(S.tick / 2) % 2)); }
+    else if (!(T < rid.blink && Math.floor(T / 60) % 2)) SPR(TD(rid.laugh && Math.floor(S.tick / 2) % 2 ? 92 : 90), rx, 4 + Math.floor(S.tick / 3) % 2, 32, 32, imp || T < rid.flash ? SIL : null);
+    for (const i of S.a) { const ks = S.k[i], f = frameOf(ks), x = kx(S, i), y = KY();
       if (T < ks.blink && Math.floor(T / 60) % 2) continue;
-      ctx.drawImage(imp ? KS[i][(f.name === 'jump' ? 'stretch' : f.name === 'idle' ? 'idle0' : f.name) + 'W'] : f.img, x, y);
-      if (ks.crown >= 0 && S.tick >= ks.crown) { const n = S.tick - ks.crown, c = !juice || n > 2 ? CROWN : n === 0 ? CROWNSQ : CROWNST; ctx.drawImage(c, x + 1, y - c.height - 1); } }
+      kdraw(i, f, x, y, imp);
+      if (ks.crown >= 0 && S.tick >= ks.crown) { const n = S.tick - ks.crown, drop = juice ? Math.max(0, 3 - n) * 6 : 0, sq = juice && n === 3 ? 2 : 0;
+        SPR(TS(12), x, y - 11 + (f === 'jump' ? -6 : 0) - drop + sq, 16, 16 - sq, imp ? SIL : null); } }
     for (const p of S.proj) { const n = Math.min(p.dur, S.tick - p.t0); if (n >= p.dur) continue; const x = Math.round(p.x0 + (p.x1 - p.x0) * n / p.dur), y = Math.round(p.y0 + (p.y1 - p.y0) * n / p.dur);
-      ctx.fillStyle = INK; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(x - 2, y - 2, 4, 4); ctx.fillStyle = PAL.W; ctx.fillRect(x - 1, y - 1, 1, 1); }
-    for (const p of S.parts) { const n = S.tick - p.t0; if (n > p.life) continue; ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(p.x + p.vx * n * 2 - 1, p.y + p.vy * n * 2 - 1, 2, 2); }
+      RECT(x - 3, y - 3, 6, 6, INK); RECT(x - 2, y - 2, 4, 4, imp ? PAL.W : p.c); RECT(x - 1, y - 1, 1, 1, PAL.W); }
+    for (const p of S.parts) { const n = S.tick - p.t0; if (n > p.life) continue; RECT(p.x + p.vx * n * 2 - 1, p.y + p.vy * n * 2 - 1, 2, 2, imp ? PAL.W : p.c); }
   }
-  function loop() {
-    const T = now(), dt = Math.min(100, T - S.last); S.last = T;
-    if (T >= S.hitstop) S.acc += dt;  /* hitstop: time passes, the frame clock does not */
-    S.tick = Math.floor(S.acc / 100);
-    S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= S.tick) S.ev.shift().f();
-    draw(T);
-    const fx = T < S.shake || T < S.impact || Object.values(S.k).some(k => T < k.blink) || T < S.rid.blink;
-    if (S.busy || fx) requestAnimationFrame(loop);
-  }
+  function advance() { const T = now(), dt = Math.min(100, T - S.last); S.last = T; if (T >= S.hitstop) S.acc += dt; S.tick = Math.floor(S.acc / 100); S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= S.tick) S.ev.shift().f(); }
+  const scene = {host: cv, render() { if (!P) return; if (S && !RM && (S.busy || S.ev.length)) advance(); draw(now()); }};
+  stageAdd(scene);
   $('atasks').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; task = b.dataset.t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); shuffle(); start(); };
-  $('aknights').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; const i = +b.dataset.k; if (on[i] && on.filter(Boolean).length <= 2) return; on[i] = !on[i]; b.setAttribute('aria-pressed', on[i]); S = null; score(); cards(); draw(now()); };
+  $('aknights').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; const i = +b.dataset.k; if (on[i] && on.filter(Boolean).length <= 2) return; on[i] = !on[i]; b.setAttribute('aria-pressed', on[i]); S = null; score(); cards(); };
   $('next').onclick = start;
   cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } });
   $('auto').onclick = () => { const a = $('auto'), go = a.getAttribute('aria-pressed') !== 'true'; a.setAttribute('aria-pressed', go); clearInterval(autoT);
@@ -866,7 +1125,15 @@ function duel(A) {
   new ResizeObserver(() => fit()).observe(cv.parentElement);
   shuffle(); score(); cards(); fit();
   $('qcard').innerHTML = `<div class="q">${items.length} real benchmark items, ${A.models.length} knights. Press Next duel.</div>`;
-  window.dmlDuel = () => { if (!$('survBox').hidden) setMode('duel'); start(); };
+  const setTask = t => { if (!t || !(t in TASKS) || t === task) return; task = t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); shuffle(); };
+  window.dmlDuel = t => { if (!$('survBox').hidden) setMode('duel'); setTask(t); start(); };
+  $('share').onclick = () => { if (!S) start(); const it = S.it, w = S.w, url = `https://decision.land/arena/${it.t}/?duel=${encodeURIComponent(it.id)}`;
+    const text = w >= 0 ? `${KN[w].short} won this ${TASKS[it.t]} duel: four decision models, one real benchmark item.` : `Nobody got this ${TASKS[it.t]} duel right. Four decision models, one real benchmark item.`;
+    const v = KN.map((k, i) => { const r = it.m[i]; return r && r[0] !== 'blocked' ? num(r[2]) : 0; });
+    shareRow($('sharebox'), url, text, {kind: 'bars', title: `${TASKS[it.t]} duel`, sub: `truth: ${lab(it.t, it.g)}. bar = probability on the truth`, vals: v, labels: v.map(x => x.toFixed(2)), win: w}, `duel-${it.t}-${it.id}`); };
+  { const dt = document.documentElement.dataset.task, dq = new URLSearchParams(location.search).get('duel'); setTask(dt);
+    const it = dq && items.find(x => String(x.id) === dq); if (it) { setTask(it.t); shuffle(); deck.push(it); }
+    if (ROUTE === 'arena') openPanel('arena', 'Arena', start); }
 }
 
 /* ===== survival mode ===== */
@@ -881,6 +1148,9 @@ function survival(A) {
     const p50 = cs.map(c => num(c.p50_s)).sort((a, b) => a - b); const gold = cs.reduce((s, c) => s + num(c.cost_usd), 0) / Math.max(1, cs.reduce((s, c) => s + num(c.n_items), 0)) * 1000;
     return {power: mean('accuracy'), aim: 1 - mean('ece10'), speed: p50[p50.length >> 1] || 0, gold}; };
   const body = $('svbody'); let G = null;
+  const bestRuns = () => { try { const v = JSON.parse(store.get('dml-surv') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const saveBest = v => store.set('dml-surv', JSON.stringify(v));
+  const bestTable = () => { const b = bestRuns(); if (!b.length) return ''; return `<h3 style="margin-top:14px">Best runs on this device</h3><div class="scroll"><table class="stack"><thead><tr><th>Knight</th><th>Waves</th><th>Monsters</th><th>Score</th><th>Date</th></tr></thead><tbody>${b.slice(0, 8).map(r => `<tr><td data-l="Knight">${esc((KN[r.k] || {}).full)}</td><td class="n" data-l="Waves">${num(r.w)}/7</td><td class="n" data-l="Monsters">${num(r.m)}</td><td class="n" data-l="Score">${num(r.s)}</td><td data-l="Date">${esc(r.d)}</td></tr>`).join('')}</tbody></table></div>`; };
   const pips = (v, c) => `<span class="pips" style="--c:${c}">${Array.from({length: 10}, (_, j) => `<i class="${j < Math.round(v * 10) ? 'on' : ''}"></i>`).join('')}</span>`;
   function select() {
     G = null; $('svscore').textContent = '';
@@ -891,19 +1161,19 @@ function survival(A) {
         <span class="stat"><b>Aim</b>${pips(s.aim, c)}<span>${s.aim.toFixed(3)}</span></span>
         <span class="stat"><b>Speed</b>${pips(Math.max(0, 1 - s.speed / 2), c)}<span>${s.speed.toFixed(2)}&nbsp;s</span></span>
         <span class="stat"><b>Gold</b>${pips(s.gold ? Math.max(0.1, 1 - s.gold * 20) : 1, c)}<span>${s.gold ? '$' + s.gold.toFixed(3) : 'no cost field'}</span></span>
-        <span class="trait">${esc(k.trait)}</span><span class="note">Power is accuracy, Aim is 1 minus calibration error, Speed is median latency, Gold is USD per 1,000 calls.</span>`;
-      const hd = b.querySelector('.hd'); hd.append(spriteCanvas(KS[i].idle)); hd.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span>`);
+        <span class="trait">${esc(k.trait)}</span><span class="note">${(() => { const r = bestRuns().find(x => x.k === i); return r ? `Your best: wave ${r.w}/7, score ${r.s}` : 'No run yet on this device'; })()}</span><span class="note">Power is accuracy, Aim is 1 minus calibration error, Speed is median latency, Gold is USD per 1,000 calls.</span>`;
+      const hd = b.querySelector('.hd'); hd.append(spriteCanvas(kFrames(i))); hd.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span>`);
       b.onclick = () => play(i); $('svsel').append(b); });
+    if (bestRuns().length) $('svsel').insertAdjacentHTML('afterend', `<div style="padding:0 14px 12px">${bestTable()}</div>`);
   }
   function outcome(it, i) { const r = it.m[i]; if (!r) return 'unseen'; if (r[0] === 'blocked') return 'shield'; return String(r[0]) === String(it.g) ? 'win' : 'wrong'; }
   function play(ki) {
     beep([392, 523, 784], .07);
     body.innerHTML = `<div class="svhud"><span id="svwave"></span><span class="hearts" id="svhp" aria-label="Hearts"></span><span id="svxp"></span></div>
-      <div class="svwrap"><canvas id="scv" tabindex="0" aria-label="Survival arena. Arrow keys move your knight."></canvas><div class="frame lvcard" id="svlv" hidden></div></div>
+      <div class="svwrap"><div class="host" id="scv" tabindex="0" role="application" aria-label="Survival arena. Arrow keys move your knight."><div class="ghost">Select to play</div></div><div class="frame lvcard" id="svlv" hidden></div></div>
       <p class="svlog" id="svlog" aria-live="polite"></p>${RM ? '<div class="ctl"><button type="button" class="btn primary" id="svnext">Next monster</button></div>' : ''}`;
-    const cv = $('scv'); let P = fitPixel(cv, 240, 150);
+    const cv = $('scv'); let P = fitStage(cv, 240, 150);
     const LW = () => P.LW, LH = P.LH;
-    const tiles = {g: bake('gr', GROUNDR, {a: PAL.g, b: PAL.D}), t: bake('tr', TREER, {a: PAL.g, l: PAL.g, d: PAL.D})};
     G = {ki, x: 0, y: 0, hp: HEARTS, xp: 0, lvl: 1, wave: 0, queue: [], mons: [], gems: [], proj: [], parts: [], faced: [], acc: 0, tick: 0, last: now(), cd: 0, spawnAt: 0, blink: 0, shake: 0, amp: 0, impact: 0, hitstop: 0, pause: 0, keys: new Set(), joy: null, over: false, banner: 0, cardIx: 0, rnd: rnd(ki * 977 + 13)};
     G.x = LW() / 2; G.y = LH / 2;
     const cards = [];
@@ -928,7 +1198,7 @@ function survival(A) {
       m.dead = G.tick; hud(); if (G.hp <= 0) { G.over = true; setTimeout(finish, 600); } return true;
     }
     function kill(m) {
-      const T = now(); m.dead = G.tick; G.gems.push({x: m.x, y: m.y}); for (let j = 0; j < 6; j++) { const a = j / 6 * 6.283; G.parts.push({x: m.x, y: m.y, vx: Math.round(Math.cos(a) * 2), vy: Math.round(Math.sin(a) * 2), t0: G.tick, c: [PAL.Y, PAL.W][j % 2]}); }
+      const T = now(); G.kills = (G.kills || 0) + 1; m.dead = G.tick; G.gems.push({x: m.x, y: m.y}); for (let j = 0; j < 6; j++) { const a = j / 6 * 6.283; G.parts.push({x: m.x, y: m.y, vx: Math.round(Math.cos(a) * 2), vy: Math.round(Math.sin(a) * 2), t0: G.tick, c: [PAL.Y, PAL.W][j % 2]}); }
       if (juice) G.hitstop = T + 60; beep(440 + 400 * num(m.it.m[ki][2]), .05);
       log(`${esc(MON[m.mon].name)} defeated: ${esc(KN[ki].short)} put ${num(m.it.m[ki][2]).toFixed(2)} on the true answer in ${num(m.it.m[ki][3]).toFixed(2)}&nbsp;s.`);
     }
@@ -936,7 +1206,7 @@ function survival(A) {
       const T = now(), W2 = LW();
       let dx = 0, dy = 0; const K = G.keys; if (K.has('arrowleft') || K.has('a')) dx--; if (K.has('arrowright') || K.has('d')) dx++; if (K.has('arrowup') || K.has('w')) dy--; if (K.has('arrowdown') || K.has('s')) dy++;
       if (G.joy && G.joy.dx != null) { dx = G.joy.dx; dy = G.joy.dy; }
-      const n = Math.hypot(dx, dy); if (n) { G.x += dx / n * 55 * dt; G.y += dy / n * 55 * dt; } G.moving = !!n;
+      const n = Math.hypot(dx, dy); if (n) { G.x += dx / n * 55 * dt; G.y += dy / n * 55 * dt; } G.moving = !!n; if (dx) G.face = dx;
       G.x = Math.max(20, Math.min(W2 - 20, G.x)); G.y = Math.max(22, Math.min(LH - 18, G.y));
       if (!G.queue.length && G.mons.every(m => m.dead >= 0 || m.leave && m.gone) && T > G.spawnAt && !G.over) { G.mons = []; G.wave++; nextWave(); return; }
       if (G.queue.length && T > G.spawnAt) { spawn(); G.spawnAt = T + 1000; }
@@ -958,47 +1228,49 @@ function survival(A) {
       G.gems = G.gems.filter(g => { if (Math.hypot(g.x - G.x, g.y - G.y) < 12) { G.xp++; beep(1319, .03); if (G.xp % 4 === 0) levelUp(); hud(); return false; } return true; });
     }
     function levelUp() { G.lvl++; const c = cards[G.cardIx++ % Math.max(1, cards.length)] || ''; const L = $('svlv'); L.innerHTML = `<h3>Level ${G.lvl}</h3><p style="margin:0">${c}</p><p class="note" style="margin:6px 0 0">Real stat from the 2026-12-10 run.</p>`; L.hidden = false; G.pause = now() + 1800; beep([523, 659, 784, 1047], .06); }
+    const MONT = {sentiment: 108, nli: 121, safety: 110, ordinal: 109, preference: 122, image: 120, speech: 111};
     function draw(T) {
-      const {ctx, k} = P, W2 = LW(); let ox = 0, oy = 0; if (T < G.shake) { ox = Math.round(Math.random() * 2 - 1) * G.amp; oy = Math.round(Math.random() * 2 - 1) * G.amp; }
-      const imp = T < G.impact; ctx.setTransform(k, 0, 0, k, ox * k, oy * k); ctx.imageSmoothingEnabled = false;
-      if (imp) { ctx.fillStyle = INK; ctx.fillRect(-4, -4, W2 + 8, LH + 8); }
-      else { for (let y = 0; y < LH; y += 16) for (let x = 0; x < W2; x += 16) ctx.drawImage(x < 16 || y < 16 || x >= W2 - 16 * 2 + 16 && x + 16 > W2 - 1 || y + 16 >= LH ? tiles.t : tiles.g, x, y); }
-      for (const g of G.gems) ctx.drawImage(GEM, Math.round(g.x) - 8, Math.round(g.y) - 8 + (Math.floor(G.tick / 3) % 2));
-      for (const m of G.mons) { if (m.gone) continue; const M = MON[m.mon];
-        if (m.dead >= 0) { const n = G.tick - m.dead; if (n < 4) ctx.drawImage(POOF[n >> 1], Math.round(m.x) - 8, Math.round(m.y) - 8); continue; }
-        ctx.drawImage(imp || T < m.flash ? M.w : M.f[Math.floor(G.tick / 2) % 2], Math.round(m.x) - 8, Math.round(m.y) - 8);
-        if (m.o === 'shield') ctx.drawImage(SHIELD, Math.round(m.x) - 6, Math.round(m.y) - 8);
-        if (m.o === 'win' && m.hp < 1) { ctx.fillStyle = INK; ctx.fillRect(Math.round(m.x) - 7, Math.round(m.y) - 11, 14, 3); ctx.fillStyle = PAL.P; ctx.fillRect(Math.round(m.x) - 6, Math.round(m.y) - 10, Math.round(12 * m.hp), 1); }
-        if (T < (m.miss || 0)) { ctx.fillStyle = INK; ctx.fillRect(Math.round(m.x) - 5, Math.round(m.y) - 14, 11, 5); ctx.fillStyle = PAL.W; ctx.fillRect(Math.round(m.x) - 4, Math.round(m.y) - 13, 9, 3); ctx.fillStyle = PAL.P; ctx.fillRect(Math.round(m.x) - 3, Math.round(m.y) - 12, 7, 1); } }
+      const W2 = LW(); let ox = 0, oy = 0; if (T < G.shake) { ox = Math.round(Math.random() * 2 - 1) * G.amp; oy = Math.round(Math.random() * 2 - 1) * G.amp; }
+      stageCam(W2 / 2 - ox, LH / 2 - oy, P.k, P.dpr); const imp = T < G.impact;
+      if (imp) RECT(-4, -4, W2 + 8, LH + 8, INK);
+      else for (let y = 0; y < LH; y += 16) for (let x = 0; x < W2; x += 16) { const h = (Math.imul(x + 31, 73856093) ^ Math.imul(y + 17, 19349663)) >>> 3 & 7; SPR(TT(h === 3 ? 1 : h === 5 ? 2 : 0), x, y); if (x < 16 || y < 16 || x + 32 > W2 || y + 16 >= LH) SPR(TT(h % 2 ? 4 : 16), x, y); }
+      for (const g of G.gems) SPR(TS(13), Math.round(g.x) - 8, Math.round(g.y) - 8 + (Math.floor(G.tick / 3) % 2));
+      for (const m of G.mons) { if (m.gone) continue; const mx = Math.round(m.x), my = Math.round(m.y);
+        if (m.dead >= 0) { const n = G.tick - m.dead; if (n < 4) poof(mx, my, n, PAL.W); continue; }
+        SPR(TD(MONT[m.mon] || 108), mx - 8, my - 8 + Math.floor(G.tick / 2) % 2, 16, 16, imp || T < m.flash ? SIL : {m: m.x > G.x});
+        if (m.o === 'shield') SPR(TD(102), mx - 1, my - 9, 10, 10);
+        if (m.o === 'win' && m.hp < 1) { RECT(mx - 7, my - 11, 14, 3, INK); RECT(mx - 6, my - 10, Math.max(1, Math.round(12 * m.hp)), 1, PAL.P); }
+        if (T < (m.miss || 0)) { RECT(mx - 5, my - 14, 11, 5, INK); RECT(mx - 4, my - 13, 9, 3, PAL.W); RECT(mx - 3, my - 12, 7, 1, PAL.P); } }
       for (const p of G.proj) { if (p.done || G.tick < p.t0) continue; const n = Math.min(p.dur, G.tick - p.t0), x = Math.round(p.x0 + (p.m.x - p.x0) * n / p.dur), y = Math.round(p.y0 + (p.m.y - p.y0) * n / p.dur);
-        ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = imp ? PAL.W : PAL[KN[ki].a]; ctx.fillRect(x - 1, y - 1, 3, 3); }
-      for (const p of G.parts) { const n = G.tick - p.t0; if (n > 4) continue; ctx.fillStyle = imp ? PAL.W : p.c; ctx.fillRect(Math.round(p.x + p.vx * n * 2), Math.round(p.y + p.vy * n * 2), 2, 2); }
-      if (!(T < G.blink && Math.floor(T / 60) % 2)) { const S = KS[ki], w = G.tick - (G.wind ?? -9); const img = juice && w >= 0 && w < 2 ? (w ? S.wind2 : S.wind1) : w >= 2 && w < 4 ? S.strike : S.idle[Math.floor(G.tick / 2) % 4];
-        ctx.drawImage(imp ? S.idle0W : img, Math.round(G.x) - 8, Math.round(G.y) - 12); }
-      if (G.joy && G.joy.ox != null) { ctx.fillStyle = INK; const jx = Math.round(G.joy.ox), jy = Math.round(G.joy.oy); ctx.fillRect(jx - 10, jy - 1, 20, 2); ctx.fillRect(jx - 1, jy - 10, 2, 20); ctx.fillStyle = PAL.Y; ctx.fillRect(jx + Math.round((G.joy.dx || 0) * 8) - 2, jy + Math.round((G.joy.dy || 0) * 8) - 2, 5, 5); }
-      if (T < G.banner) { ctx.setTransform(1, 0, 0, 1, 0, 0); const s = `WAVE ${G.wave + 1}`; ctx.font = `${8 * k}px 'Press Start 2P', monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 16 * k;
-        ctx.fillStyle = INK; ctx.fillRect(W2 * k / 2 - w / 2 + 2 * k, 18 * k + 2 * k, w, 14 * k); ctx.fillStyle = PAL.Y; ctx.fillRect(W2 * k / 2 - w / 2, 18 * k, w, 14 * k); ctx.fillStyle = INK; ctx.fillText(s, W2 * k / 2, 25 * k + k); }
+        RECT(x - 2, y - 2, 5, 5, INK); RECT(x - 1, y - 1, 3, 3, imp ? PAL.W : PAL[KN[ki].a]); }
+      for (const p of G.parts) { const n = G.tick - p.t0; if (n > 4) continue; RECT(Math.round(p.x + p.vx * n * 2), Math.round(p.y + p.vy * n * 2), 2, 2, imp ? PAL.W : p.c); }
+      if (!(T < G.blink && Math.floor(T / 60) % 2)) { const w = G.tick - (G.wind ?? -9), f = juice && w >= 0 && w < 2 ? (w ? 'wind2' : 'wind1') : w >= 2 && w < 4 ? 'strike' : (Math.floor(G.tick / (G.moving ? 1 : 2)) % 4 < 2 ? 'idle0' : 'idle1');
+        kdraw(ki, f, Math.round(G.x) - 8, Math.round(G.y) - 12, imp, G.face < 0); }
+      if (G.joy && G.joy.ox != null) { const jx = Math.round(G.joy.ox), jy = Math.round(G.joy.oy); RECT(jx - 10, jy - 1, 20, 2, INK); RECT(jx - 1, jy - 10, 2, 20, INK); RECT(jx + Math.round((G.joy.dx || 0) * 8) - 2, jy + Math.round((G.joy.dy || 0) * 8) - 2, 5, 5, PAL.Y); }
     }
-    function loop() {
-      if (!G || G.cv !== cv || G.done) return; const T = now(); let dt = Math.min(0.05, (T - G.last) / 1000); G.last = T;
-      if (document.hidden) { G.raf = 0; return; }
-      if (T < G.pause) { draw(T); G.raf = requestAnimationFrame(loop); return; } else if ($('svlv')) $('svlv').hidden = true;
-      if (T >= G.hitstop) { G.acc += dt * 1000; G.tick = Math.floor(G.acc / 100); step(dt); G.parts = G.parts.filter(p => G.tick - p.t0 <= 4); }
-      draw(T); if (!G.done) G.raf = requestAnimationFrame(loop);
-    }
+    function advance() { if (!G || G.cv !== cv || G.done) return; const T = now(), dt = Math.min(0.05, (T - G.last) / 1000); G.last = T;
+      if (T < G.pause) return; else if ($('svlv')) $('svlv').hidden = true;
+      if (T >= G.hitstop) { G.acc += dt * 1000; G.tick = Math.floor(G.acc / 100); step(dt); G.parts = G.parts.filter(p => G.tick - p.t0 <= 4); } }
+    const scene = {host: cv, render() { if (!G || G.cv !== cv) return; if (!RM) advance(); draw(now()); },
+      post(c) { if (!G || G.cv !== cv || G.done || now() >= G.banner) return; const k = P.k, W2 = LW(), s = `WAVE ${G.wave + 1}`; c.font = `${8 * k}px Silkscreen, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(s).width + 16 * k;
+        c.fillStyle = INK; c.fillRect(W2 * k / 2 - w / 2 + 2 * k, 20 * k, w, 14 * k); c.fillStyle = PAL.Y; c.fillRect(W2 * k / 2 - w / 2, 18 * k, w, 14 * k); c.fillStyle = INK; c.fillText(s, W2 * k / 2, 25 * k + k); }};
     function finish() {
       if (!G || G.done) return; G.done = true; const faced = G.faced, me = ki;
       const row = i => { let ok = 0, br = 0, bn = 0, lat = 0, usd = 0; for (const it of faced) { const r = it.m[i]; if (!r) continue; lat += num(r[3]); usd += num((cost[KN[i].id] || {})[it.t]); if (r[0] === 'blocked') continue; if (String(r[0]) === String(it.g)) ok++; if (r[4] != null) { br += r[4]; bn++; } }
         return {acc: ok / Math.max(1, faced.length), brier: bn ? br / bn : null, lat, usd}; };
-      const wavesDone = G.hp > 0 ? waves.length : G.wave;
+      const wavesDone = G.hp > 0 ? waves.length : G.wave, kills = G.kills || 0, scoreV = wavesDone * 100 + kills * 10 + Math.max(0, G.hp) * 5 + G.xp;
+      const runs = bestRuns(); runs.push({k: me, w: wavesDone, s: scoreV, m: faced.length, d: new Date().toISOString().slice(0, 10)}); runs.sort((a, b) => b.s - a.s); saveBest(runs.slice(0, 20)); bump('best', wavesDone);
       const sample = faced.find(it => TASKS[it.t]) || A.items[0], qn = (A.questions || {})[sample.t];
       const req = {model: KN[me].id, state: sample.s, questions: {q: {type: sample.t === 'sentiment' || sample.t === 'safety' ? 'noul' : sample.t === 'ordinal' ? 'score' : 'choice', instructions: ({sentiment: 'Is the sentiment of this movie review sentence positive?', safety: 'Is this user message to a chatbot toxic?', nli: 'Given the premise, what is the relation of the hypothesis to it?', ordinal: 'How many stars (1 to 5) did the author of this Yelp review give?', preference: 'Which response answers the prompt better?'})[sample.t] || 'Your question'}}};
       body.innerHTML = `<div class="svend"><h3>${G.hp > 0 ? 'Survived' : 'Fallen'}: ${esc(KN[me].full)}</h3>
-        <p>Waves survived: <b>${wavesDone} of ${waves.length}</b>. Monsters faced: ${faced.length}. Hearts left: ${Math.max(0, G.hp)}.</p>
+        <p>Waves survived: <b>${wavesDone} of ${waves.length}</b>. Monsters faced: ${faced.length}. Hearts left: ${Math.max(0, G.hp)}. Score: <b>${scoreV}</b> (100 per wave, 10 per monster defeated, 5 per heart, 1 per gem).</p>
         <div class="scroll"><table class="stack"><thead><tr><th>Knight on the same monsters</th><th>Accuracy</th><th>Brier</th><th>Total latency</th><th>Cost</th></tr></thead><tbody>${KN.map((k, i) => { const r = row(i);
           return `<tr><td data-l="Knight" class="${i === me ? 'me' : ''}">${esc(k.full)}${i === me ? ' (you)' : ''}</td><td class="n" data-l="Accuracy">${r.acc.toFixed(3)}</td><td class="n" data-l="Brier">${r.brier == null ? '-' : r.brier.toFixed(3)}</td><td class="n" data-l="Latency">${r.lat.toFixed(1)}&nbsp;s</td><td class="n" data-l="Cost">${r.usd ? '$' + r.usd.toFixed(4) : 'no cost field'}</td></tr>`; }).join('')}</tbody></table></div>
         <p class="note">Same items for every knight, from the 2026-12-10 run. Brier counts answered items; a knight with no call on an audio item scores it as wrong.</p>
-        <div class="chips"><button type="button" class="btn primary" id="svuse">Use this knight</button><button type="button" class="btn" id="svagain">Play again</button></div><div id="svreq"></div></div>`;
+        <div class="chips"><button type="button" class="btn primary" id="svuse">Use this knight</button><button type="button" class="btn" id="svagain">Play again</button><button type="button" class="btn" id="svshare">Share this run</button></div><div class="sharebox" id="svsharebox" hidden></div><div id="svreq"></div>${bestTable()}</div>`;
+      const hp = Math.max(0, G.hp);
+      $('svshare').onclick = () => shareRow($('svsharebox'), 'https://decision.land/survival/', `${KN[me].short} survived ${wavesDone} of ${waves.length} waves in Survival, score ${scoreV}. Every monster is a real benchmark item.`,
+        {kind: 'run', title: 'Survival run', sub: KN[me].full, k: me, wave: wavesDone, waves: waves.length, score: scoreV, kills, hp}, `survival-${KN[me].short.toLowerCase()}`);
       $('svagain').onclick = select;
       $('svuse').onclick = () => { $('svreq').innerHTML = `<h3>Request</h3>${codeBlock(JSON.stringify(req, null, 1))}<h3>Give your agent the board</h3>${codeBlock(MCP)}`; };
       $('svscore').textContent = `${KN[me].short} | ${wavesDone}/${waves.length} waves`;
@@ -1012,21 +1284,21 @@ function survival(A) {
     cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); cv.focus({preventScroll: true}); const [x, y] = lpos(e); G.joy = {ox: x, oy: y, dx: null, dy: null}; });
     cv.addEventListener('pointermove', e => { if (!G.joy) return; const [x, y] = lpos(e), dx = x - G.joy.ox, dy = y - G.joy.oy, d = Math.hypot(dx, dy); if (d > 3) { G.joy.dx = dx / Math.max(d, 12); G.joy.dy = dy / Math.max(d, 12); } });
     const up = () => { G.joy = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && G && !G.done && !G.raf && !RM) { G.last = now(); G.raf = requestAnimationFrame(loop); } });
     /* reduced motion: one monster per turn */
     function turn() {
       if (G.done) return; if (!G.queue.length) { G.wave++; if (G.wave >= waves.length) return finish(); G.queue = waves[G.wave].items.slice(); }
       const it = G.queue.shift(); G.faced.push(it); const o = outcome(it, ki), m = {it, o, mon: waves[G.wave].mon, x: G.x + 24, y: G.y};
       G.mons = [m];
       if (o === 'win') { kill(m); G.xp++; if (G.xp % 4 === 0) { levelUp(); G.pause = 0; } } else if (o === 'shield') log(`${esc(MON[m.mon].name)} raised a shield: the API returned an error. It walks away unanswered.`); else { G.blink = 0; hitKnight(m); }
-      hud(); m.dead = -1; G.tick += 2; draw(now()); if (G.hp <= 0) finish();
+      hud(); m.dead = -1; G.tick += 2; if (G.hp <= 0) finish();
     }
     G.cv = cv; nextWave(); hud();
-    if (RM) { G.queue = waves[0].items.slice(); $('svnext').onclick = turn; draw(now()); log('Turn-based mode: press Next monster or Enter.'); }
-    else G.raf = requestAnimationFrame(loop);
-    new ResizeObserver(() => { if (G && G.cv === cv && !G.done) { P = fitPixel(cv, 240, 150); draw(now()); } }).observe(cv.parentElement);
+    if (RM) { G.queue = waves[0].items.slice(); $('svnext').onclick = turn; log('Turn-based mode: press Next monster or Enter.'); }
+    stageWant(scene);
+    new ResizeObserver(() => { if (G && G.cv === cv && !G.done) P = fitStage(cv, 240, 150); }).observe(cv.parentElement);
     cv.focus({preventScroll: true});
   }
+  window.dmlSurvSim = ki => { let hp = HEARTS, kills = 0, m = 0, w = 0; for (const wv of waves) { for (const it of wv.items) { m++; const o = outcome(it, ki); if (o === 'win') kills++; else if (o !== 'shield') hp--; if (hp <= 0) return {w, kills, m, hp: 0}; } w++; } return {w, kills, m, hp}; };
   select();
 }
 function setMode(m) { $('m-duel').setAttribute('aria-pressed', m === 'duel'); $('m-surv').setAttribute('aria-pressed', m !== 'duel'); $('duelBox').hidden = m !== 'duel'; $('survBox').hidden = m === 'duel'; window.dispatchEvent(new Event('resize')); }
@@ -1052,7 +1324,7 @@ function quests(tasks, ucs) {
       ${q.kind === 'u' ? `<h3>Request</h3>${codeBlock(JSON.stringify({state: s.state, questions: s.questions}, null, 1))}` : `<h3>Ask the CLI</h3>${codeBlock(`npx decision-model-leaderboard pick "${s.task}"`)}`}
       <h3>Give your agent the board</h3>${codeBlock(MCP)}`;
     const c = r.querySelector('.champ');
-    if (k >= 0) c.append(spriteCanvas(KS[k].idle));
+    if (k >= 0) c.append(spriteCanvas(kFrames(k)));
     c.insertAdjacentHTML('beforeend', `<div><div class="note">Champion</div><div style="font-family:var(--ui);font-size:18px;line-height:1.25">${esc(champ)}</div><div class="note">${esc(q.title)}</div></div>`);
     beep([392, 523, 659], .06);
     if (matchMedia('(max-width:959px)').matches) r.scrollIntoView({block: 'nearest'});
@@ -1136,22 +1408,8 @@ const BIOME = {
   desert: {a:'S', b:'O', l:'g', d:'D', tree:.015, mtn:.05}, rock: {a:'L', b:'G', l:'g', d:'D', tree:.03, mtn:.14}, snow: {a:'W', b:'L', l:'W', d:'L', tree:.08, mtn:.08},
   crystal: {a:'L', b:'V', l:'V', d:'U', tree:.07, mtn:.03}, autumn: {a:'Y', b:'O', l:'O', d:'M', tree:.12, mtn:0}};
 const AREA_BIOME = {'Hosted decision APIs':'bloom', 'Open decision models':'forest', 'Inference engines & runtimes':'rock', 'SDKs & integrations':'meadow', 'Classification & routing':'autumn', 'Verification & guardrails':'rock', 'Scoring & ranking':'desert', 'Agent decisions':'bloom', 'Browser & OS action':'desert', 'CLI & pipelines':'meadow', 'Evaluation & benchmarks':'snow', 'Calibration & research':'crystal', 'Data labeling & curation':'forest', 'Domain tools':'autumn', 'Creative & media':'bloom', 'Voice & conversation':'snow', 'Games & simulation':'meadow', 'Robotics & physical':'rock', 'Finance':'desert', 'Compliance & legal':'crystal', 'Related lists & discussions':'autumn'};
-const WATERR = ['wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwWWwwwwwwwwwwww','wwwwWwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwwwwwUUwwww','wwwwwwwwwwwwUwww','wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwwwwwwwwwww','wwwwwwWWwwwwwwww','wwwwwwwwWwwwwwww','wwwwwwwwwwwwwwww','wUUwwwwwwwwwwwWW','wwwUwwwwwwwwwwww','wwwwwwwwwwwwwwww'];
-const MTNR = ['aaaaaaaKKaaaaaaa','aaaaaaKWWKaaaaaa','aaaaaKWWLLKaaaaa','aaaaKWWLLGLKaaaa','aaaaKLLLGGGKaaaa','aaaKLLLGGGGGKaaa','aaaKLLGGGGGGKaaa','aaKLLLGGGGGGGKaa','aaKLLGGGGGGGGKaa','aKLLGGGGGGGGGGKa','aKLGGGGGGGGGGGKa','KLLGGGGGGGGGGGGK','KKKKKKKKKKKKKKKK','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa','aaaaaaaaaaaaaaaa'];
-const BRIDGER = ['BBBBBBBBBBBBBBBB','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOBOOOOOOOBOOOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOOOOOBOOOOOOOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOBOOOOOOOOOBOO','KKKKKKKKKKKKKKKK','OOOOOOOOOOOOOOOO','OOOOOOOOBOOOOOOO','KKKKKKKKKKKKKKKK','BBBBBBBBBBBBBBBB','wwwwwwwwwwwwwwww'];
-const B16 = {
-  castle: [rows({0:'.......K........', 1:'.......KPPP.....', 2:'.......KPPPP....', 3:'.......K........', 4:'KKK.KKKKKKK.KKK.', 5:'KaK.KaaaaaK.KaK.', 6:'KaKKKaaaaaKKKaK.', 7:'KaaaaaaaaaaaaaK.', 8:'KaaKKaaaaaKKaaK.', 9:'KaaKKaaaaaKKaaK.', 10:'KaaaaaaaaaaaaaK.', 11:'KaaaaaKKKaaaaaK.', 12:'KaaaaKKKKKaaaaK.', 13:'KaaaaKKKKKaaaaK.', 14:'KKKKKKKKKKKKKKK.'}),
-           rows({0:'.......K........', 1:'.......KPPPP....', 2:'.......KPPP.....', 3:'.......K........', 4:'KKK.KKKKKKK.KKK.', 5:'KaK.KaaaaaK.KaK.', 6:'KaKKKaaaaaKKKaK.', 7:'KaaaaaaaaaaaaaK.', 8:'KaaKKaaaaaKKaaK.', 9:'KaaKKaaaaaKKaaK.', 10:'KaaaaaaaaaaaaaK.', 11:'KaaaaaKKKaaaaaK.', 12:'KaaaaKKKKKaaaaK.', 13:'KaaaaKKKKKaaaaK.', 14:'KKKKKKKKKKKKKKK.'})],
-  house: [0, 1, 2].map(f => rows({0: ['...........G....', '..........G.....', '.........GG.....'][f], 1: ['..........G.....', '...........G....', '................'][f], 2:'..........KK....', 3:'.....KKKKKKK....', 4:'....KPPPPPPKK...', 5:'...KPPPPPPPPPK..', 6:'..KPPPPPPPPPPPK.', 7:'.KKKKKKKKKKKKKKK', 8:'..KaaaaaaaaaaK..', 9:'..KaKKaaaaKKaK..', 10:'..KaKKaaaaKKaK..', 11:'..KaaaaKKaaaaK..', 12:'..KaaaaKKaaaaK..', 13:'..KaaaaKKaaaaK..', 14:'..KKKKKKKKKKKKK.'})),
-  tower: [0, 1].map(f => rows({0:'....KK.KK.KK....', 1:'....KaKKaKKaK...', 2:'....KaaaaaaaK...', 3:'....KKKKKKKKK...', 4:'.....KaaaaaK....', 5: f ? '.....KaKYKaK....' : '.....KaKKKaK....', 6: f ? '.....KaKYKaK....' : '.....KaKKKaK....', 7:'.....KaaaaaK....', 8:'.....KaaaaaK....', 9:'.....KaaKaaK....', 10:'.....KaaKaaK....', 11:'.....KaaaaaK....', 12:'....KaaaaaaaK...', 13:'....KaaKKKaaK...', 14:'....KKKKKKKKK...'})),
-  sign: [rows({2:'..KKKKKKKKKKK...', 3:'.KWWWWWWWWWWWK..', 4:'.KWKKWWKKKWWWK..', 5:'.KWWWWWWWWWWWK..', 6:'.KWKKKWWKKWWWK..', 7:'.KWWWWWWWWWWWK..', 8:'..KKKKKKKKKKK...', 9:'......KBK.......', 10:'......KBK.......', 11:'......KBK.......', 12:'.....KKKKK......'})],
-  hut: [rows({4:'.......KK.......', 5:'......KOOK......', 6:'.....KOOOOK.....', 7:'....KOOOOOOK....', 8:'...KKKKKKKKKK...', 9:'....KaaaaaaK....', 10:'....KaKKaaaK....', 11:'....KaKKaaaK....', 12:'....KaaaaKaK....', 13:'....KaaaaKaK....', 14:'....KKKKKKKK....'})],
-  arena: [0, 1].map(f => rows({0:'.......K........', 1: f ? '.......KPPPP....' : '.......KPPP.....', 2: f ? '.......KPP......' : '.......KPPP.....', 3:'.......K........', 4:'..KKKKKKKKKKK...', 5:'.KOKOKOKOKOKOK..', 6:'KOOOOOOOOOOOOOK.', 7:'KOKKOKKOKKOKKOK.', 8:'KOKKOKKOKKOKKOK.', 9:'KOOOOOOOOOOOOOK.', 10:'KOKKOKKKKKOKKOK.', 11:'KOKKOKKKKKOKKOK.', 12:'KOOOOKKKKKOOOOK.', 13:'KOOOOKKKKKOOOOK.', 14:'KKKKKKKKKKKKKKK.'})),
-  quests: [0, 1].map(f => rows({0: f ? '.......Y........' : BL, 1: f ? '.......Y........' : BL, 2:'.KKKKKKKKKKKKKK.', 3:'.KBBBBBBBBBBBBK.', 4:'.KBWWWBBWWWWBBK.', 5:'.KBWKWBBWKKWBBK.', 6:'.KBWWWBBWWWWBBK.', 7:'.KBBBBBBBBBBBBK.', 8:'.KBBWWWWBBWWWBK.', 9:'.KBBWKKWBBWKWBK.', 10:'.KBBWWWWBBWWWBK.', 11:'.KKKKKKKKKKKKKK.', 12:'..KBK......KBK..', 13:'..KBK......KBK..', 14:'.KKKKK....KKKKK.'})),
-  library: [rows({1:'.......KK.......', 2:'......KUUK......', 3:'.....KUUUUK.....', 4:'....KUUUUUUK....', 5:'...KUUUUUUUUK...', 6:'..KKKKKKKKKKKK..', 7:'...KWWWWWWWWK...', 8:'...KWKVKKTKWK...', 9:'...KWKVKKTKWK...', 10:'...KWWWWWWWWK...', 11:'...KWWWKKWWWK...', 12:'...KWWWKKWWWK...', 13:'...KWWWKKWWWK...', 14:'..KKKKKKKKKKKK..'})]
-};
 function realm(R) {
-  const cv = $('game'), box = $('realmbox'), ctx = cv.getContext('2d');
+  const cv = $('game');
   const [MX, MY, MW, MH] = R.bounds, T = 16, COLS = Math.ceil(MW / T), ROWS = Math.ceil(MH / T);
   R.lands.forEach((L, i) => { L.color = PAL[LANDCOL[i % LANDCOL.length]]; L.biome = BIOME[AREA_BIOME[L.area] || 'meadow']; });
   const grid = new Int16Array(COLS * ROWS).fill(-1), type = new Uint8Array(COLS * ROWS); /* 0 water 1 sand 2 ground 3 tree 4 mountain 5 road 6 bridge */
@@ -1181,6 +1439,7 @@ function realm(R) {
   const clear = (gx, gy, r) => { for (let y = gy - r; y <= gy + r; y++) for (let x = gx - r; x <= gx + r; x++) if (inb(x, y)) { keep[y * COLS + x] = 1; if (grid[y * COLS + x] >= 0 && type[y * COLS + x] !== 5) type[y * COLS + x] = Math.max(1, Math.min(2, type[y * COLS + x])); } };
   R.lands.forEach((L, li) => L.pins.forEach(p => { const [gx, gy] = tileOf(p.x, p.y); clear(gx, gy, 1); if (inb(gx, gy) && grid[gy * COLS + gx] < 0) { grid[gy * COLS + gx] = li; type[gy * COLS + gx] = 1; }
     pins.push({...p, li, gx, gy, x: MX + gx * T + 8, y: MY + gy * T + 16, big: p.cap || !!p.crown, h: hash(gx, gy)}); }));
+  if (!R.buildings.some(b => b.key === 'fame')) R.buildings = R.buildings.concat({key: 'fame', name: 'Hall of Fame', x: 40, y: 104});
   const bld = R.buildings.map(b => { const [gx, gy] = tileOf(b.x, b.y); clear(gx, gy, 2); return {...b, gx, gy, x: MX + gx * T + 8, y: MY + gy * T + 16}; });
   const hub = R.lands.findIndex(L => !L.area); if (hub >= 0) { const H = R.lands[hub], [cx, cy] = tileOf(H.x, H.y); for (let y = cy - 1; y <= cy + 4; y++) for (let x = cx - 7; x <= cx + 7; x++) if (at(x, y) === hub) type[y * COLS + x] = 5; }
   for (let gy = 0; gy < ROWS; gy++) for (let gx = 0; gx < COLS; gx++) { const k = gy * COLS + gx; if (type[k] !== 2 || keep[k]) continue;
@@ -1188,43 +1447,38 @@ function realm(R) {
   pins.sort((a, b) => a.y - b.y);
   const walk = (gx, gy) => { const t = ty(gx, gy); return t === 1 || t === 2 || t === 5 || t === 6; };
 
-  /* tiles and chunks: water is drawn per frame from a 3-frame cycle, the rest is cached in 256 px chunks */
-  const waterF = [0, 2, 4].map(n => bake('wa' + n, WATERR.map(s => s.slice(16 - n) + s.slice(0, 16 - n))));
-  const waterP = waterF.map(c => ctx.createPattern(c, 'repeat'));
-  const sand = bake('sand', GROUNDR, {a: PAL.S, b: PAL.W}), road = bake('road', GROUNDR, {a: PAL.O, b: PAL.B}), bridge = bake('bridge', BRIDGER), bridgeV = bake('bridgeV', BRIDGER[0].split('').map((_, x) => BRIDGER.map(r => r[x]).join(''))), bridgeX = road;
-  const tileImg = (gx, gy) => { const t = ty(gx, gy), L = R.lands[at(gx, gy)], B = L ? L.biome : BIOME.meadow, key = AREA_BIOME[L && L.area] || 'meadow', fl = hash(gx, gy) < 0.5;
-    if (t === 1) return sand; if (t === 5) return road; if (t === 6) { const d = bdir[gy * COLS + gx]; return d === 1 ? bridge : d === 2 ? bridgeV : bridgeX; }
-    const map = {a: PAL[B.a], b: PAL[B.b], l: PAL[B.l], d: PAL[B.d]};
-    if (t === 3) return bake('tree' + key, TREER, map); if (t === 4) return bake('mtn' + key, MTNR, map);
-    return fl ? bake('gd' + key, GROUNDR, map) : bake('gf' + key, GROUNDR.map(s => [...s].reverse().join('')), map); };
-  const CH = 16, chunks = new Map();
-  function chunk(cx, cy) { const key = cx + ',' + cy; let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
-    c = document.createElement('canvas'); c.width = c.height = CH * T; const g = c.getContext('2d');
-    for (let y = 0; y < CH; y++) for (let x = 0; x < CH; x++) { const gx = cx * CH + x, gy = cy * CH + y; if (!inb(gx, gy)) continue; const t = ty(gx, gy);
-      if (t === 0) { if ([[1,0],[-1,0],[0,1],[0,-1]].some(([a, b]) => ty(gx + a, gy + b) === 1)) { g.fillStyle = PAL.W; for (let i = 0; i < 16; i += 4) { if (ty(gx, gy - 1) === 1) g.fillRect(x * T + i, y * T, 2, 1); if (ty(gx, gy + 1) === 1) g.fillRect(x * T + i + 2, y * T + 15, 2, 1); } } continue; }
-      g.drawImage(tileImg(gx, gy), x * T, y * T); }
-    chunks.set(key, c); if (chunks.size > 48) chunks.delete(chunks.keys().next().value); return c; }
-  const sprite = (name, f, map) => B16[name].map((r, i) => bake('b' + name + i + (map ? map.a : ''), r, map))[f % B16[name].length];
+  /* rendering on LittleJS: Kenney Tiny Town ground, trees and houses; water, bridges and mountains from sprites.png */
+  const host = cv;
+  const TINT = {desert: {c: new Color(1, .9, .55)}, rock: {c: new Color(.84, .88, .8)}, snow: {c: new Color(.5, .52, .56), add: new Color(.48, .48, .48, 0)}, crystal: {c: new Color(.86, .82, 1)}};
+  const HOUSE = {castle: [[67], [78]], house: [[67], [74]], tower: [[63], [78]], hut: [[51], [86]], sign: [[83]]};
+  const HALL = {castle: [[52, 54], [64, 66], [76, 78]], house: [[52, 54], [64, 66], [72, 74]], tower: [[48, 50], [60, 62], [76, 78]], hut: [[48, 50], [60, 62], [72, 74]], sign: [[83]]};
+  const BLD = {arena: [[99, 101], [111, 112], [123, 124]], quests: [[44, 45, 46], [56, 57, 58], [68, 69, 70]], library: [[48, 49, 50], [60, 61, 62], [77, 78, 77]], fame: [[96, 98], [113, 114], [125, 126]]};
+  const comp = (g, cx, by, s = 1, o) => { const h = g.length, w = g[0].length; for (let r = 0; r < h; r++) for (let c = 0; c < g[r].length; c++) SPR(TT(g[r][c]), cx - w * 8 * s + c * 16 * s, by - (h - r) * 16 * s, 16 * s, 16 * s, o); return [cx - w * 8 * s, by - h * 16 * s, w * 16 * s, h * 16 * s]; };
+  const kindOf = p => p.k === 'hosted-api' ? 'castle' : p.k === 'open-weights' || p.k === 'service' ? 'house' : p.k === 'benchmark' || p.k === 'dataset' ? 'tower' : p.k === 'paper' ? 'sign' : 'hut';
+  const TIMEQ = new URLSearchParams(location.search).get('time');
+  const PHASE = {night: new Color(.1, .09, .2, .55), dusk: new Color(.66, .14, .35, .22), dawn: new Color(1, .82, .25, .12)}, GLOW = new Color(1, .82, .25, .28);
+  function dayPhase() { const d = new Date(), h = TIMEQ === 'night' ? 23 : TIMEQ === 'day' ? 12 : TIMEQ === 'dusk' ? 18.5 : d.getHours() + d.getMinutes() / 60;
+    const k = h < 5.5 || h >= 20.5 ? 'night' : h < 7.5 ? 'dawn' : h >= 18 ? 'dusk' : ''; return {c: PHASE[k], lights: k === 'night' || k === 'dusk'}; }
 
   /* camera with integer device scale, player, input */
   const home = R.spawn || [0, 80];
   const P = {x: home[0], y: home[1], path: [], face: 1, moving: false, open: null, crouch: 0, blink: 0, wasMoving: false};
   const cam = {x: P.x, y: P.y, lv: 2, free: false};
-  let W = 0, H = 0, dpr = 1, last = 0, keys = new Set(), hover = null, near = null, curLand = -2, insideB = null, running = false, visible = false;
+  let W = 0, H = 0, dpr = 1, last = 0, keys = new Set(), hover = null, near = null, curLand = -2, insideB = null, camX = 0, camY = 0;
   let lastNear = null, lastNearT = 0, enterAt = -1e9;
   const MAXLV = 8;
   const fitLv = () => Math.max(1, Math.min(MAXLV, Math.round(W * dpr / Math.max(360, Math.min(900, W * 0.9)))));
-  function resize() { const r = cv.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); if (!resize.done && W) { cam.lv = fitLv(); resize.done = true; } draw(now()); }
-  new ResizeObserver(resize).observe(cv);
+  function resize() { const r = host.getBoundingClientRect(); dpr = Math.min(3, window.devicePixelRatio || 1); W = r.width; H = r.height; if (!resize.done && W) { cam.lv = fitLv(); resize.done = true; } }
+  new ResizeObserver(resize).observe(host);
+  const oX = e => e.clientX - host.getBoundingClientRect().left, oY = e => e.clientY - host.getBoundingClientRect().top;
   const z = () => cam.lv / dpr;
   const toWorld = (sx, sy) => [(sx - W / 2) / z() + cam.x, (sy - H / 2) / z() + cam.y];
-  const toScreen = (wx, wy) => [(wx - cam.x) * z() + W / 2, (wy - cam.y) * z() + H / 2];
   const clampCam = () => { cam.x = Math.max(MX, Math.min(MX + MW, cam.x)); cam.y = Math.max(MY, Math.min(MY + MH, cam.y)); };
   const zoom = d => { cam.lv = Math.max(1, Math.min(MAXLV, cam.lv + d)); clampCam(); kick(); };
   function pick(wx, wy) {
     const rad = Math.max(10, 14 / z());
-    for (const b of bld) if (Math.abs(b.x - wx) < 18 && wy > b.y - 34 && wy < b.y + 4) return {b};
-    let best = null, bd = rad; for (const p of pins) { const s = p.big ? 2 : 1, d = Math.hypot(p.x - wx, p.y - 8 * s - wy); if (d < bd + (s - 1) * 8) { bd = d; best = p; } } return best ? {p: best} : null;
+    for (const b of bld) { const w = BLD[b.key][0].length * 8 + 2; if (Math.abs(b.x - wx) < w && wy > b.y - 50 && wy < b.y + 4) return {b}; }
+    let best = null, bd = rad; for (const p of pins) { const s = p.big ? 2 : 1, d = Math.hypot(p.x - wx, p.y - 10 * s - wy); if (d < bd + (s - 1) * 8) { bd = d; best = p; } } return best ? {p: best} : null;
   }
   const HINT = 'Arrow keys or tap to move, Enter to open';
   function route(tx, ty2) {  /* breadth-first search over walkable tiles */
@@ -1235,66 +1489,67 @@ function realm(R) {
     const path = []; for (let c = best; c !== prev[c]; c = prev[c]) path.unshift([MX + (c % COLS) * T + 8, MY + ((c / COLS) | 0) * T + 12]);
     return path;
   }
-  cv.addEventListener('keydown', e => {
+  host.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { e.preventDefault(); gameActive = true; if (!keys.size && !P.moving) P.crouch = now() + 90; keys.add(k); P.path = []; cam.free = false; kick(); }
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { e.preventDefault(); gameActive = true; if (!keys.size && !P.moving) P.crouch = now() + 90; keys.add(k); P.path = []; cam.free = false; kick(); onb('move'); }
     else if (k === 'enter' || k === ' ') { e.preventDefault(); const T0 = now(); const h = near || (T0 - lastNearT < 120 ? lastNear : null); if (h) openThing(h); else enterAt = T0; }  /* coyote time, then buffer */
     else if (k === '+' || k === '=') zoom(1); else if (k === '-') zoom(-1);
   });
-  cv.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  cv.addEventListener('blur', () => keys.clear());
-  cv.addEventListener('focus', () => { gameActive = true; kick(); });
+  host.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  host.addEventListener('blur', () => keys.clear());
+  host.addEventListener('focus', () => { gameActive = true; kick(); });
   const ptrs = new Map(); let drag = null, pinch = null;
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); gameActive = true; cv.focus({preventScroll: true});
+  host.addEventListener('pointerdown', e => { host.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [oX(e), oY(e)]); gameActive = true; host.focus({preventScroll: true}); kick();
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, lv: cam.lv}; drag = null; }
-    else drag = {x: e.offsetX, y: e.offsetY, cx: cam.x, cy: cam.y, moved: false}; });
-  cv.addEventListener('pointermove', e => {
-    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
-    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const lv = Math.max(1, Math.min(MAXLV, Math.round(pinch.lv * d / pinch.d))); if (lv !== cam.lv) { cam.lv = lv; kick(); } return; }
-    if (drag) { const dx = e.offsetX - drag.x, dy = e.offsetY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true;
-      if (drag.moved) { cam.x = drag.cx - dx / z(); cam.y = drag.cy - dy / z(); cam.free = true; clampCam(); kick(); } return; }
-    if (e.pointerType === 'mouse') { const h = pick(...toWorld(e.offsetX, e.offsetY)); if ((h && (h.b || h.p)) !== (hover && (hover.b || hover.p))) { hover = h; kick(); } showTip(h, e.offsetX, e.offsetY); }
+    else drag = {x: oX(e), y: oY(e), cx: cam.x, cy: cam.y, moved: false}; });
+  host.addEventListener('pointermove', e => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [oX(e), oY(e)]);
+    if (pinch && ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); const lv = Math.max(1, Math.min(MAXLV, Math.round(pinch.lv * d / pinch.d))); if (lv !== cam.lv) cam.lv = lv; return; }
+    if (drag) { const dx = oX(e) - drag.x, dy = oY(e) - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (drag.moved) { cam.x = drag.cx - dx / z(); cam.y = drag.cy - dy / z(); cam.free = true; clampCam(); } return; }
+    if (e.pointerType === 'mouse') { const h = pick(...toWorld(oX(e), oY(e))); hover = h; showTip(h, oX(e), oY(e)); }
   });
   const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
-    if (drag && !drag.moved && e.type === 'pointerup') { const [wx, wy] = toWorld(e.offsetX, e.offsetY); const h = pick(wx, wy), t = h ? (h.b || h.p) : null;
-      P.path = route(t ? t.x : wx, t ? t.y + 8 : wy); P.open = h; cam.free = false; beep(440, .03);
-      if (!P.path.length && h) arrive(); else if (RM) { const l = P.path.pop(); if (l) { P.x = l[0]; P.y = l[1]; } P.path = []; step(0); arrive(); } else P.crouch = now() + 90; kick(); }
+    if (drag && !drag.moved && e.type === 'pointerup') { const [wx, wy] = toWorld(oX(e), oY(e)); const h = pick(wx, wy), t = h ? (h.b || h.p) : null;
+      P.path = route(t ? t.x : wx, t ? t.y + 8 : wy); P.open = h; cam.free = false; beep(440, .03); if (P.path.length) onb('move');
+      if (!P.path.length && h) arrive(); else if (RM) { const l = P.path.pop(); if (l) { P.x = l[0]; P.y = l[1]; } P.path = []; step(0); arrive(); } else P.crouch = now() + 90; }
     drag = null; };
-  cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-  cv.addEventListener('pointerleave', () => { hover = null; $('tip').hidden = true; });
-  cv.addEventListener('wheel', e => { if (!gameActive && !e.ctrlKey) { $('prompt').textContent = 'Click the map first, then the wheel zooms'; return; } e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, {passive: false});
+  host.addEventListener('pointerup', endPtr); host.addEventListener('pointercancel', endPtr);
+  host.addEventListener('pointerleave', () => { hover = null; $('tip').hidden = true; });
+  host.addEventListener('wheel', e => { if (!gameActive && !e.ctrlKey) { $('prompt').textContent = 'Click the map first, then the wheel zooms'; return; } e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, {passive: false});
   $('zin').onclick = () => zoom(1); $('zout').onclick = () => zoom(-1);
   $('zhome').onclick = () => { P.x = home[0]; P.y = home[1]; P.path = []; cam.free = false; cam.x = P.x; cam.y = P.y; cam.lv = fitLv(); kick(); };
   function showTip(h, sx, sy) {
-    const t = $('tip'); if (!h) { t.hidden = true; cv.style.cursor = 'crosshair'; return; }
-    cv.style.cursor = 'pointer';
+    const t = $('tip'); if (!h) { t.hidden = true; host.style.cursor = 'crosshair'; return; }
+    host.style.cursor = 'pointer';
     if (h.b) t.innerHTML = `<b>${esc(h.b.name)}</b>Walk in to open it`;
     else { const e = BYNAME.get(h.p.n); t.innerHTML = `<b>${esc(h.p.n)}</b>${h.p.crown ? esc(h.p.crown[1]) + ' champion. ' : ''}${esc(e ? String(e.what || '').slice(0, 110) : '')}`; }
-    t.hidden = false; t.style.left = Math.max(8, Math.min(sx + 14, W - 270)) + 'px'; t.style.top = Math.max(8, Math.min(sy + 14, H - 100)) + 'px';
+    t.hidden = false; t.style.left = Math.max(8, Math.min(sx + 14, W - 290)) + 'px'; t.style.top = Math.max(8, Math.min(sy + 14, H - 120)) + 'px';
   }
   function openThing(h) {
     keys.clear(); enterAt = -1e9;
-    if (h.b) { beep([523, 659, 784], .06);
+    if (h.b) { beep([523, 659, 784], .06); onb('enter');
       if (h.b.key === 'arena') openPanel('arena', 'Arena', () => window.dmlDuel && window.dmlDuel());
       else if (h.b.key === 'quests') openPanel('quests', 'Quest board');
+      else if (h.b.key === 'fame') openPanel('fame', 'Hall of Fame');
       else openPanel('catalog', 'Library catalog', () => setTimeout(() => $('cq').focus(), 50));
-    } else openEntry(BYNAME.get(h.p.n));
+    } else { bump('seen'); openEntry(BYNAME.get(h.p.n)); }
   }
   function arrive() { if (P.open) { const h = P.open; P.open = null; if (!h.b) openThing(h); } }
   function setBanner(li) {
     const b = $('banner'); if (li < 0) { b.hidden = true; return; }
-    const L = R.lands[li]; b.hidden = false; b.style.background = L.color;
+    const L = R.lands[li]; b.hidden = false; b.style.background = L.color; bump('lands', li);
     const champs = L.pins.filter(p => p.crown).map(p => p.crown[0]);
     b.innerHTML = L.area ? `<p class="ln">${esc(L.name)}</p><p class="meta">${esc(L.area)}: ${num(L.count)} projects, ${esc(L.motto)}.${champs.length ? ' Champions: ' + esc(champs.join(', ')) + '.' : ' Capital: ' + esc((L.pins[0] || {}).n || '') + '.'}</p><button type="button" class="btn sm" id="bshow">Show its ${num(L.count)} projects</button>`
-      : `<p class="ln">${esc(L.name)}</p><p class="meta">The Arena, the Quest Board and the Library. Walk into a building to open it.</p>`;
+      : `<p class="ln">${esc(L.name)}</p><p class="meta">The Arena, the Quest Board, the Library and the Hall of Fame. Walk into a building to open it.</p>`;
     const s = $('bshow'); if (s) s.onclick = () => { catalogArea(L.area); $('catalog').scrollIntoView(); };
     beep([392, 523], .05, 'triangle');
   }
   const travel = li => { const L = R.lands[li]; const c = pins.find(p => p.li === li) || {x: L.x, y: L.y}; const [gx, gy] = tileOf(c.x, c.y + 16);
     let best = null; for (let r = 0; r < 6 && !best; r++) for (let y = gy - r; y <= gy + r && !best; y++) for (let x = gx - r; x <= gx + r; x++) if (walk(x, y)) { best = [x, y]; break; }
     if (best) { P.x = MX + best[0] * T + 8; P.y = MY + best[1] * T + 12; } P.path = []; cam.free = false; cam.x = P.x; cam.y = P.y; kick(); };
-  /* a traveller walks the roads */
-  const npc = {r: 0, i: 0, dir: 1};
+  /* villagers walk the roads */
+  const npcs = roadPts.length ? [86, 88, 98, 99, 100, 87].map((t, n) => ({t, r: (n * 7) % roadPts.length, i: 0, dir: 1, sp: 2.2 + n * .35})) : [];
   function tryMove(nx, ny) { const [gx, gy] = tileOf(nx, ny + 2); if (walk(gx, gy)) { P.x = nx; P.y = ny; return true; }
     if (ty(gx, gy) === 0 && now() > P.blink) { P.blink = now() + 500; beep(110, .05, 'triangle'); } return false; }
   function step(dt) {
@@ -1308,7 +1563,7 @@ function realm(R) {
       if (d <= sp) { P.x = tx; P.y = ty2; P.path.shift(); if (!P.path.length) arrive(); } else { P.x += ddx / d * sp; P.y += ddy / d * sp; if (Math.abs(ddx) > 1) P.face = Math.sign(ddx); } }
     P.moving = !!(dx || dy || P.path.length);
     if (!cam.free) { const kf = RM ? 1 : Math.min(1, dt * 7); cam.x += (P.x - cam.x) * kf; cam.y += (P.y - cam.y) * kf; }
-    const [hx, hy] = tileOf(P.x, P.y + 2), li = at(hx, hy); if (li !== curLand && li >= 0 || li < 0 && ty(hx, hy) === 0 && curLand >= 0 && false) {} if (li !== curLand) { curLand = li; setBanner(li); }
+    const [hx, hy] = tileOf(P.x, P.y + 2), li = at(hx, hy); if (li !== curLand) { curLand = li; setBanner(li); }
     const prevNear = near; near = null; let bd = 24;
     for (const b of bld) if (Math.abs(b.x - P.x) < 22 && Math.abs(b.y - P.y) < 20) { near = {b}; bd = 0; }
     if (!near) for (const p of pins) { const d = Math.hypot(p.x - P.x, p.y - 4 - P.y); if (d < bd) { bd = d; near = {p}; } }
@@ -1319,65 +1574,159 @@ function realm(R) {
     insideB = inB;
     const msg = near ? `Enter: open ${near.b ? 'the ' + near.b.name : near.p.n}` : HINT;
     if (gameActive && $('prompt').textContent !== msg) $('prompt').textContent = msg;
-    if (!RM && roadPts.length) { const pts = roadPts[npc.r]; npc.i += npc.dir * dt * 3; if (npc.i >= pts.length - 1 || npc.i <= 0) { npc.i = Math.max(0, Math.min(pts.length - 1, npc.i)); npc.dir *= -1; if (npc.dir > 0) npc.r = (npc.r + 1) % roadPts.length; } }
+    if (!RM) for (const v of npcs) { const pts = roadPts[v.r]; v.i += v.dir * dt * v.sp; if (v.i >= pts.length - 1 || v.i <= 0) { v.i = Math.max(0, Math.min(pts.length - 1, v.i)); v.dir *= -1; if (v.dir > 0) v.r = (v.r + 3) % roadPts.length; } }
   }
-  function draw(t) {
-    if (!W) return;
-    const lv = cam.lv, tx = Math.round(cv.width / 2 - cam.x * lv), tyy = Math.round(cv.height / 2 - cam.y * lv), f8 = RM ? 0 : Math.floor(t / 125);
-    ctx.setTransform(lv, 0, 0, lv, tx, tyy); ctx.imageSmoothingEnabled = false;
-    const [x0, y0] = toWorld(0, 0), [x1, y1] = toWorld(W, H);
-    ctx.fillStyle = waterP[RM ? 0 : Math.floor(t / 250) % 3]; ctx.fillRect(Math.floor(x0 / 16) * 16 - 16, Math.floor(y0 / 16) * 16 - 16, x1 - x0 + 48, y1 - y0 + 48);
-    const c0x = Math.floor((x0 - MX) / (CH * T)), c1x = Math.floor((x1 - MX) / (CH * T)), c0y = Math.floor((y0 - MY) / (CH * T)), c1y = Math.floor((y1 - MY) / (CH * T));
-    for (let cy = Math.max(0, c0y); cy <= c1y; cy++) for (let cx = Math.max(0, c0x); cx <= c1x; cx++) { if (cx * CH >= COLS || cy * CH >= ROWS) continue; ctx.drawImage(chunk(cx, cy), MX + cx * CH * T, MY + cy * CH * T); }
-    for (const b of bld) ctx.drawImage(sprite(b.key, f8 >> 1), b.x - 16, b.y - 32, 32, 32);
+  function render() {
+    const t = now(), dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; if (!W) resize(); if (!W) return; step(dt);
+    dpr = getCanvasPixelRatio(); const lv = cam.lv, zz = lv / dpr;
+    camX = Math.round(cam.x * lv) / lv; camY = Math.round(cam.y * lv) / lv; stageCam(camX, camY, lv, dpr);
+    const x0 = camX - W / 2 / zz, x1 = camX + W / 2 / zz, y0 = camY - H / 2 / zz, y1 = camY + H / 2 / zz, f8 = RM ? 0 : Math.floor(t / 125), wf = RM ? 0 : Math.floor(t / 250) % 3;
+    for (let gy = Math.floor((y0 - MY) / T) - 1; gy <= Math.ceil((y1 - MY) / T); gy++) for (let gx = Math.floor((x0 - MX) / T) - 1; gx <= Math.ceil((x1 - MX) / T); gx++) {
+      const x = MX + gx * T, y = MY + gy * T, k = ty(gx, gy);
+      if (k === 0) { SPR(TS(wf), x, y); if (ty(gx, gy - 1) === 1) for (let i = 0; i < 16; i += 4) RECT(x + i, y, 2, 1, PAL.W); if (ty(gx, gy + 1) === 1) for (let i = 0; i < 16; i += 4) RECT(x + i + 2, y + 15, 2, 1, PAL.W); continue; }
+      if (k === 1) { SPR(TS(5), x, y); continue; }
+      if (k === 5) { SPR(TT(25), x, y); continue; }
+      if (k === 6) { const d = bdir[gy * COLS + gx]; SPR(d === 3 ? TT(25) : TS(d === 1 ? 3 : 4), x, y); continue; }
+      const L = R.lands[at(gx, gy)], bk = AREA_BIOME[L && L.area] || 'meadow', o = TINT[bk], h = hash(gx, gy);
+      SPR(TT(h < .7 ? 0 : h < .85 ? 1 : 2), x, y, 16, 16, o);
+      if (k === 3) SPR(TT(bk === 'autumn' ? (h < .5 ? 3 : 27) : (h < .5 ? 4 : 16)), x, y, 16, 16, o);
+      else if (k === 4) SPR(TS(14), x, y);
+    }
+    const ph = dayPhase(), lights = [];
+    for (const b of bld) { const [bx, by, bw] = comp(BLD[b.key], b.x, b.y + 2); if (b.key === 'arena') { SPR(TS(6 + ((f8 >> 1) & 1)), bx - 6, by - 5); SPR(TS(6 + (((f8 >> 1) + 1) & 1)), bx + bw - 10, by - 5); } if (ph.lights) lights.push([b.x, b.y - 8]); }
     const hl = hover && hover.p ? hover.p : near && near.p ? near.p : null;
-    for (const p of pins) { if (p.x < x0 - 40 || p.x > x1 + 40 || p.y < y0 - 10 || p.y > y1 + 50) continue;
-      const s = p.big ? 2 : 1, name = p.k === 'hosted-api' ? 'castle' : p.k === 'open-weights' || p.k === 'service' ? 'house' : p.k === 'benchmark' || p.k === 'dataset' ? 'tower' : p.k === 'paper' ? 'sign' : 'hut';
-      const map = {a: p.cap ? PAL.Y : p.crown ? PAL.W : PAL.L}, fr = name === 'tower' ? (f8 >> 3) : (f8 >> 1) + (p.h * 7 | 0);
-      const x = p.x - 8 * s, y = p.y - 16 * s;
-      if (p.crown && !RM) { ctx.fillStyle = PAL.Y; const ph = f8 % 2; for (let i = ph * 2; i < 16 * s + 4; i += 4) { ctx.fillRect(x - 2 + i, y - 2, 2, 1); ctx.fillRect(x - 2 + i, y + 16 * s + 1, 2, 1); ctx.fillRect(x - 2, y - 2 + i, 1, 2); ctx.fillRect(x + 16 * s + 1, y - 2 + i, 1, 2); } }
-      ctx.drawImage(sprite(name, fr, map), x, y, 16 * s, 16 * s);
-      if (p.crown) { ctx.drawImage(CROWN, x + 8 * s - 7, y - 7); if (!RM && (f8 + (p.h * 9 | 0)) % 6 < 2) { ctx.fillStyle = PAL.W; const sx = x + 8 * s + ((f8 % 2) ? 7 : -7), sy = y - 6; ctx.fillRect(sx - 1, sy, 3, 1); ctx.fillRect(sx, sy - 1, 1, 3); } }
-      if (p === hl) { ctx.fillStyle = PAL.P; ctx.fillRect(x - 2, y + 16 * s + 1, 16 * s + 4, 2); } }
-    if (!RM && roadPts.length) { const pts = roadPts[npc.r], q = pts[Math.round(npc.i)] || pts[0]; ctx.save(); ctx.translate(q[0], q[1]); if (npc.dir < 0) ctx.scale(-1, 1); ctx.drawImage(NS[(f8 >> 1) & 1], -8, -14); ctx.restore(); }
-    if (!(t < P.blink && Math.floor(t / 60) % 2)) { const fr = t < P.crouch ? HS.crouch : HS.walk[P.moving && !RM ? (f8 >> 0) % 4 : 0];
-      ctx.save(); ctx.translate(Math.round(P.x), Math.round(P.y)); if (P.face < 0) ctx.scale(-1, 1); ctx.drawImage(fr, -8, -14); ctx.restore(); }
-    if (P.path.length) { const [ex, ey] = P.path[P.path.length - 1]; ctx.fillStyle = PAL.P; const k2 = 3 + (f8 & 1); ctx.fillRect(ex - k2, ey, k2 * 2 + 1, 1); ctx.fillRect(ex, ey - k2, 1, k2 * 2 + 1); }
-    /* labels in screen pixels, pixel font at multiples of 8 */
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const fs = 8 * Math.max(1, Math.round(dpr * Math.min(1.5, Math.max(1, z()))));
-    ctx.font = `${fs}px 'Press Start 2P', monospace`;
-    const S = (wx, wy) => { const [sx, sy] = toScreen(wx, wy); return [Math.round(sx * dpr), Math.round(sy * dpr)]; };
-    for (const L of R.lands) { const [sx, sy] = S(L.x, L.y - L.r * 0.86 - 24); if (sx < -400 || sx > cv.width + 400 || sy < -40 || sy > cv.height + 40) continue;
-      const w = Math.round(ctx.measureText(L.name).width) + fs * 2, h = fs * 2, b = Math.max(2, fs / 4) | 0;
-      ctx.fillStyle = INK; ctx.fillRect(sx - w / 2 + b, sy - h / 2 + b, w, h); ctx.fillRect(sx - w / 2 - b, sy - h / 2 - b, w + b * 2, h + b * 2); ctx.fillStyle = L.color; ctx.fillRect(sx - w / 2, sy - h / 2, w, h); ctx.fillStyle = INK; ctx.fillText(L.name, sx, sy + 1); }
-    const fs2 = 8 * Math.max(1, Math.round(dpr * 0.75)); ctx.font = `${fs2}px 'Press Start 2P', monospace`;
-    const lab = (txt, wx, wy) => { const [sx, sy] = S(wx, wy); if (sx < -200 || sx > cv.width + 200 || sy < -20 || sy > cv.height + 20) return; const w = Math.round(ctx.measureText(txt).width) + fs2;
-      ctx.fillStyle = PAL.W; ctx.fillRect(sx - w / 2, sy - fs2 * 0.75, w, fs2 * 1.5); ctx.fillStyle = INK; ctx.fillText(txt, sx, sy + 1); };
-    for (const b of bld) lab(b.name, b.x, b.y + 8);
-    if (z() > 0.9) for (const p of pins) if (p.cap || p.crown) lab(p.crown ? p.crown[0] : (p.n.length > 22 ? p.n.slice(0, 20) + '..' : p.n), p.x, p.y + 8);
+    for (const p of pins) { if (p.x < x0 - 40 || p.x > x1 + 40 || p.y < y0 - 10 || p.y > y1 + 60) continue;
+      const kd = kindOf(p), s = kd === 'sign' && p.big ? 2 : 1, [bx, by, bw, bh] = comp(p.big ? HALL[kd] : HOUSE[kd], p.x, p.y, s);
+      if (p.crown) { if (!RM) { const q = f8 % 2; for (let i = q * 2; i < bw + 4; i += 4) { RECT(bx - 2 + i, by - 2, 2, 1, PAL.Y); RECT(bx - 2 + i, by + bh + 1, 2, 1, PAL.Y); } for (let i = q * 2; i < bh + 4; i += 4) { RECT(bx - 2, by - 2 + i, 1, 2, PAL.Y); RECT(bx + bw + 1, by - 2 + i, 1, 2, PAL.Y); } }
+        SPR(TS(12), p.x - 8, by - 13); if (!RM && (f8 + (p.h * 9 | 0)) % 6 < 2) { const sx = p.x + ((f8 % 2) ? 7 : -7), sy = by - 9; RECT(sx - 1, sy, 3, 1, PAL.W); RECT(sx, sy - 1, 1, 3, PAL.W); } }
+      else if (kd === 'castle') SPR(TS(6 + (((f8 >> 1) + (p.h * 3 | 0)) & 1)), p.x - 8, by - 5);
+      else if (kd === 'house' && p.h < .45 && !RM) SPR(TS(8 + ((f8 >> 1) + (p.h * 9 | 0)) % 3), p.x - 2, by - 6);
+      if (ph.lights && kd !== 'sign') lights.push([p.x, by + bh - 9]);
+      if (p === hl) RECT(bx - 2, by + bh + 1, bw + 4, 2, PAL.P); }
+    if (!RM) for (const v of npcs) { const pts = roadPts[v.r], q = pts[Math.round(v.i)] || pts[0]; SPR(TD(v.t), q[0] - 8, q[1] - 14 - ((f8 >> 1) & 1), 16, 16, {m: v.dir < 0}); }
+    if (!(t < P.blink && Math.floor(t / 60) % 2)) { const cr = t < P.crouch, bob = P.moving && !RM ? (f8 & 1) : 0;
+      SPR(TD(85), Math.round(P.x) - (cr ? 10 : 8), Math.round(P.y) - 14 + (cr ? 4 : 0) - bob, cr ? 20 : 16, cr ? 12 : 16, {m: P.face < 0}); }
+    if (P.path.length) { const [ex, ey] = P.path[P.path.length - 1]; const k2 = 3 + (f8 & 1); RECT(ex - k2, ey, k2 * 2 + 1, 1, PAL.P); RECT(ex, ey - k2, 1, k2 * 2 + 1, PAL.P); }
+    if (ph.c) { RECT(x0 - 16, y0 - 16, x1 - x0 + 32, y1 - y0 + 32, ph.c); for (const [lx, ly] of lights) { RECT(lx - 6, ly - 4, 12, 9, GLOW); RECT(lx - 1, ly - 1, 3, 3, PAL.Y); } }
   }
-  function loop(t) { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; step(dt); draw(t);
-    const moving = P.moving || keys.size || !cam.free && (Math.abs(cam.x - P.x) > 0.5 || Math.abs(cam.y - P.y) > 0.5);
-    if (visible && !document.hidden && (!RM || moving)) requestAnimationFrame(loop); else { running = false; last = 0; } }
-  function kick() { if (!running) { running = true; requestAnimationFrame(loop); } }
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) kick(); }).observe(box);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
-  if (document.fonts) document.fonts.ready.then(kick);
+  /* labels in screen pixels, pixel font at multiples of 8 */
+  function post(c) {
+    if (!W) return; const zz = cam.lv / dpr, cw = mainCanvas.width, ch = mainCanvas.height;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const fs = 8 * Math.max(1, Math.round(dpr * Math.min(1.5, Math.max(1, zz)))); c.font = `${fs}px Silkscreen, monospace`;
+    const S = (wx, wy) => [Math.round(((wx - camX) * zz + W / 2) * dpr), Math.round(((wy - camY) * zz + H / 2) * dpr)];
+    for (const L of R.lands) { const [sx, sy] = S(L.x, L.y - L.r * 0.86 - 24); if (sx < -400 || sx > cw + 400 || sy < -40 || sy > ch + 40) continue;
+      const w = Math.round(c.measureText(L.name).width) + fs * 2, h = fs * 2, b = Math.max(2, fs / 4) | 0;
+      c.fillStyle = INK; c.fillRect(sx - w / 2 + b, sy - h / 2 + b, w, h); c.fillRect(sx - w / 2 - b, sy - h / 2 - b, w + b * 2, h + b * 2); c.fillStyle = L.color; c.fillRect(sx - w / 2, sy - h / 2, w, h); c.fillStyle = INK; c.fillText(L.name, sx, sy + 1); }
+    const fs2 = 8 * Math.max(1, Math.round(dpr * 0.75)); c.font = `${fs2}px Silkscreen, monospace`;
+    const lab = (txt, wx, wy) => { const [sx, sy] = S(wx, wy); if (sx < -200 || sx > cw + 200 || sy < -20 || sy > ch + 20) return; const w = Math.round(c.measureText(txt).width) + fs2;
+      c.fillStyle = PAL.W; c.fillRect(sx - w / 2, sy - fs2 * 0.75, w, fs2 * 1.5); c.fillStyle = INK; c.fillText(txt, sx, sy + 1); };
+    for (const b of bld) lab(b.name, b.x, b.y + 10);
+    if (zz > 0.9) for (const p of pins) if (p.cap || p.crown) lab(p.crown ? p.crown[0] : (p.n.length > 22 ? p.n.slice(0, 20) + '..' : p.n), p.x, p.y + 8);
+  }
+  const scene = {host, render, post};
+  function kick() { stageWant(scene); }
   $('travel').innerHTML = R.lands.map((L, i) => `<button type="button" class="btn" data-l="${i}" style="background:${esc(L.color)}">${esc(L.name)}</button>`).join('');
-  $('travel').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.l, L = R.lands[i]; travel(i); gameActive = true; if (L.area) catalogArea(L.area); box.scrollIntoView({block: 'nearest'}); };
+  $('travel').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.l, L = R.lands[i]; travel(i); gameActive = true; if (L.area) catalogArea(L.area); $('realmbox').scrollIntoView({block: 'nearest'}); };
   window.dmlGame = {P, cam, travel, keys, kick, zoom};
-  resize(); kick();
+  resize(); stageAdd(scene); stagePick();
+}
+
+/* ===== the villager's question: pick() ported from index.js, run in the browser ===== */
+const STOPW = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'is', 'my', 'which', 'what', 'vs', 'by', 'at', 'from']);
+const SYN = {ticket: ['intent', 'classif'], support: ['intent', 'classif'], label: ['classif', 'tag'], categor: ['classif'], spam: ['moderat'], toxic: ['moderat', 'harm'], safety: ['moderat', 'harm'], guard: ['moderat', 'injection'], jailbreak: ['injection'], dedupe: ['duplicat'], dedup: ['duplicat'], rank: ['rerank', 'relevance'], search: ['relevance', 'retrieval'], rag: ['retrieval', 'relevance'], grade: ['rubric', 'scor'], rate: ['rubric', 'scor'], review: ['rubric'], judge: ['pairwise', 'preference'], compare: ['pairwise'], fact: ['claim', 'verif'], hallucination: ['claim', 'verif'], llm: ['model', 'rout'], agent: ['tool', 'action'], image: ['image'], video: ['video'], flaky: ['flaky'], test: ['test']};
+const stemW = w => w.replace(/(ations|ation|ings|ing|ers|er|ies|es|ed|s)$/, '') || w;
+const wordsOf = s => (String(s || '').toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOPW.has(w)).map(stemW);
+function pickTasks(tasks, query) {
+  const q = new Set(wordsOf(query).flatMap(w => [w, ...(SYN[w] || [])]));
+  return tasks.map(t => { const head = wordsOf(`${t.task} ${(t.keywords || []).join(' ')}`), body = wordsOf(t.why);
+    const hit = ws => ws.filter(w => q.has(w) || [...q].some(x => x.length >= 5 && (w.startsWith(x) || x.startsWith(w)))).length;
+    return {...t, score: 3 * hit(head) + hit(body)}; }).filter(t => t.score > 0).sort((a, b) => b.score - a.score);
+}
+const CHIPS = ['dedupe bug reports', 'route support tickets', 'judge A vs B answers', 'screen toxic messages', 'rate reviews 1 to 5', 'tag thousands of images'];
+/* which duel replays a pick: the arena has five text tasks */
+const duelTask = s => { const w = String(s).toLowerCase(); return /toxic|moderat|safety|harm|abuse|spam|guard/.test(w) ? 'safety' : /star|rate|rating|score|1 to 5|review/.test(w) ? 'ordinal'
+  : /judge|pairwise|preference|compare|a vs b|better/.test(w) ? 'preference' : /sentiment|positive|negative|feedback|tone/.test(w) ? 'sentiment' : 'nli'; };
+const MCPJSON = '{"mcpServers":{"decision-models":{"command":"npx","args":["-y","decision-model-leaderboard","mcp"]}}}';
+function agentTabs(q) {
+  const ask = `Use the decision-models MCP server: pick a decision model for "${q}" and build the request.`;
+  return {
+    'Claude Code': `${MCP}\n# then ask Claude Code:\n${ask}`,
+    'Codex': `# ~/.codex/config.toml\n[mcp_servers.decision-models]\ncommand = "npx"\nargs = ["-y", "decision-model-leaderboard", "mcp"]\n# then ask Codex:\n${ask}`,
+    'Cursor': `# .cursor/mcp.json\n${MCPJSON}\n# then ask Cursor:\n${ask}`,
+    'Gemini': `gemini extensions install ${REPO}\n# then ask Gemini CLI:\n${ask}`,
+    'curl': `npx -y decision-model-leaderboard pick "${q.replace(/"/g, '')}"\n# or read the same picks as JSON:\ncurl -s https://decision.land/tasks.json`
+  };
+}
+function endBar(task, q) {
+  return `<div class="endbar"><button type="button" class="btn sm" data-end="copy" data-q="${esc(q || '')}">Copy for my agent</button>
+    <button type="button" class="btn sm" data-end="duel" data-t="${esc(task || '')}">Watch the duel</button>
+    <a class="btn sm primary" href="${ROOT}pricing/" data-product="my-arena">Run on my data ($4)</a></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-end]'); if (!b) return;
+  if (b.dataset.end === 'copy') { const t = agentTabs(b.dataset.q || 'my task')['Claude Code']; const ok = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy for my agent', 1400); };
+    navigator.clipboard ? navigator.clipboard.writeText(t).then(ok, () => {}) : ok(); track('install_copied', {tab: 'endbar'}); }
+  else if (b.dataset.end === 'duel') { if ($('drawer').open) $('drawer').close(); openPanel('arena', 'Arena', () => window.dmlDuel && window.dmlDuel(b.dataset.t || null)); }
+});
+function askInit(tasks) {
+  const box = $('ask'), runAt = 'the 2026-12-10 run', nItems = 300;
+  $('askproof').textContent = `Picks come from ${tasks.length} measured jobs and ${runAt}: ${nItems} public items per task, results published win or lose.`;
+  $('askchips').innerHTML = CHIPS.map(c => `<button type="button" class="btn sm" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+  const show = q => {
+    q = String(q || '').trim(); if (!q) return; $('askq').value = q; track('ask', {q: q.slice(0, 80)});
+    const r = pickTasks(tasks, q), t = r[0], dt = duelTask(q + ' ' + (t ? t.task : ''));
+    if (!t) { $('pick').innerHTML = `<div class="pickc"><p>No measured job matches yet. Try one of the examples, or open the Quest Board.</p>${endBar(dt, q)}</div>`; return; }
+    const kn = KN.findIndex(k => String(t.best).toLowerCase().includes(k.short.toLowerCase())), tabs = agentTabs(q);
+    $('pick').innerHTML = `<div class="pickc"><div class="win"><span id="pkn"></span><div><p class="say" style="margin:0">Your knight for <b>${esc(t.task)}</b>:</p><h3 style="margin:2px 0 0">${esc(t.best)}</h3></div></div>
+      <dl><dt>Runner-up</dt><dd>${esc(t.runner_up || '-')}</dd><dt>Open source</dt><dd>${esc(t.oss || '-')}</dd><dt>Why</dt><dd>${esc(t.why || '')}</dd></dl>
+      ${r[1] ? `<p class="note" style="margin:0">Also close: ${esc(r[1].task)}.</p>` : ''}
+      <h3 style="margin:10px 0 0">Give this to your agent</h3><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+      <div id="tabbody">${codeBlock(tabs['Claude Code'])}</div>${endBar(dt, q)}</div>`;
+    if (kn >= 0) $('pkn').append(spriteCanvas(kFrames(kn)));
+    $('pick').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { $('pick').querySelectorAll('[data-tab]').forEach(x => { x.setAttribute('aria-selected', x === b); x.setAttribute('aria-pressed', x === b); }); $('tabbody').innerHTML = codeBlock(tabs[b.dataset.tab]); $('tabbody').dataset.tab = b.dataset.tab; });
+    track('pick_shown', {task: t.task}); beep([523, 659, 784], .05);
+  };
+  $('pick').addEventListener('click', e => { if (e.target.closest('[data-copy]')) track('install_copied', {tab: $('tabbody').dataset.tab || 'Claude Code'}); });
+  $('askf').onsubmit = e => { e.preventDefault(); show($('askq').value); };
+  $('askchips').onclick = e => { const b = e.target.closest('[data-chip]'); if (b) show(b.dataset.chip); };
+  const close = () => { box.hidden = true; $('askbtn').hidden = false; $('game').focus({preventScroll: true}); };
+  $('askx').onclick = close; box.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  $('askbtn').onclick = () => { box.hidden = false; $('askbtn').hidden = true; $('askq').focus(); };
+  const q0 = new URLSearchParams(location.search).get('q');
+  if (!ROUTE) { box.hidden = false; if (q0) show(q0); } else $('askbtn').hidden = false;
+  window.dmlAsk = show;
+}
+/* Hall of Fame: founder knights from assets/founders.json */
+function fame(list) {
+  const L = Array.isArray(list) ? list : [];
+  $('famelist').innerHTML = L.length ? L.map(f => `<li>${f.url ? `<a href="${esc(safeUrl(f.url))}" rel="nofollow noopener" target="_blank">${esc(f.name)}</a>` : esc(f.name)}${f.since ? ` <span class="note">since ${esc(f.since)}</span>` : ''}</li>`).join('') : '<li>Be the first founder.</li>';
+}
+
+/* social specs for the recording script: one card per duel task, the survival run, the calibration chart */
+function socialSpecs(A) {
+  const cells = A.cells || [], cell = (t, i) => cells.find(c => c.task === t && c.model === KN[i].id) || {}, TK = Object.keys(TASKS);
+  const out = TK.map(t => { const v = KN.map((k, i) => num(cell(t, i).accuracy)); return {name: 'duel-' + t, kind: 'bars', title: TASKS[t] + ' duel', sub: `accuracy on real items, run ${A.run}`, vals: v, labels: v.map(x => x.toFixed(3)), win: v.indexOf(Math.max(...v))}; });
+  if (window.dmlSurvSim) { const r = KN.map((k, i) => window.dmlSurvSim(i)); out.push({name: 'survival', kind: 'bars', title: 'Survival', sub: 'waves survived on the same real monsters', vals: r.map(x => x.w / 7), labels: r.map(x => `wave ${x.w}/7`), win: r.reduce((b, x, i) => x.w > r[b].w || (x.w === r[b].w && x.kills > r[b].kills) ? i : b, 0)}); }
+  out.push({name: 'calibration', kind: 'calib', title: 'Calibration', sub: 'expected calibration error by task, lower is better', tasks: TK, vals: TK.map(t => KN.map((k, i) => num(cell(t, i).ece10)))});
+  return out;
 }
 
 /* ===== boot ===== */
+const rl = (p, s) => { const b = $('rlbar'); if (b) b.style.width = p + '%'; if (s && $('rlnote')) $('rlnote').textContent = s; };
 get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
-get('arena.json').then(A => { duel(A); survival(A); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
-Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); }).catch(() => { $('tasks').textContent = 'Task data did not load.'; });
-Promise.all([get('entries.json'), get('assets/realm.json'), fetch('showcase.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([l, R, sc]) => {
+get('arena.json').then(A => { duel(A); survival(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') { openPanel('arena', 'Survival'); setMode('surv'); } }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
+Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); if (ROUTE === 'quests') openPanel('quests', 'Quest board'); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
+get('assets/founders.json').then(fame, () => fame([]));
+rl(15, 'map data');
+Promise.all([get('entries.json'), get('assets/realm.json'), fetch(ROOT + 'showcase.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([l, R, sc]) => {
   ENTRIES = l.filter(e => e.verify !== 'Falsified'); BYNAME = new Map(ENTRIES.map(e => [e.name, e])); SHOW = sc && typeof sc === 'object' && !Array.isArray(sc) ? sc : {};
   R.lands.forEach((L, i) => { L.color = PAL[LANDCOL[i % LANDCOL.length]]; if (L.area) LANDS[L.area] = L; });
-  catalog(ENTRIES); gallery(); realm(R);
+  catalog(ENTRIES); gallery(); rl(50, 'engine and tiles');
+  if (ROUTE === 'library') openPanel('catalog', 'Library catalog');
+  const go = () => loadEngine().then(() => { rl(100, 'ready'); realm(R); setTimeout(() => { $('rload').hidden = true; }, RM ? 0 : 200); },
+    err => { rl(100, 'The game engine did not load. Every project is still listed below.'); console.error(err); });
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '600px'}); io.observe($('realmbox'));
 }).catch(err => { $('ccount').textContent = 'Catalog data did not load.'; console.error(err); });
 }
 </script>

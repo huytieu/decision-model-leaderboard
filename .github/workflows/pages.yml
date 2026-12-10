@@ -7,22 +7,35 @@ permissions:
   contents: read
   pages: write
   id-token: write
+# one Pages deploy at a time; a newer push waits instead of cancelling the artifact of the run before it
+concurrency:
+  group: pages
+  cancel-in-progress: false
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow==11.0.0
       - run: RUN_DATE=$(date -u +%F) python3 scripts/build.py
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
       - id: d
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
       - name: Ping IndexNow (Bing, Yandex and others)
         run: |
           python3 - <<'PY'
           import json, re, urllib.request
-          urls = re.findall(r'<loc>([^<]+)</loc>', open('site/sitemap.xml').read())[:10000]
+          sm = urllib.request.urlopen('https://decision.land/sitemap.xml', timeout=30).read().decode()
+          urls = re.findall(r'<loc>([^<]+)</loc>', sm)[:10000]
           body = json.dumps({'host': 'decision.land', 'key': 'd5a4f370af3753be332770b51134ee5a',
                              'keyLocation': 'https://decision.land/d5a4f370af3753be332770b51134ee5a.txt', 'urlList': urls}).encode()
           req = urllib.request.Request('https://api.indexnow.org/indexnow', data=body, headers={'Content-Type': 'application/json; charset=utf-8'})
