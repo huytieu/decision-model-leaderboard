@@ -413,8 +413,8 @@ def apply_areas(entries, done):
 
 # ---------- what ----------
 
-VERB = re.compile(r"\b(is|are|was|were|be|been|has|have|had|can|could|will|would|does|do|did|lets|let|get|gets|\w+(?:s|ed))\b", re.I)
-FRAGMENT = re.compile(r'^(but|and|or|so|which|that|because|beating|in [^,]+, \w+\.$)', re.I)
+VERB = re.compile(r"\b(is|are|was|were|be|been|has|have|had|can|could|will|would|does|do|did|lets|let|get|gets|built|made|run|play|pick|turn|watch|\w+(?:s|ed))\b", re.I)
+FRAGMENT = re.compile(r'^((but|and|or|so|which|that|because|beating)\b|in [^,]+, \w+\.$)', re.I)
 
 
 def needs_rewrite(e):
@@ -461,7 +461,7 @@ def stats():
     src = sum(1 for e in entries if e.get('verify') in ('Verified', 'Weakened', 'Checked'))
     votes = [json.loads(l) for l in open(AREA_LOG)] if os.path.exists(AREA_LOG) else []
     urls = {e['url'] for e in entries}
-    v = [r for r in votes if r.get('a') and r.get('b') and r['url'] in urls]
+    v = list({r['url']: r for r in votes if r.get('a') and r.get('b') and r['url'] in urls}.values())
     agree = sum(1 for r in v if max(r['a'], key=r['a'].get) == max(r['b'], key=r['b'].get))
     return {'entries': n, 'links_pct': round(100 * linked / n), 'links_n': linked, 'source_n': src, 'source_pct': round(100 * src / n),
             'agree_pct': round(100 * agree / max(len(v), 1)), 'voted': len(v), 'date': max((e.get('checked', '') for e in entries), default='')}
