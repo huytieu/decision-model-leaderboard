@@ -1,0 +1,70 @@
+name: Add an entry
+description: Suggest a decision model, tool, paper or discussion for the catalog.
+title: "Add: "
+labels: ["add-entry"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: The repo, model card, paper or page. One link per issue.
+      placeholder: https://github.com/owner/repo
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Your best guess. Two decision models check it before it is filed.
+      options:
+        - "Hosted decision APIs"
+        - "Open decision models"
+        - "Inference engines & runtimes"
+        - "SDKs & integrations"
+        - "Classification & routing"
+        - "Verification & guardrails"
+        - "Scoring & ranking"
+        - "Agent decisions"
+        - "Browser & OS action"
+        - "CLI & pipelines"
+        - "Evaluation & benchmarks"
+        - "Calibration & research"
+        - "Data labeling & curation"
+        - "Domain tools"
+        - "Creative & media"
+        - "Voice & conversation"
+        - "Games & simulation"
+        - "Robotics & physical"
+        - "Finance"
+        - "Compliance & legal"
+        - "Related lists & discussions"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it does
+      description: One factual sentence with a verb. No marketing words. Put "Authors report" before any number the authors measured themselves.
+      placeholder: A Python client that sends typed questions to the System One API and returns the probabilities.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source for any numbers
+      description: A link to the benchmark, paper or docs page. Leave empty if the entry has no numbers.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The link opens and the project is public.
+          required: true
+        - label: It is about decision models (typed questions in, calibrated probabilities out) or tools built on them.
+          required: true

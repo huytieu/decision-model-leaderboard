@@ -1,0 +1,30 @@
+name: Report a stale or wrong entry
+description: A dead link, an archived repo, a wrong area or a wrong number.
+title: "Stale: "
+labels: ["stale-entry"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Entry name or link
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - Link is dead
+        - Project is archived or abandoned
+        - Wrong area
+        - Wrong or unsourced number
+        - Description is wrong
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and source link
+    validations:
+      required: true
