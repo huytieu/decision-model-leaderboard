@@ -4,7 +4,7 @@
   "version": "0.2.0",
   "description": "Pick and call the right decision model (typed yes/no, choice and score answers with calibrated probabilities) for classify, route, gate, score, rank and moderate jobs. Skill plus MCP server.",
   "author": { "name": "Huy Tieu", "url": "https://github.com/huytieu" },
-  "homepage": "https://huytieu.github.io/decision-model-leaderboard/",
+  "homepage": "https://decision.land/",
   "repository": "https://github.com/huytieu/decision-model-leaderboard",
   "license": "MIT",
   "keywords": ["decision-model", "llm-as-a-judge", "routing", "moderation", "classification", "mcp"]

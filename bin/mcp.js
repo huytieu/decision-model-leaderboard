@@ -88,7 +88,7 @@ const tools = [
     description: 'Return the live benchmark: accuracy, Brier score, calibration error, latency and cost per model and task on the same public items.',
     inputSchema: { type: 'object', properties: {} },
     run: () => {
-      if (!bench) return { message: 'No benchmark data bundled. See https://huytieu.github.io/decision-model-leaderboard/' };
+      if (!bench) return { message: 'No benchmark data bundled. See https://decision.land/' };
       return { note: 'Higher accuracy is better. Lower brier and ece10 are better.', datasets: bench.datasets, rows: (bench.cells || []).map(c => ({ model: c.model, task: c.task, n_answered: c.n_answered, n_items: c.n_items, accuracy: c.accuracy == null ? null : +c.accuracy.toFixed(3), brier: c.brier == null ? null : +c.brier.toFixed(3), ece10: c.ece10 == null ? null : +c.ece10.toFixed(3), p50_s: c.p50_s == null ? null : +c.p50_s.toFixed(2), cost_usd: c.cost_usd })) };
     },
   },

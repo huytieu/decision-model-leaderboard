@@ -23,8 +23,8 @@ jobs:
           python3 - <<'PY'
           import json, re, urllib.request
           urls = re.findall(r'<loc>([^<]+)</loc>', open('site/sitemap.xml').read())[:10000]
-          body = json.dumps({'host': 'huytieu.github.io', 'key': 'd5a4f370af3753be332770b51134ee5a',
-                             'keyLocation': 'https://huytieu.github.io/decision-model-leaderboard/d5a4f370af3753be332770b51134ee5a.txt', 'urlList': urls}).encode()
+          body = json.dumps({'host': 'decision.land', 'key': 'd5a4f370af3753be332770b51134ee5a',
+                             'keyLocation': 'https://decision.land/d5a4f370af3753be332770b51134ee5a.txt', 'urlList': urls}).encode()
           req = urllib.request.Request('https://api.indexnow.org/indexnow', data=body, headers={'Content-Type': 'application/json; charset=utf-8'})
           try:
               print('IndexNow', urllib.request.urlopen(req, timeout=30).status, len(urls), 'urls')

@@ -3,7 +3,7 @@
 const { entries, tasks, bench, usecases, pick, find, decide } = require('../index.js');
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n, d) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest.splice(i, 2)[1] : d; };
-const SITE = 'https://huytieu.github.io/decision-model-leaderboard/';
+const SITE = 'https://decision.land/';
 const pad = (s, n) => String(s ?? '').slice(0, n).padEnd(n);
 
 const help = `decision-model-leaderboard (alias: dml)

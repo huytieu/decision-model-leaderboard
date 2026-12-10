@@ -8,7 +8,7 @@ import html, json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
-BASE = os.environ.get('SITE_URL', 'https://huytieu.github.io/decision-model-leaderboard/')
+BASE = os.environ.get('SITE_URL', 'https://decision.land/')
 NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -117,7 +117,7 @@ def main():
     os.makedirs(SITE, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'web', 'assets'), os.path.join(SITE, 'assets'), dirs_exist_ok=True)
     for f in os.listdir(os.path.join(ROOT, 'web')):
-        if f.endswith('.txt'):
+        if f.endswith('.txt') or f == 'CNAME':
             shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(SITE, f))
     for d in ('models', 'tasks', 'use-cases'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)

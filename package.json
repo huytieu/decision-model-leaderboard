@@ -22,7 +22,7 @@
     "cursor",
     "ai-agents"
   ],
-  "homepage": "https://huytieu.github.io/decision-model-leaderboard/",
+  "homepage": "https://decision.land/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/huytieu/decision-model-leaderboard.git"

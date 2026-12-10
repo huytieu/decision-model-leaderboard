@@ -4,7 +4,7 @@
 
 This repo tells your agent which decision model to use for which job, shows the exact request, and backs each pick with a live benchmark on public data. It also indexes the open models, runtimes and tools around them.
 
-**Site:** https://huytieu.github.io/decision-model-leaderboard/
+**Site:** https://decision.land/
 
 <!-- badges:start -->
 ![entries](https://img.shields.io/badge/entries-2129-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1482-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-189-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-1987-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)

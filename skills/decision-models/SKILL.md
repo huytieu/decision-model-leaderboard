@@ -116,4 +116,4 @@ Node, no install: `const { decide } = require('decision-model-leaderboard'); awa
 - `npx -y decision-model-leaderboard list --category router` and `show "<name>"` browse the 241-entry catalog. Top entries: `references/catalog-top.md`.
 - `npx -y decision-model-leaderboard bench` prints the benchmark.
 - MCP server: `npx -y decision-model-leaderboard mcp`. Tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request`, `ask`. `ask` makes a live call only if `OPENROUTER_API_KEY` or `SUBQ_API_KEY` is set.
-- Data: `data/tasks.json`, `data/usecases.json`, `data/entries.json`, `data/bench-results.json`. Site: https://huytieu.github.io/decision-model-leaderboard/
+- Data: `data/tasks.json`, `data/usecases.json`, `data/entries.json`, `data/bench-results.json`. Site: https://decision.land/
