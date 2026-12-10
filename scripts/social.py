@@ -4,8 +4,10 @@ Needs: a built site (python3 scripts/build.py), Playwright with Chromium, and ff
 Writes to social/ (git-ignored):
   <name>-1200x675.gif / .mp4 and <name>-1080x1350.gif / .mp4 for duel-sentiment, duel-nli, duel-safety,
   duel-preference, duel-ordinal, survival and calibration (5 s, the page's own card renderer, chiptune SFX)
-  launch-1920x1080.mp4 and launch-1080x1350.mp4: the funnel in one take, about 16 s
-Run: python3 scripts/social.py [--only launch|cards] [--chrome /path/to/chrome]
+  battle-<scene>-1200x675 / -1080x1350 .gif and .mp4: one real round per scene archetype (banner, gate, scale,
+  pedestal, stars, conveyor), cropped from the live page
+  launch-1920x1080.mp4 and launch-1080x1350.mp4: the office funnel in one take, about 20 s
+Run: python3 scripts/social.py [--only launch|cards|battles] [--chrome /path/to/chrome]
 """
 import argparse
 import base64
@@ -89,7 +91,55 @@ END = """(() => { const d = document.createElement('div'); d.style.cssText = 'po
   d.innerHTML = '<div>DECISION.LAND</div><div style="font:400 26px Silkscreen,monospace;color:#c9cde0">what should your agent decide?</div>'; document.body.append(d); })()"""
 
 
+BATTLES = [  # one recording per scene archetype: (name, page, JS that starts one real round)
+    ('battle-banner', 'arena/sentiment/', "dmlBattleOf('sentiment')", '#abattle'),
+    ('battle-gate', 'arena/safety/', "dmlBattleOf('safety', 'tox-83c1defc723f')", '#abattle'),
+    ('battle-scale', 'arena/nli/', "dmlBattleOf('nli')", '#abattle'),
+    ('battle-pedestal', 'arena/preference/', "dmlBattleOf('preference')", '#abattle'),
+    ('battle-stars', 'arena/ordinal/', "dmlBattleOf('ordinal')", '#abattle'),
+    ('battle-conveyor', 'office/floor-7-data-and-research/data-desk/', "dmlOffice.watchJob('document-type-routing-and-file-tagging')", '#obattle'),
+]
+
+
+def record(browser, base, url, js, sel, secs, out_base, sizes=((1200, 675), (1080, 1350))):
+    """Video-record one element of the page for secs, then crop it and fit it to each social size (GIF and MP4)."""
+    tmp = os.path.join(OUT, '.rec')
+    os.makedirs(tmp, exist_ok=True)
+    ctx = browser.new_context(viewport={'width': 900, 'height': 1000}, record_video_dir=tmp, record_video_size={'width': 900, 'height': 1000})
+    pg = ctx.new_page()
+    t0 = time.time()
+    pg.goto(base + url + '?time=day')
+    pg.wait_for_function('!!window.dmlBattleOf' if js.startswith('dmlBattleOf') else '!!(window.dmlOffice && document.getElementById("ogo"))', timeout=30000)
+    pg.wait_for_timeout(1200)
+    pg.evaluate(js)
+    pg.wait_for_timeout(300)
+    pg.locator(sel).scroll_into_view_if_needed()
+    pg.evaluate(f"document.querySelector('{sel}').scrollIntoView({{block: 'start'}})")
+    pg.wait_for_timeout(200)
+    start = time.time() - t0
+    bb = pg.locator(sel).bounding_box()
+    pg.wait_for_timeout(int(secs * 1000))
+    vid = pg.video.path()
+    ctx.close()
+    x, y, w, h = (int(round(v)) for v in (bb['x'], bb['y'], bb['width'], min(bb['height'], 1000 - bb['y'])))
+    w, h = w - w % 2, h - h % 2
+    for W, H in sizes:
+        fit = f"crop={w}:{h}:{x}:{y},scale={W}:{H}:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=neighbor,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x1d1b2e"
+        mp4 = os.path.join(OUT, f'{out_base}-{W}x{H}.mp4')
+        ff('-ss', f'{start:.2f}', '-i', vid, '-t', f'{secs:.2f}', '-r', '30', '-vf', fit, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-movflags', '+faststart', mp4)
+        ff('-i', mp4, '-vf', f'fps=12,scale={W // 2}:-1:flags=neighbor,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none', os.path.join(OUT, f'{out_base}-{W}x{H}.gif'))
+        print('battle', out_base, W, H)
+
+
+def battles(browser, base, only=None):
+    for name, url, js, sel in BATTLES:
+        if only and name != only:
+            continue
+        record(browser, base, url, js, sel, 4.6, name)
+
+
 def launch(browser, base, W, H):
+    """The office funnel in one take: pick a role, the pile flies in, the bots sort it, the pick card, the battle, the install tab."""
     tmp = os.path.join(OUT, '.rec')
     os.makedirs(tmp, exist_ok=True)
     ctx = browser.new_context(viewport={'width': W, 'height': H}, record_video_dir=tmp, record_video_size={'width': W, 'height': H})
@@ -97,59 +147,57 @@ def launch(browser, base, W, H):
     t0 = time.time()
     ev = []
     mark = (lambda f, s=0.06, k='sq': ev.append((time.time() - t0, f, s, k)))
+
+    def click(loc, steps=15):
+        loc.scroll_into_view_if_needed()
+        bb = loc.bounding_box()
+        pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2, steps=steps)
+        pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
     pg.goto(base + '?time=day')
-    pg.wait_for_selector('#ask:not([hidden])')
-    pg.wait_for_function("document.getElementById('rload').hidden")
+    pg.wait_for_function("document.getElementById('oload').hidden")
     pg.evaluate(CURSOR)
+    pg.mouse.move(W * .5, H * .9)
     start = time.time() - t0
-    box = pg.locator('#askq').bounding_box()
-    pg.mouse.move(W * .2, H * .8)
-    pg.mouse.move(box['x'] + 40, box['y'] + box['height'] / 2, steps=25)
-    pg.mouse.click(box['x'] + 40, box['y'] + box['height'] / 2)
-    for ch in 'dedupe bug reports':
-        pg.keyboard.type(ch)
-        mark([1400], 0.02)
-        pg.wait_for_timeout(70)
-    sb = pg.locator('#askf button[type=submit]').bounding_box()
-    pg.mouse.move(sb['x'] + sb['width'] / 2, sb['y'] + sb['height'] / 2, steps=12)
-    pg.mouse.click(sb['x'] + sb['width'] / 2, sb['y'] + sb['height'] / 2)
-    mark([523, 659, 784], 0.07)
-    pg.wait_for_timeout(1800)
-    db = pg.locator('#pick [data-end=duel]')
-    db.scroll_into_view_if_needed()
-    bb = db.bounding_box()
-    pg.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2, steps=15)
-    pg.mouse.click(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
+    pg.wait_for_timeout(900)
+    click(pg.get_by_role('button', name='Support lead', exact=True), 25)
     mark([392, 523], 0.06)
-    pg.locator('#acv').scroll_into_view_if_needed()
-    for k in range(4):  # strikes land in order of response time
+    pg.wait_for_selector('#ogo')
+    pg.wait_for_timeout(2600)
+    for k in range(3):
+        mark([220 + 60 * k], 0.04)
+        pg.wait_for_timeout(250)
+    click(pg.locator('#ogo'))
+    mark([392, 523, 659], 0.06)
+    pg.locator('#obox').scroll_into_view_if_needed()
+    for k in range(8):  # the bots catch items in order of their real response time
+        pg.wait_for_timeout(500)
+        mark([523 + 60 * (k % 4)], 0.04)
+    pg.wait_for_selector('#opick .pickc', timeout=20000)
+    pg.wait_for_timeout(500)
+    mark([523, 659, 784, 1047], 0.08)
+    pg.locator('#opick').scroll_into_view_if_needed()
+    pg.wait_for_timeout(1500)
+    click(pg.locator('#ocard [data-watch]'))
+    mark([392, 523], 0.06)
+    pg.wait_for_timeout(300)
+    pg.locator('#obattle').scroll_into_view_if_needed()
+    for k in range(4):
         pg.wait_for_timeout(600)
         mark([220 + 110 * k], 0.05)
-    pg.wait_for_timeout(1200)
-    mark([196, 98], 0.09, 'sq')
-    pg.wait_for_timeout(700)
+    pg.wait_for_timeout(1300)
     mark([523, 659, 784, 1047], 0.08)
-    pg.wait_for_timeout(1900)
-    pg.keyboard.press('Escape')
-    pg.wait_for_timeout(300)
-    tab = pg.locator('#pick [data-tab="Claude Code"]')
-    tab.scroll_into_view_if_needed()
-    tb = tab.bounding_box()
-    pg.mouse.move(tb['x'] + tb['width'] / 2, tb['y'] + tb['height'] / 2, steps=15)
-    pg.mouse.click(tb['x'] + tb['width'] / 2, tb['y'] + tb['height'] / 2)
-    cp = pg.locator('#tabbody [data-copy]').bounding_box()
-    pg.mouse.move(cp['x'] + cp['width'] / 2, cp['y'] + cp['height'] / 2, steps=15)
-    pg.mouse.click(cp['x'] + cp['width'] / 2, cp['y'] + cp['height'] / 2)
+    pg.wait_for_timeout(900)
+    click(pg.locator('#opick [data-copy]'))
     mark([988, 1319], 0.05)
-    pg.wait_for_timeout(1800)
+    pg.wait_for_timeout(1400)
     pg.evaluate(END)
     mark([1047, 1319, 1568], 0.12, 'sine')
-    pg.wait_for_timeout(2200)
+    pg.wait_for_timeout(2000)
     end = time.time() - t0
     vid = pg.video.path()
     ctx.close()
     wav = os.path.join(tmp, 'sfx.wav')
-    k = min(1.0, 18.0 / (end - start))  # a slow machine records slower than real time; play it back at 18 s at most
+    k = min(1.0, 20.0 / (end - start))  # a slow machine records slower than real time; play it back at 20 s at most
     chip([((t - start) * k, f, s, kd) for t, f, s, kd in ev], (end - start) * k + 0.5, wav)
     out = os.path.join(OUT, f'launch-{W}x{H}.mp4')
     ff('-ss', f'{start:.2f}', '-i', vid, '-i', wav, '-t', f'{(end - start) * k:.2f}', '-r', '30', '-vf', f'setpts={k:.4f}*PTS,scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p',
@@ -159,7 +207,7 @@ def launch(browser, base, W, H):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', choices=['launch', 'cards'])
+    ap.add_argument('--only', choices=['launch', 'cards', 'battles'])
     ap.add_argument('--chrome', default=(glob.glob(os.path.expanduser('~/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')) or [None])[0])
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
@@ -167,9 +215,11 @@ def main():
     srv, base = serve()
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=a.chrome, args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        if a.only != 'launch':
+        if a.only in (None, 'battles'):
+            battles(b, base)
+        if a.only in (None, 'cards'):
             cards(b.new_page(viewport={'width': 1280, 'height': 800}), base)
-        if a.only != 'cards':
+        if a.only in (None, 'launch'):
             for W, H in ((1920, 1080), (1080, 1350)):
                 launch(b, base, W, H)
         b.close()

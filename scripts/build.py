@@ -57,13 +57,15 @@ def entry_md(e):
     return '\n'.join(rows) + '\n'
 
 
+# option order for the per-option probabilities the battles draw (index 5 of each model row)
+Q_OPTS = {'nli': ['entailment', 'neutral', 'contradiction'], 'preference': ['A', 'B'], 'ordinal': ['0', '1', '2', '3', '4']}
 ARENA_MODELS = ['subq-snap-1.3', 'typesafe/jev-1.14', 'google/gemini-decision-1', 'openai/gpt-6-luna-decisions']
 
 
 def arena_data():
     """Compact replay of the 2026-12-10 run for the site's Arena and Survival mode.
 
-    Per item: task, short state text, gold, and per model [pick, p(pick), p(gold), latency s, Brier] or
+    Per item: task, short state text, gold, and per model [pick, p(pick), p(gold), latency s, Brier, p per option] or
     ['blocked', ...] for an API error, or null when the model was not called (audio for text-only models)."""
     sets = [(os.path.join(ROOT, 'bench', 'calls.jsonl'), os.path.join(ROOT, 'bench', 'items.json'), 'bench-results.json'),
             (os.path.join(ROOT, 'bench', 'media', 'calls.jsonl'), os.path.join(ROOT, 'bench', 'media', 'items.json'), None)]
@@ -94,12 +96,13 @@ def arena_data():
                 g = it['gold']
                 if a.get('type') == 'noul':
                     p = float(a['noul']); y = 1.0 if g else 0.0
-                    row['m'].append([p >= 0.5, round(max(p, 1 - p), 3), round(p if g else 1 - p, 3), lat, round((p - y) ** 2, 4)])
+                    row['m'].append([p >= 0.5, round(max(p, 1 - p), 3), round(p if g else 1 - p, 3), lat, round((p - y) ** 2, 4), [round(p, 3), round(1 - p, 3)]])
                 else:
                     pr = {str(k): float(v) for k, v in (a.get('probabilities') or {}).items()}
                     pick = a.get('choice') if a.get('type') == 'choice' else max(range(5), key=lambda k: pr.get(str(k), 0))
                     bri = sum((v - (1.0 if k == str(g) else 0.0)) ** 2 for k, v in pr.items())
-                    row['m'].append([pick, round(pr.get(str(pick), 0), 3), round(pr.get(str(g), 0), 3), lat, round(bri, 4)])
+                    order = (Q_OPTS.get(t) or sorted(pr, key=lambda k: (len(k), k)))
+                    row['m'].append([pick, round(pr.get(str(pick), 0), 3), round(pr.get(str(g), 0), 3), lat, round(bri, 4), [round(pr.get(str(o), 0), 3) for o in order]])
             out.append(row)
     cost = {}
     for f in (os.path.join(ROOT, 'data', 'bench-results.json'), os.path.join(ROOT, 'bench', 'media', 'results.json')):
@@ -225,6 +228,8 @@ def main():
     src = src.replace('{{ENTRY_COUNT}}', f'{len(entries):,}').replace('{{AREA_COUNT}}', str(len(areas)))
     write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
+    import office  # the office tower and Main Street: office.json, per-place items, static room pages
+    office.main()
     import routes  # static routes (/arena/, /quests/, /library/, /survival/), share images and badges
     routes.main()
 

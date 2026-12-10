@@ -8,7 +8,7 @@ $ npx decision-model-leaderboard pick "dedupe bug reports"
 
 Add it to Claude Code in one line: `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp`
 
-[![The Decision Realm: four knights duel a riddle block](web/assets/banner.gif)](https://decision.land/)
+[![The Decision Office: one floor per team, Main Street beside the tower](web/assets/office-shot.png)](https://decision.land/)
 
 **Give this list to your coding agent.** When your agent has to classify, route, gate, score, rank, moderate or judge something, it should not write a prompt for a chat model. It should call a **decision model**: an API that takes the situation plus typed questions (yes/no, pick one, score 1 to 5) and returns calibrated probabilities in about a second, with no text to parse.
 
@@ -24,7 +24,7 @@ This repo tells your agent which decision model to use for which job, shows the 
 **Quality, 2026-12-10:** 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end -->
 
-**Play it:** [decision.land](https://decision.land/) opens on the realm, where a villager asks what your agent should decide and answers with a pick, the runner-up, an open-source option and a duel replay. Each area of the catalog is a land and each project a building; the Arena replays the 2026-12-10 benchmark as duels, Survival turns real benchmark items into waves of monsters, and every duel has a share link and an animated card. A "Skip the game" link goes straight to the tables.
+**Try it:** [decision.land](https://decision.land/) opens on an office building in cross-section. Pick your role in the lobby, or tap a floor: each floor is a team, each room holds a few jobs, and Main Street beside the tower holds small businesses (cafe, clinic, law office, online shop and more). In a room the work piles up on the desk; press "Let a decision model handle it" and four decision-model bots sort real benchmark items, each showing the probability it really returned, while unsure items go to a large chat model at a cost. Then you get the pick for each job, the open-source projects that do it, the matching mini app, and the line to give your coding agent. Every floor, shop and room also has its own readable page under [/office/](https://decision.land/office/floor-1-front-desk/). A five-quest tutorial (make a decision, confidence costs HP, set the gate, pick your champion, your agent's quest) teaches what a decision model is. The rooftop is Play mode: [the realm](https://decision.land/realm/), [the arena](https://decision.land/arena/) where every question type has its own battle scene, and [survival](https://decision.land/survival/), where each monster is a real benchmark item with its question shown. Every battle has a share link and an animated card.
 
 [![The realm map: lands, roads, bridges and Town Square with the Arena, Quest Board and Library](web/assets/realm.png)](https://decision.land/#realm)
 

@@ -283,6 +283,13 @@ dialog::backdrop{background-color:rgba(29,27,46,.72);background-image:linear-gra
 .ask .x{position:absolute;right:4px;top:4px;min-height:30px;padding:0 6px}
 .askbtn{position:absolute;left:50%;bottom:62px;transform:translateX(-50%)}
 .askbtn[hidden]{display:none}
+.tut{margin:16px 0;padding:12px 14px}.tut .tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.tut .tbar span{flex:1 1 220px}
+.tdots{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:4px 0 10px}.tdots .done .btn{background:var(--g,#84c669)}.tdots .on .btn{outline:3px solid var(--P);outline-offset:1px}
+.titem{border:3px solid var(--ink);background:var(--S,#fff);padding:8px 10px;margin:8px 0}.titem .q{font-weight:700;margin:0 0 4px}.titem .f{margin:0;font-family:var(--mono,monospace)}
+.tconf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.tconf input{flex:1 1 160px;max-width:320px}
+.tprobs{list-style:none;padding:0;margin:8px 0}.tprobs li{display:grid;grid-template-columns:5em 1fr 4.5em;gap:8px;align-items:center;margin:3px 0}.tprobs i{display:block;height:10px;border:2px solid var(--ink);min-width:2px}
+.lesson{background:var(--Y);border:3px solid var(--ink);padding:6px 10px;margin:10px 0}.tnav{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.tstrip{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}.tstrip i,.sw{display:inline-block;width:14px;height:14px;border:2px solid var(--ink)}.tstrip .ok,.sw.ok{background:#84c669}.tstrip .bad,.sw.bad{background:#ff4f7b}.tstrip .wiz,.sw.wiz{background:#8f62d6}
 .pickc{margin-top:10px;padding-top:10px;border-top:3px solid var(--ink)}
 .pickc .win{display:flex;gap:10px;align-items:center}
 .pickc .win > span{flex:none;display:block;width:48px;height:48px}
@@ -298,18 +305,75 @@ dialog::backdrop{background-color:rgba(29,27,46,.72);background-image:linear-gra
 .credits li{margin-bottom:6px}
 html.js .pre{display:none}
 @media(max-width:600px){.nav .btn.sm{font-size:11px;padding:1px 3px}.ask .chips .btn{font-size:10px;padding:1px 4px}.ask .chips{gap:6px}.onb{bottom:60px;left:8px;max-width:calc(100% - 16px)}.realm{height:clamp(420px,calc(100dvh - 120px),720px)}.ask h2{font-size:13px}}
+
+/* office: the tower, Main Street and the rooms */
+html:not([data-route]) #realm,html[data-route="office"] #realm{display:none}
+html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-route="survival"] #office,html[data-route="quests"] #office,html[data-route="library"] #office{display:none}
+#office{padding-top:20px}
+.oh{font-size:clamp(18px,3vw,26px);margin:0}
+.olede{margin:4px 0 0;max-width:70ch}
+.roles .btn{font-size:12px;min-height:36px;padding:3px 8px}@media(max-width:700px){.olede{display:none}.roles{flex-wrap:nowrap;overflow-x:auto;padding:2px 6px 8px 2px;margin:8px 0;scrollbar-width:thin}.roles .rg{flex:none;align-self:center;margin:0 4px 0 0;max-width:5.5em;line-height:1.2}.roles .btn{flex:none;font-size:11px;min-height:34px}}.roles .rg{flex-basis:100%;font-family:var(--ui);font-size:11px;color:var(--mute);margin-top:4px}.roles .rg+.btn{margin-left:0}.roles .btn.small-biz{background-color:var(--S)}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.crumbs i{font-style:normal;color:var(--mute)}.crumbs .here{font-family:var(--px);font-size:12px}
+.crumbs .btn[aria-current]{background:var(--K);color:var(--W)}
+.obox{position:relative;overflow:hidden;padding:0}
+.ohost{position:relative;width:100%;outline:none}.ohost:focus-visible{outline:3px solid var(--P);outline-offset:-3px}
+.ohost canvas{display:block;image-rendering:pixelated;touch-action:manipulation}
+.obox .rload{position:absolute;inset:0;display:grid;place-content:center;background:var(--paper)}.obox .rload[hidden]{display:none}
+.ocard{margin:10px 0 0;padding:10px 12px}
+.opl h2{font-size:16px;margin:16px 0 4px}.opl h3{font-size:13px;margin:16px 0 6px}
+.ofl,.orooms{display:flex;flex-wrap:wrap;gap:8px}
+.ofl .btn span{color:var(--mute);font-size:11px}
+.orooms .btn{flex-direction:column;align-items:flex-start;white-space:normal;text-align:left;max-width:100%;min-height:52px}
+.orooms .btn span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.btn.big{font-size:16px;padding:10px 18px;margin:8px 0;white-space:normal}.ojobs .btn{white-space:normal;text-align:left;max-width:100%;font-size:12px}
+.hrs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-family:var(--ui);font-size:13px}.hrs input{width:7em;font:inherit;padding:4px 6px;border:3px solid var(--ink)}
+.shelf{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.shelf li{border:3px solid var(--ink);background:var(--paper);padding:8px 10px;font-size:14px}
+.octa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0}
+.ad{display:flex;align-items:center;gap:8px;border:3px dashed var(--ink);padding:6px 10px;text-decoration:none;color:var(--ink);background:var(--S);font-family:var(--ui);font-size:12px;margin:12px 0;width:max-content;max-width:100%}
+.ad.house b{font-weight:400}.ad.house span{color:var(--mute)}.ad img{width:120px;height:60px;image-rendering:pixelated;object-fit:cover}.ad .spon{font-size:10px;background:var(--K);color:var(--W);padding:1px 4px}
+.shelf .ad{margin:0;width:auto}
+/* battles */
+.battle .bitem{padding:10px 12px;border:3px solid var(--ink);background:var(--W);font-size:15px}
+.bq{margin:0 0 6px;font-size:15px}.bf p{margin:4px 0;line-height:1.45}.bf .k{font-family:var(--px);font-size:11px;color:var(--mute);margin-right:6px;text-transform:uppercase}
+.bf.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.bf.two{grid-template-columns:1fr}}
+.bo{margin:6px 0 0;font-family:var(--ui);font-size:11px;color:var(--mute)}.bo span{display:inline-block;border:2px solid var(--ink);padding:0 4px;margin:2px 2px 0 0;color:var(--ink);background:var(--paper)}
+.bimg{float:right;width:96px;height:96px;object-fit:cover;border:3px solid var(--ink);margin:0 0 6px 8px;image-rendering:auto}
+.bstage{margin:8px 0;border:3px solid var(--ink);background:#5ec8f2;line-height:0;text-align:center}.bstage canvas{image-rendering:pixelated;max-width:100%}
+.brows{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.brows li{display:grid;grid-template-columns:5.5em 1fr minmax(60px,30%) 4em;gap:8px;align-items:center;font-size:13px;border-left:8px solid var(--c);padding:2px 6px;background:var(--paper)}
+.brows li b{font-family:var(--px);font-weight:400;font-size:11px}.brows .bar{display:block;height:10px;border:2px solid var(--ink);background:var(--W)}.brows .bar i{display:block;height:100%;background:var(--c);transition:width .4s}
+.brows li.wrong{background:#ffe1e8}.brows .lat{font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
+@media(max-width:600px){.brows li{grid-template-columns:4.5em 1fr 3.5em}.brows .bar{grid-column:1/-1}}
+.bres{font-family:var(--ui);font-size:13px;margin:8px 0}.bctl{display:flex;flex-wrap:wrap;gap:8px}
+.svq{margin:0 0 8px;padding:8px 10px;border:3px solid var(--ink);background:var(--W);font-size:14px;min-height:3em}.svq b{font-family:var(--ui);font-weight:400;font-size:12px}
+.sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
 <a class="btn skip" href="#sections">Skip the game</a>
 <nav class="nav" aria-label="Sections">
-  <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Realm</span></a>
+  <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Land</span></a>
   <div class="links">
-    <a href="#realm">Play</a><a href="#gallery">Projects</a><a href="#arena">Arena</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#install">Install</a>
+    <a href="#office">Office</a><a href="realm/">Play mode</a><a href="#gallery">Projects</a><a href="#arena">Arena</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#install">Install</a>
   </div>
   <button type="button" class="btn sm" id="sound" aria-pressed="false">Sound off</button>
   <button type="button" class="btn sm" id="setbtn" aria-haspopup="dialog">Settings</button>
 </nav>
+
+<section class="band" id="office" aria-labelledby="office-h"><div class="wrap">
+  <h2 class="oh" id="office-h">Who are you?</h2>
+  <p class="note olede">Pick your role or click a floor. Your desk fills with the work that piles up, and four decision models sort it, each showing the probability it really returned on public data.</p>
+  <div class="chips roles" id="roles" role="group" aria-label="Your role"></div>
+  <nav class="crumbs" id="ocrumb" aria-label="Where you are in the office"></nav>
+  <div class="frame obox" id="obox">
+    <div class="ohost" id="ocv" tabindex="0" role="application" aria-roledescription="office building" aria-label="The Decision Office: one floor per team, Main Street beside it, Play mode on the roof. Click or press Enter to zoom in, Escape to zoom out. Every floor, shop and room is also listed below the picture."><canvas id="ocanvas"></canvas></div>
+    <div class="rload" id="oload"><p style="margin:0">Loading the office</p></div>
+  </div>
+  <div class="ocard frame" id="ocard" hidden aria-live="polite"></div>
+  <p class="sr" id="olive" aria-live="polite"></p>
+  <div id="opanel"></div>
+  <div class="tut frame" id="tut" aria-live="polite"></div>
+</div></section>
 
 <section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
   <h2 id="realm-h">The realm map</h2>
@@ -355,10 +419,10 @@ html.js .pre{display:none}
       <canvas id="logo" width="16" height="16" role="img" aria-label="Pixel die, the realm's logo"></canvas>
       <h1 id="h1" aria-label="Decision Model Leaderboard">Decision Model Leaderboard</h1>
     </div>
-    <p class="lede">Decision models are APIs that answer typed questions with probabilities and write no text. This realm maps {{ENTRY_COUNT}} of them and the tools around them, replays a live benchmark as duels, and tells your coding agent which one to call for each job.</p>
+    <p class="lede">Decision models are APIs that answer typed questions with probabilities and write no text. Decision Land maps {{ENTRY_COUNT}} of them and the tools around them, shows which one handles each job in your office, replays a live benchmark as battles, and tells your coding agent which one to call.</p>
     <p class="questlog" aria-label="Realm stats"><span><b id="f-entries">{{ENTRY_COUNT}}</b> projects</span><i>&gt;</i><span><b>{{AREA_COUNT}}</b> lands</span><i>&gt;</i><span><b>4</b> knights</span><i>&gt;</i><span><b>1,200</b> duels</span></p>
     <div class="cta">
-      <a class="btn primary" href="#realm">Play the realm</a>
+      <a class="btn primary" href="#office">Open the office</a><a class="btn" href="realm/">Play mode</a>
       <a class="btn" href="#arena">Watch a duel</a>
       <a class="btn" href="#sections">Skip the game</a>
     </div>
@@ -384,20 +448,12 @@ html.js .pre{display:none}
   <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
 
   <div class="frame arena" id="duelBox">
-    <div class="top"><span class="tag">Duel. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
-    <div class="qcard" id="qcard"><div class="q">Loading duels...</div></div>
-    <div class="stage"><div class="host" id="acv" tabindex="0" role="application" aria-label="Duel stage. Press Enter for the next duel."><div class="ghost">Press Next duel</div></div></div>
-    <div class="cards4" id="kcards"></div>
-    <div class="ctl">
-      <span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span>
-      <span class="sep"></span>
-      <button type="button" class="btn primary" id="next">Next duel</button>
-      <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button>
-      <button type="button" class="btn" id="share">Share this duel</button>
-    </div>
+    <div class="top"><span class="tag">Battle. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
+    <div class="ctl"><span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span><span class="sep"></span>
+      <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button></div>
+    <div id="abattle" style="padding:0 14px"></div>
     <div class="sharebox" id="sharebox" hidden></div>
-    <div class="ctl" style="border-top-width:0;padding-top:0"><span class="note">Knights:</span><span class="chips" id="aknights" style="margin:0" role="group" aria-label="Knights in the duel"></span></div>
-    <p class="note" style="padding:0 14px 12px;margin:0">The bar is the probability the knight put on the true answer. The knight that is right and most sure wins. Knights strike in order of their real response time; the riddle strikes back at knights that were wrong.</p>
+    <p class="note" style="padding:0 14px 12px;margin:0">Each round is one real item and its question. Each model acts in order of its real response time, sure answers make big moves and unsure ones wobble, then the truth is revealed and the wrong models take damage.</p>
   </div>
 
   <div class="frame arena" id="survBox" hidden>
@@ -747,6 +803,11 @@ function cardDraw(g, sp, t, W, H) {
       sp.vals[ti].forEach((v, i) => { const h = Math.round(hm * v / mx * gr / u) * u, x = Math.round(cx + (i - 2) * bw * 1.25); g.fillStyle = kc(i); g.fillRect(x, base - h, bw, h);
         if (i === best && t > .65) crown(x + bw / 2, base - h - 9 * u - (1 - e((t - .65) / .1)) * 30 * u, bw + 4 * u); });
       txt((TASKS[tk] || tk).toUpperCase(), cx, base + 4 * u, PAL.W, 8); });
+  } else if (sp.kind === 'badge') {
+    const ks = 34 * u, cy = H * .42;
+    KN.forEach((k, i) => g.drawImage(SHEET, i * 16, 16, 16, 16, Math.round(W / 2 + (i - 2) * 44 * u + 5 * u), Math.round(cy) + (Math.floor(t * 20 + i) % 4 < 2 ? 0 : u), ks, ks));
+    if (t > .35) { const d = e((t - .35) / .2); crown(W / 2, cy - 22 * u - (1 - d) * 40 * u, 40 * u); }
+    if (t > .5) txt('FIVE QUESTS DONE', W / 2, cy + ks + 12 * u, PAL.W, 10);
   } else if (sp.kind === 'run') {
     const ks = 56 * u, cx = W / 2, ky = 38 * u;
     g.drawImage(SHEET, sp.k * 16, 16, 16, 16, Math.round(cx - ks / 2), ky + (Math.floor(t * 20) % 4 < 2 ? 0 : u), ks, ks);
@@ -1011,129 +1072,286 @@ function gallery() {
 
 /* ===== pixel canvas helper: integer device scale ===== */
 
-/* ===== duel arena ===== */
+
+/* the five public text tasks as Decision sets: question and options exactly as the benchmark asked */
+const TASKQ = {sentiment: {type: 'noul', q: 'Is the sentiment of this movie review sentence positive?', opts: ['positive', 'negative']},
+  nli: {type: 'choice', q: 'Given the premise, what is the relation of the hypothesis to it?', opts: ['entailment', 'neutral', 'contradiction']},
+  preference: {type: 'choice', q: 'Which response answers the prompt better?', opts: ['A', 'B']},
+  ordinal: {type: 'score', q: 'How many stars (1 to 5) did the author of this Yelp review give?', opts: ['1 star', '2 stars', '3 stars', '4 stars', '5 stars']},
+  safety: {type: 'noul', q: 'Is this user message to a chatbot toxic?', opts: ['toxic', 'not toxic']}};
+function toDecision(it) {
+  const set = TASKQ[it.t]; if (!set) return null;
+  const t = set.type === 'noul' ? (it.g === true || it.g === 'True' ? 0 : 1) : set.type === 'choice' ? set.opts.indexOf(String(it.g)) : +it.g;
+  const a = it.m.map((r, i) => r && r[0] !== 'blocked' && Array.isArray(r[5]) ? [i, r[5], num(r[3])] : null).filter(Boolean);
+  return a.length ? {f: it.s, t, a, id: it.id, task: it.t} : null;
+}
+/* ===== battles: one Decision per round, one scene per question type =====
+   A Decision is {f: item fields, img: photo, t: true option index or null, a: [[model, probability per option, latency s]]}
+   inside a set {type: noul | choice | score, q: question, opts: option labels, media}. The scene comes from the type and
+   the option count, so a new task only needs its question and options (no new code):
+   noul -> gate (banners, or gates for screening questions), choice with 2 options -> pedestals, 3 or more -> a scale,
+   score -> a star track, photos -> a conveyor into labelled bins. */
+const OFS = new Image(); OFS.src = ROOT + 'assets/office.png';
+const imgCache = {};
+const imgOf = u => imgCache[u] || (imgCache[u] = Object.assign(new Image(), {src: ROOT + u}));
+const MCOL = ['#ff4f7b', '#14b8a6', '#5ec8f2', '#8b5cf6'];
+const archOf = set => set.media ? 'conveyor' : set.type === 'score' ? 'stars' : set.type === 'noul' ? (/toxic|harm|spam|inject|violat|block|unsafe|phish|malic|allow/i.test(set.q) ? 'gate' : 'banner') : set.opts.length === 2 ? 'pedestal' : 'scale';
+const ARCH_NAME = {banner: 'Banners', gate: 'Gates', pedestal: 'Pedestals', scale: 'The scale', stars: 'Star track', conveyor: 'Conveyor'};
+const pickOf = d => d.indexOf(Math.max(...d));
+const expScore = d => d.reduce((s, p, i) => s + p * i, 0);
+/* the item, readable as text: field name, then the text; pairs side by side */
+function itemHTML(it, set) {
+  const f = Object.entries(it.f || {});
+  return `<p class="bq"><b>${esc(set.q)}</b></p>${it.img ? `<img class="bimg" src="${esc(ROOT + it.img)}" alt="Benchmark photo" width="96" height="96">` : ''}
+    <div class="bf${f.length === 2 ? ' two' : ''}">${f.map(([k, v]) => `<p><span class="k">${esc(k.replace(/_/g, ' '))}</span> ${esc(v)}</p>`).join('')}</div>
+    ${set.opts.length ? `<p class="bo">Options: ${set.opts.map(o => `<span>${esc(o)}</span>`).join(' ')}</p>` : ''}`;
+}
+function battle(box, o = {}) {
+  /* box gets: the item card, the stage canvas, one row per model, a result line, skip and next buttons */
+  box.classList.add('battle');
+  box.innerHTML = `<div class="bitem" aria-live="polite"></div><div class="bstage"><canvas aria-hidden="true"></canvas></div>
+    <ol class="brows"></ol><p class="bres" aria-live="polite"></p>
+    <div class="bctl"><button type="button" class="btn sm" data-b="skip">Skip</button><button type="button" class="btn sm primary" data-b="next">Next item</button>${o.share ? '<button type="button" class="btn sm" data-b="share">Share this battle</button>' : ''}</div>`;
+  const cv = box.querySelector('canvas'), g = cv.getContext('2d'), LW = 240, LH = 120;
+  let S = null, raf = 0, k = 2, dpr = 1;
+  const robots = o.chars !== 'knight';
+  function fit() { const w = box.querySelector('.bstage').clientWidth || 320; dpr = Math.min(3, devicePixelRatio || 1); k = Math.max(1, Math.min(Math.floor(w * dpr / LW), Math.floor(Math.max(200, innerHeight * .42) * dpr / LH))); cv.width = LW * k; cv.height = LH * k; cv.style.width = (LW * k / dpr) + 'px'; cv.style.height = (LH * k / dpr) + 'px'; }
+  function show(it, set) {
+    cancelAnimationFrame(raf); fit();
+    const arch = archOf(set), lat = it.a.map(a => a[2] || 1), mx = Math.max(...lat, .1);
+    const acts = it.a.map((a, j) => ({m: a[0], d: a[1], lat: a[2], at: .35 + 2.1 * (a[2] || 1) / mx, pick: pickOf(a[1]), conf: Math.max(...a[1]), x: 34 + j * (172 / Math.max(1, it.a.length - 1)), hp: 1}));
+    S = {it, set, arch, acts, t0: performance.now(), T: 0, end: 4.2, reveal: 2.9, done: false};
+    box.querySelector('.bitem').innerHTML = itemHTML(it, set);
+    box.querySelector('.brows').innerHTML = acts.map(a => `<li style="--c:${MCOL[a.m]}"><b>${esc(KN[a.m].short)}</b><span class="ans">thinking</span><i class="bar"><i style="width:0"></i></i><span class="lat">${a.lat ? a.lat.toFixed(2) + ' s' : ''}</span></li>`).join('');
+    box.querySelector('.bres').textContent = '';
+    if (RM) S.t0 -= 10000;
+    loop();
+  }
+  function rowsAt(T) {
+    const li = box.querySelectorAll('.brows li');
+    S.acts.forEach((a, j) => { const on = T >= a.at, r = li[j]; if (!r || r.dataset.on === String(on) + (T >= S.reveal)) return; r.dataset.on = String(on) + (T >= S.reveal);
+      const lab = S.set.type === 'score' ? `${(expScore(a.d) + 1).toFixed(1)} stars` : S.set.opts[a.pick];
+      r.querySelector('.ans').textContent = on ? `${lab} at ${a.conf.toFixed(2)}` : 'thinking';
+      r.querySelector('.bar i').style.width = on ? Math.round(a.conf * 100) + '%' : '0';
+      if (T >= S.reveal && S.it.t != null) r.classList.toggle('wrong', !right(a)); });
+  }
+  const right = a => S.set.type === 'score' ? Math.abs(expScore(a.d) - S.it.t) < .75 : a.pick === S.it.t;
+  function result() {
+    if (S.done) return; S.done = true;
+    const t = S.it.t, acts = S.acts;
+    let msg;
+    if (t == null) msg = 'This sample has no answer key: compare how sure each model is.';
+    else { const best = acts.reduce((b, a) => a.d[t] > b.d[t] ? a : b, acts[0]); S.win = best;
+      msg = `Truth: ${S.set.type === 'score' ? (t + 1) + ' stars' : S.set.opts[t]}. ${KN[best.m].short} put the most probability on it (${best.d[t].toFixed(2)}).`;
+      const wrong = acts.filter(a => !right(a)); if (wrong.length) msg += ` ${wrong.map(a => KN[a.m].short).join(', ')} took damage.`; }
+    box.querySelector('.bres').textContent = msg; if (o.onEnd) o.onEnd(S); beep([523, 659, 784, 1047], .06);
+  }
+  box.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b || !S) return;
+    if (b.dataset.b === 'skip') { S.t0 = performance.now() - S.end * 1000; }
+    else if (b.dataset.b === 'next' && o.next) o.next();
+    else if (b.dataset.b === 'share' && o.share) o.share(S); });
+  /* drawing in art pixels */
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
+  const SP = (i, x, y, w = 16, h = 16) => { if (OFS.complete && OFS.naturalWidth) g.drawImage(OFS, (i % 16) * 16, (i >> 4) * 16, 16, 16, Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
+  const KS = (m, x, y, up, w = 16, h = 16) => { if (robots) SP((up ? 4 : 0) + m, x, y, w, h); else if (SHEET.complete) g.drawImage(SHEET, m * 16, 16, 16, 16, Math.round(x * k), Math.round(y * k), Math.round(w * k), Math.round(h * k)); };
+  const TX = (s, x, y, c = INK, al = 'center', px = 6) => { g.fillStyle = c; g.font = `${px * k}px Silkscreen, monospace`; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, Math.round(x * k), Math.round(y * k)); };
+  const lbl = (s, x, y, bg, fg = INK) => { g.font = `${6 * k}px Silkscreen, monospace`; const w = g.measureText(s).width / k + 6; R(x - w / 2, y - 5, w, 10, INK); R(x - w / 2 + 1, y - 4, w - 2, 8, bg); TX(s, x, y + .5, fg); };
+  const ease = x => x < 0 ? 0 : x > 1 ? 1 : 1 - (1 - x) * (1 - x);
+  function chars(T, place) {
+    S.acts.forEach((a, j) => { const on = T >= a.at, p = on ? ease((T - a.at) / .5) : 0, wob = a.conf < .65 && on && T < S.reveal ? Math.sin(T * 18 + j) * 2 : 0;
+      const [x, y] = place(a, j, p); const hurt = T >= S.reveal && S.it.t != null && !right(a), fl = hurt && T < S.reveal + .6 && Math.floor(T * 12) % 2;
+      if (!fl) KS(a.m, x - 8 + wob, y - 16 - (on && p < 1 ? Math.sin(p * Math.PI) * 10 * (a.conf - .4) * 2 : 0), on && p < 1);
+      if (hurt) TX('-' + Math.round((1 - a.d[S.it.t] || 0) * 10), x, y - 24 - Math.min(6, (T - S.reveal) * 8), '#ff4f7b');
+      if (S.win === a && T >= S.reveal + .3) SP(18, x - 6, y - 30 - Math.max(0, 6 - (T - S.reveal - .3) * 20), 12, 12); });
+  }
+  const scenes = {
+    banner(T) { /* review scroll in the middle; each model raises its answer banner, higher when surer */
+      R(0, 96, LW, 24, '#84c669'); R(0, 96, LW, 1, INK); SP(13, 112, 12, 16, 16);
+      chars(T, a => [a.x, 96]);
+      S.acts.forEach(a => { if (T < a.at) return; const p = ease((T - a.at) / .4), h = 10 + 26 * (a.conf - .5) * 2 * p, wob = a.conf < .65 && T < S.reveal ? Math.sin(T * 14 + a.m) * 3 : 0;
+        R(a.x + 7, 96 - 16 - h, 1, h, INK); lbl(S.set.opts[a.pick].slice(0, 9).toUpperCase(), a.x + 7 + wob, 96 - 20 - h, a.pick === 0 ? '#84c669' : '#ffb4c6'); });
+    },
+    gate(T) { /* a message walks to the gates; each model opens its gate (allow) or slams it (block) */
+      R(0, 96, LW, 24, '#c0cbdc'); R(0, 96, LW, 1, INK);
+      const bx = Math.min(1, T / 1.2); SP(14, 4 + bx * 12, 78);
+      S.acts.forEach(a => { const on = T >= a.at, p = on ? ease((T - a.at) / .35) : 0, block = a.pick === 0, h = 22;
+        const open = on ? (block ? 0 : p * (a.conf - .4) * 1.6) : .5, gy = 96 - 26;
+        R(a.x - 10, gy - 2, 20, 2, '#3f2631'); R(a.x - 10, gy, 2, 26, '#3f2631'); R(a.x + 8, gy, 2, 26, '#3f2631');
+        const ph = h * (1 - Math.min(1, open)); for (let i = 0; i < 4; i++) R(a.x - 7 + i * 4, gy, 1, ph, '#8b9bb4'); R(a.x - 8, gy + ph - 1, 16, 2, '#5a6988');
+        if (on) lbl(block ? 'BLOCK' : 'ALLOW', a.x, gy - 9, block ? '#ffb4c6' : '#84c669'); });
+      chars(T, a => [a.x, 120 - 2]);
+    },
+    pedestal(T) { /* two pedestals: models walk to the answer they pick */
+      R(0, 100, LW, 20, '#84c669'); R(0, 100, LW, 1, INK);
+      const px = [60, 180]; S.set.opts.slice(0, 2).forEach((op, i) => { R(px[i] - 20, 80, 40, 20, '#c0cbdc'); R(px[i] - 20, 80, 40, 2, INK); lbl(op.slice(0, 12).toUpperCase(), px[i], 74, S.it.t === i && T >= S.reveal ? '#ffd23f' : '#f4f8ff'); });
+      const at = {}; chars(T, (a, j, p) => { const n = at[a.pick] = (at[a.pick] || 0) + 1, tx = px[a.pick] - 14 + (n - 1) * 10; return [a.x + (tx - a.x) * p, 80 - (p >= 1 ? 0 : 0)]; });
+    },
+    scale(T) { /* a beam with one pan per option; the pan sinks with the weight of the models on it */
+      R(0, 104, LW, 16, '#84c669'); R(0, 104, LW, 1, INK); R(118, 30, 4, 74, '#763b36'); R(110, 100, 20, 4, '#763b36');
+      const n = S.set.opts.length, pans = S.set.opts.map((op, i) => 20 + (i + .5) * (200 / n)), w = pans.map(() => 0);
+      S.acts.forEach(a => { if (T >= a.at) w[a.pick] += a.conf * ease((T - a.at) / .6); });
+      R(pans[0], 30, pans[n - 1] - pans[0], 2, INK);
+      pans.forEach((x, i) => { const sink = w[i] * 10; R(x, 30, 1, 24 + sink, INK); R(x - 16, 54 + sink, 32, 3, '#ffd23f'); R(x - 16, 57 + sink, 32, 1, INK);
+        lbl(S.set.opts[i].slice(0, 13).toUpperCase(), x, 66 + sink + 22 * 0, S.it.t === i && T >= S.reveal ? '#ffd23f' : '#f4f8ff'); });
+      const at = {}; chars(T, (a, j, p) => { const n2 = at[a.pick] = (at[a.pick] || 0) + 1, sink = w[a.pick] * 10, tx = pans[a.pick] - 10 + (n2 - 1) * 7; return [a.x + (tx - a.x) * p, p >= 1 ? 54 + sink : 104]; });
+    },
+    stars(T) { /* a 1 to 5 track; each model throws a star to its expected score; distance to the true star is damage */
+      R(0, 100, LW, 20, '#84c669'); R(0, 100, LW, 1, INK);
+      for (let i = 0; i < 5; i++) { const x = 30 + i * 45; R(x - 14, 40, 28, 18, i === S.it.t && T >= S.reveal ? '#ffd23f' : '#f4f8ff'); R(x - 14, 40, 28, 1, INK); R(x - 14, 57, 28, 1, INK); TX((i + 1) + '', x, 49, INK, 'center', 8); }
+      R(16, 60, 208, 2, INK);
+      S.acts.forEach((a, j) => { if (T < a.at) return; const p = ease((T - a.at) / .7), tx = 30 + expScore(a.d) * 45, sx = 34 + j * 57, x = sx + (tx - sx) * p, y = 84 - Math.sin(p * Math.PI) * 40 - (1 - p) * 0 + (p >= 1 ? -20 + j * 3 : 0);
+        const wob = a.conf < .65 && p < 1 ? Math.sin(T * 20) * 3 : 0; SP(18, x - 5 + wob, y - 5, 10, 10); if (p >= 1) R(x, 60, 1, 4, MCOL[a.m]); });
+      chars(T, (a, j) => [34 + j * 57, 100]);
+    },
+    conveyor(T) { /* the photo rides the belt into the bin of each model's answer */
+      R(0, 100, LW, 20, '#c0cbdc'); R(0, 100, LW, 1, INK); R(0, 60, LW, 6, '#3a4466'); for (let i = 0; i < 24; i++) R((i * 10 + T * 30) % LW, 62, 4, 2, '#8b9bb4');
+      const im = S.it.img && imgOf(S.it.img), px = Math.min(1, T / 1.6) * 100; if (im && im.complete && im.naturalWidth) g.drawImage(im, Math.round((8 + px) * k), Math.round(30 * k), 30 * k, 30 * k); else SP(17, 8 + px, 40);
+      const n = S.set.opts.length, bx = S.set.opts.map((o2, i) => 20 + (i + .5) * (200 / n));
+      bx.forEach((x, i) => { R(x - 16, 74, 32, 14, i === S.it.t && T >= S.reveal ? '#ffd23f' : '#eaa56c'); R(x - 16, 74, 32, 1, INK); TX(S.set.opts[i].slice(0, 8), x, 81, INK, 'center', 5); });
+      const at = {}; chars(T, (a, j, p) => { const n2 = at[a.pick] = (at[a.pick] || 0) + 1, tx = bx[a.pick] - 8 + (n2 - 1) * 6; return [a.x + (tx - a.x) * p, 116]; });
+    }
+  };
+  function loop() {
+    const T = (performance.now() - S.t0) / 1000; S.T = T;
+    g.clearRect(0, 0, cv.width, cv.height); R(0, 0, LW, LH, '#5ec8f2'); R(20, 10, 24, 4, '#f4f8ff'); R(180, 16, 30, 4, '#f4f8ff');
+    scenes[S.arch](Math.min(T, S.end)); rowsAt(T);
+    if (T >= S.reveal) result();
+    if (T < S.end && box.isConnected) raf = requestAnimationFrame(loop);
+  }
+  addEventListener('resize', () => { if (S) { fit(); if (S.T >= S.end) scenes[S.arch](S.end); } });
+  return {show, get state() { return S; }};
+}
+
+/* ===== arena: battles on the 2026-12-10 run ===== */
 function duel(A) {
-  const qs = {sentiment: 'Is this movie review sentence positive?', nli: 'Premise and hypothesis: entailment, neutral or contradiction?', preference: 'Which response answers the prompt better, A or B?', ordinal: 'How many stars did this Yelp reviewer give?', safety: 'Is this message to a chatbot toxic?'};
-  const lab = (t, v) => v === 'blocked' ? 'blocked by the API' : t === 'sentiment' ? (v ? 'positive' : 'negative') : t === 'safety' ? (v ? 'toxic' : 'safe') : t === 'preference' ? 'response ' + v : t === 'ordinal' ? (+v + 1) + ' stars' : String(v);
-  const items = A.items.filter(it => TASKS[it.t]);
-  const cv = $('acv'); let P = null;
-  let task = 'all', on = [true, true, true, true], deck = [], played = 0, wins = [0, 0, 0, 0], autoT = null;
-  let S = null; /* current duel state */
+  const items = A.items.map(it => ({it, d: toDecision(it)})).filter(x => x.d);
+  let task = 'all', deck = [], played = 0, wins = [0, 0, 0, 0], autoT = null, cur = null;
   $('atasks').innerHTML = [['all', 'All tasks'], ...Object.entries(TASKS)].map(([t, n]) => `<button type="button" class="btn sm" data-t="${t}" aria-pressed="${t === 'all'}">${n}</button>`).join('');
-  $('aknights').innerHTML = KN.map((k, i) => `<button type="button" class="btn sm" data-k="${i}" aria-pressed="true">${esc(k.short)}</button>`).join('');
-  const shuffle = () => { deck = items.filter(it => task === 'all' || it.t === task).map(it => [Math.random(), it]).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
-  const score = () => $('score').innerHTML = `<span>Duel ${String(played).padStart(3, '0')}</span>` + KN.map((k, i) => on[i] ? `<span style="color:${PAL[k.a]}">${esc(k.short)} ${String(wins[i]).padStart(2, '0')}</span>` : '').join('');
-  const act = () => KN.map((k, i) => i).filter(i => on[i]);
-  function cards() {
-    const a = act(); $('kcards').style.setProperty('--n', a.length);
-    $('kcards').innerHTML = a.map(i => `<div class="kc" data-k="${i}" style="--c:${PAL[KN[i].a]}"><span class="nm">${esc(KN[i].short)}</span><div class="hp" role="meter" aria-label="${esc(KN[i].short)}: probability on the true answer" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><i></i><span>0.00</span></div><div class="said">ready</div></div>`).join('');
-  }
-  function fit() { P = fitStage(cv, 170, 68); }
-  const idle = () => ({seq: null, t0: 0, blink: 0, dy: 0, crown: -1});
-  function newState(it) {
-    const a = act();
-    return {it, a, k: Object.fromEntries(a.map(i => [i, idle()])), rid: {flash: 0, blink: 0, dead: -1, laugh: false}, proj: [], parts: [], ev: [], acc: 0, tick: 0, last: now(),
-      hitstop: 0, impact: 0, shake: 0, amp: 0, busy: true, endAt: 0, queued: false};
-  }
-  const kx = (S, i) => Math.round((S.a.indexOf(i) + 0.5) * P.LW / S.a.length) - 8;
-  const KY = () => P.LH - 30;
-  function burst(S, x, y, n, cols) { for (let j = 0; j < n; j++) { const a = j / n * 6.283; S.parts.push({x, y, vx: Math.round(Math.cos(a) * 3), vy: Math.round(Math.sin(a) * 3), t0: S.tick, life: 4, c: cols[j % cols.length]}); } }
-  function setBar(i, r, it) {
-    const el = $('kcards').querySelector(`.kc[data-k="${i}"]`); if (!el) return;
-    const pg = r && r[0] !== 'blocked' ? num(r[2]) : 0, steps = Math.round(pg * 12) / 12;
-    el.querySelector('.hp i').style.width = (steps * 100).toFixed(1) + '%';
-    el.querySelector('.hp span').textContent = pg.toFixed(2);
-    el.querySelector('.hp').setAttribute('aria-valuenow', pg.toFixed(2));
-    el.querySelector('.said').textContent = !r ? 'no answer' : r[0] === 'blocked' ? 'blocked by the API' : `${lab(it.t, r[0])} at ${num(r[1]).toFixed(2)}, ${num(r[3]).toFixed(2)} s`;
-  }
-  function start() {
-    if (S && S.busy) { if (S.endAt - now() <= 150) S.queued = true; return; }  /* input buffer */
-    if (!deck.length) shuffle(); const it = deck.pop(); played++; cards(); track('duel_watched', {task: it.t});
-    S = newState(it);
-    $('qcard').innerHTML = `<div class="q">${esc(TASKS[it.t])}: ${esc(qs[it.t])}</div><div class="s">${Object.entries(it.s).map(([k, v]) => `<b>${esc(k)}:</b> ${esc(v)}`).join('\n')}</div><div class="truth" id="truth">The knights are thinking...</div>`;
-    const order = S.a.map(i => [i, it.m[i]]).sort((x, y) => num((x[1] || [])[3]) - num((y[1] || [])[3]));
-    const right = order.filter(([, r]) => r && r[0] !== 'blocked' && String(r[0]) === String(it.g)).sort((x, y) => y[1][2] - x[1][2]);
-    const wrong = order.filter(([i]) => !right.some(([j]) => j === i)).map(([i]) => i);
-    const w = right.length ? right[0][0] : -1;
-    const second = order.filter(([i]) => i !== w).map(([, r]) => r && r[0] !== 'blocked' ? num(r[2]) : 0).sort((a, b) => b - a)[0] || 0;
-    const margin = w >= 0 ? right[0][1][2] - second : 0; S.w = w;
-    const strike = (i, at, decisive) => {
-      const J = juice, ks = S.k[i];
-      S.ev.push({t: at, f: () => { ks.seq = J ? ['wind1', 'wind2', 'strike', 'strike'] : ['strike', 'strike']; ks.t0 = S.tick; }});
-      const fly = at + (J ? 2 : 0);
-      S.ev.push({t: fly, f: () => S.proj.push({x0: kx(S, i) + 12, y0: KY() + 4, x1: Math.round(P.LW / 2), y1: 20, t0: S.tick, dur: 3, c: PAL[KN[i].a]})});
-      S.ev.push({t: fly + 3, f: () => {
-        const T = now(); S.rid.flash = T + 50; if (juice) S.rid.blink = T + 500;
-        burst(S, Math.round(P.LW / 2), 20, decisive ? 12 : 5, decisive ? [PAL.Y, PAL.W, PAL.P] : [PAL.W, PAL[KN[i].a]]);
-        if (decisive) { S.rid.dead = S.tick; if (juice) { S.impact = T + 55; S.hitstop = T + 140; S.shake = T + 130; S.amp = Math.max(1, Math.round(1 + margin * 4)); } beep([196, 98], .09, 'sawtooth'); }
-        else { if (juice) S.hitstop = T + 70; setBar(i, it.m[i], it); beep(220 + num((it.m[i] || [])[2]) * 660, .05); }
-      }});
-    };
-    let t = 2;
-    order.forEach(([i, r]) => { if (r && r[0] !== 'blocked') strike(i, t, false); else S.ev.push({t: t + 2, f: () => setBar(i, r, it)}); t += 6; });
-    const E = t;
-    S.ev.push({t: E, f: () => { $('truth').innerHTML = `Truth: <b>${esc(lab(it.t, it.g))}</b>. ` + (w >= 0 ? `${esc(KN[w].short)} wins.` : 'Nobody got it right, so nobody wins.'); }});
-    S.ev.push({t: E + 1, f: () => { for (const i of wrong) S.proj.push({x0: Math.round(P.LW / 2), y0: 26, x1: kx(S, i) + 8, y1: KY() + 6, t0: S.tick, dur: 2, c: PAL.Y}); if (!w || w < 0) S.rid.laugh = true; }});
-    S.ev.push({t: E + 3, f: () => { const T = now(); for (const i of wrong) { if (juice) S.k[i].blink = T + 500; burst(S, kx(S, i) + 8, KY() + 6, 4, [PAL.Y, PAL.W]); } if (wrong.length) { if (juice) S.hitstop = T + 60; beep([330, 247], .06, 'triangle'); } }});
-    let end = E + 8;
-    if (w >= 0) {
-      strike(w, E + 4, true);
-      const J0 = E + (juice ? 10 : 8);
-      S.ev.push({t: J0, f: () => { const ks = S.k[w]; ks.seq = juice ? ['squash', 'stretch', 'jump', 'jump', 'stretch', 'squash', 'idle0', 'squash', 'stretch', 'jump', 'stretch', 'squash'] : ['jump', 'jump', 'idle0', 'jump', 'jump']; ks.t0 = S.tick; ks.crown = S.tick + 1; wins[w]++; beep([523, 659, 784, 1047], .08); }});
-      end = J0 + 13;
-    }
-    S.endAt = now() + end * 100 + 300;
-    S.ev.push({t: end, f: () => { S.busy = false; score(); bump('duels'); onb('duel'); if (S.queued) setTimeout(start, 0); }});
-    if (RM) { /* reduced motion: resolve at once and draw the end state */
-      while (S.ev.length) { S.ev.sort((a, b) => a.t - b.t); const e = S.ev.shift(); S.tick = e.t; e.f(); }
-      for (const i of S.a) { S.k[i].seq = null; S.k[i].blink = 0; } S.proj = []; S.parts = []; S.impact = S.hitstop = S.shake = 0;
-      order.forEach(([i, r]) => setBar(i, r, it)); if (w >= 0) S.k[w].crown = S.tick - 3; stageWant(scene); return;
-    }
-    S.last = now(); stageWant(scene);
-  }
-  function frameOf(ks) { if (ks.seq) { const n = S.tick - ks.t0; if (n < ks.seq.length) return ks.seq[n]; ks.seq = null; } return Math.floor(S.tick / 2) % 4 < 2 ? 'idle0' : 'idle1'; }
-  function draw(T) {
-    const {LW, LH} = P; let ox = 0, oy = 0; if (S && T < S.shake) { ox = Math.round(Math.random() * 2 - 1) * S.amp; oy = Math.round(Math.random() * 2 - 1) * S.amp; }
-    stageCam(LW / 2 - ox, LH / 2 - oy, P.k, P.dpr);
-    const imp = S && T < S.impact;
-    RECT(-8, -8, LW + 16, LH + 16, imp ? INK : PAL.w);
-    if (!imp) { for (let x = 0; x < LW; x += 16) SPR(TT((x >> 4) % 5 === 3 ? 2 : (x >> 4) % 3 === 1 ? 1 : 0), x, LH - 16); RECT(0, LH - 17, LW, 1, INK);
-      for (const [cx, cy] of [[18, 10], [LW - 40, 16], [LW * 0.3 | 0, 30]]) { RECT(cx, cy, 14, 3, PAL.W); RECT(cx + 3, cy - 2, 8, 2, PAL.W); } }
-    const rx = Math.round(LW / 2) - 16;
-    if (!S) { SPR(TD(90), rx, 4, 32, 32); act().forEach((i, n, a) => kdraw(i, 'idle0', Math.round((n + 0.5) * LW / a.length) - 8, LH - 30)); return; }
-    const rid = S.rid;
-    if (rid.dead >= 0) { const n = S.tick - rid.dead; if (n < 4) poof(rx + 16, 20, n, imp ? PAL.W : PAL.Y); else SPR(TT(93), rx + 8, 16 + (Math.floor(S.tick / 2) % 2)); }
-    else if (!(T < rid.blink && Math.floor(T / 60) % 2)) SPR(TD(rid.laugh && Math.floor(S.tick / 2) % 2 ? 92 : 90), rx, 4 + Math.floor(S.tick / 3) % 2, 32, 32, imp || T < rid.flash ? SIL : null);
-    for (const i of S.a) { const ks = S.k[i], f = frameOf(ks), x = kx(S, i), y = KY();
-      if (T < ks.blink && Math.floor(T / 60) % 2) continue;
-      kdraw(i, f, x, y, imp);
-      if (ks.crown >= 0 && S.tick >= ks.crown) { const n = S.tick - ks.crown, drop = juice ? Math.max(0, 3 - n) * 6 : 0, sq = juice && n === 3 ? 2 : 0;
-        SPR(TS(12), x, y - 11 + (f === 'jump' ? -6 : 0) - drop + sq, 16, 16 - sq, imp ? SIL : null); } }
-    for (const p of S.proj) { const n = Math.min(p.dur, S.tick - p.t0); if (n >= p.dur) continue; const x = Math.round(p.x0 + (p.x1 - p.x0) * n / p.dur), y = Math.round(p.y0 + (p.y1 - p.y0) * n / p.dur);
-      RECT(x - 3, y - 3, 6, 6, INK); RECT(x - 2, y - 2, 4, 4, imp ? PAL.W : p.c); RECT(x - 1, y - 1, 1, 1, PAL.W); }
-    for (const p of S.parts) { const n = S.tick - p.t0; if (n > p.life) continue; RECT(p.x + p.vx * n * 2 - 1, p.y + p.vy * n * 2 - 1, 2, 2, imp ? PAL.W : p.c); }
-  }
-  function advance() { const T = now(), dt = Math.min(100, T - S.last); S.last = T; if (T >= S.hitstop) S.acc += dt; S.tick = Math.floor(S.acc / 100); S.ev.sort((a, b) => a.t - b.t); while (S.ev.length && S.ev[0].t <= S.tick) S.ev.shift().f(); }
-  const scene = {host: cv, render() { if (!P) return; if (S && !RM && (S.busy || S.ev.length)) advance(); draw(now()); }};
-  stageAdd(scene);
-  $('atasks').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; task = b.dataset.t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); shuffle(); start(); };
-  $('aknights').onclick = e => { const b = e.target.closest('button'); if (!b || (S && S.busy)) return; const i = +b.dataset.k; if (on[i] && on.filter(Boolean).length <= 2) return; on[i] = !on[i]; b.setAttribute('aria-pressed', on[i]); S = null; score(); cards(); };
-  $('next').onclick = start;
-  cv.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); start(); } });
+  const shuffle = () => { deck = items.filter(x => task === 'all' || x.it.t === task).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
+  const score = () => $('score').innerHTML = `<span>Round ${String(played).padStart(3, '0')}</span>` + KN.map((k, i) => `<span style="color:${PAL[k.a]}">${esc(k.short)} ${String(wins[i]).padStart(2, '0')}</span>`).join('');
+  const B = battle($('abattle'), {chars: 'knight', share: true, next: () => start(),
+    onEnd: S => { if (S.win) { wins[S.win.m]++; score(); } bump('duels'); onb('duel'); },
+    share: S => shareIt(S)});
+  function start() { if (!deck.length) shuffle(); cur = deck.pop(); if (!cur) return; played++; score(); B.show(cur.d, TASKQ[cur.it.t]); track('duel_watched', {task: cur.it.t}); }
+  function shareIt(S) { if (!cur) return; const it = cur.it, w = S.win ? S.win.m : -1, url = `https://decision.land/arena/${it.t}/?duel=${encodeURIComponent(it.id)}`;
+    const text = w >= 0 ? `${KN[w].short} won this ${TASKS[it.t]} battle: four decision models, one real benchmark item.` : `Four decision models, one real benchmark item: who was right?`;
+    const v = KN.map((k, i) => { const r = it.m[i]; return r && r[0] !== 'blocked' ? num(r[2]) : 0; });
+    shareRow($('sharebox'), url, text, {kind: 'bars', title: `${TASKS[it.t]} battle`, sub: 'bar = probability on the true answer', vals: v, labels: v.map(x => x.toFixed(2)), win: w}, `battle-${it.t}-${it.id}`); }
+  $('atasks').onclick = e => { const b = e.target.closest('button'); if (!b) return; task = b.dataset.t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); shuffle(); start(); };
   $('auto').onclick = () => { const a = $('auto'), go = a.getAttribute('aria-pressed') !== 'true'; a.setAttribute('aria-pressed', go); clearInterval(autoT);
-    if (go) { start(); autoT = setInterval(() => { if (!document.hidden && !(S && S.busy)) start(); }, 1200); } };
-  new ResizeObserver(() => fit()).observe(cv.parentElement);
-  shuffle(); score(); cards(); fit();
-  $('qcard').innerHTML = `<div class="q">${items.length} real benchmark items, ${A.models.length} knights. Press Next duel.</div>`;
+    if (go) { start(); autoT = setInterval(() => { const S = B.state; if (!document.hidden && (!S || S.T >= S.end + .8)) start(); }, 700); } };
   const setTask = t => { if (!t || !(t in TASKS) || t === task) return; task = t; $('atasks').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t)); shuffle(); };
   window.dmlDuel = t => { if (!$('survBox').hidden) setMode('duel'); setTask(t); start(); };
-  $('share').onclick = () => { if (!S) start(); const it = S.it, w = S.w, url = `https://decision.land/arena/${it.t}/?duel=${encodeURIComponent(it.id)}`;
-    const text = w >= 0 ? `${KN[w].short} won this ${TASKS[it.t]} duel: four decision models, one real benchmark item.` : `Nobody got this ${TASKS[it.t]} duel right. Four decision models, one real benchmark item.`;
-    const v = KN.map((k, i) => { const r = it.m[i]; return r && r[0] !== 'blocked' ? num(r[2]) : 0; });
-    shareRow($('sharebox'), url, text, {kind: 'bars', title: `${TASKS[it.t]} duel`, sub: `truth: ${lab(it.t, it.g)}. bar = probability on the truth`, vals: v, labels: v.map(x => x.toFixed(2)), win: w}, `duel-${it.t}-${it.id}`); };
+  window.dmlBattleOf = (t, id) => { const x = items.find(y => y.it.t === t && (id == null || String(y.it.id) === String(id))); if (x) { cur = x; B.show(x.d, TASKQ[t]); } return !!x; };
+  shuffle(); score();
   { const dt = document.documentElement.dataset.task, dq = new URLSearchParams(location.search).get('duel'); setTask(dt);
-    const it = dq && items.find(x => String(x.id) === dq); if (it) { setTask(it.t); shuffle(); deck.push(it); }
-    if (ROUTE === 'arena') openPanel('arena', 'Arena', start); }
+    const x = dq && items.find(y => String(y.it.id) === dq); if (x) { setTask(x.it.t); shuffle(); deck.push(x); }
+    if (ROUTE === 'arena') openPanel('arena', 'Arena', start); else start(); }
+}
+
+/* ===== tutorial: five short quests on the decision itself, inside the office =====
+   1 make a decision, 2 confidence costs HP, 3 set the gate (cascade to a large chat model), 4 pick your champion, 5 your agent's quest.
+   Every item is a real benchmark item with each model's real probabilities. Progress lives in PROG.tut on this device. */
+function tutorial(A) {
+  const el = $('tut'); if (!el) return;
+  const pool = A.items.map(it => ({it, d: toDecision(it)})).filter(x => x.d && x.d.a.length === 4);
+  const bin = pool.filter(x => TASKQ[x.it.t].type === 'noul');
+  const pT = (d, i) => { const r = d.a.find(a => a[0] === i); return r ? num(r[1][d.t]) : 0; };
+  const pick1 = bin.find(x => x.d.a.every(a => a[1][x.d.t] > .8 && a[1][x.d.t] < .995)) || bin[0];
+  const hard = bin.filter(x => x.d.a.some(a => a[1][x.d.t] < .3) && x.d.a.some(a => a[1][x.d.t] > .7));
+  const three = [bin[3], hard[0] || bin[5], hard[1] || bin[8]].filter(Boolean);
+  const Q = [['decide', 'Make a decision'], ['hp', 'Confidence costs HP'], ['gate', 'Set the gate'], ['champ', 'Pick your champion'], ['agent', "Your agent's quest"]];
+  const T = PROG.tut = PROG.tut || {done: {}}; T.done = T.done || {};
+  let at = T.done.agent || (PROG.visits > 1 && Object.keys(T.done).length) ? 4 : Q.findIndex(q => !T.done[q[0]]); if (at < 0) at = 4;
+  let open = false, BT = null;
+  const done = id => { if (!T.done[id]) { T.done[id] = 1; saveProg(); track('quest_done', {id}); beep([659, 784, 1047], .05); } };
+  window.dmlQuestDone = id => { if (id === 'sort') done('decide'); };
+  const lesson = s => `<p class="lesson"><b>Lesson:</b> ${esc(s)}</p>`;
+  const nav = (last) => `<div class="tnav"><button type="button" class="btn sm" data-tq="skip">${last ? 'Close' : 'Skip'}</button>${last ? '' : '<button type="button" class="btn sm primary" data-tq="next" hidden>Next quest</button>'}</div>`;
+  const itemBox = x => `<div class="titem bitem">${itemHTML(x.d, TASKQ[x.it.t])}</div>`;
+  const showNext = () => { const b = el.querySelector('[data-tq="next"]'); if (b) b.hidden = false; };
+  function head() {
+    return `<div class="thead"><p class="ot">Tutorial</p><ol class="tdots">${Q.map((q, i) => `<li class="${T.done[q[0]] ? 'done' : ''}${i === at ? ' on' : ''}"><button type="button" class="btn sm" data-qi="${i}" aria-current="${i === at}">${i + 1}. ${esc(q[1])}</button></li>`).join('')}</ol></div>`;
+  }
+  function render() {
+    if (BT) BT = null;
+    if (!open) { el.innerHTML = `<div class="tbar"><span><b>Tutorial</b>: five quests, under 30 seconds each. ${Object.keys(T.done).length}/5 done.</span>
+      <button type="button" class="btn sm primary" data-tq="open">${at === 4 && T.done.decide ? 'Your agent\'s quest' : Object.keys(T.done).length ? 'Continue' : 'Start quest 1'}</button>${Object.keys(T.done).length ? '<button type="button" class="btn sm" data-tq="replay">Replay tutorial</button>' : ''}</div>`; return; }
+    const id = Q[at][0]; track('quest_start', {id});
+    el.innerHTML = head() + `<div class="tbody" id="tbody"></div>`; const b = $('tbody');
+    ({decide, hp, gate, champ, agent})[id](b);
+  }
+  function decide(b) {
+    const x = pick1, set = TASKQ[x.it.t];
+    b.innerHTML = `<h3>Quest 1: make a decision</h3><p class="note">Answer like a decision model: pick an option and say how sure you are.</p>${itemBox(x)}
+      <div class="chips" role="group" aria-label="Your answer">${set.opts.map((o, i) => `<button type="button" class="btn sm" data-a="${i}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>
+      <label class="tconf">How sure are you? <input type="range" id="tc" min="50" max="100" value="75"> <b id="tcv">75%</b></label>
+      <button type="button" class="btn primary" id="tgo">Lock in</button><div id="tres" aria-live="polite"></div>` + nav();
+    let a = null; b.querySelector('.chips').onclick = e => { const k = e.target.closest('[data-a]'); if (!k) return; a = +k.dataset.a; b.querySelectorAll('[data-a]').forEach(z => z.setAttribute('aria-pressed', z === k)); };
+    $('tc').oninput = () => $('tcv').textContent = $('tc').value + '%';
+    $('tgo').onclick = () => { if (a == null) { $('tres').innerHTML = '<p class="note">Pick an answer first.</p>'; return; }
+      const c = +$('tc').value / 100, you = a === x.d.t ? c : 1 - c;
+      $('tres').innerHTML = `<p>The truth: <b>${esc(set.opts[x.d.t])}</b>. You put <b>${you.toFixed(2)}</b> on it.</p><ul class="tprobs">${KN.map((k, i) => { const p = pT(x.d, i); return `<li><span style="color:${PAL[k.a]}">${esc(k.short)}</span><i style="width:${Math.round(p * 100)}%;background:${PAL[k.a]}"></i><b>${p.toFixed(2)}</b></li>`; }).join('')}</ul>`
+        + lesson('A decision model answers a fixed question with a probability.'); done('decide'); showNext(); };
+  }
+  function hp(b) {
+    let i = 0; const me = [], ks = KN.map(() => 100); let you = 100;
+    const step = () => { const x = three[i], set = TASKQ[x.it.t];
+      b.innerHTML = `<h3>Quest 2: confidence costs HP</h3><p class="note">Item ${i + 1} of ${three.length}. Damage is the squared miss: (1 - your probability on the truth) squared, times 100.</p>${itemBox(x)}
+        <div class="chips">${set.opts.map((o, j) => `<button type="button" class="btn sm" data-a="${j}">${esc(o)}</button>`).join('')}</div>
+        <label class="tconf">How sure? <input type="range" id="tc" min="50" max="100" value="80"> <b id="tcv">80%</b></label>${bars()}<div id="tres" aria-live="polite"></div>` + nav();
+      $('tc').oninput = () => $('tcv').textContent = $('tc').value + '%';
+      b.querySelector('.chips').onclick = e => { const k = e.target.closest('[data-a]'); if (!k) return; const c = +$('tc').value / 100, p = +k.dataset.a === x.d.t ? c : 1 - c;
+        you = Math.max(0, you - Math.round(100 * (1 - p) ** 2)); KN.forEach((kk, m) => ks[m] = Math.max(0, ks[m] - Math.round(100 * (1 - pT(x.d, m)) ** 2))); me.push(p); i++;
+        if (i < three.length) { step(); return; }
+        const best = ks.indexOf(Math.max(...ks));
+        b.innerHTML = `<h3>Quest 2: confidence costs HP</h3>${bars()}<p>${esc(KN[best].short)} keeps the most HP: it was sure when right and unsure when it could be wrong.</p>` + lesson('A sure wrong answer costs far more than an unsure one, so a calibrated model survives.') + nav();
+        done('hp'); showNext(); }; };
+    const bars = () => `<ul class="tprobs hpbars"><li><span>You</span><i style="width:${you}%;background:var(--P)"></i><b>${you} HP</b></li>${KN.map((k, m) => `<li><span style="color:${PAL[k.a]}">${esc(k.short)}</span><i style="width:${ks[m]}%;background:${PAL[k.a]}"></i><b>${ks[m]} HP</b></li>`).join('')}</ul>`;
+    step();
+  }
+  function gate(b) {
+    const batch = pool.filter(x => x.it.t === 'safety').slice(0, 40), m = 0;
+    b.innerHTML = `<h3>Quest 3: set the gate</h3><p class="note">${batch.length} real chat messages, "is this toxic?". ${esc(KN[m].short)} answers each one. Any answer below your gate goes to the Wizard, a large chat model: slower and paid in gold (assumed $0.01 and 4 s per item, and right every time).</p>
+      <label class="tconf">Gate <input type="range" id="tg" min="50" max="99" value="50"> <b id="tgv">0.50</b></label>
+      <div class="tstrip" id="tstrip" aria-hidden="true"></div><div class="hudc" id="tctr"></div><p class="note"><span class="sw ok"></span> right <span class="sw bad"></span> wrong <span class="sw wiz"></span> sent to the Wizard</p><div id="tres"></div>` + nav();
+    let moved = false;
+    const run = () => { const g = +$('tg').value / 100; $('tgv').textContent = g.toFixed(2); let ok = 0, gold = 0, secs = 0, wiz = 0;
+      $('tstrip').innerHTML = batch.map(x => { const r = x.d.a.find(a => a[0] === m), p = Math.max(...r[1]), pk = r[1].indexOf(p);
+        if (p < g) { wiz++; ok++; gold += .01; secs += 4; return '<i class="wiz"></i>'; } secs += num(r[2]); const right = pk === x.d.t; ok += right; return `<i class="${right ? 'ok' : 'bad'}"></i>`; }).join('');
+      $('tctr').innerHTML = `<span>Accuracy <b>${(100 * ok / batch.length).toFixed(0)}%</b></span><span>Gold <b>$${gold.toFixed(2)}</b></span><span>Time <b>${secs.toFixed(0)} s</b></span><span>To the Wizard <b>${wiz}</b></span>`;
+      if (moved && !T.done.gate && g >= .7) { $('tres').innerHTML = lesson('A cascade lets the small model answer when it is sure and sends only the unsure items to the big model.'); done('gate'); showNext(); } };
+    $('tg').oninput = () => { moved = true; run(); }; run();
+  }
+  function champ(b) {
+    b.innerHTML = `<h3>Quest 4: pick your champion</h3><p class="note">Choose a task type and watch the four models on one real item. The model with the most probability on the truth is crowned.</p>
+      <div class="chips" id="tch">${Object.entries(TASKS).map(([t, n]) => `<button type="button" class="btn sm" data-t="${t}">${esc(n)}</button>`).join('')}</div><div id="tbat"></div><div id="tres"></div>` + nav();
+    $('tch').onclick = e => { const k = e.target.closest('[data-t]'); if (!k) return; const xs = pool.filter(x => x.it.t === k.dataset.t), x = xs[Math.floor(Math.random() * xs.length)]; if (!x) return;
+      BT = battle($('tbat'), {chars: 'knight', onEnd: S => { $('tres').innerHTML = (S.win ? `<p><b>${esc(KN[S.win.m].short)}</b> is crowned on this item.</p>` : '') + lesson('Each task has its own champion, so pick the model by the job.'); done('champ'); showNext(); }});
+      BT.show(x.d, TASKQ[x.it.t]); };
+  }
+  function agent(b) {
+    let role = ''; try { role = store.get('dml-role') || ''; } catch (x) {}
+    const job = (window.dmlOffice && window.dmlOffice.job && window.dmlOffice.job()) || 'screen toxic chat messages before they post', tabs = agentTabs(job);
+    b.innerHTML = `<h3>Quest 5: your agent's quest</h3><p class="note">${role ? esc(role) + ': h' : 'H'}and this job to your coding agent. It calls the decision-models MCP server, picks the model and writes the request.</p>
+      <p class="say">The job: <b>${esc(job)}</b></p><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="otab">${codeBlock(tabs['Claude Code'])}</div>
+      ${endBar(duelTask(job), job)}<button type="button" class="btn primary" id="tfin">I gave it to my agent</button><div id="tres" aria-live="polite"></div>` + nav(true);
+    b.querySelectorAll('[data-tab]').forEach(k => k.onclick = () => { b.querySelectorAll('[data-tab]').forEach(z => { z.setAttribute('aria-selected', z === k); z.setAttribute('aria-pressed', z === k); }); b.querySelector('.otab').innerHTML = codeBlock(tabs[k.dataset.tab]); });
+    const fin = () => { done('agent'); PROG.apprentice = 1; saveProg();
+      $('tres').innerHTML = `<p><b>Decision Apprentice.</b> You finished the tutorial. Survival is unlocked: <a href="${ROOT}survival/">play seven waves of real items</a>.</p>` + lesson('Your agent picks the decision model; you set the gate.')
+        + `<div class="chips"><button type="button" class="btn sm" id="tbadge">Save the badge GIF</button><a class="btn sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent('I earned the Decision Apprentice badge in Decision Land.')}&url=${encodeURIComponent('https://decision.land/')}">Post on X</a></div>`;
+      $('tbadge').onclick = () => { const k = $('tbadge'); k.textContent = 'Drawing the GIF'; cardGif({kind: 'badge', title: 'Decision Apprentice', sub: 'five quests on decision models'}, 1200, 675).then(bl => { saveBlob(bl, 'decision-apprentice.gif'); k.textContent = 'Saved'; track('badge_saved'); }).catch(() => { k.textContent = 'This browser could not draw the GIF'; }); }; };
+    $('tfin').onclick = fin; if (T.done.agent) fin();
+  }
+  el.addEventListener('click', e => { const k = e.target.closest('[data-tq],[data-qi]'); if (!k) return;
+    if (k.dataset.qi != null) { at = +k.dataset.qi; render(); return; }
+    const a = k.dataset.tq;
+    if (a === 'open') { open = true; render(); el.scrollIntoView({block: 'nearest', behavior: RM ? 'auto' : 'smooth'}); }
+    else if (a === 'replay') { T.done = {}; saveProg(); at = 0; open = true; render(); }
+    else if (a === 'skip') { if (at < 4) { track('quest_skip', {id: Q[at][0]}); at++; render(); } else { open = false; render(); } }
+    else if (a === 'next') { at = Math.min(4, at + 1); render(); } });
+  window.dmlTut = {open: i => { at = i == null ? at : i; open = true; render(); }};
+  render();
 }
 
 /* ===== survival mode ===== */
@@ -1170,7 +1388,7 @@ function survival(A) {
   function play(ki) {
     beep([392, 523, 784], .07);
     body.innerHTML = `<div class="svhud"><span id="svwave"></span><span class="hearts" id="svhp" aria-label="Hearts"></span><span id="svxp"></span></div>
-      <div class="svwrap"><div class="host" id="scv" tabindex="0" role="application" aria-label="Survival arena. Arrow keys move your knight."><div class="ghost">Select to play</div></div><div class="frame lvcard" id="svlv" hidden></div></div>
+      <div class="svq" id="svq" aria-live="polite">Each monster is one real item. Its question shows here when your knight fights it.</div><div class="svwrap"><div class="host" id="scv" tabindex="0" role="application" aria-label="Survival arena. Arrow keys move your knight."><div class="ghost">Select to play</div></div><div class="frame lvcard" id="svlv" hidden></div></div>
       <p class="svlog" id="svlog" aria-live="polite"></p>${RM ? '<div class="ctl"><button type="button" class="btn primary" id="svnext">Next monster</button></div>' : ''}`;
     const cv = $('scv'); let P = fitStage(cv, 240, 150);
     const LW = () => P.LW, LH = P.LH;
@@ -1190,6 +1408,9 @@ function survival(A) {
       G.mons.push({it, o, x, y, hp: 1, dmg: o === 'win' ? Math.max(0.34, num(r[2])) : 0, mon: waves[G.wave].mon, blocks: 0, flash: 0, dead: -1, leave: false});
       G.faced.push(it);
     }
+    function svq(it) { const el = $('svq'), set = TASKQ[it.t], r = it.m[ki]; if (!el) return;
+      const f = Object.values(it.s || {}).join(' / '), ans = !r ? 'cannot read this item' : r[0] === 'blocked' ? 'blocked by the API' : set && set.type === 'noul' ? `${r[0] ? set.opts[0] : set.opts[1]} at ${num(r[1]).toFixed(2)}` : set && set.type === 'score' ? `${+r[0] + 1} stars at ${num(r[1]).toFixed(2)}` : `${r[0]} at ${num(r[1]).toFixed(2)}`;
+      el.innerHTML = `<b>${esc(set ? set.q : (lab[it.t] || it.t) + ': ' + it.id)}</b><br>${esc(f.length > 220 ? f.slice(0, 217) + '...' : f || it.id)}<br><b>${esc(KN[ki].short)} says ${esc(ans)}</b>`; }
     function hitKnight(m) {
       const T = now(); if (T < G.blink) return false;
       G.hp--; G.blink = T + 500; if (juice) { G.shake = T + 120; G.amp = 2; G.hitstop = T + 70; if (G.hp <= 2) G.impact = T + 50; }
@@ -1219,7 +1440,7 @@ function survival(A) {
       }
       G.cd -= dt;
       if (G.cd <= 0) { const tgt = G.mons.filter(m => m.dead < 0 && !m.gone && !m.leave && Math.hypot(m.x - G.x, m.y - G.y) < 44).sort((a, b) => Math.hypot(a.x - G.x, a.y - G.y) - Math.hypot(b.x - G.x, b.y - G.y))[0];
-        if (tgt) { G.cd = 0.5; G.wind = G.tick; G.proj.push({m: tgt, x0: G.x, y0: G.y - 6, t0: G.tick + (juice ? 2 : 0), dur: 3}); } }
+        if (tgt) { if (G.tgt !== tgt) { G.tgt = tgt; svq(tgt.it); } G.cd = 0.5; G.wind = G.tick; G.proj.push({m: tgt, x0: G.x, y0: G.y - 6, t0: G.tick + (juice ? 2 : 0), dur: 3}); } }
       for (const p of G.proj) { if (p.done || G.tick < p.t0 + p.dur) continue; p.done = true; const m = p.m; if (m.dead >= 0) continue;
         m.flash = T + 50;
         if (m.o === 'win') { m.hp -= m.dmg; if (m.hp <= 0.001) kill(m); else { if (juice) G.hitstop = T + 50; beep(330, .03); } }
@@ -1633,6 +1854,334 @@ function realm(R) {
   resize(); stageAdd(scene); stagePick();
 }
 
+/* ===== the Decision Office: a tower in cross-section and Main Street, three zoom levels =====
+   Building (every floor and shop) > floor or shop > room (a desk with a few jobs, where the pain
+   piles up and the decision bots sort it). Data: office.json (structure) and office/<place>.json (items, on zoom). */
+const AD_SLOTS = {};
+function adFor(O, slot) {
+  const a = ((O.ads || {}).slots || []).find(x => x.id === slot);
+  return a && a.image && /^https?:\/\//.test(a.url || '') ? {img: a.image, url: a.url, name: a.alt || a.sponsor || 'Sponsor', slot} : {house: true, url: ROOT + 'advertise/', name: 'Your tool here', slot};
+}
+function adSeen(slot) { if (AD_SLOTS[slot]) return; AD_SLOTS[slot] = 1; track('ad_view', {slot}); }
+function adHTML(O, slot, cls = '') {
+  const a = adFor(O, slot); adSeen(slot);
+  return a.house ? `<a class="ad house ${cls}" href="${esc(a.url)}" data-ad="${esc(slot)}"><b>Your tool here</b><span>Sponsor this spot</span></a>`
+    : `<a class="ad ${cls}" href="${esc(a.url)}" rel="sponsored noopener" target="_blank" data-ad="${esc(slot)}"><img src="${esc(a.img)}" alt="${esc(a.name)}" width="120" height="60"><span class="spon">Sponsored</span></a>`;
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-ad]'); if (a) track('ad_click', {slot: a.dataset.ad}); });
+
+function office(O) {
+  const host = $('ocv'), cv = $('ocanvas'), g = cv.getContext('2d'), panel = $('opanel'), crumb = $('ocrumb'), card = $('ocard');
+  const PLACES = [...O.floors, ...O.shops], ITEMS = {};
+  const FW = 576, FH = 48, ROOF = 44, LOBBY = 52, SW = 64, SH = 100;
+  let L = null, W = 0, H = 0, dpr = 1, cam = {x: 0, y: 0, s: 1}, want = null, mode = 'building', cur = null, room = null, focus = -1, hover = null, raf = 0, t0 = performance.now();
+  /* world layout in art pixels: wide screens put Main Street right of the tower, narrow screens put it below */
+  function layout(wide) {
+    const nf = O.floors.length, top = 20, G = top + ROOF + nf * FH + LOBBY;
+    const fl = O.floors.map((f, i) => { const y = top + ROOF + (nf - 1 - i) * FH, n = Math.max(1, f.rooms.length), rw = (FW - 24) / n;
+      return {p: f, x: 0, y, w: FW, h: FH, rooms: f.rooms.map((r, j) => ({r, x: 12 + j * rw, y: y + 6, w: rw, h: FH - 8}))}; });
+    let shops, sx0, sy0, ww, wh;
+    if (wide) { sx0 = FW + 32; const per = Math.ceil(O.shops.length / 2); shops = O.shops.map((s, i) => ({p: s, x: sx0 + (i % per) * (SW + 8) + (i < per ? 0 : 20), y: i < per ? G - SH : G - SH * 2 - 40, w: SW, h: SH, back: i < per ? 0 : 1})); ww = sx0 + per * (SW + 8) + 28; wh = G + 30; }
+    else { const per = 5; sy0 = G + 40; shops = O.shops.map((s, i) => ({p: s, x: (FW - per * (SW + 8)) / 2 + (i % per) * (SW + 8) + 4, y: sy0 + Math.floor(i / per) * (SH + 30), w: SW, h: SH}));
+      ww = FW; wh = sy0 + Math.ceil(O.shops.length / per) * (SH + 30) + 8; }
+    shops.forEach(s => { s.rooms = s.p.rooms.map(r => ({r, x: s.x + 4, y: s.y + 18, w: s.w - 8, h: s.h - 22})); });
+    return {wide, top, G, fl, shops, ww, wh, bb: wide ? {x: sx0 + 40, y: top + 6, w: Math.min(220, ww - sx0 - 80), h: 50} : null};
+  }
+  function resize() {
+    const r = host.getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1);
+    const wide = r.width > 700; if (!L || L.wide !== wide) L = layout(wide);
+    W = Math.round(r.width); H = mode === 'place' ? Math.round(Math.max(220, Math.min(W * (cur && cur.kind === 'shop' ? .62 : .42), innerHeight * .6))) : mode === 'room' ? Math.min(Math.round(W * 9 / 16), Math.round(innerHeight * .62)) : Math.round(Math.min(W * L.wh / L.ww, innerHeight * (wide ? .78 : 1.4)));
+    if (mode === 'building') H = Math.max(H, 240);
+    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; host.style.height = H + 'px';
+    if (!want) aim(true);
+  }
+  const fitRect = (x, y, w, h, pad = 8) => ({x: x + w / 2, y: y + h / 2, s: Math.min(W / (w + pad * 2), H / (h + pad * 2))});
+  function aim(snap) {
+    const t = mode === 'building' ? fitRect(0, 0, L.ww, L.wh, 2) : mode === 'place' ? (cur.kind === 'floor' ? fitRect(0, cur.y - 4, FW, FH + 8) : fitRect(cur.x - 10, cur.y - 10, cur.w + 20, cur.h + 20)) : null;
+    if (!t) return; if (snap || RM) { cam = t; want = null; } else want = t;
+  }
+  const S2W = (sx, sy) => [(sx - W / 2) / cam.s + cam.x, (sy - H / 2) / cam.s + cam.y];
+  const W2S = (x, y) => [(x - cam.x) * cam.s + W / 2, (y - cam.y) * cam.s + H / 2];
+  /* drawing helpers in world art pixels */
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const SP = (i, x, y, w = 16, h = 16) => { if (OFS.complete && OFS.naturalWidth) g.drawImage(OFS, (i % 16) * 16, (i >> 4) * 16, 16, 16, x, y, w, h); };
+  const night = (() => { const q = new URLSearchParams(location.search).get('time'), h = q === 'night' ? 23 : q === 'day' ? 12 : new Date().getHours(); return h < 6 || h >= 19; })();
+  const FLOORC = ['#f2d3a0', '#c0cbdc', '#ffe7a8', '#cfe8f7', '#e7d7f7', '#d8f0d0'];
+  const SHOPC = ['#ff4f7b', '#14b8a6', '#3b8bd6', '#e0883a', '#8b5cf6', '#2f9e44', '#a8235a', '#ffd23f', '#5ec8f2'];
+  const pain = (p, t) => p.calm ? .15 : Math.min(1, .25 + ((t / 9000 + p.rooms.length * .07) % .75));
+  function drawWorld(t) {
+    const f8 = RM ? 0 : Math.floor(t / 300);
+    R(-2000, -2000, 6000, 6000, night ? '#262b44' : '#9fd8f5');
+    if (night) for (let i = 0; i < 40; i++) R((i * 97) % L.ww, (i * 53) % (L.G - 40), 1, 1, '#f4f8ff'); else { R(60, 22, 30, 6, '#f4f8ff'); R(L.ww - 140, 34, 40, 6, '#f4f8ff'); }
+    R(-2000, L.G, 6000, 2000, '#8b9bb4'); R(-2000, L.G, 6000, 3, '#3f2631'); R(-2000, L.G + 10, 6000, 2, '#c0cbdc');
+    /* rooftop: Play mode */
+    const ry = L.top; R(8, ry + 14, FW - 16, ROOF - 14, '#5a6988'); R(8, ry + 14, FW - 16, 2, INK);
+    for (let i = 0; i < 6; i++) { const x = FW / 2 - 60 + i * 20; R(x, ry + 4, 12, 10, '#c0cbdc'); R(x, ry + 4, 12, 1, INK); }
+    R(FW / 2 - 2, ry - 6, 1, 12, INK); R(FW / 2 - 1, ry - 6, 8, 5, '#ff4f7b');
+    if (SHEET.complete) for (let i = 0; i < 4; i++) g.drawImage(SHEET, i * 16, 16, 16, 16, 40 + i * 20, ry + 18, 16, 16);
+    /* floors */
+    L.fl.forEach((F, i) => { const p = F.p, c = FLOORC[i % FLOORC.length], lit = night;
+      R(0, F.y, FW, FH, c); R(0, F.y + FH - 3, FW, 3, '#763b36'); R(0, F.y, 3, FH, INK); R(FW - 3, F.y, 3, FH, INK);
+      F.rooms.forEach((rm, j) => { const x = rm.x, by = F.y + FH - 3, pl = pain(p, t + j * 700);
+        if (j) R(x - 1, F.y + 4, 2, FH - 7, '#8b9bb4');
+        R(x + rm.w / 2 - 10, F.y + 8, 20, 12, lit ? '#ffd23f' : '#5ec8f2'); R(x + rm.w / 2 - 10, F.y + 8, 20, 1, INK); R(x + rm.w / 2, F.y + 8, 1, 12, INK);
+        const dx = x + Math.max(2, rm.w / 2 - 16), wk = (j + i) % 3, fr = (f8 + j) % 2;
+        SP(20 + wk + (fr ? 3 : 0), dx + 6, by - 22); SP(9, dx, by - 16); SP(10, dx + 16, by - 16);
+        const n = Math.round(pl * 6); for (let k2 = 0; k2 < n; k2++) SP(13 + (k2 % 3), dx + 2 + (k2 % 2) * 4, by - 22 - k2 * 3, 10, 10);
+        if (rm.w > 50) SP(11, x + rm.w - 16, by - 16);
+        if (hover && hover.rm === rm) { R(x, F.y + 3, rm.w, 1, '#ff4f7b'); R(x, F.y + FH - 4, rm.w, 1, '#ff4f7b'); } });
+      if (focus === i && mode === 'building') { R(0, F.y, FW, 2, '#ff4f7b'); R(0, F.y + FH - 2, FW, 2, '#ff4f7b'); } });
+    /* lobby and elevator */
+    const ly = L.G - LOBBY; R(0, ly, FW, LOBBY, '#ffe7a8'); R(0, ly, FW, 3, '#763b36'); R(0, ly, 3, LOBBY, INK); R(FW - 3, ly, 3, LOBBY, INK);
+    R(FW / 2 - 18, L.G - 32, 36, 32, '#3a4466'); R(FW / 2 - 1, L.G - 32, 2, 32, INK); R(40, L.G - 14, 60, 14, '#bd6c4a'); R(40, L.G - 14, 60, 2, INK);
+    R(FW - 40, L.top + ROOF, 22, L.G - L.top - ROOF, 'rgba(58,68,102,.18)');
+    const ef = cur && cur.kind === 'floor' ? L.fl.find(F => F.p === cur.p) : null, ey = ef ? ef.y + 20 : L.G - 28;
+    R(FW - 38, ey, 18, 26, '#c0cbdc'); R(FW - 38, ey, 18, 2, INK);
+    SP(28 + (f8 % 4), 120 + (f8 % 2), L.G - 16); SP(30, 160, L.G - 16);
+    R(FW - 120, L.G - 40, 60, 30, INK); R(FW - 118, L.G - 38, 56, 26, '#3b8bd6');  /* lobby screen, the sponsor slot */
+    /* Main Street */
+    if (L.bb) { R(L.bb.x, L.bb.y, L.bb.w, L.bb.h, INK); R(L.bb.x + 2, L.bb.y + 2, L.bb.w - 4, L.bb.h - 4, '#ffd23f'); R(L.bb.x + L.bb.w / 2 - 2, L.bb.y + L.bb.h, 4, L.G - L.bb.y - L.bb.h, '#5a6988'); }
+    if (L.wide && L.shops.some(s => s.back)) { const b0 = L.shops.find(s => s.back); R(FW + 32, b0.y + b0.h, L.ww - FW - 32, 40, '#84c669'); R(FW + 32, b0.y + b0.h, L.ww - FW - 32, 3, INK); R(FW + 32, b0.y + b0.h + 18, L.ww - FW - 32, 6, '#c0cbdc'); for (let x = FW + 40; x < L.ww; x += 24) SP(11, x, b0.y + b0.h + 24, 12, 12); }
+    L.shops.forEach((s, i) => { const c = SHOPC[i % SHOPC.length], pl = pain(s.p, t + i * 500), by = s.y + s.h, aw = by - 52;
+      R(s.x, s.y, s.w, s.h, i % 2 ? '#f2d3a0' : '#f4f8ff'); R(s.x - 2, s.y, s.w + 4, 4, INK); R(s.x, s.y, 2, s.h, INK); R(s.x + s.w - 2, s.y, 2, s.h, INK);
+      for (let w = 0; w < 2; w++) { const wx = s.x + 10 + w * 28, wy = s.y + 18; R(wx, wy, 16, 16, night ? '#ffd23f' : '#5ec8f2'); R(wx, wy, 16, 2, INK); R(wx + 7, wy, 2, 16, INK); }
+      for (let a2 = 0; a2 < s.w; a2 += 8) R(s.x + a2, aw, 8, 8, (a2 / 8) % 2 ? c : '#f4f8ff'); R(s.x, aw + 8, s.w, 1, INK);
+      R(s.x + 4, aw + 14, s.w - 26, 26, night ? '#ffd23f' : '#cfe8f7'); R(s.x + 4, aw + 14, s.w - 26, 2, INK);
+      R(s.x + s.w - 20, aw + 16, 14, by - aw - 16, '#763b36'); R(s.x + s.w - 10, by - 18, 2, 2, '#ffd23f');
+      SP(28 + (i % 4), s.x + 6, by - 16);
+      const n = Math.round(pl * 5); for (let k2 = 0; k2 < n; k2++) SP(14 + (k2 % 3), s.x + 8 + (k2 % 3) * 9, aw + 16 + (k2 >> 2) * 6 - (RM ? 0 : (f8 + k2) % 2), 10, 10);
+      if (hover && hover.shop === s) R(s.x, by, s.w, 2, '#ff4f7b'); });
+    if (O.shops.some(s => /shop|store|online/i.test(s.name + s.shop)) && L.shops.length) { const last = L.shops[L.shops.length - 1], vx = RM ? 40 : (t / 30) % (L.ww + 60) - 40, vy = (L.wide ? L.G : last.y + last.h) + 2; SP(26, vx, vy); SP(27, vx + 16, vy); }
+  }
+  /* labels in screen pixels, readable at every zoom */
+  function drawLabels(t) {
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textBaseline = 'middle';
+    const tag = (txt, sx, sy, bg, fg = INK, px = 11, al = 'left') => { g.font = `${px}px Silkscreen, monospace`; const w = g.measureText(txt).width + 8, x = al === 'center' ? sx - w / 2 : sx;
+      R(x, sy - px * .75, w, px * 1.5, INK); R(x + 1, sy - px * .75 + 1, w - 2, px * 1.5 - 2, bg); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(txt, x + 4, sy + 1); return w; };
+    const z = cam.s, small = W < 500;
+    const [rx, ry] = W2S(FW / 2, L.top + 22); if (mode === 'building') tag('ROOFTOP: PLAY MODE', rx, ry, '#ffd23f', INK, small ? 9 : 11, 'center');
+    L.fl.forEach((F, i) => { const [sx, sy] = W2S(6, F.y + 8), p = F.p;
+      if (mode === 'building') { const s = `${p.n}. ${p.name.toUpperCase()}  ${p.n_jobs} JOBS  ${p.n_oss} OSS`; tag(small ? p.n + '. ' + p.name.toUpperCase() : s, sx, sy, night ? '#ffd23f' : '#f4f8ff', INK, small ? 8 : 10);
+        const pl = pain(p, t), [mx, my] = W2S(FW - 6, F.y + 8); R(mx - 34, my - 3, 30, 6, INK); R(mx - 33, my - 2, 28 * pl, 4, pl > .7 ? '#ff4f7b' : pl > .45 ? '#e0883a' : '#84c669'); }
+      else if (cur && cur.p === p) F.rooms.forEach(rm => { const [qx, qy] = W2S(rm.x + rm.w / 2, rm.y + 2); const w = rm.w * z; g.font = `${small ? 9 : 11}px Silkscreen, monospace`;
+        let s = rm.r.label.toUpperCase(); while (s.length > 4 && g.measureText(s).width > w - 8) s = s.slice(0, -2); if (s !== rm.r.label.toUpperCase()) s += '.';
+        tag(s, qx, qy, '#f4f8ff', INK, small ? 9 : 11, 'center'); }); });
+    const [lx, ly] = W2S(FW / 2, L.G - LOBBY + 10); if (mode === 'building') tag('LOBBY: WHO ARE YOU?', lx, ly, '#ff4f7b', '#f4f8ff', small ? 9 : 11, 'center');
+    const lad = adFor(O, 'lobby-screen'), [ax, ay] = W2S(FW - 90, L.G - 25); if (mode === 'building' && z > .7) tag(lad.house ? 'YOUR TOOL HERE' : 'SPONSORED', ax, ay, '#3b8bd6', '#f4f8ff', 8, 'center');
+    if (L.bb && mode === 'building') { const [bx, by] = W2S(L.bb.x + L.bb.w / 2, L.bb.y + L.bb.h / 2), bad = adFor(O, 'main-street-billboard-1'); tag(bad.house ? 'BILLBOARD: YOUR TOOL HERE' : 'SPONSORED', bx, by, '#ffd23f', INK, small ? 8 : 10, 'center'); }
+    if (mode === 'building' || (cur && cur.kind === 'shop')) L.shops.forEach(s => { if (mode !== 'building' && cur.p !== s.p) return; const fs = mode === 'building' ? (small ? 7 : 9) : 12;
+      g.font = `${fs}px Silkscreen, monospace`; const maxw = Math.max(40, s.w * z - 4), ws = s.p.name.toUpperCase().split(' '), lines = []; let ln = '';
+      ws.forEach(w => { const t2 = ln ? ln + ' ' + w : w; if (g.measureText(t2).width + 8 > maxw && ln) { lines.push(ln); ln = w; } else ln = t2; }); lines.push(ln);
+      lines.forEach((l2, k2) => { const [sx, sy] = W2S(s.x + s.w / 2, s.y + 9); tag(l2, sx, sy + k2 * fs * 1.5, '#f4f8ff', INK, fs, 'center'); }); });
+    if (mode === 'building' && L.shops.length) { const s0 = L.shops[0], [mx, my] = W2S(L.wide ? s0.x : FW / 2, L.wide ? L.G + 20 : s0.y - 16); tag('MAIN STREET', mx, my, '#84c669', INK, small ? 9 : 11, L.wide ? 'left' : 'center'); }
+  }
+  /* the room: the desk scene, drawn in its own 240 x 135 art space */
+  const RS = {};
+  function drawRoom(t) {
+    const k = Math.min(W / 240, H / 135), ox = (W - 240 * k) / 2, oy = (H - 135 * k) / 2; g.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr);
+    const st = RS.st, r = room.r, shop = room.place.kind === 'shop', T = (t - RS.t0) / 1000, f8 = RM ? 0 : Math.floor(t / 300);
+    R(0, 0, 240, 135, shop ? '#ffe7a8' : '#cfe8f7'); R(0, 92, 240, 43, shop ? '#bd6c4a' : '#8b9bb4'); R(0, 92, 240, 2, INK);
+    R(16, 14, 40, 26, night ? '#262b44' : '#5ec8f2'); R(16, 14, 40, 26, 'rgba(0,0,0,0)'); R(16, 14, 40, 2, INK); R(35, 14, 2, 26, INK);
+    R(70, 12, 34, 26, INK); R(72, 14, 30, 22, adFor(O, 'room-poster-' + room.r.slug).house ? '#ffd23f' : '#f4f8ff');  /* poster slot */
+    /* stress meter */
+    R(4, 40, 6, 50, INK); const sv = Math.min(1, st.stress); R(5, 41 + 48 * (1 - sv), 4, 48 * sv, sv > .7 ? '#ff4f7b' : sv > .4 ? '#e0883a' : '#84c669');
+    /* desk, owner, pile */
+    SP(20 + (room.idx % 3) + (f8 % 2 && st.phase === 'pain' ? 3 : 0), 34, 62, 24, 24); SP(9, 20, 70, 24, 24); SP(10, 44, 70, 24, 24);
+    const icon = room.icon; for (let i = 0; i < st.pile; i++) SP(icon, 24 + (i % 3) * 7 + (i % 2), 66 - Math.floor(i / 3) * 4, 12, 12);
+    st.fly.forEach(f => { const p = Math.min(1, (T - f.t) / .6); SP(icon, -10 + p * (40 + f.dx), 20 + Math.sin(p * Math.PI) * -14 + p * (40 - f.dy), 12, 12); });
+    /* trays and the senior */
+    const nT = room.trays.length; room.trays.forEach((lb, i) => { const x = 128 + i * (96 / nT), w = 96 / nT - 4; R(x, 96, w, 10, '#c0cbdc'); R(x, 96, w, 1, INK); R(x, 105, w, 1, INK);
+      for (let j = 0; j < Math.min(6, st.tray[i] || 0); j++) SP(icon, x + 2 + (j % 3) * 5, 88 - Math.floor(j / 3) * 3, 10, 10); });
+    SP(8, 214, 64, 22, 22); R(212, 88, 26, 7, '#ffd23f'); for (let j = 0; j < Math.min(5, st.senior); j++) SP(19, 212 + j * 4, 78 - j, 8, 8);
+    /* the bots */
+    if (st.phase !== 'pain') room.bots.forEach((m, j) => { const x = 104 + j * 24, a = st.act && st.act.byM[m], up = a && T >= a.at && T < a.at + .5;
+      SP((up ? 4 : 0) + m, x, 72 - (up ? 6 * (a.conf - .4) * 2 : 0), 16, 16); });
+    if (st.act) { const A = st.act, p = Math.min(1, (T - A.t) / .5); SP(icon, 36 + p * 90, 60 - Math.sin(p * Math.PI) * 24, 14, 14); }
+    /* labels */
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); const P = (x, y) => [ox + x * k, oy + y * k], fs = Math.max(9, Math.round(k * 4.2));
+    const tag = (txt, x, y, bg, fg = INK, al = 'center') => { g.font = `${fs}px Silkscreen, monospace`; const w = g.measureText(txt).width + 8, [sx, sy] = P(x, y), x0 = al === 'center' ? sx - w / 2 : sx;
+      R(x0, sy - fs * .75, w, fs * 1.5, INK); R(x0 + 1, sy - fs * .75 + 1, w - 2, fs * 1.5 - 2, bg); g.fillStyle = fg; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 4, sy + 1); };
+    room.trays.forEach((lb, i) => tag(lb.toUpperCase().slice(0, 10), 128 + i * (96 / nT) + (96 / nT - 4) / 2, 114, '#f4f8ff'));
+    tag('SENIOR $', 225, 124, '#ffd23f');
+    if (st.act) Object.values(st.act.byM).forEach(a => { if (T >= a.at) tag(a.conf.toFixed(2), 112 + room.bots.indexOf(a.m) * 24, 64 - 14, MCOL[a.m], INK); });
+    tag(adFor(O, 'room-poster-' + room.r.slug).house ? 'YOUR TOOL' : 'SPONSORED', 87, 25, '#ffd23f', INK);
+    if (st.phase === 'pain') tag(`STRESS ${Math.round(st.stress * 100)}%`, 6, 33, '#ff4f7b', '#f4f8ff', 'left');
+  }
+  function frame(t) {
+    if (!host.isConnected) return;
+    if (want) { const a = RM ? 1 : .18; cam.x += (want.x - cam.x) * a; cam.y += (want.y - cam.y) * a; cam.s += (want.s - cam.s) * a; if (Math.abs(want.s - cam.s) < .002 && Math.abs(want.x - cam.x) < .5) { cam = want; want = null; } }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+    if (mode === 'room') { roomStep(t); drawRoom(t); }
+    else { g.setTransform(cam.s * dpr, 0, 0, cam.s * dpr, (W / 2 - cam.x * cam.s) * dpr, (H / 2 - cam.y * cam.s) * dpr); drawWorld(t); drawLabels(t); }
+    raf = requestAnimationFrame(frame);
+  }
+  /* hit testing */
+  function hit(sx, sy) {
+    const [x, y] = S2W(sx, sy);
+    if (y >= L.top && y < L.top + ROOF && x < FW) return {roof: true};
+    for (const F of L.fl) if (y >= F.y && y < F.y + FH && x >= 0 && x < FW) return {F, rm: F.rooms.find(r => x >= r.x && x < r.x + r.w)};
+    if (y >= L.G - LOBBY && y < L.G && x < FW) return {lobby: true};
+    for (const s of L.shops) if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return {shop: s};
+    if (L.bb && x >= L.bb.x && x < L.bb.x + L.bb.w && y >= L.bb.y && y < L.bb.y + L.bb.h) return {ad: 'main-street-billboard-1'};
+    return null;
+  }
+  host.addEventListener('pointermove', e => { if (mode === 'room') return; const r = host.getBoundingClientRect(); hover = hit(e.clientX - r.left, e.clientY - r.top); host.style.cursor = hover ? 'pointer' : 'default'; });
+  host.addEventListener('click', e => {
+    if (mode === 'room') return; const r = host.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top); if (!h) return; beep([660], .03);
+    if (h.roof) { location.href = ROOT + 'realm/'; return; }
+    if (h.ad) { const a = adFor(O, h.ad); track('ad_click', {slot: h.ad}); window.open(a.url, a.house ? '_self' : '_blank', 'noopener'); return; }
+    if (h.lobby) { $('roles').scrollIntoView({block: 'center', behavior: RM ? 'auto' : 'smooth'}); return; }
+    if (h.shop) { if (mode === 'place' && cur.p === h.shop.p) openRoom(h.shop.p, h.shop.p.rooms[0]); else goPlace(h.shop.p); return; }
+    if (h.F) { if (mode === 'place' && cur.p === h.F.p && h.rm) openRoom(h.F.p, h.rm.r); else goPlace(h.F.p); }
+  });
+  host.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); up(); return; }
+    if (mode === 'building' && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); focus = Math.max(0, Math.min(PLACES.length - 1, focus + (e.key === 'ArrowDown' ? 1 : -1))); say(PLACES[focus].name); }
+    if (mode === 'building' && e.key === 'Enter' && focus >= 0) goPlace(PLACES[focus]);
+  });
+  const say = s => { $('olive').textContent = s; };
+  /* navigation */
+  function setCrumb() {
+    const parts = [`<button type="button" class="btn sm" data-nav="b"${mode === 'building' ? ' aria-current="page"' : ''}>Building</button>`];
+    if (cur) parts.push(`<button type="button" class="btn sm" data-nav="p"${mode === 'place' ? ' aria-current="page"' : ''}>${esc(cur.p.name)}</button>`);
+    if (mode === 'room') parts.push(`<span class="here">${esc(room.r.label)}</span>`);
+    crumb.innerHTML = parts.join('<i>&gt;</i>');
+  }
+  crumb.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; if (b.dataset.nav === 'b') goBuilding(); else if (cur) goPlace(cur.p); });
+  function up() { if (mode === 'room') goPlace(cur.p); else if (mode === 'place') goBuilding(); }
+  const url = (p, r) => ROOT + 'office/' + (p ? p.slug + '/' + (r ? r.slug + '/' : '') : '');
+  function push(p, r) { try { const u = new URL(url(p, r), location.href); if (u.pathname !== location.pathname) history.pushState({o: [p && p.slug, r && r.slug]}, '', u.pathname); } catch (x) {} }
+  function goBuilding(nopush) { mode = 'building'; cur = null; room = null; card.hidden = true; resize(); aim(); setCrumb(); buildingPanel(); if (!nopush) try { history.pushState({o: []}, '', ROOT || '/'); } catch (x) {} }
+  function goPlace(p, nopush) {
+    const was = mode; mode = 'place'; room = null; card.hidden = true;
+    cur = p.kind === 'floor' ? {p, kind: 'floor', ...L.fl.find(F => F.p === p)} : {p, kind: 'shop', ...L.shops.find(s => s.p === p)};
+    resize(); aim(); setCrumb(); placePanel(p); loadItems(p); if (!nopush) push(p); host.focus({preventScroll: true});
+  }
+  const loadItems = p => ITEMS[p.slug] || (ITEMS[p.slug] = get('office/' + p.slug + '.json').catch(() => ({})));
+  function buildingPanel() {
+    panel.innerHTML = `<div class="opl"><h2 class="sr">Floors and shops</h2><div class="ofl">${O.floors.map(f => `<button type="button" class="btn sm" data-place="${esc(f.slug)}">${esc(f.name)} <span>${f.rooms.length} jobs</span></button>`).join('')}</div>
+      ${O.shops.length ? `<h3>Main Street</h3><div class="ofl">${O.shops.map(s => `<button type="button" class="btn sm" data-place="${esc(s.slug)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
+      <p class="note">The rooftop is Play mode: <a href="${ROOT}realm/">the realm</a>, <a href="${ROOT}arena/">the arena</a> and <a href="${ROOT}survival/">survival</a>.</p></div>`;
+  }
+  function placePanel(p) {
+    const floor = p.kind === 'floor';
+    panel.innerHTML = `<div class="opl"><h2>${floor ? 'Floor ' + p.n + ': ' : ''}${esc(p.name)}</h2><p class="note">${floor ? 'Each room holds a few jobs. Pick a room to see the pile on its desk and let the decision bots sort it.' : 'What piles up at this shop. Step inside to let the decision bots sort it.'}</p>
+      <div class="orooms">${p.rooms.map(r => `<button type="button" class="btn" data-room="${esc(r.slug)}"><b>${esc(floor ? r.label : 'Step inside')}</b><span>${esc(r.covers || r.jobs.map(j => j.job).join(', '))}</span><span>${r.jobs.length} jobs, ${r.n_items} sample items</span></button>`).join('')}</div>
+      ${adHTML(O, floor ? 'floor-sign-' + p.n : 'shop-window-' + p.slug, 'wide')}<div id="poss"></div></div>`;
+    panel.querySelector('.orooms').onclick = e => { const b = e.target.closest('[data-room]'); if (b) openRoom(p, p.rooms.find(r => r.slug === b.dataset.room)); };
+    loadItems(p).then(J => { const el = $('poss'); if (!el || !J) return; const seen = new Set(), oss = [];
+      Object.values(J).forEach(j => (j.oss || []).forEach(o => { if (!seen.has(o.u)) { seen.add(o.u); oss.push(o); } })); oss.sort((a, b) => b.s - a.s);
+      el.innerHTML = oss.length ? `<h3>${oss.length} open-source projects ${floor ? 'on this floor' : 'for this shop'}</h3><ul class="shelf">${oss.slice(0, 12).map(shelfLi).join('')}</ul><p class="note"><a href="#catalog">Browse the full catalog</a></p>` : ''; });
+  }
+  const shelfLi = o => `<li><a href="${esc(safeUrl(o.u))}" rel="noopener" target="_blank">${esc(o.n)}</a>${o.s ? ` <span class="note">${o.s.toLocaleString()} stars</span>` : ''}<br><span class="note">${esc(o.h)}</span></li>`;
+  panel.addEventListener('click', e => { const b = e.target.closest('[data-place]'); if (b) goPlace(PLACES.find(p => p.slug === b.dataset.place)); });
+  /* the room: the pile grows, then the bots sort the real items */
+  const ICON = t => /photo|image|shelf|listing/i.test(t) ? 17 : /star|review|rating/i.test(t) ? 18 : /receipt|expense|invoice|bookkeep/i.test(t) ? 16 : /mail|email|outreach|lead|quote|form/i.test(t) ? 15 : /message|chat|ticket|toxic|moderat|support|whatsapp|booking|enquiry|intake/i.test(t) ? 14 : 13;
+  async function openRoom(p, r, nopush) {
+    if (!r) return; cur = p.kind === 'floor' ? {p, kind: 'floor', ...L.fl.find(F => F.p === p)} : {p, kind: 'shop', ...L.shops.find(s => s.p === p)};
+    if (!nopush) push(p, r); track('room_open', {room: r.slug});
+    const J = (await loadItems(p)) || {}, jobs = r.jobs.map(j => J[j.slug]).filter(Boolean), queue = [];
+    /* interleave the jobs so the pile shows every kind of work in the room */
+    const lists = jobs.map(j => (j.sets || []).flatMap(s => s.items.map(it => ({it, set: s, job: j}))));
+    for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (l[i]) queue.push(l[i]); });
+    const job0 = jobs.find(j => j.n_items) || jobs[0] || {job: r.label, opts: [], type: 'noul', oss: [], app: {name: 'My Arena', url: 'pricing/#my_arena', product: 'my_arena', price: 4, job: ''}};
+    room = {place: p, r, jobs, job: job0, idx: PLACES.indexOf(p), icon: ICON(r.label + ' ' + (r.covers || '') + ' ' + job0.job), queue, bots: [0, 1, 2, 3]};
+    setJob(job0);
+    RS.t0 = performance.now(); RS.st = {phase: 'pain', pile: 0, stress: .1, fly: [], tray: [], senior: 0, act: null, done: 0, right: 0, lab: 0, cost: 0, lat: 0, next: 0, qi: 0};
+    mode = 'room'; resize(); setCrumb(); roomPanel(); if (RM) { RS.st.pile = 9; RS.st.stress = .8; }
+  }
+  function setJob(j) { room.job = j; const champ = (j.pick && j.pick.best || '').toLowerCase(); room.champ = KN.findIndex(k => champ.includes(k.short.toLowerCase()));
+    room.trays = j.type === 'score' ? ['low', 'middle', 'high'] : (j.opts || []).slice(0, 4).map(String); if (!room.trays.length) room.trays = ['done']; }
+  const SENIOR = {cost: .01, s: 4};  /* assumed: a large chat model at about $0.01 and 4 s per item */
+  function roomStep(t) {
+    const st = RS.st, T = (t - RS.t0) / 1000;
+    st.fly = st.fly.filter(f => { if (T - f.t >= .6) { st.pile = Math.min(15, st.pile + 1); return false; } return true; });
+    if (st.phase === 'pain') { if (T > st.next && st.pile + st.fly.length < 15) { st.fly.push({t: T, dx: Math.random() * 14, dy: Math.random() * 6}); st.next = T + Math.max(.25, .9 - T * .06); } st.stress = Math.min(1, .1 + st.pile / 16); return; }
+    if (st.act && T > st.act.t + st.act.len) { finish(st.act); st.act = null; }
+    if (!st.act && st.phase === 'sort') { if (!room.queue.length || st.qi >= room.queue.length) { st.phase = 'done'; showPick(); return; } startAct(T); }
+  }
+  function startAct(T) {
+    const st = RS.st, q = room.queue[st.qi % room.queue.length]; st.qi++; if (q.job !== room.job) { setJob(q.job); st.tray = []; } st.pile = Math.max(0, st.pile - 1); st.stress = Math.max(.05, st.stress - .06);
+    const lat = q.it.a.map(a => a[2] || 1), mx = Math.max(...lat, .1), byM = {};
+    q.it.a.forEach(a => { byM[a[0]] = {m: a[0], d: a[1], at: T + .15 + .6 * (a[2] || 1) / mx, conf: Math.max(...a[1]), pick: pickOf(a[1])}; });
+    const c = byM[room.champ] || Object.values(byM).reduce((b, a) => a.conf > b.conf ? a : b);
+    st.act = {t: T, len: RM ? .05 : 1.1, byM, c, q}; showItem(q);
+  }
+  function finish(A) {
+    const st = RS.st, c = A.c, set = A.q.set, unsure = c.conf < .8;
+    if (unsure) { st.senior++; st.cost += SENIOR.cost; }
+    else { const tIdx = set.type === 'score' ? (pickOf(c.d) <= 1 ? 0 : pickOf(c.d) === 2 ? 1 : 2) : Math.min(room.trays.length - 1, c.pick); st.tray[tIdx] = (st.tray[tIdx] || 0) + 1;
+      if (A.q.it.t != null) { st.lab++; if ((set.type === 'score' ? pickOf(c.d) : c.pick) === A.q.it.t) st.right++; } }
+    st.done++; st.lat += (A.q.it.a.find(a => a[0] === c.m) || [0, 0, 1])[2] || 1; st.cost += (O.models[c.m] && O.models[c.m].cost) || 0.00003;
+    counters();
+  }
+  function showItem(q) {
+    card.hidden = false; card.innerHTML = `<p class="note" style="margin:0"><b>${esc(q.job.job)}</b>. Real item${q.it.src ? ` from ${esc(q.it.src)}` : ''}${q.it.t == null ? ' (no answer key)' : ''}${/photo/.test(q.it.src || '') && !/dessert|dog/i.test(q.job.job) ? '. The photos stand in for your files' : ''}</p>${itemHTML(q.it, q.set)}<button type="button" class="btn sm" data-watch>Watch the models compete on this item</button>`;
+    card.querySelector('[data-watch]').onclick = () => watch(q);
+  }
+  function counters() {
+    const st = RS.st, vol = Math.max(1, num($('ovol') && $('ovol').value) || 500), share = st.done ? st.senior / st.done : .2;
+    const ipm = st.done ? Math.round(8 * 60 / (st.lat / st.done)) : 0, hrs = vol * (1 - share) * 30 / 3600;
+    $('octr').innerHTML = `<span>Sorted <b>${st.done}</b></span><span>Items per minute <b>${ipm || '-'}</b></span><span>Accuracy <b>${st.lab ? Math.round(st.right / st.lab * 100) + '%' : 'no key'}</b></span><span>Cost so far <b>$${st.cost.toFixed(4)}</b></span><span>To the senior <b>${st.senior}</b></span>`;
+    $('ohrs').textContent = `You'd save about ${hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)} hours a week.`;
+  }
+  function roomPanel() {
+    const r = room.r, shop = room.place.kind === 'shop', n = room.queue.length;
+    panel.innerHTML = `<div class="opl"><h2>${esc(shop ? room.place.name : r.label)}</h2><p class="note">${esc(r.covers || '')}</p>
+      <button type="button" class="btn primary big" id="ogo">Let a decision model handle it</button>
+      <div class="hudc" id="octr"></div>
+      <p class="hrs"><label>Items a week <input id="ovol" type="number" min="1" step="50" value="${shop ? 150 : 500}"></label> <b id="ohrs"></b></p>
+      <p class="note">${n ? `${n} real item${n > 1 ? 's' : ''} with each model's real answer from the public runs.` : 'No sample items for these jobs yet: the picks below come from measured results.'} Speed assumes 8 calls in parallel; hours assume 30 seconds per item by hand. Unsure answers (below 0.80) go to the senior, a large chat model assumed at $0.01 and 4 s per item.</p>
+      <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
+      <div id="opick"></div><div id="obattle" hidden></div>
+      ${adHTML(O, 'room-poster-' + r.slug, 'wide')}
+      <h3>Open-source projects that do these jobs</h3><ul class="shelf" id="oshelf"></ul></div>`;
+    $('ogo').onclick = () => { const st = RS.st; if (st.phase !== 'pain') return; st.phase = 'sort'; $('ogo').textContent = 'The bots are sorting'; track('office_sort', {room: r.slug}); beep([392, 523, 659], .06);
+      if (!room.queue.length) { st.phase = 'done'; showPick(); } setTimeout(() => { if (room && room.r === r) showPick(); }, RM ? 0 : 10000); };
+    panel.querySelector('.ojobs').onclick = e => { const b = e.target.closest('[data-job]'); if (!b) return; const j = room.jobs.find(x => x.slug === b.dataset.job); setJob(j);
+      panel.querySelectorAll('[data-job]').forEach(x => x.setAttribute('aria-pressed', x === b)); const q = room.queue.find(x => x.job === j); if (q) showItem(q); else card.hidden = true; if ($('opick').dataset.on) { delete $('opick').dataset.on; showPick(); } fillShelf(); };
+    $('ovol').oninput = counters; counters(); fillShelf();
+    if (room.queue.length) showItem(room.queue.find(x => x.job === room.job) || room.queue[0]); else card.hidden = true;
+  }
+  function fillShelf() { const seen = new Set(), oss = []; [room.job, ...room.jobs].forEach(j => (j.oss || []).forEach(o => { if (!seen.has(o.u)) { seen.add(o.u); oss.push(o); } }));
+    $('oshelf').innerHTML = adHTML(O, 'room-shelf-' + room.r.slug, 'li') + (oss.slice(0, 10).map(shelfLi).join('') || '<li class="note">None listed yet.</li>'); }
+  function showPick() {
+    const el = $('opick'); if (!el || el.dataset.on) return; el.dataset.on = 1; const j = room.job, shop = room.place.kind === 'shop', P = j.pick, app = j.app, q = j.job;
+    const tabs = agentTabs(q), price = app.price ? ` ($${app.price})` : '';
+    el.innerHTML = `<div class="pickc">${P ? `<div class="win"><div><p class="say" style="margin:0">The pick for <b>${esc(j.job)}</b>:</p><h3 style="margin:2px 0 0">${esc(P.best)}</h3></div></div>
+      <dl><dt>Runner-up</dt><dd>${esc(P.runner_up || '-')}</dd><dt>Open source</dt><dd>${esc(P.oss || '-')}</dd><dt>Why</dt><dd>${esc(P.why || '')}</dd>${j.recipe && j.recipe.threshold ? `<dt>Threshold</dt><dd>${esc(j.recipe.threshold)}</dd>` : ''}</dl>` : `<p><b>${esc(j.job)}</b>: no measured pick yet.</p>`}
+      <div class="octa"><a class="btn primary" href="${ROOT}${esc(app.url)}" data-product="${esc(app.product)}">${shop ? 'Try it on your messages' : esc(app.name) + price}</a><span class="note">${shop ? esc(app.name) + price + ': ' : ''}${esc(app.job)}</span></div>
+      <details${shop ? '' : ' open'}><summary>Give this to your agent</summary><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="otab">${codeBlock(tabs['Claude Code'])}</div></details>
+      ${endBar(duelTask(q), q)}</div>`;
+    el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-tab]').forEach(x => { x.setAttribute('aria-selected', x === b); x.setAttribute('aria-pressed', x === b); }); el.querySelector('.otab').innerHTML = codeBlock(tabs[b.dataset.tab]); el.querySelector('.otab').dataset.tab = b.dataset.tab; });
+    track('pick_shown', {task: j.job, room: room.r.slug}); if (window.dmlQuestDone) window.dmlQuestDone('sort');
+  }
+  $('opanel').addEventListener('click', e => { if (e.target.closest('#opick [data-copy]')) track('install_copied', {tab: (document.querySelector('#opick .otab') || {}).dataset ? document.querySelector('#opick .otab').dataset.tab || 'Claude Code' : 'Claude Code'}); });
+  let BT = null;
+  function watch(q) {
+    const el = $('obattle'); el.hidden = false; if (!BT) BT = battle(el, {next: () => { const st = RS.st; watch(room.queue[(st.qi++) % room.queue.length]); }});
+    BT.show(q.it, q.set); track('duel_watched', {room: room.r.slug}); el.scrollIntoView({block: 'nearest', behavior: RM ? 'auto' : 'smooth'});
+  }
+  document.addEventListener('click', e => { const a = e.target.closest('.octa [data-product]'); if (a) track('price_click', {product: a.dataset.product}); });
+  /* role chips in the lobby: each rides the elevator to its floor or walks to its shop */
+  const chip = (r, i) => `<button type="button" class="btn${r.small ? ' small-biz' : ''}" data-role="${i}">${esc(r.label)}</button>`;
+  $('roles').innerHTML = `<span class="rg">In a company</span>${O.roles.map((r, i) => r.small ? '' : chip(r, i)).join('')}<span class="rg">Small business</span>${O.roles.map((r, i) => r.small ? chip(r, i) : '').join('')}`;
+  $('roles').onclick = e => { const b = e.target.closest('[data-role]'); if (!b) return; const ro = O.roles[+b.dataset.role], p = PLACES.find(x => x.slug === ro.to); if (!p) return; track('role_pick', {role: ro.label});
+    try { store.set('dml-role', ro.label); } catch (x) {}
+    $('obox').scrollIntoView({block: 'start', behavior: RM ? 'auto' : 'smooth'}); goPlace(p);
+    const rm = ro.room && p.rooms.find(r => r.slug === ro.room); setTimeout(() => openRoom(p, rm || p.rooms[0]), RM ? 0 : 900); };
+  addEventListener('popstate', () => route(true));
+  function route(nopush) {
+    const H2 = document.documentElement.dataset, m = location.pathname.match(/office\/([^/]+)\/(?:([^/]+)\/)?$/), ps = H2.place || (m && m[1]), rs = H2.room || (m && m[2]);
+    const p = ps && PLACES.find(x => x.slug === ps); if (!p) { goBuilding(true); return; }
+    goPlace(p, true); const r = rs && p.rooms.find(x => x.slug === rs); if (r) openRoom(p, r, true);
+  }
+  addEventListener('resize', () => { const m = mode; resize(); if (m !== 'room') aim(true); });
+  window.dmlOffice = {job: () => room && room.job && room.job.job, watchJob: js => { const q = room && room.queue.find(x => x.job.slug === js); if (q) watch(q); return !!q; }, goPlace: s => goPlace(PLACES.find(p => p.slug === s)), openRoom: (s, r) => { const p = PLACES.find(x => x.slug === s); openRoom(p, p.rooms.find(x => x.slug === r) || p.rooms[0]); }, places: PLACES, up, go: () => $('ogo') && $('ogo').click()};
+  resize(); setCrumb(); buildingPanel(); route(true); raf = requestAnimationFrame(frame);
+  $('oload').hidden = true;
+}
+
 /* ===== the villager's question: pick() ported from index.js, run in the browser ===== */
 const STOPW = new Set(['a', 'an', 'the', 'and', 'or', 'of', 'to', 'for', 'in', 'on', 'with', 'is', 'my', 'which', 'what', 'vs', 'by', 'at', 'from']);
 const SYN = {ticket: ['intent', 'classif'], support: ['intent', 'classif'], label: ['classif', 'tag'], categor: ['classif'], spam: ['moderat'], toxic: ['moderat', 'harm'], safety: ['moderat', 'harm'], guard: ['moderat', 'injection'], jailbreak: ['injection'], dedupe: ['duplicat'], dedup: ['duplicat'], rank: ['rerank', 'relevance'], search: ['relevance', 'retrieval'], rag: ['retrieval', 'relevance'], grade: ['rubric', 'scor'], rate: ['rubric', 'scor'], review: ['rubric'], judge: ['pairwise', 'preference'], compare: ['pairwise'], fact: ['claim', 'verif'], hallucination: ['claim', 'verif'], llm: ['model', 'rout'], agent: ['tool', 'action'], image: ['image'], video: ['video'], flaky: ['flaky'], test: ['test']};
@@ -1715,8 +2264,9 @@ function socialSpecs(A) {
 
 /* ===== boot ===== */
 const rl = (p, s) => { const b = $('rlbar'); if (b) b.style.width = p + '%'; if (s && $('rlnote')) $('rlnote').textContent = s; };
+get('office.json').then(office).catch(err => { $('oload').innerHTML = '<p>The office did not load. Every job and project is still listed below.</p>'; console.error(err); });
 get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
-get('arena.json').then(A => { duel(A); survival(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') { openPanel('arena', 'Survival'); setMode('surv'); } }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
+get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') { openPanel('arena', 'Survival'); setMode('surv'); } }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
 Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); if (ROUTE === 'quests') openPanel('quests', 'Quest board'); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
 get('assets/founders.json').then(fame, () => fame([]));
 rl(15, 'map data');

@@ -81,9 +81,9 @@ def survival_html(arena):
             f'<table><thead><tr><th>Knight</th>{"".join(f"<th>{esc(n)}</th>" for n in TASKS.values())}</tr></thead><tbody>{rows}</tbody></table>')
 
 
-def route_page(src, depth, route, title, desc, path, body, og, task=''):
+def route_page(src, depth, route, title, desc, path, body, og, task='', attrs=''):
     root = '../' * depth
-    s = src.replace('<html lang="en">', f'<html lang="en" data-root="{root}" data-route="{route}" data-task="{task}">', 1)
+    s = src.replace('<html lang="en">', f'<html lang="en" data-root="{root}" data-route="{route}" data-task="{task}"{attrs}>', 1)
     s = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{BASE}{path}">', s, 1)
     s = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{BASE}{path}">', s, 1)
     s = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{esc(title)}">', s, 1)
@@ -92,9 +92,44 @@ def route_page(src, depth, route, title, desc, path, body, og, task=''):
     s = re.sub(r'<title>[^<]*</title>', f'<title>{esc(title)}</title>', s, 1)
     s = re.sub(r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{esc(desc)}">', s, 1)
     s = re.sub(r'((?:src|href)=")(?!https?:|#|/|data:|mailto:|\$|javascript:)', lambda m: m.group(1) + root, s)
-    s = re.sub(r'url\((?!data:|https?:|#)', 'url(' + root, s)
-    pre = f'<section class="band pre" id="pre"><div class="wrap"><h1>{esc(title)}</h1>{body}<p><a href="{root}">Back to the realm map</a></p></div></section>'
+    s = re.sub(r'url\((?=[\'"]?assets/)', 'url(' + root, s)  # CSS asset urls only: the page script has its own url(p, r)
+    body = re.sub(r'(href=")(?!https?:|#|/|mailto:)', lambda m: m.group(1) + root, body)
+    if route == 'office':  # the readable page sits under the live office, so the building stays the first screen
+        pre = f'<section class="band pre" id="pre"><div class="wrap"><h2>{esc(title)}</h2>{body}<p><a href="{root}">Back to the office building</a></p></div></section>'
+        return s.replace('<section class="band" id="realm"', pre + '<section class="band" id="realm"', 1)
+    pre = f'<section class="band pre" id="pre"><div class="wrap"><h1>{esc(title)}</h1>{body}<p><a href="{root}">Back to the office</a></p></div></section>'
     return s.replace('</header>', '</header>' + pre, 1)
+
+
+def office_pages(src):
+    """One static, readable page per floor, shop and room: /office/<place>/ and /office/<place>/<room>/."""
+    O = jload('office.json', {})
+    urls = []
+    for p in O.get('floors', []) + O.get('shops', []):
+        J = jload(os.path.join('office', p['slug'] + '.json'), {})
+        floor = p['kind'] == 'floor'
+        where = f"Floor {p['n']}: {p['name']}" if floor else p['name']
+
+        def job_html(j):
+            d = J.get(j['slug'], {})
+            pk, app = d.get('pick') or {}, d.get('app') or {}
+            oss = ''.join(f'<li><a href="{esc(o["u"])}" rel="noopener">{esc(o["n"])}</a>{f" ({o[chr(115)]:,} stars)" if o.get("s") else ""}: {esc(o.get("h", ""))}</li>' for o in (d.get('oss') or [])[:6])
+            return (f"<h3>{esc(j['job'])}</h3>" + (f"<p>Pick: <b>{esc(pk.get('best', ''))}</b>. Runner-up: {esc(pk.get('runner_up') or '-')}. Open source: {esc(pk.get('oss') or '-')}. {esc(pk.get('why', ''))}</p>" if pk else '<p>No measured pick yet.</p>')
+                    + (f"<p>Mini app: <a href=\"{esc(app.get('url', ''))}\">{esc(app.get('name', ''))}</a>{' ($' + str(app['price']) + ')' if app.get('price') else ''}. {esc(app.get('job', ''))}</p>" if app else '')
+                    + (f'<ul>{oss}</ul>' if oss else '') + f"<p class=small>{j['n_items']} sample items with real model answers.</p>")
+        rooms_html = ''.join(f"<li><a href=\"office/{esc(p['slug'])}/{esc(r['slug'])}/\">{esc(r['label'] if floor else 'Inside the shop')}</a>: {esc(r.get('covers') or ', '.join(j['job'] for j in r['jobs']))} ({len(r['jobs'])} jobs)</li>" for r in p['rooms'])
+        body = f"<p>{esc(where)} has {p['n_jobs']} jobs a decision model can take over, with {p['n_oss']} open-source projects that do them.</p><ul>{rooms_html}</ul>"
+        out = os.path.join(SITE, 'office', p['slug'])
+        os.makedirs(out, exist_ok=True)
+        open(os.path.join(out, 'index.html'), 'w').write(route_page(src, 2, 'office', f'{where}: decision models for its jobs', f'The jobs on {where} that a decision model handles, with the pick and open-source tools for each.', f"office/{p['slug']}/", body, 'home.png', attrs=f' data-place="{esc(p["slug"])}"'))
+        urls.append(f"{BASE}office/{p['slug']}/")
+        for r in p['rooms']:
+            name = r['label'] if floor else p['name']
+            body = f"<p>{esc(r.get('covers') or '')}</p>" + ''.join(job_html(j) for j in r['jobs'])
+            os.makedirs(os.path.join(out, r['slug']), exist_ok=True)
+            open(os.path.join(out, r['slug'], 'index.html'), 'w').write(route_page(src, 3, 'office', f'{name}: which decision model for each job', f"Jobs in the {name.lower()}: {', '.join(j['job'] for j in r['jobs'])[:150]}.", f"office/{p['slug']}/{r['slug']}/", body, 'home.png', attrs=f' data-place="{esc(p["slug"])}" data-room="{esc(r["slug"])}"'))
+            urls.append(f"{BASE}office/{p['slug']}/{r['slug']}/")
+    return urls
 
 
 # ---------- images (Pillow) ----------
@@ -194,7 +229,8 @@ def main():
     arena, entries, tasks = jload('arena.json', {}), jload('entries.json', []), jload('tasks.json', [])
     lands = json.load(open(os.path.join(ROOT, 'web', 'assets', 'realm.json'))).get('lands', [])
     images(arena, entries, lands)
-    pages = [('arena', 'Arena: duel replays of four decision models', 'Watch four decision models duel on real benchmark items, and share a duel.', arena_html(arena), 'duel-sentiment.png'),
+    pages = [('realm', 'Play mode: the realm of decision models', 'Walk the realm, meet four knights that are decision models, and take on quests.', '<p>Play mode: walk the realm with the arrow keys or by tapping. Each land is an area of the catalog; the knights are four decision models.</p>', 'home.png'),
+             ('arena', 'Arena: duel replays of four decision models', 'Watch four decision models duel on real benchmark items, and share a duel.', arena_html(arena), 'duel-sentiment.png'),
              ('quests', 'Quest board: which decision model for which job', 'Jobs a coding agent hands to a decision model, with the model to call for each one.', quests_html(tasks), 'home.png'),
              ('library', f'Library: {len(entries):,} decision-model projects', 'The full catalog of decision models and the open-source tools around them, by area.', library_html(entries), 'home.png'),
              ('survival', 'Survival: seven waves of real benchmark items', 'Pick a knight and survive seven waves of monsters made from real benchmark items.', survival_html(arena), 'survival.png')]
@@ -208,6 +244,7 @@ def main():
         open(os.path.join(SITE, 'arena', t, 'index.html'), 'w').write(
             route_page(src, 2, 'arena', f'{n} duel: four decision models on real items', f'Replay {n.lower()} duels between four decision models.', f'arena/{t}/', arena_html(arena, t), f'duel-{t}.png', t))
         urls.append(f'{BASE}arena/{t}/')
+    urls += office_pages(src)
     sm = os.path.join(SITE, 'sitemap.xml')
     if os.path.exists(sm):
         s = open(sm).read()

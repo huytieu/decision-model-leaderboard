@@ -345,8 +345,8 @@ def advertise_page(base, ads, t):
                     f"<p class=small>Visits come from public no-cookie counters, so they include bots that run JavaScript. We do not sell impressions: the price is per month, whatever the traffic.</p>")
     rows = ''.join(f"<tr><td><code>{esc(x['id'])}</code></td><td>{esc(x['location'])}</td><td>${x['price_usd_month']}</td><td>{'Open' if not x['sponsor'] else 'Booked to ' + esc(x['ends'])}</td></tr>" for x in ads['slots'])
     rules = ''.join(f'<li>{esc(r)}</li>' for r in ads['rules'])
-    body = f"""<h1>Advertise in the realm</h1>
-<p class="lede">Rent a sponsored slot in the office building or on Main Street, where visitors look for the right decision model for a job. Each room of the office is one area of the catalog, so a room slot reaches people working on that job.</p>
+    body = f"""<h1>Advertise in the office</h1>
+<p class="lede">Rent a sponsored slot in the office building or on Main Street, where visitors look for the right decision model for a job. Each floor is a team and each room holds a few jobs, the same map as the office on the home page, so a room slot reaches people working on those jobs. Main Street holds small businesses, one shop each.</p>
 <div class="proof">Launch offer: {esc(ads['launch_offer'])} Billed monthly by invoice. Sponsored slots never touch picks, results or rankings.</div>
 <h2>Slots</h2><div class="cols"><div>{''.join(cards[0::2])}</div><div>{''.join(cards[1::2])}</div></div>
 <h2>Rules</h2><ul>{rules}</ul>

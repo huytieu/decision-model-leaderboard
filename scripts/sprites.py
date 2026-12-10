@@ -7,6 +7,7 @@ Inputs (kept in the repo with their licence files):
   sheets; only the crops below are committed, so the script skips them when absent.
 
 Output:
+  web/assets/office.png    office building: model robots, desk, trays, pain items, workers, delivery van
   web/assets/sprites.png   16 px grid: water frames, bridges, sand, knights recoloured per model,
                            flag and smoke frames, lit window, crown, gem, mountain
 Run: python3 scripts/sprites.py [path/to/input-prompts-sheet.png] [path/to/ui-pack-sheet.png]
@@ -81,6 +82,149 @@ KNIGHTS = {  # model -> light, mid, dark (site palette)
 }
 
 
+# office building art (drawn here, Kenney palette); model colours fill l, m, d
+ROBOT = [
+ '.......KK.......',
+ '.......KYK......',
+ '....KKKKKKKK....',
+ '...KllllllllK...',
+ '...KlNNNNNNlK...',
+ '...KlNwNNwNlK...',
+ '...KlNNNNNNlK...',
+ '....KKKKKKKK....',
+ '..KKmmmmmmmmKK..',
+ '.KmKmmLLLLmmKmK.',
+ '.KmKmmLYYLmmKmK.',
+ '.KKKmmLLLLmmKKK.',
+ '...KddddddddK...',
+ '....KdK..KdK....',
+ '....KKK..KKK....',
+ '................']
+ROBOT_UP = [
+ '.......KK.......',
+ '.KK....KYK....KK',
+ '.KmK.KKKKKKK.KmK',
+ '.KmKKllllllllKmK',
+ '..KmKlNNNNNNlKm.',
+ '..KmKlNwNNwNlKK.',
+ '...KKlNNNNNNlK..',
+ '....KKKKKKKKK...',
+ '...KmmmmmmmmK...',
+ '...KmmLLLLmmK...',
+ '...KmmLYYLmmK...',
+ '...KmmLLLLmmK...',
+ '...KddddddddK...',
+ '....KdK..KdK....',
+ '....KKK..KKK....',
+ '................']
+DESK_L = [
+ '................','................','................','................','................','................',
+ '................','................',
+ 'KKKKKKKKKKKKKKKK',
+ 'OOOOOOOOOOOOOOOO',
+ 'BBBBBBBBBBBBBBBB',
+ 'KKKKKKKKKKKKKKKK',
+ '.KbK........KbbK',
+ '.KbK........KbbK',
+ '.KbK........KbbK',
+ '.KKK........KKKK']
+DESK_R = [
+ '...KKKKKKKKKK...',
+ '...KNNNNNNNNK...',
+ '...KNwwwwwwNK...',
+ '...KNwUwwwwNK...',
+ '...KNwwwwUwNK...',
+ '...KNNNNNNNNK...',
+ '...KKKKKKKKKK...',
+ '.......KK.......',
+ 'KKKKKKKKKKKKKKKK',
+ 'OOOOOOOOOOOOOOOO',
+ 'BBBBBBBBBBBBBBBB',
+ 'KKKKKKKKKKKKKKKK',
+ 'KbbK........KbK.',
+ 'KbbK........KbK.',
+ 'KbbK........KbK.',
+ 'KKKK........KKK.']
+PLANT = [
+ '................','.....K..K.......','....KgK.KgK.....','...KgggKgggK....','....KgggggK.....','..KgKgggggKgK...',
+ '..KggKgggKggK...','...KggKgKggK....','....KKgggKK.....','.....KKKKK......','.....KBBBK......','....KBBBBBK.....',
+ '....KBBBBBK.....','....KbbbbbK.....','.....KKKKK......','................']
+TRAY = [
+ '................','................','................','................','................','................',
+ '................','................','................',
+ 'KK..........KK..','KLK........KLK..','KLKKKKKKKKKKLK..','KLLLLLLLLLLLLK..','KGGGGGGGGGGGGK..','KKKKKKKKKKKKKK..','................']
+PAPER = [
+ '................','................','................','....KKKKKKK.....','....KWWWWWKK....','....KWKKKWWK....',
+ '....KWWWWWWK....','....KWKKKKWK....','....KWWWWWWK....','....KWKKKWWK....','....KWWWWWWK....','....KKKKKKKK....',
+ '................','................','................','................']
+BUBBLE = [
+ '................','................','................','...KKKKKKKKK....','..KWWWWWWWWWK...','..KWKKWKKKWWK...',
+ '..KWWWWWWWWWK...','..KWKKKWKKWWK...','..KWWWWWWWWWK...','...KKWKKKKKK....','....KWK.........','....KK..........',
+ '................','................','................','................']
+MAIL = [
+ '................','................','................','................','..KKKKKKKKKKK...','..KWLWWWWWLWK...',
+ '..KWWLWWWLWWK...','..KWWWLWLWWWK...','..KWWWWLWWWWK...','..KWWWWWWWWWK...','..KKKKKKKKKKK...','................',
+ '................','................','................','................']
+RECEIPT = [
+ '................','................','.....KKKKKK.....','.....KWWWWK.....','.....KWKKWK.....','.....KWWWWK.....',
+ '.....KWKKWK.....','.....KWWWWK.....','.....KWKWWK.....','.....KWWWWK.....','.....KKWKWK.....','......K.K.K.....',
+ '................','................','................','................']
+PHOTO = [
+ '................','................','................','...KKKKKKKKKK...','...KWWWWWWWWK...','...KWwwwwYwWK...',
+ '...KWwwwwwwWK...','...KWwgwwwwWK...','...KWgggwgwWK...','...KWgggggggK...','...KWWWWWWWWK...','...KKKKKKKKKK...',
+ '................','................','................','................']
+STAR = [
+ '................','................','.......KK.......','......KYYK......','......KYYK......','..KKKKKYYKKKKK..',
+ '..KYYYYYYYYYYK..','...KYYYYYYYYK...','....KYYYYYYK....','....KYYKKYYK....','...KYYK..KYYK...','...KKK....KKK...',
+ '................','................','................','................']
+COIN = [
+ '................','................','................','................','.....KKKKK......','....KYYYYYK.....',
+ '...KYYOOOYYK....','...KYYOYYYYK....','...KYYOOOYYK....','...KYYYYOYYK....','...KYYOOOYYK....','....KYYYYYK.....',
+ '.....KKKKK......','................','................','................']
+WORKER = [  # seated office worker, shirt colours s/t recoloured per variant
+ '................','.....KKKKK......','....KbbbbbK.....','....KbSSSbK.....','....KSKSKSK.....','....KSSSSSK.....',
+ '.....KSSSK......','....KssssK......','...KsssssssK....','...KsKssssKsK...','...KSKsttsKSK...','....KKssssKK....',
+ '....KNNNNNNK....','....KNK..KNK....','....KKK..KKK....','................']
+WORKER2 = [
+ '................','.....KKKKK......','....KbbbbbK.....','....KbSSSbK.....','....KSKSKSK.....','....KSSSSSK.....',
+ '.....KSSSK......','...KKssssKK.....','..KSKssssssK....','...KKsssssKSK...','....KsttssKK....','....KKssssKK....',
+ '....KNNNNNNK....','....KNK..KNK....','....KKK..KKK....','................']
+VAN_L = [
+ '................','................','................','..KKKKKKKKKKKKKK','..KWWWWWWWWWWWWW','..KWWWWWWWWWWWWW',
+ '..KWWPPPPPPPPPPP','..KWWWWWWWWWWWWW','.KKWWWWWWWWWWWWW','.KWWWWWWWWWWWWWW','.KLWWWWWWWWWWWWW','.KKKKKKKKKKKKKKK',
+ '...KKK......KKK.','..KNLNK....KNLNK','...KKK......KKK.','................']
+VAN_R = [
+ '................','................','................','KKKKKK..........','WWWWWKK.........','WWWWKwwK........',
+ 'PPPPKwwwK.......','WWWWKwwwwK......','WWWWKKKKKKK.....','WWWWWWWWWWYK....','WWWWWWWWWWWK....','KKKKKKKKKKKK....',
+ '...KKK..........','..KNLNK.........','...KKK..........','................']
+
+SHIRTS = [('#3b8bd6', '#ff4f7b'), ('#84c669', '#3f2631'), ('#ff9db4', '#3b8bd6')]
+OK = dict(K, N='#3a4466', b='#763b36')
+
+
+def office(dun):
+    """web/assets/office.png: robots per model (idle, catching), desk, plant, tray, items, coin, workers, van, villagers."""
+    sh = Image.new('RGBA', (16 * T, 2 * T), (0, 0, 0, 0))
+    put = lambda im, i: sh.alpha_composite(im, ((i % 16) * T, (i // 16) * T))
+    for k, (light, mid, dark) in enumerate(KNIGHTS.values()):
+        pal = dict(OK, l=light, m=mid, d=dark)
+        put(rows(ROBOT, pal), k)
+        put(rows(ROBOT_UP, pal), 4 + k)
+    put(tile(dun, 84, 12), 8)  # the senior: Tiny Dungeon wizard
+    for i, a in ((9, DESK_L), (10, DESK_R), (11, PLANT), (12, TRAY), (13, PAPER), (14, BUBBLE), (15, MAIL), (16, RECEIPT), (17, PHOTO), (18, STAR), (19, COIN)):
+        put(rows(a, OK), i)
+    for v, (s1, t1) in enumerate(SHIRTS):
+        pal = dict(OK, s=s1, t=t1)
+        put(rows(WORKER, pal), 20 + v)
+        put(rows(WORKER2, pal), 23 + v)
+    put(rows(VAN_L, OK), 26)
+    put(rows(VAN_R, OK), 27)
+    for i, src in enumerate((85, 98, 99, 88)):
+        put(tile(dun, src, 12), 28 + i)
+    sh.save(os.path.join(A, 'office.png'), optimize=True)
+    print('office.png', os.path.getsize(os.path.join(A, 'office.png')), 'bytes')
+
+
 def pad(spec):
     return (spec + ['................'] * 16)[:16]
 
@@ -113,6 +257,7 @@ def main():
             m = {(192, 203, 220): hexrgb(light), (139, 155, 180): hexrgb(mid), (82, 96, 124): hexrgb(dark)}
             put(recolor(base, m), r * 16 + k)
     sheet.save(os.path.join(A, 'sprites.png'), optimize=True)
+    office(dun)
     print('sprites.png', os.path.getsize(os.path.join(A, 'sprites.png')), 'bytes')
 
     if len(sys.argv) > 1:  # key hints from Input Prompts Pixel 16x: W A S D, Enter (two tiles), pointer
