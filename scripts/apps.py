@@ -23,7 +23,7 @@ def gif(base, a, eager=False):
 
 
 def get_btn(a, price):
-    return (f'<a class="btn primary" data-track="price_click" data-product="{a["id"]}" href="{esc(request_link(a))}">'
+    return (f'<a class="btn out" data-track="price_click" data-product="{a["id"]}" href="{esc(request_link(a))}">'
             f'Get it first, {esc(price)}</a>')
 
 

@@ -1,8 +1,8 @@
 {
  "updated": "2026-12-10",
  "status": "request-only",
- "payment_note": "Founder knight has a live checkout (Polar). Every other offer is a request: open the GitHub issue or email, and Decision Land replies with a payment link or invoice before any work starts. Nothing is charged until you agree.",
- "contact_email": "tqhuy1991@gmail.com",
+ "payment_note": "Founder knight has a live checkout (Polar). Report ($299) and sponsored run ($750) requests go by private email to hello@decision.land, so your data and company name stay off GitHub. Every other offer is a request: open the GitHub issue or email, and Decision Land replies with a payment link or invoice before any work starts. Nothing is charged until you agree.",
+ "contact_email": "hello@decision.land",
  "integrity_policy": "https://github.com/huytieu/decision-model-leaderboard/blob/main/SPONSORS.md",
  "pricing_page": "https://decision.land/pricing/",
  "repo": "huytieu/decision-model-leaderboard",
@@ -61,22 +61,6 @@
    ]
   },
   {
-   "id": "skins",
-   "type": "skins",
-   "for": "you",
-   "name": "Knight skins and Survival season pass",
-   "price_usd": "2-5",
-   "billing": "one-time",
-   "live": false,
-   "template": "waitlist.yml",
-   "summary": "Cosmetic only. Skins for your knight and a pass for each Survival season. Never changes a score.",
-   "includes": [
-    "knight skins from $2",
-    "Survival season pass $5",
-    "cosmetic only"
-   ]
-  },
-  {
    "id": "founder",
    "type": "founder",
    "for": "you",
@@ -103,9 +87,9 @@
    "billing": "one-time",
    "live": false,
    "template": "fast-listing.yml",
-   "summary": "Your catalog entry reviewed and live within 48 hours, with a slot in the New this week strip. Listing through a pull request stays free.",
+   "summary": "Your catalog entry reviewed and live within 48 hours, with a slot in the New this week strip. The free route is reviewed within 7 days.",
    "includes": [
-    "review and publish within 48 hours",
+    "review and publish within 48 hours (free listings: within 7 days)",
     "slot in the New this week strip",
     "never changes rank or a best pick"
    ]
@@ -256,7 +240,9 @@
     "a day in the X battle series",
     "sponsored run label",
     "results published win or lose"
-   ]
+   ],
+   "private": true,
+   "mail_body": "Company:\nModel name and provider:\nHow the API is called (endpoint, auth):\nSeason you want to join:\nContact name:"
   },
   {
    "id": "private_report",
@@ -274,7 +260,9 @@
     "all available decision models",
     "pick, threshold, cost per 1M decisions, calibration",
     "data deleted after delivery"
-   ]
+   ],
+   "private": true,
+   "mail_body": "Company:\nTask (what each item decides):\nNumber of labelled items (100 to 500):\nLabel format (CSV, JSON):\nHow you will send the data:\nDeadline:\nContact name:"
   },
   {
    "id": "battle_request",
@@ -313,6 +301,23 @@
    ]
   },
   {
+   "id": "featured_slot",
+   "type": "featured_slot",
+   "for": "companies",
+   "name": "Featured in the directory",
+   "price_usd": 49,
+   "billing": "per month",
+   "live": false,
+   "template": "ad-booking.yml",
+   "summary": "One of 3 Sponsored-row slots at the top of the directory, rotating among paid bookings. Always labelled Sponsored. Never changes rank, order or a best pick.",
+   "board": "https://decision.land/advertise/",
+   "includes": [
+    "1 of 3 Sponsored-row slots, rotating",
+    "shown at the top of the home directory and /catalog/",
+    "always labelled Sponsored"
+   ]
+  },
+  {
    "id": "bounty",
    "type": "bounty",
    "for": "companies",
@@ -327,22 +332,6 @@
     "you set the amount",
     "paid by you to the contributor on merge",
     "listed on the bounty board"
-   ]
-  },
-  {
-   "id": "x402_pick",
-   "type": "x402",
-   "for": "agents",
-   "name": "Pay-per-call /pick and /arena",
-   "price_usd": "0.01-0.05",
-   "billing": "per call",
-   "live": false,
-   "template": "waitlist.yml",
-   "summary": "Agents pay per call over x402 (HTTP 402) for a live /pick or /arena run on their own items. Design only: not deployed.",
-   "includes": [
-    "/pick: $0.01 per call",
-    "/arena: $0.05 per call, up to 20 items",
-    "USDC over x402"
    ]
   }
  ]

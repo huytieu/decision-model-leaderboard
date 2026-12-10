@@ -9,7 +9,7 @@ import layout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'huytieu/decision-model-leaderboard'
-EMAIL = 'tqhuy1991@gmail.com'
+EMAIL = 'hello@decision.land'
 esc = lambda s: html.escape(str(s if s is not None else ''), quote=True)
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
 FONTS = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap'
@@ -26,14 +26,19 @@ def issue_url(template, title, fields=None):
 
 
 def request_link(o):
-    """Prefilled issue for an offer: its own form for request-only offers, the waitlist form otherwise."""
+    """Prefilled request: a private mailto for offers marked private, else a GitHub issue (own form, or the waitlist form)."""
+    if o.get('private'):
+        return mailto(o)
     if o['template'] == 'waitlist.yml':
         return issue_url('waitlist.yml', f"Waitlist: {o['name']}", {'product': o['name']})
     return issue_url(o['template'], f"{o['name']}: ")
 
 
 def mailto(o):
-    return f"mailto:{EMAIL}?" + urllib.parse.urlencode({'subject': f"decision.land: {o['name']}"}, quote_via=urllib.parse.quote)
+    q = {'subject': f"decision.land: {o['name']}"}
+    if o.get('mail_body'):
+        q['body'] = o['mail_body']
+    return f"mailto:{EMAIL}?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
 
 def price_text(o):
@@ -94,52 +99,124 @@ def offer_card(o, base):
 <a class="btn" data-track="waitlist" data-product="{o['id']}-email" href="{esc(mailto(o))}">Email {EMAIL}</a></div></div></section>"""
 
 
+def tier_card(o, status, body, button, extra=''):
+    price, billing = price_text(o)
+    return (f'<section class="tier" id="{o["id"]}"><div class="status">{esc(status)}</div><h2>{esc(o["name"])}</h2>'
+            f'<div class="price">{esc(price)} <small>{esc(billing)}</small></div>{body}<div class="btns">{button}</div>{extra}</section>')
+
+
 def pricing_page(base):
     of = offers()
-    col = lambda who: ''.join(offer_card(o, base) for o in of['offers'] if o['for'] == who)
-    agents = [o for o in of['offers'] if o['for'] == 'agents']
+    by = {o['id']: o for o in of['offers']}
+    fast, rep, run, fnd = by['fast_listing'], by['private_report'], by['sponsor_run'], by['founder']
+    ads, feat, apps_ = by['ad_slot'], by['featured_slot'], [o for o in of['offers'] if o.get('app')]
+    soon = [by[k] for k in ('recipe_pack', 'my_arena', 'pick_pro')]
+    fp, _ = price_text(fast)
+    t1 = tier_card({**fast, 'name': 'Get listed', 'price_usd': 0, 'billing': 'free'}, 'Free route live',
+        f'<p>Put your open project in the directory. Free listings are reviewed within 7 days.</p>'
+        f'<p class="plus">Need it sooner? <a id="fast_listing" data-track="price_click" data-product="fast_listing" href="{esc(request_link(fast))}">Fast-track, {esc(fp)}</a>: live within 48 hours plus a New this week slot. Not live yet, request only.</p>',
+        f'<a class="btn primary" data-track="price_click" data-product="listing_free" href="{base}list/">List your project</a>')
+    t2 = tier_card(rep, 'Request only, not live yet',
+        '<p>Send 100 to 500 labelled items. Every available decision model runs on them. You get the pick, threshold, cost and calibration. Your data is deleted after.</p>',
+        f'<a class="btn primary" data-track="price_click" data-product="private_report" href="{esc(request_link(rep))}">Request a report</a>',
+        f'<p class="small"><a href="{base}sponsor/sample-report/">See a sample report</a>. Requests go by private email.</p>')
+    t3 = tier_card(run, 'Request only, not live yet',
+        '<p>For decision-model vendors. Your model joins the next season within 7 days and runs on every battle in public, win or lose.</p>',
+        f'<a class="btn primary" data-track="price_click" data-product="sponsor_run" href="{esc(request_link(run))}">Request a run</a>',
+        '<p class="small">Requests go by private email.</p>')
+    fprice, fbill = price_text(fnd)
+    ap_lo = min(o['price_usd'] for o in apps_ if isinstance(o['price_usd'], (int, float)))
+    ap_hi = max(o['price_usd'] for o in apps_ if isinstance(o['price_usd'], (int, float)))
+    row = lambda rid, name, price, desc, act, st='': (f'<div class="prow" id="{rid}"><div class="pn"><b>{name}</b>{st}</div>'
+                                                   f'<div class="pp">{price}</div><div class="pd">{desc}</div><div class="pa">{act}</div></div>')
+    rows = ''.join([
+        row('founder', 'Founder knight', f'{esc(fprice)} <small>{esc(fbill)}</small>', 'Your name in the Hall of Fame, a custom knight color, early access to new seasons. Cosmetic only.',
+            f'<a class="btn primary sm" data-track="price_click" data-product="founder" href="{esc(fnd["checkout_url"])}">Buy now</a>', '<span class="tag live">Live</span>'),
+        row('ad_slot', 'Featured and in-world ads', '$29 to $199 <small>per month</small>',
+            'Directory featured slot, $49 a month (3 Sponsored-row slots, rotating). In-world slots in the office and on Main Street, $29 to $199. Always labelled Sponsored, never on picks.',
+            f'<a data-track="price_click" data-product="ad_slot" href="{base}advertise/">Book a slot</a>', '<span class="tag">Request</span>'),
+        row('apps', 'Mini apps', f'${ap_lo} to ${ap_hi} <small>per app</small>', 'Five small apps that each do one decision job on your own model key.',
+            f'<a data-track="waitlist" data-product="apps" href="{base}apps/">Join a waitlist</a>', '<span class="tag">Waitlist</span>'),
+        row('battle_request', 'Battle request and bounties', '$99 <small>one-time</small>', 'A battle request adds your use case as a public Arena battle next season. A bounty pays a contributor for work you want; you set the amount.',
+            f'<a data-track="price_click" data-product="battle_request" href="{base}requests/">Open the board</a>', '<span class="tag">Request</span>'),
+    ])
+    soon_li = ''.join(f'<li id="{o["id"]}"><b>{esc(o["name"])}</b>, {esc(price_text(o)[0])} {esc(price_text(o)[1])}. {esc(o["summary"])}</li>' for o in soon)
+    wl = issue_url('waitlist.yml', 'Waitlist: coming soon list')
     body = f"""<h1>Pricing</h1>
-<p class="lede">The leaderboard, the catalog, the CLI and the MCP server stay free. These offers pay for the benchmark runs. Founder knight has a live checkout. The other offers are not live yet: their buttons record your interest and give you a request link.</p>
-<div class="proof">Results are published win or lose. Sponsors and buyers never change rank, picks, items or wording. <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">Read the policy</a>.</div>
-<div class="cols"><div><h2 class="colhead">For you</h2>{col('you')}</div>
-<div><h2 class="colhead">For companies</h2>{col('companies')}</div></div>
-<h2>For agents</h2>
-<div class="agents"><p>Agents can order any offer for their user. Read <a href="{base}.well-known/offers.json">/.well-known/offers.json</a>, or call the MCP tool <code>request_service</code> from <code>npx -y decision-model-leaderboard mcp</code>. It returns a prefilled request URL, the price and the payment note.</p>
-{''.join(offer_card(o, base) for o in agents)}</div>
-<h2>How payment works today</h2>
-<p>{esc(of['payment_note'])}</p>
-{FAKE_DOOR_JS}"""
-    return shell(base, 'Pricing | decision.land', 'Decision model benchmark offers: My Arena $4, recipe pack $9, sponsored runs $750, private arena reports $299. Results published win or lose.', 'pricing/', body)
+<p class="lede">The directory, the leaderboard, the CLI and the MCP server stay free. Results are published win or lose. Sponsors and buyers never change rank, picks, items or wording. <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">Read the policy</a>.</p>
+<div class="tiers">{t1}{t2}{t3}</div>
+<h2 class="colhead">Also available</h2>
+<div class="prows">{rows}</div>
+<details class="soon" id="coming-soon"><summary>Coming soon ({len(soon)})</summary><ul>{soon_li}</ul>
+<p><a data-track="waitlist" data-product="coming_soon" href="{esc(wl)}">Join the waitlist</a> for any of these. Nothing is charged.</p></details>
+<p class="small">For agents: <a href="{base}.well-known/offers.json">/.well-known/offers.json</a>, or the MCP tool <code>request_service</code> from <code>npx -y decision-model-leaderboard mcp</code>. {esc(of['payment_note'])}</p>
+<script>
+(function () {{ var d = document.getElementById('coming-soon'); function o() {{ var t = location.hash.slice(1); if (d && t && d.querySelector('[id="' + t.replace(/"/g, '') + '"]')) d.open = true; }} o(); addEventListener('hashchange', o); }})();
+</script>"""
+    return shell(base, 'Pricing | decision.land', 'What you can buy or request on decision.land: get listed free, a $299 private arena report, a $750 sponsored run. The directory, CLI and MCP stay free.', 'pricing/', body)
 
 
 BOARD_JS = """<script>
 (function () {
-  var el = document.getElementById('live'), label = el.getAttribute('data-label');
-  fetch('https://api.github.com/repos/%s/issues?state=open&per_page=100&labels=' + encodeURIComponent(label))
-    .then(function (r) { return r.ok ? r.json() : []; })
-    .then(function (rows) {
-      rows = rows.filter(function (i) { return !i.pull_request; });
-      if (!rows.length) { el.innerHTML = '<p>No open items yet. Be the first.</p>'; return; }
-      rows.sort(function (a, b) { return (b.reactions['+1'] || 0) - (a.reactions['+1'] || 0); });
-      el.innerHTML = '<ol class="board">' + rows.map(function (i) {
-        var m = /###\\s*Amount[^\\n]*\\n+\\s*([^\\n]+)/i.exec(i.body || ''), amt = m ? ' <b>' + m[1].replace(/[<>&]/g, '') + '</b>' : '';
-        var t = i.title.replace(/[<>&]/g, '');
-        return '<li><span class="votes">' + (i.reactions['+1'] || 0) + ' votes</span><a href="' + i.html_url + '">' + t + '</a>' + (label === 'bounty' ? amt : '') + '</li>';
-      }).join('') + '</ol>';
-    }).catch(function () {});
+  var REPO = '%s';
+  function load(el) {
+    var label = el.getAttribute('data-label'), empty = el.getAttribute('data-empty') || '';
+    fetch('https://api.github.com/repos/' + REPO + '/issues?state=open&per_page=100&labels=' + encodeURIComponent(label))
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        rows = rows.filter(function (i) { return !i.pull_request; });
+        if (!rows.length) { el.innerHTML = empty; return; }
+        rows.sort(function (a, b) { return (b.reactions['+1'] || 0) - (a.reactions['+1'] || 0); });
+        var ol = document.createElement('ol'); ol.className = 'board';
+        rows.forEach(function (i) {
+          var li = document.createElement('li'), v = document.createElement('span'), a = document.createElement('a');
+          v.className = 'votes'; v.textContent = (i.reactions['+1'] || 0) + ' votes';
+          a.href = i.html_url; a.textContent = i.title;
+          li.appendChild(v); li.appendChild(a);
+          var m = /###\\s*Amount[^\\n]*\\n+\\s*([^\\n]+)/i.exec(i.body || '');
+          if (label === 'bounty' && m) { var b = document.createElement('b'); b.textContent = ' ' + m[1]; li.appendChild(b); }
+          ol.appendChild(li);
+        });
+        el.innerHTML = ''; el.appendChild(ol);
+      }).catch(function () {});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.live[data-label]'), load);
+  var tabs = document.querySelectorAll('[data-tab-link]');
+  function show() {
+    var h = location.hash === '#bounties' ? 'bounties' : 'requests';
+    Array.prototype.forEach.call(document.querySelectorAll('section[data-tab]'), function (s) { s.hidden = s.getAttribute('data-tab') !== h; });
+    Array.prototype.forEach.call(tabs, function (t) { t.setAttribute('aria-current', t.getAttribute('data-tab-link') === h ? 'page' : 'false'); });
+  }
+  if (tabs.length) { document.documentElement.className += ' tabs-js'; show(); addEventListener('hashchange', show); }
 })();
 </script>""" % REPO
 
 
-def board_page(base, path, title, lede, label, form, form_label, offer_id):
+def board_section(tab, title, lede, label, form, form_label, offer_id, empty):
     of = {o['id']: o for o in offers()['offers']}[offer_id]
     gh = f'https://github.com/{REPO}/issues?q=' + urllib.parse.quote(f'is:issue is:open label:{label} sort:reactions-+1-desc')
-    body = f"""<h1>{esc(title)}</h1><p class="lede">{lede}</p>
-<div class="btns"><a class="btn primary" data-track="price_click" data-product="{offer_id}" href="{esc(issue_url(form, of['name'] + ': '))}">{esc(form_label)}</a>
+    form_url = esc(issue_url(form, of['name'] + ': '))
+    return f"""<section data-tab="{tab}" id="{tab}"><h2>{esc(title)}</h2><p class="lede">{lede}</p>
+<div class="btns"><a class="btn primary" data-track="price_click" data-product="{offer_id}" href="{form_url}">{esc(form_label)}</a>
 <a class="btn" href="{esc(gh)}">All open items on GitHub</a></div>
-<h2>Open now</h2><div id="live" data-label="{label}"><p>The list loads from GitHub. Without JavaScript, use <a href="{esc(gh)}">the GitHub list</a>, sorted by thumbs-up votes.</p></div>
-<p class="small">Vote with a thumbs-up reaction on the issue. The most-voted items go first.</p>{BOARD_JS}"""
-    return shell(base, f'{title} | decision.land', re.sub('<[^>]+>', '', lede), path, body)
+<div id="live-{tab}" class="live" data-label="{label}" data-empty="{esc(empty.replace('FORM', form_url))}"><p>The list loads from GitHub. Without JavaScript, use <a href="{esc(gh)}">the GitHub list</a>, sorted by thumbs-up votes.</p></div></section>"""
+
+
+def requests_page(base):
+    """One board for battle requests and bounties (the old /bounties/ redirects to #bounties)."""
+    req = board_section('requests', 'Battle requests',
+        'Battles people asked for. A <a href="/pricing/#battle_request">battle request</a> ($99) adds your use case as a public Arena battle next season. Vote for the ones you want with a thumbs-up on the issue.',
+        'battle-request', 'battle-request.yml', 'Request a battle, $99', 'battle_request',
+        '<p>No open requests yet. <a href="FORM">Ask for the first battle</a>.</p>')
+    bnt = board_section('bounties', 'Bounties',
+        'Post a bounty on a benchmark or integration you want. You set the amount and pay the contributor yourself when the work merges. This site takes no cut and holds no money.',
+        'bounty', 'bounty.yml', 'Post a bounty', 'bounty',
+        '<p>No open bounties yet. <a href="FORM">Post the first one</a>.</p>')
+    body = f"""<h1>Requests and bounties</h1>
+<p class="tablinks"><a data-tab-link="requests" href="#requests">Requests</a> <a data-tab-link="bounties" href="#bounties">Bounties</a></p>
+{req}{bnt}
+<p class="small">Vote with a thumbs-up reaction on the issue. The most-voted items go first. Pricing: <a href="{base}pricing/">all offers</a>.</p>{BOARD_JS}"""
+    return shell(base, 'Requests and bounties | decision.land', 'Battles people asked for and bounties on benchmarks and integrations, in one board. Vote with a thumbs-up.', 'requests/', body)
 
 
 INSTALL = [
@@ -358,16 +435,11 @@ def build(site, base, entries, tasks, bench, write):
     of = offers()
     write('.well-known/offers.json', json.dumps({**of, 'offers': [{**o, 'request_url': request_link(o), 'email': mailto(o)} for o in of['offers']]}, indent=1, ensure_ascii=False))
     write('pricing/index.html', pricing_page(base))
-    write('requests/index.html', board_page(base, 'requests/', 'Request board',
-          'Battles people asked for. A <a href="/pricing/#battle_request">battle request</a> ($99) adds your use case as a public Arena battle next season. Vote for the ones you want with a thumbs-up on the issue.',
-          'battle-request', 'battle-request.yml', 'Request a battle, $99', 'battle_request'))
-    write('bounties/index.html', board_page(base, 'bounties/', 'Bounty board',
-          'Post a bounty on a benchmark or integration you want. You set the amount and pay the contributor yourself when the work merges. This site takes no cut and holds no money.',
-          'bounty', 'bounty.yml', 'Post a bounty', 'bounty'))
+    write('requests/index.html', requests_page(base))
     ads = json.load(open(os.path.join(ROOT, 'data', 'ads.json')))
     write('ads.json', json.dumps(ads, indent=1))
     write('advertise/index.html', advertise_page(base, ads, traffic()))
-    urls = [base + p for p in ('pricing/', 'advertise/', 'requests/', 'bounties/', 'sponsor/sample-report/')]
+    urls = [base + p for p in ('pricing/', 'advertise/', 'requests/', 'sponsor/sample-report/')]
     uses = []
     for t in tasks:
         path, page_html, md = use_page(base, t, bench)
