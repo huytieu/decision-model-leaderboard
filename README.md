@@ -7,7 +7,7 @@ This repo tells your agent which decision model to use for which job, shows the 
 **Site:** https://huytieu.github.io/decision-model-leaderboard/
 
 <!-- badges:start -->
-![entries](https://img.shields.io/badge/entries-2157-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1506-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-189-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-241-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)
+![entries](https://img.shields.io/badge/entries-2175-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1506-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-189-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-259-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)
 <!-- badges:end -->
 
 ![Map of decision models: each category is a land, each project a castle, town or village](web/assets/map.svg)
@@ -39,19 +39,19 @@ Each entry sits in one area. Pages list entries by GitHub stars, with Code, Mode
 | Area | Entries | What is in it |
 |---|---|---|
 | [Hosted decision APIs](areas/hosted-decision-apis.md) | 71 | Vendor endpoints that return typed, calibrated answers |
-| [Open decision models](areas/open-decision-models.md) | 188 | Open-weight decision models and their checkpoints |
-| [Inference engines & runtimes](areas/inference-engines-runtimes.md) | 115 | Servers and runtimes that run decision models locally or at scale |
+| [Open decision models](areas/open-decision-models.md) | 189 | Open-weight decision models and their checkpoints |
+| [Inference engines & runtimes](areas/inference-engines-runtimes.md) | 117 | Servers and runtimes that run decision models locally or at scale |
 | [SDKs & integrations](areas/sdks-integrations.md) | 260 | Client libraries, framework adapters, provider listings and cookbooks |
-| [Classification & routing](areas/classification-routing.md) | 177 | Triage, intent, tagging and model or tool routing |
-| [Verification & guardrails](areas/verification-guardrails.md) | 172 | Checks, gates, moderation and policy enforcement |
-| [Scoring & ranking](areas/scoring-ranking.md) | 112 | Rubric scoring, reranking, preference and reward models |
+| [Classification & routing](areas/classification-routing.md) | 183 | Triage, intent, tagging and model or tool routing |
+| [Verification & guardrails](areas/verification-guardrails.md) | 173 | Checks, gates, moderation and policy enforcement |
+| [Scoring & ranking](areas/scoring-ranking.md) | 114 | Rubric scoring, reranking, preference and reward models |
 | [Agent decisions](areas/agent-decisions.md) | 120 | Choosing the next step, tool or escalation inside an agent loop |
 | [Browser & OS action](areas/browser-os-action.md) | 70 | Picking the next click, key or window action |
 | [CLI & pipelines](areas/cli-pipelines.md) | 67 | Command-line tools, hooks and batch pipelines |
-| [Evaluation & benchmarks](areas/evaluation-benchmarks.md) | 239 | Benchmarks, leaderboards, harnesses and datasets |
-| [Calibration & research](areas/calibration-research.md) | 200 | Papers, studies, reproductions and calibration work |
+| [Evaluation & benchmarks](areas/evaluation-benchmarks.md) | 243 | Benchmarks, leaderboards, harnesses and datasets |
+| [Calibration & research](areas/calibration-research.md) | 201 | Papers, studies, reproductions and calibration work |
 | [Data labeling & curation](areas/data-labeling-curation.md) | 16 | Labeling, dedupe and dataset curation |
-| [Domain tools](areas/domain-tools.md) | 32 | Applications for one industry or workflow |
+| [Domain tools](areas/domain-tools.md) | 33 | Applications for one industry or workflow |
 | [Creative & media](areas/creative-media.md) | 27 | Image, video, music and design tools |
 | [Voice & conversation](areas/voice-conversation.md) | 11 | Speech, calls and dialogue |
 | [Games & simulation](areas/games-simulation.md) | 95 | Games, simulations and interactive demos |
@@ -92,7 +92,7 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 ## Contents
 
 <!-- entries-line:start -->
-- [`data/entries.json`](data/entries.json): 2157 entries. 241 were checked against their source; the rest come from community lists and carry `verify: Listed`.
+- [`data/entries.json`](data/entries.json): 2175 entries. 259 were checked against their source; the rest come from community lists and carry `verify: Listed`.
 <!-- entries-line:end -->
 - [`data/tasks.json`](data/tasks.json): best pick, runner-up and open-source option for 22 tasks.
 - [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.

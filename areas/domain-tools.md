@@ -1,6 +1,6 @@
 # Domain tools
 
-Applications for one industry or workflow. 32 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Applications for one industry or workflow. 33 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [SemIf-OpenJev](https://github.com/TheoLeeCJ/SemIf-OpenJev), Semantic ifs from open models on a single 3090; independent of TypeSafe. [![Code](https://img.shields.io/github/stars/TheoLeeCJ/SemIf-OpenJev?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/TheoLeeCJ/SemIf-OpenJev)
 - [pg-jev](https://github.com/realZachi/pg-jev), PostgreSQL extension to ask tables plain-language questions via Jev; not affiliated with TypeSafe. [![Code](https://img.shields.io/github/stars/realZachi/pg-jev?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/realZachi/pg-jev)
@@ -34,3 +34,4 @@ Applications for one industry or workflow. 32 entries, sorted by GitHub stars. [
 - [Jev Notes](https://github.com/Itachi-of-the-Leaf/JevBlog), A frontend-only, source-cited walkthrough of Jev, the System One model family and the published RLCD training objective behind them. [![Code](https://img.shields.io/github/stars/Itachi-of-the-Leaf/JevBlog?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/Itachi-of-the-Leaf/JevBlog)
 - [jev.tg](https://github.com/Wing9897/jev.tg), Local Telegram filter stores channel messages locally and sends them in batches to Jev or a local model to keep only messages matching natural-language conditions. [![Code](https://img.shields.io/github/stars/Wing9897/jev.tg?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/Wing9897/jev.tg)
 - [Smart home assistant demo](https://docs.typesafe.ai/demos/smart-home), Official interactive demo of speculative fan-out.
+- [ssd-ransomware-guard](https://github.com/brianbell-x/ssd-ransomware-guard), Research project. An 89 KB ternary decision model in SSD controller SRAM that detects ransomware writes, freezes garbage collection and rolls the block map back. Tested only on Linux ext4 over QEMU and an FTL simulator.
