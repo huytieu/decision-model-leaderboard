@@ -294,7 +294,7 @@ Find pages that compete for the same query. Model: SubQ Snap 1.3. Open source: e
   "page_b": "Comparison: LLM-as-a-judge models ranked"
  },
  "questions": {
-  "same_intent": {
+  "same_goal": {
    "type": "noul",
    "instructions": "Both pages target the same search intent."
   }

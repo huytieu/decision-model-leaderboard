@@ -5,7 +5,7 @@ labels: ["waitlist"]
 body:
   - type: markdown
     attributes:
-      value: "Not live yet. We build the products with the most waitlist requests first. No payment is taken. Prefer email? tqhuy1991@gmail.com"
+      value: "Not live yet. We build the products with the most waitlist requests first. No payment is taken. Prefer email? hello@decision.land"
   - type: input
     id: product
     attributes: { label: Product, placeholder: "My Arena" }

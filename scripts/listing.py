@@ -54,8 +54,7 @@ def page(base, areas):
 <p class="small">Two decision models check the area before a person merges the entry. What belongs here: decision models, and tools, benchmarks and papers built on them. Public projects only.</p></section>
 <section class="lroute" id="fast"><div class="top"><h2>Fast-track listing</h2><div class="price">${directory.FASTTRACK_PRICE} <small>one-time</small></div></div>
 <p>Your entry is reviewed within 48 hours and shown in the New this week strip. It never buys rank, a best pick or different wording.</p>
-<div class="btns"><a class="btn y" data-track="list_fast" href="{esc(mailto('Fast-track listing: ', FAST_BODY))}">Request Fast-track by email</a>
-<a class="btn" data-track="list_fast_issue" href="{esc(issue('fast-listing.yml', 'Fast listing: '))}">Use the GitHub form</a></div>
+<div class="btns"><a class="btn y" data-track="list_fast" href="{esc(mailto('Fast-track listing: ', FAST_BODY))}">Request Fast-track by email</a></div>
 <p class="small">Status: request only. Decision Land replies with a payment link before any work starts. Nothing is charged until you agree.</p></section>
 <section class="lroute" id="featured"><div class="top"><h2>Featured in the directory</h2><div class="price">${directory.FEATURED_PRICE} <small>per month</small></div></div>
 <p>One of 3 slots in the Sponsored row at the top of the directory, on the home page and on /catalog/. Slots rotate. The card is labelled Sponsored, sits outside the ranked list, and never changes rank, picks or wording.</p>

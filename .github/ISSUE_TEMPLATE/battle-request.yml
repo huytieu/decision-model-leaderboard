@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         $99 one-time. Your use case becomes a public battle next season, on a public dataset or your own public items. Results are published win or lose.
-        Open requests are listed on https://decision.land/requests/ . Anyone can vote with a thumbs-up on this issue. No payment is taken here. Prefer email? tqhuy1991@gmail.com
+        Open requests are listed on https://decision.land/requests/ . Anyone can vote with a thumbs-up on this issue. No payment is taken here. Prefer email? hello@decision.land
   - type: textarea
     id: use_case
     attributes: { label: Use case, description: "What should the models decide? Give one example item and the right answer." }

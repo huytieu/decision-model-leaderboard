@@ -5,7 +5,7 @@ labels: ["revenue", "founder-knight"]
 body:
   - type: markdown
     attributes:
-      value: "$15 one-time, cosmetic only: it never changes a score. Buy at https://buy.polar.sh/polar_cl_IcRp20dqFTD8uttgcxc2O623C9taJRXBemiwe3YjiCf , then use this form to give the name and color for the Hall of Fame. Prefer email? tqhuy1991@gmail.com"
+      value: "$15 one-time, cosmetic only: it never changes a score. Buy at https://buy.polar.sh/polar_cl_IcRp20dqFTD8uttgcxc2O623C9taJRXBemiwe3YjiCf , then use this form to give the name and color for the Hall of Fame. Prefer email? hello@decision.land"
   - type: input
     id: name
     attributes: { label: Name for the Hall of Fame }

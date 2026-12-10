@@ -68,7 +68,7 @@ U = [
   {'answers': N('The draft answers the query in its first two sentences.')}, SNAP, 'Qwen3-Reranker as a relevance score'),
  ('seo', 'Keyword cannibalisation', 'Find pages that compete for the same query.',
   {'page_a': 'Guide: choosing an LLM judge', 'page_b': 'Comparison: LLM-as-a-judge models ranked'},
-  {'same_intent': N('Both pages target the same search intent.')}, SNAP, 'embedding similarity plus a threshold'),
+  {'same_goal': N('Both pages target the same search intent.')}, SNAP, 'embedding similarity plus a threshold'),
  ('seo', 'AI-answer readiness (GEO)', 'Score whether a page is easy for answer engines to quote.',
   {'page': 'Snap 1.3 scored 0.900 on MNLI in a 60-item run on 2026-12-10. Source: bench/results.md.'},
   {'quotable': S('How easy is it for an AI answer engine to quote a fact from this page?', ['hard', 'possible', 'easy', 'very easy'])}, GEM, 'none found'),

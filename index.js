@@ -45,23 +45,29 @@ async function decide({ state, questions, model = 'google/gemini-decision-1', ap
 
 
 // Paid offers (request-only until checkout is live). Returns a prefilled GitHub issue URL, price and payment note.
+// Paid offers (request-only until checkout is live). Private offers (reports, sponsored runs, placements, fast-track) return a prefilled mailto, never a public GitHub issue.
 const FORM_FIELDS = {
-  'sponsor-run.yml': ['company', 'model', 'contact', 'access'], 'private-report.yml': ['team', 'contact', 'task'],
-  'founder-knight.yml': ['name', 'color', 'checkout', 'contact'], 'fast-listing.yml': ['url', 'name', 'what', 'contact'],
-  'battle-request.yml': ['use_case', 'data', 'contact'], 'ad-booking.yml': ['slot', 'dates', 'creative', 'alt', 'link', 'contact'], 'bounty.yml': ['amount', 'work'], 'waitlist.yml': ['product', 'use', 'contact'],
+  'founder-knight.yml': ['name', 'color', 'checkout', 'contact'],
+  'battle-request.yml': ['use_case', 'data', 'contact'], 'bounty.yml': ['amount', 'work'], 'waitlist.yml': ['product', 'use', 'contact'],
 };
 function requestService(type, fields = {}) {
   const o = offers.offers.find(x => x.type === type || x.id === type);
   if (!o) return { error: `Unknown type ${type}`, types: offers.offers.map(x => x.type) };
-  const q = new URLSearchParams({ template: o.template, title: o.template === 'waitlist.yml' ? `Waitlist: ${o.name}` : `${o.name}: ${fields.title || fields.name || fields.company || fields.model || fields.slot || ''}`.trim() });
-  if (o.template === 'waitlist.yml') q.set('product', o.name);
-  for (const k of FORM_FIELDS[o.template] || []) if (fields[k] != null && fields[k] !== '' && !(o.template === 'waitlist.yml' && k === 'product')) q.set(k, String(fields[k]).slice(0, 1500));
+  const subject = `decision.land: ${o.name}`;
+  const mail = `mailto:${offers.contact_email}?subject=${encodeURIComponent(subject)}` + (o.mail_body ? `&body=${encodeURIComponent(o.mail_body)}` : '');
+  let request_url;
+  if (o.private) request_url = mail;
+  else {
+    const q = new URLSearchParams({ template: o.template, title: o.template === 'waitlist.yml' ? `Waitlist: ${o.name}` : `${o.name}: ${fields.title || fields.name || fields.company || fields.model || fields.slot || ''}`.trim() });
+    if (o.template === 'waitlist.yml') q.set('product', o.name);
+    for (const k of FORM_FIELDS[o.template] || []) if (fields[k] != null && fields[k] !== '' && !(o.template === 'waitlist.yml' && k === 'product')) q.set(k, String(fields[k]).slice(0, 1500));
+    request_url = `https://github.com/${offers.repo}/issues/new?${q.toString()}`;
+  }
   return {
-    offer: o.name, type: o.type, price_usd: o.price_usd, billing: o.billing, live: !!o.live, summary: o.summary, checkout_url: o.checkout_url || null,
-    request_url: `https://github.com/${offers.repo}/issues/new?${q.toString()}`,
-    email: `mailto:${offers.contact_email}?subject=${encodeURIComponent('decision.land: ' + o.name)}`,
+    offer: o.name, type: o.type, price_usd: o.price_usd, billing: o.billing, live: !!o.live, summary: o.summary, checkout_url: o.checkout_url || null, private: !!o.private,
+    request_url, email: mail, page: o.page || null,
     payment_note: offers.payment_note, integrity_policy: offers.integrity_policy,
-    next_step: o.checkout_url ? 'Show checkout_url to your user; they pay there. request_url is for questions.' : 'Show the request_url to your user. They open it (or email) to send the request. Nothing is charged until they agree to an invoice.',
+    next_step: o.checkout_url ? 'Show checkout_url to your user; they pay there. request_url is for questions.' : o.private ? 'Show the request_url (a prefilled email to hello@decision.land) to your user. Teams and vendors page: https://decision.land/teams/. Nothing is charged until they agree to an invoice.' : 'Show the request_url to your user. They open it to join the waitlist or send the request. Nothing is charged until they agree to an invoice.',
   };
 }
 

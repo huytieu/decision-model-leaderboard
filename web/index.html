@@ -440,7 +440,7 @@ a.more{font-weight:600}
   .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
 
 .cmdbox{display:flex;align-items:stretch;max-width:min(760px,100%);border:2px solid var(--ink);background:var(--K);color:var(--W)}
-.then{margin:6px 0 0;font-size:13px;max-width:min(760px,100%)}.then code{background:var(--S);padding:1px 4px;overflow-wrap:anywhere}
+.then{margin:6px 0 0;font-size:13px;max-width:min(760px,100%)}.then .cpy2{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:2px 6px;cursor:pointer;vertical-align:middle;min-width:32px;min-height:28px}.then .cpy2.ok{background:var(--P);color:var(--K)}.then code{background:var(--S);padding:1px 4px;overflow-wrap:anywhere}
 .cmdbox code{flex:1;min-width:0;padding:6px 10px;font-size:12px;line-height:1.5;color:var(--W);background:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
 .cmdbox .cpy{flex:none;border:0;border-left:2px solid var(--W);background:none;color:var(--W);padding:0 10px;cursor:pointer;min-width:40px}.cmdbox .cpy:hover{background:var(--P);color:var(--K)}
 .ctasub{margin:-2px 0 0;font-size:13px;color:var(--mute)}
@@ -540,7 +540,7 @@ a.more{font-weight:600}
     <div class="frame box"><h4>State</h4>"The battery died after two days and support never replied."</div>
     <div class="arrow" aria-hidden="true">v</div>
     <div class="frame box"><h4>Questions</h4>
-      <div>noul: <i>This review is positive.</i></div>
+      <div>yes/no: <i>This review is positive.</i></div>
       <div>choice: <i>Which team owns this?</i> hardware, support, billing</div>
       <div>score: <i>How angry is the customer?</i> 1 to 5</div>
     </div>
@@ -952,7 +952,8 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-vend
   const cur = () => (radios.find(r => r.checked) || radios[0]).value;
   const textOf = a => a.link ? PROMPT : a.copy.replace(/\s*\n\s*/g, ' ');
   const label = a => a.link ? `Install in ${a.name}` : `Copy the ${a.name === 'your agent' ? 'MCP config' : a.name.replace(' (Copilot)', '') + (a.step && a.copy.startsWith('{') ? ' config' : ' command')}`;
-  const sync = () => { const a = A[cur()]; const th = $('thenline'); if (th) { if (a.step || a.link) { th.hidden = false; th.innerHTML = `Then type this in ${esc(a.where)}: <code>${esc(PROMPT)}</code>`; } else th.hidden = true; } $('cmdprev').textContent = a.link ? `Installs decision-models in ${a.name}. Then ask: ${PROMPT}` : textOf(a);
+  const CPI = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h9v10h-2V3H5zM2 4h9v11H2zm2 2v7h5V6z"/></svg>';
+  const sync = () => { const a = A[cur()]; const th = $('thenline'); if (th) { th.hidden = false; const lead = (a.step || a.link) ? `Then type this in ${esc(a.where)}:` : `The command then opens ${esc(a.name)} with this prompt, or type it in ${esc(a.where)}:`; th.innerHTML = `${lead} <code>${esc(PROMPT)}</code> <button type="button" class="cpy2" id="thencopy" aria-label="Copy the prompt" title="Copy the prompt">${CPI}</button>`; $('thencopy').onclick = e => { copy(PROMPT); const b = e.currentTarget; b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1200); track('install_copied', {tab: 'then'}); }; } $('cmdprev').textContent = a.link ? `Installs decision-models in ${a.name}. Then ask: ${PROMPT}` : textOf(a);
     ['addagent', 'addagent2'].forEach(id => { if ($(id)) $(id).textContent = label(a); }); $('addmsg').hidden = true; if ($('addmsg2')) $('addmsg2').hidden = true; };
   radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} sync(); }; });
   const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve();
@@ -1858,7 +1859,7 @@ function usecases(list) {
         return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' | ')} <span class="note">${num(r.latency_s)}s</span></div>`; };
       return `<div class="frame uc"><span class="note">${esc(u.domain_name)}</span><h3>${esc(u.title)}</h3><div>${esc(u.decision)}</div>
         <div class="q">${keys.map(k => `${esc(u.questions[k].type)}: ${esc(u.questions[k].instructions)}`).join('<br>')}</div>
-        <div class="q">State: ${esc(Object.values(u.state).join(' / ').slice(0, 220))}</div>
+        <div class="q">Input: ${esc(Object.values(u.state).join(' / ').slice(0, 220))}</div>
         ${row('subq-snap-1.3', 'Snap')}${row('google/gemini-decision-1', 'Gemini')}
         <div class="q">Pick: <b>${esc(u.pick)}</b>. Open source: ${esc(u.oss)}</div></div>`; }).join('');
   };
