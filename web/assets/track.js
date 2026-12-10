@@ -29,7 +29,7 @@
   var local = /^(localhost|127\.|0\.0\.0\.0|file)/.test(location.hostname || 'file');
   function track(name, props) {
     props = props || {};
-    var label = clean(props.product || props.tab || props.label || props.page || 'all', 24) || 'all';
+    var label = clean(props.product || props.tab || props.task || props.kind || props.label || props.page || 'all', 24) || 'all';
     var key = [clean(name, 16), label, source()].join('.').slice(0, 64);
     track.log.push(key);
     if (local) return key;
@@ -42,6 +42,7 @@
   }
   track.log = []; track.events = EVENTS; track.source = source;
   window.track = track;
+  window.dmlTrack = track; // the home page calls window.dmlTrack(name, props)
   // one visit per page load; return_visit when this browser came before (no cookie: a localStorage date only)
   var page = clean(location.pathname.split('/')[1] || 'home', 16);
   track('visit', { page: page });

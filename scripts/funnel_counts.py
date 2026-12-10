@@ -14,7 +14,7 @@ OFFERS = [o['id'] for o in json.load(open(os.path.join(ROOT, 'data', 'offers.jso
 TASKS = [re.sub(r'[^a-z0-9]+', '-', t['task'].lower()).strip('-')[:24] for t in json.load(open(os.path.join(ROOT, 'data', 'tasks.json')))]
 PAGES = ['home', 'use', 'area', 'pricing', 'requests', 'bounties', 'sponsor', 'models', 'tasks', 'use-cases']
 LABELS = {
-    'visit': PAGES, 'return_visit': PAGES, 'price_click': OFFERS, 'waitlist': OFFERS + [o + '-email' for o in OFFERS],
+    'visit': PAGES, 'return_visit': PAGES, 'price_click': OFFERS + ['my-arena'], 'waitlist': OFFERS + [o + '-email' for o in OFFERS],
     'install_copied': ['claude-code', 'codex', 'cursor', 'gemini', 'curl', 'all'], 'ask': ['all'], 'pick_shown': ['all'] + TASKS,
     'duel_watched': ['all'] + TASKS, 'card_shared': ['all', 'x', 'linkedin'], 'badge_copied': ['all'], 'star_click': ['all'],
 }
