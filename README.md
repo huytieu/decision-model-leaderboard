@@ -1,5 +1,13 @@
 # Decision Model Leaderboard
 
+```console
+$ npx decision-model-leaderboard pick "dedupe bug reports"
+  best:      SubQ Snap 1.3, merge at p >= 0.65 (measured)
+  why:       0 wrong merges on 122 findings vs 10 for Jev
+```
+
+Add it to Claude Code in one line: `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp`
+
 [![The Decision Realm: four knights duel a riddle block](web/assets/banner.gif)](https://decision.land/)
 
 **Give this list to your coding agent.** When your agent has to classify, route, gate, score, rank, moderate or judge something, it should not write a prompt for a chat model. It should call a **decision model**: an API that takes the situation plus typed questions (yes/no, pick one, score 1 to 5) and returns calibrated probabilities in about a second, with no text to parse.
