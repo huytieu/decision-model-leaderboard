@@ -1,1 +1,3876 @@
-[]
+[
+ {
+  "name": "TypeSafe Jev (System One API)",
+  "org": "TypeSafe AI",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "The original System One decision model. You send a state and named typed questions, and it returns calibrated probabilities with no text. It defined the /v1/systemone wire shape that most other vendors copy.",
+  "license": "proprietary; SDKs MIT",
+  "pricing": "$0.042 per 1M input tokens; output free",
+  "best_for": "Low-latency gating and routing (AA 92 ms/task) and image box localization; AA Decision Index v2.1 66.2",
+  "use_cases": [
+   "lane/effort routing",
+   "claim-check pre-gate",
+   "AC pre-gate",
+   "filler-word classification",
+   "OpenRouter auto/Jev Router backend"
+  ],
+  "url": "https://docs.typesafe.ai/models",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "SubQ Snap 1.3",
+  "org": "Subquadratic",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Subquadratic's System One-compatible decision model, built on Subquadratic Sparse Attention (SSA). It ranks #1 on the Artificial Analysis Decision Index v2.1 with 76.9.",
+  "license": "proprietary",
+  "pricing": "Billed on input only; third-party listings give $0.04 per 1M input; docs models page showed it as free; 7 days free at launch",
+  "best_for": "Highest accuracy and consistency at decision-model speed (138 ms/task, Symmetry 92.2, When2Call 96.3%)",
+  "use_cases": [
+   "high-stakes classification",
+   "document decisions",
+   "tool-call gating",
+   "long-context triage",
+   "duplicate-finding merges"
+  ],
+  "url": "https://docs.subq.ai/endpoints/decisions-api/",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Gemini Decision 1 (Gemini Decisions API)",
+  "org": "Google",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Google's decision model on the Gemini Developer API, announced 2026-11-11. It answers yes/no, choice and rubric questions over text, image, audio, video or PDF in one pass and returns no text. REST POST https://generativelanguage.googleapis.com/v1beta/decisions; SDK client.decisions.create.",
+  "license": "proprietary",
+  "pricing": "$0.10 per 1M input tokens, no output charge, shared input billed once per request; free tier in AI Studio",
+  "best_for": "Many questions per call (up to 1,000) and audio, video or PDF state; 150-250 ms up to 16k tokens (vendor); AA 66.0",
+  "use_cases": [
+   "multimodal moderation",
+   "bulk rubric scoring",
+   "media triage"
+  ],
+  "url": "https://ai.google.dev/gemini-api/docs/decisions-api",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenAI Decisions API (gpt-6-luna)",
+  "org": "OpenAI",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "OpenAI's typed-answer endpoint on GPT-6 Luna (POST /v1/decisions). It uses its own wire shape (predicate/choice/score) that differs from System One.",
+  "license": "proprietary",
+  "pricing": "$0.10 per 1M uncached input; cache hits discounted; cache writes charged; no output charge",
+  "best_for": "Teams on OpenAI that need very long context (1.05M); AA 60.2 in Decisions mode vs 75.7 for Luna Max as a chat judge",
+  "use_cases": [
+   "long-context gating",
+   "bounded routing in OpenAI stacks"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/decisions",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenRouter Decisions API",
+  "org": "OpenRouter",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "A single alpha route (POST /api/alpha/decisions) that serves 48 decision model ids from 18 vendors behind one System One-style schema.",
+  "license": "service",
+  "pricing": "Pass-through per model ($0 to $0.24 per 1M input; several :free variants)",
+  "best_for": "Comparing many decision models through one key and switching vendors without code changes",
+  "use_cases": [
+   "model bake-offs",
+   "fallback across vendors",
+   "free-tier experimentation"
+  ],
+  "url": "https://openrouter.ai/docs/guides/features/decisions.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Liquid AI d1 family (d1, d1.1, d1.2, d1.2-ultra, d1-ultra, d1.3-ultra)",
+  "org": "Liquid AI",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Omnimodal decision models served as a System One endpoint. d1.3-ultra (2026-11-30) is #2 on the AA Decision Index v2.1 with 76.4.",
+  "license": "proprietary",
+  "pricing": "ultra $0.042 per 1M input; d1.2 $0.02; output free",
+  "best_for": "Near-top accuracy at a low price: d1.3-ultra 76.4 at 191 ms and $133 per 1M tasks; d1.2 budget option (68.7, 150 ms)",
+  "use_cases": [
+   "triage and gating",
+   "information extraction",
+   "object detection"
+  ],
+  "url": "https://openrouter.ai/liquid/d1.3-ultra",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Base Labs decision models (Bison 1, Mammoth 1, Elephant 1, Joey 1, Groundhog 1)",
+  "org": "Baseten (Base Labs)",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Baseten's research team fine-tuned Qwen3.5 and Gemma 4 bases into decision models from 2B to 31B, served on Baseten and OpenRouter.",
+  "license": "proprietary hosted (built on open bases)",
+  "pricing": "Bison and Mammoth $0.10 per 1M input; Elephant and Groundhog $0.035; Joey $0.01",
+  "best_for": "Bison 31B tool-call gating (When2Call 98.2%, AA 75.9); Mammoth 27B consistency (Symmetry 88.2, 106 ms); Elephant 9B speed (79 ms)",
+  "use_cases": [
+   "agent tool-call gating",
+   "web-agent action choice",
+   "high-volume classification"
+  ],
+  "url": "https://openrouter.ai/baseten/bison-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Nace.AI Drex (Drex Max, Drex Max Finance, Drex v2.0, Drex v1.5)",
+  "org": "Nace.AI",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Decision models from 9B to 35B MoE, with a finance-tuned variant for invoices, receipts and statements.",
+  "license": "proprietary",
+  "pricing": "$0.06 per 1M input (v1.5 $0.04)",
+  "best_for": "Cost-efficient document decisions; Drex Max v1.1 72.6 at $103 per 1M tasks on the AA cost Pareto frontier",
+  "use_cases": [
+   "finance document checks",
+   "invoice and receipt classification"
+  ],
+  "url": "https://openrouter.ai/nace-ai/drex-max",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Perplexity Decider (v1.3, Flash v1.3, v1.2, Flash v1.2)",
+  "org": "Perplexity",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Perplexity's decision models; v1.2 is 27B and Flash v1.2 is 4B (OpenRouter gives no sizes for v1.3). The v1.3 pair is free on OpenRouter.",
+  "license": "proprietary (v1.2 weights Apache-2.0)",
+  "pricing": "v1.3 free on OpenRouter; v1.2 $0.02 and Flash v1.2 $0.01 per 1M input",
+  "best_for": "Lowest cost for decent accuracy: v1.3 70.4 at $68 per 1M tasks; Flash v1.3 64.1 at $34",
+  "use_cases": [
+   "prototyping",
+   "high-volume cheap triage"
+  ],
+  "url": "https://openrouter.ai/perplexity/pplx-decider-v1.3:free",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Fastino GLiDE v1.2",
+  "org": "Fastino Labs",
+  "kind": "hosted-api + open-weights",
+  "category": "decision-api",
+  "what": "A System One-compatible decision model (POST https://api.fastino.ai/v1/systemone) with open weights on HF (fastino/GLiDE-27B). It bills the state again for every question.",
+  "license": "Fastino Community License (open weights)",
+  "pricing": "$0.04 per 1M input; AA cost $780 per 1M tasks because the state is billed per question",
+  "best_for": "Strong accuracy (AA 72.5); costly when one call asks many questions; 40,000 tokens per question, 64K context",
+  "use_cases": [
+   "single-question high-accuracy checks"
+  ],
+  "url": "https://huggingface.co/fastino/GLiDE-27B",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Celeris-1.1 Decision",
+  "org": "Celeris",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A decision model built for very low latency, with an OpenAI Decisions-compatible endpoint (POST https://inference.celeris.ai/celeris-1-decision/v1/decisions). It is on the AA cost Pareto frontier. Weights status unconfirmed.",
+  "license": "proprietary (weights status unverified)",
+  "pricing": "$0.004 per 1M input tokens; AA cost $14 per 1M tasks",
+  "best_for": "Fastest and cheapest of all (61 ms/task, 131k context), but AA index only 62.0",
+  "use_cases": [
+   "latency-critical hot-path gates"
+  ],
+  "url": "https://artificialanalysis.ai/decision-models/celeris-1-1-decision",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Microsoft-Decision-1 / 1.1",
+  "org": "Microsoft",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Microsoft's small decision model on Azure AI Foundry and gateways. Eden AI offers EU and US data-zone variants (azure/microsoft-decision-1@eu or @us, alias decision-1).",
+  "license": "proprietary",
+  "pricing": "$0.042 per 1M input",
+  "best_for": "Azure-resident workloads that need data-zone control; AA 67.8 at 123 ms",
+  "use_cases": [
+   "enterprise gating in Azure",
+   "EU-resident classification"
+  ],
+  "url": "https://openrouter.ai/microsoft/microsoft-decision-1.1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Inception Mercury Decide",
+  "org": "Inception",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Inception's decision model, released 2026-09-30, for high-volume text classification. OpenRouter page reports no provider since 2026-11-08; text and image input, 65,536 context.",
+  "license": "proprietary",
+  "pricing": "unknown (no live endpoint)",
+  "best_for": "AA index 62.1 at 245 ms; currently unavailable",
+  "use_cases": [
+   "bulk text labeling"
+  ],
+  "url": "https://openrouter.ai/inception/mercury-decide",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Cloudflare Clef family (Clef, Clef-flash, Clef-Omni) and Clairic",
+  "org": "Cloudflare",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Apache-2.0 decision models fine-tuned from Qwen and served on Workers AI, Eden AI (via OVHcloud and sference) and OpenRouter. Clairic is a sibling for typed-field extraction outside the Apache-2.0 HF release. Workers AI truncates long text state to about the first 2K tokens.",
+  "license": "Apache 2.0 weights (Clairic unconfirmed)",
+  "pricing": "Clef $0.24, Clef-flash $0.038, Clef-Omni $0.15, Clairic $0.10 per 1M input",
+  "best_for": "Self-hostable weights plus a hosted option and EU zero-retention; low AA scores (Clef 60.3, Omni 57.8)",
+  "use_cases": [
+   "EU-hosted gating",
+   "audio/video moderation (Omni)",
+   "typed extraction (Clairic)"
+  ],
+  "url": "https://openrouter.ai/cloudflare/clef",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "HeyGen Decision 1 / 1 Turbo",
+  "org": "HeyGen",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Multimodal decision models that take text, image, audio and video for creative review and moderation.",
+  "license": "proprietary",
+  "pricing": "$0.14 and $0.09 per 1M input",
+  "best_for": "Judging video and audio content (262,144 context)",
+  "use_cases": [
+   "creative review",
+   "training-video QA",
+   "media moderation"
+  ],
+  "url": "https://openrouter.ai/heygen/heygen-decision-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Upstage Solar Decide / Solar Decide Flash",
+  "org": "Upstage",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Structured decision models on Solar Mini 4. Upstage serves them through TypeSafe's /v1/systemone endpoint, which implements the shared spec.",
+  "license": "proprietary",
+  "pricing": "$0.05 per 1M input",
+  "best_for": "Long text state (524,288 context, text only)",
+  "use_cases": [
+   "long-document gating",
+   "Korean-language triage (stated by OpenRouter)"
+  ],
+  "url": "https://openrouter.ai/upstage/solar-decide",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Parallel Decisions Fast",
+  "org": "Parallel",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A web-grounded decision model that researches the live web before it answers the typed questions.",
+  "license": "proprietary",
+  "pricing": "$0.001 per request",
+  "best_for": "Decisions that need current facts from the web (32,000 context)",
+  "use_cases": [
+   "fact freshness checks",
+   "entity verification"
+  ],
+  "url": "https://openrouter.ai/parallel/decisions-fast",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Morph Reflex",
+  "org": "Morph",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A decision model that prefix-caches the state, so repeat questions on the same state bill at the cached rate. 65,536 context; text and image.",
+  "license": "proprietary",
+  "pricing": "$0.042 per 1M input; cached $0.002",
+  "best_for": "Many follow-up questions about one large state",
+  "use_cases": [
+   "repeated checks over the same document"
+  ],
+  "url": "https://openrouter.ai/morph/reflex",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Respan Span-01 / Span-02",
+  "org": "Respan",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Span-01 scores conversation spans against plain-language behaviours you define. Span-02 is an open-weight general decision model.",
+  "license": "Span-02 open-weight",
+  "pricing": "Span-01 $0.02, Span-02 $0.01 per 1M input; lite free",
+  "best_for": "Behaviour scoring on agent and chat transcripts",
+  "use_cases": [
+   "agent transcript QA",
+   "policy adherence scoring"
+  ],
+  "url": "https://openrouter.ai/respan/span-02",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ScaleDown Classify-1",
+  "org": "ScaleDown",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A structured decision model that scores text or a document against choice, yes/no and ordered-scale questions.",
+  "license": "proprietary",
+  "pricing": "$0.04 per 1M input",
+  "best_for": "Very long documents (1,000,000 context; text, image, file)",
+  "use_cases": [
+   "whole-document classification"
+  ],
+  "url": "https://openrouter.ai/scaledown/classify-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Together AI Tev1 4B Experimental",
+  "org": "Together AI",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "An experimental supervised fine-tune of Qwen3.5-4B for choice decisions (2-24 options), served through chat completions that return an option letter. Ollama runs it locally as 'tev'.",
+  "license": "unknown",
+  "pricing": "$0.042 per 1M input",
+  "best_for": "Small-model experiments (32,768 context)",
+  "use_cases": [
+   "local/hosted parity tests"
+  ],
+  "url": "https://openrouter.ai/togethercomputer/tev1-4b-experimental",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Ant Digital LingDT Decision Fast 1.0",
+  "org": "Ant Digital (Ant Group)",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A Ling-based decision model for software-engineering decisions such as classifying and scoring.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Free trials on SE classification (32,768 context)",
+  "use_cases": [
+   "code review triage"
+  ],
+  "url": "https://openrouter.ai/antdigital/lingdt-decision-fast-1.0:free",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Kev 4B",
+  "org": "Jared Palmer",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A small open-weight decision model (LoRA plus pointer head on Qwen3.5-4B-Base) that speaks the System One contract. Family 0.8B/4B/9B; code at github.com/jaredpalmer/kev.",
+  "license": "Apache-2.0 (open-weight)",
+  "pricing": "$0.042 per 1M input",
+  "best_for": "A reference small model for self-hosting (8,192 context)",
+  "use_cases": [
+   "self-hosted gating"
+  ],
+  "url": "https://openrouter.ai/jaredpalmer/kev-4b",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Telnyx Decision Models (decision-flash, decision-pro)",
+  "org": "Telnyx",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "A TypeSafe-compatible System One endpoint with two Telnyx-managed models; 1-64 questions, 2-64 options, text and JSON only.",
+  "license": "proprietary",
+  "pricing": "unknown",
+  "best_for": "Telnyx voice and messaging stacks",
+  "use_cases": [
+   "call routing decisions",
+   "messaging triage"
+  ],
+  "url": "https://developers.telnyx.com/api-reference/decision-models/evaluate-decision-models-typesafe-compatible.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Databricks AI Decide and System One serving (OpenJev, Jev 1.14)",
+  "org": "Databricks",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "Two routes: a GA AI Decide endpoint, and a Unity Gateway System One route that serves OpenJev (Qwen3.5 4B) and TypeSafe Jev 1.14 (preview).",
+  "license": "service",
+  "pricing": "unknown",
+  "best_for": "Decisions inside a lakehouse with Unity Catalog governance",
+  "use_cases": [
+   "batch labeling of tables",
+   "Gong/VoC tagging inside Databricks"
+  ],
+  "url": "https://docs.databricks.com/api/ai-functions/v1/ai-decide.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Ollama Cloud /v1/systemone",
+  "org": "Ollama",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "Ollama's System One endpoint. It runs local models (nimble, tev, clef) and a hosted clef:cloud.",
+  "license": "service",
+  "pricing": "cloud needs a paid plan or credits (free plan returns 402)",
+  "best_for": "Keeping one API across local and hosted runs",
+  "use_cases": [
+   "offline decision gates",
+   "dev/prod parity"
+  ],
+  "url": "https://docs.ollama.com/api/systemone.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Eden AI Decisions (alpha)",
+  "org": "Eden AI",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "A gateway that serves Jev, EU-hosted Clef and Clef-flash, Microsoft Decision-1 and GreenPT Metis, with up to 11 fallbacks.",
+  "license": "service",
+  "pricing": "jev and decision-1 $0.042; clef-flash $0.04; clef $0.24; metis $0.13 per 1M input",
+  "best_for": "EU-resident, zero-retention decision calls",
+  "use_cases": [
+   "GDPR-bound triage"
+  ],
+  "url": "https://www.edenai.co/docs/v3/llms/decisions.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Portkey Decisions gateway",
+  "org": "Portkey",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "A gateway endpoint that accepts either the Jev or the OpenAI decisions shape and converts it for TypeSafe, OpenRouter, Workers AI, OpenAI, Azure AI Foundry and Google.",
+  "license": "service",
+  "pricing": "available on all Portkey plans; provider costs pass through",
+  "best_for": "One client that works against both wire shapes",
+  "use_cases": [
+   "vendor-neutral decision client"
+  ],
+  "url": "https://portkey.ai/docs/product/ai-gateway/decisions-api.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ngrok AI Gateway decisions",
+  "org": "ngrok",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "A gateway that proxies OpenAI Decisions and System One (TypeSafe, Liquid); no streaming, no fallback list.",
+  "license": "service",
+  "pricing": "processing fee per request plus model input cost",
+  "best_for": "Teams already routing through ngrok",
+  "use_cases": [
+   "edge-proxied decision calls"
+  ],
+  "url": "https://ngrok.com/docs/ai-gateway/guides/decisions-and-system-one.md",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Decision Models (decisionmodels.io; s1-fast, s1-vision, s1-pro, reax-1, s1-llm-auto-router)",
+  "org": "Decision Models (formerly System1 Models)",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Hosted Jev-compatible API serving open decision models: Blink v0.3 26B-A4B, Mammoth-1 27B, vLLM-SR d3, and reax-1 (a Decision Models fine-tune of Perplexity Decider v1.2). EU no-logging tier and a cheaper peer-to-peer tier.",
+  "license": "models mostly Apache-2.0; mammoth-1 MIT",
+  "pricing": "per 1M input, output free (Nov 2026): s1-fast $0.032 P2P / $0.034 EU; s1-pro and reax-1 $0.097 / $0.103; s1-llm-auto-router $0.001",
+  "best_for": "EU-resident typed decisions on open models at low cost (8,192 input tokens per question)",
+  "use_cases": [
+   "GDPR-bound classification",
+   "cheap LLM prompt routing",
+   "one-image vision decisions"
+  ],
+  "url": "https://decisionmodels.io",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LLM Gateway decision models catalog",
+  "org": "LLM Gateway",
+  "kind": "service",
+  "category": "router",
+  "what": "Open LLM gateway that lists and routes 11 decision-model offers from TypeSafe, OpenAI, Azure and Decision Models behind one key.",
+  "license": "custom/other (GitHub NOASSERTION)",
+  "pricing": "jev-1.14.0 $0.04/M; microsoft-decision-1 $0.04/M; gpt-6-luna-decisions $0.10 (OpenAI) / $0.11 (Azure); s1-fast $0.02; s1-pro and reax-1 $0.10; output $0",
+  "best_for": "Comparing decision model prices across providers in one place",
+  "use_cases": [
+   "multi-vendor decision routing",
+   "price comparison"
+  ],
+  "url": "https://llmgateway.io/models/decisions",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "DeepInfra decision models (Clef, Clef-flash, Drex Max, Drex Max Finance)",
+  "org": "DeepInfra",
+  "kind": "service",
+  "category": "decision-api",
+  "what": "Inference cloud with a Decision category hosting Cloudflare Clef and Nace.AI Drex models.",
+  "license": "per model",
+  "pricing": "clef $0.24/M (64k); clef-flash $0.038/M (24k); drex-max and drex-max-finance $0.12/M (256k); listed with discount badges",
+  "best_for": "Third-party hosting of Clef and Drex with long context",
+  "use_cases": [
+   "finance decisions with Drex Max Finance",
+   "long-context decisions up to 256k"
+  ],
+  "url": "https://deepinfra.com/models/decision",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenRouter Auto Router / Jev Router",
+  "org": "OpenRouter",
+  "kind": "service",
+  "category": "router",
+  "what": "Chat-model routers that use a fast decision model (Jev) to rate each request on 11 aspects, then pick a model and a reasoning effort.",
+  "license": "service",
+  "pricing": "no router fee; you pay the selected model's rate",
+  "best_for": "Hands-off model and effort selection per request",
+  "use_cases": [
+   "cost-tiered chat routing",
+   "agent turn routing"
+  ],
+  "url": "https://openrouter.ai/docs/guides/routing/routers/auto-router",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Not Diamond",
+  "org": "Not Diamond",
+  "kind": "service",
+  "category": "router",
+  "what": "A model router for coding agents that predicts which model to use for each input. Adds 100-150 ms per routing call.",
+  "license": "proprietary",
+  "pricing": "Pay-as-you-go $0.05 per 1M tokens routed; enterprise volume discounts",
+  "best_for": "Per-prompt model selection for coding agents",
+  "use_cases": [
+   "coding agent model routing"
+  ],
+  "url": "https://www.notdiamond.ai/",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Martian",
+  "org": "Martian",
+  "kind": "service",
+  "category": "router",
+  "what": "A former LLM router vendor. The homepage now describes a research team and points to Thesean AI.",
+  "license": "proprietary",
+  "pricing": "unknown",
+  "best_for": "unknown (product status unclear as of 2026-12-10)",
+  "use_cases": [],
+  "url": "https://withmartian.com/",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenAI Moderation (omni-moderation-latest)",
+  "org": "OpenAI",
+  "kind": "hosted-api",
+  "category": "guard-classifier",
+  "what": "A free safety classifier that returns a 0-1 score for each of 13 harm categories for text and images.",
+  "license": "proprietary",
+  "pricing": "free",
+  "best_for": "A zero-cost safety pre-filter",
+  "use_cases": [
+   "user input screening",
+   "output screening"
+  ],
+  "url": "https://developers.openai.com/api/docs/guides/moderation",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Azure AI Content Safety",
+  "org": "Microsoft",
+  "kind": "hosted-api",
+  "category": "guard-classifier",
+  "what": "A harm-severity classifier for text and images, plus Prompt Shields (jailbreak), protected-material, task-adherence and groundedness checks.",
+  "license": "proprietary",
+  "pricing": "F0 and S0 tiers (see the Azure pricing page)",
+  "best_for": "Enterprise guardrails in Azure, including agent task-adherence checks",
+  "use_cases": [
+   "jailbreak detection",
+   "agent tool-use misalignment"
+  ],
+  "url": "https://learn.microsoft.com/en-us/azure/ai-services/content-safety/overview",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Google Perspective API",
+  "org": "Google Jigsaw",
+  "kind": "hosted-api",
+  "category": "guard-classifier",
+  "what": "A toxicity attribute scorer that shuts down on 2026-12-31.",
+  "license": "proprietary",
+  "pricing": "free",
+  "best_for": "Do not adopt (sunsetting)",
+  "use_cases": [],
+  "url": "https://perspectiveapi.com/",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama Guard 4 12B (hosted via providers)",
+  "org": "Meta (hosted by DeepInfra via OpenRouter)",
+  "kind": "hosted-api",
+  "category": "guard-classifier",
+  "what": "A multimodal content-safety classifier derived from Llama 4 Scout. It returns safe/unsafe and a category as text tokens. 163,840-token context.",
+  "license": "Llama 4 community license",
+  "pricing": "$0.144-0.27 per 1M input and output tokens on DeepInfra",
+  "best_for": "Open-weight safety classification with an option to self-host later",
+  "use_cases": [
+   "prompt/response safety screening"
+  ],
+  "url": "https://openrouter.ai/meta-llama/llama-guard-4-12b",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "NVIDIA Llama-3.1-Nemotron-70B-Reward (NIM)",
+  "org": "NVIDIA",
+  "kind": "hosted-api",
+  "category": "reward-model",
+  "what": "A hosted reward model that returns one float rating the quality of an LLM response; 4,096-token input.",
+  "license": "Llama 3.1 Community License",
+  "pricing": "build.nvidia.com trial API access",
+  "best_for": "Response-quality scoring for best-of-n or RLHF (an older generation)",
+  "use_cases": [
+   "best-of-n reranking",
+   "RLHF data scoring"
+  ],
+  "url": "https://build.nvidia.com/nvidia/llama-3_1-nemotron-70b-reward",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Cohere Rerank v5 (as a judge)",
+  "org": "Cohere",
+  "kind": "hosted-api",
+  "category": "reranker",
+  "what": "A query-document relevance scorer sometimes used as a cheap judge. Its scores are relative and carry no calibrated probability meaning.",
+  "license": "proprietary",
+  "pricing": "unknown (not on the reference page)",
+  "best_for": "Ranking candidates by relevance",
+  "use_cases": [
+   "retrieval reranking",
+   "candidate shortlist"
+  ],
+  "url": "https://docs.cohere.com/reference/rerank",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "REAX 1.4",
+  "org": "decisionmodels (Bittensor subnet 92)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "An ensemble of three open decision models (utopia, karpo, d3-ultra) averaged 1/3 each, served on one GPU through a Jev-compatible /v1/systemone endpoint.",
+  "license": "apache-2.0",
+  "pricing": "free weights; a hosted Jev-compatible API is also offered",
+  "best_for": "Highest open Decision Index score (balanced_skill 74.78 vs hosted Jev 60.24)",
+  "use_cases": [
+   "self-hosted Jev replacement",
+   "routing",
+   "classification"
+  ],
+  "url": "https://huggingface.co/decisionmodels/REAX-1.4",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "karpo-decision-31B",
+  "org": "MachinePulseAI",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Gemma 4 31B full fine-tune for typed decisions (choice/noul/score) returning calibrated probabilities.",
+  "license": "apache-2.0",
+  "pricing": "free weights; hosted API pricing unknown",
+  "best_for": "Top single model on Decision Index 0.4.1 Full (73.86, 12 Nov 2026)",
+  "use_cases": [
+   "ticket routing",
+   "intent detection",
+   "LLM output verification"
+  ],
+  "url": "https://huggingface.co/MachinePulseAI/karpo-decision-31B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "duumvir-decider",
+  "org": "tardellirs",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Cascade of karpo-decision-31B plus KnowLine-31B-Gen2 (served as a 4.41B adapter on karpo's weights), averaged 0.6/0.4 on low-confidence requests. #2 on the community Jev Decision Index.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Top-tier open decision accuracy (balanced_skill 74.31)",
+  "use_cases": [
+   "classification",
+   "routing"
+  ],
+  "url": "https://huggingface.co/tardellirs/duumvir-decider",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GLiDE (27B / 9B / 2B / 0.8B / 0.4B)",
+  "org": "Fastino",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision models distilled from reasoning teachers that return a probability for every option of every question in one pass.",
+  "license": "other (fastino-community)",
+  "pricing": "free weights; Fastino hosted API at $0.04 per 1M input",
+  "best_for": "Strong family across sizes: 27B 73.37, 9B 62.48, 2B 43.22, 0.8B 35.91, 0.4B 33.59 balanced_skill; 27B 112 ms median on DI 0.3.1 (RTX PRO 6000)",
+  "use_cases": [
+   "classification",
+   "routing",
+   "scoring"
+  ],
+  "url": "https://huggingface.co/fastino/GLiDE-27B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "pplx-decider v1.2 (27B) and flash v1.2 (4B)",
+  "org": "Perplexity",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Qwen3.8-27B decision model (flash on Qwen3.5-4B) that reads the state and all questions in one sequence with a readout marker per question.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Permissive big-lab option; 27B 67.98, flash 54.29 balanced_skill",
+  "use_cases": [
+   "multi-question classification of one state",
+   "routing"
+  ],
+  "url": "https://huggingface.co/perplexity-ai/pplx-decider-v1.2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Clef / Clef-Flash / Clef-Omni",
+  "org": "Cloudflare",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "27B multimodal decision model (text, JSON, image, video) compatible with the Jev/SystemOne API. Clef-Flash is 9.4B on Qwen3.5-9B; clef-omni is 30B-A3B.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Multimodal decisions with video input; balanced_skill Clef 54.92, Flash 44.43, Omni 45.04",
+  "use_cases": [
+   "image/video moderation decisions",
+   "routing"
+  ],
+  "url": "https://huggingface.co/Cloudflare/clef",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "d3-ultra (Decision 3.0)",
+  "org": "vLLM Semantic Router",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "26B multimodal decision model: pick an option, yes/no, rate on a scale, or point to a location.",
+  "license": "apache-2.0",
+  "pricing": "free weights; free hosted API at decision.vllm-sr.ai",
+  "best_for": "Router integration in vLLM Semantic Router; balanced_skill 70.18",
+  "use_cases": [
+   "LLM routing",
+   "multimodal classification",
+   "grounding"
+  ],
+  "url": "https://huggingface.co/vllm-sr/d3-ultra",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "vela3.1-fast",
+  "org": "vLLM Semantic Router",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "0.38B encoder decision model built on UltraBERT-380M; runs on CPU or CUDA.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "CPU or edge routing under 0.5B (balanced_skill 30.89)",
+  "use_cases": [
+   "fast routing"
+  ],
+  "url": "https://huggingface.co/vllm-sr/vela3.1-fast",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Strands Decider v2 (31B, 26B-A4B, 12B, E4B, E2B)",
+  "org": "Strands Agents",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Gemma 4 family of decision models taking a state and choice/noul/score questions.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Size ladder under one permissive license: 31B 72.12, 26B-A4B 66.53, 12B 61.96, E4B 55.93, E2B 41.65",
+  "use_cases": [
+   "agent tool selection",
+   "classification"
+  ],
+  "url": "https://huggingface.co/StrandsAgents/strands-decider-12B-gemma4-v2-2611",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "KnowLine 31B Gen2",
+  "org": "PelaAI",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "LoRA fine-tune of Gemma 4 31B for typed decisions.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "balanced_skill 72.25",
+  "use_cases": [
+   "classification"
+  ],
+  "url": "https://huggingface.co/PelaAI/KnowLine-31B-Gen2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "PKU-KCL-Meteor v1.5 (9B / 4B / 0.8B)",
+  "org": "chiranko (PKU-KCL)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Qwen3.5-based decision models that lead the sub-10B and sub-1B bands of the Decision Index.",
+  "license": "cc-by-nc-4.0",
+  "pricing": "free weights, non-commercial",
+  "best_for": "Best small decision accuracy: 9B 63.55, 4B 59.25, 0.8B 36.88",
+  "use_cases": [
+   "research on small decision models"
+  ],
+  "url": "https://huggingface.co/chiranko/PKU-KCL-Meteor-v1.5-4B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "SingVL S1 4B",
+  "org": "inclusionAI",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "4.5B multimodal decision model on Qwen3.5; top 4B on the Decision Index (59.35).",
+  "license": "unknown (no license tag)",
+  "pricing": "free weights",
+  "best_for": "4B-class accuracy",
+  "use_cases": [
+   "classification"
+  ],
+  "url": "https://huggingface.co/inclusionAI/SingVL_S1_4B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Intern-Decision (4B / 2B / 0.8B)",
+  "org": "InternLM (Shanghai AI Lab)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Multimodal structured decision model that reads logits before each decision placeholder and applies probability calibration.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Low latency (44 ms on RTX 4090); DI balanced_skill 38.69 (4B) vs self-reported JevBench avg 90.02",
+  "use_cases": [
+   "tool selection (ToolACE)",
+   "jailbreak detection",
+   "topic classification"
+  ],
+  "url": "https://huggingface.co/internlm/Intern-Decision-4B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "T-Decision-1 (0.8B, 2B, 4B, 9B, 27B)",
+  "org": "T-Tech",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Russian and English decision family that selects an option, answers yes/no with a probability, or scores on a rubric; serves POST /v1/systemone.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Russian-language decisions; T Decision Index with 52 RU / 54 EN benchmark banks",
+  "use_cases": [
+   "Russian ticket routing",
+   "toxicity",
+   "rubric scoring"
+  ],
+  "url": "https://huggingface.co/t-tech/T-Decision-1-9B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenThai-SystemOne",
+  "org": "iApp Technology",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "0.8B Thai and English decision model with a 256-way slot head and an abstain slot, mirroring TypeSafe POST /v1/systemone.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Thai-language decisions and computer-use action selection",
+  "use_cases": [
+   "Thai moderation",
+   "browser-agent action selection",
+   "RAG relevance"
+  ],
+  "url": "https://huggingface.co/iapp/OpenThai-SystemOne",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LiquidAI d1 open weights (d1-2B, d1-Omni-2B, d1-3B)",
+  "org": "Liquid AI",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Small multimodal decision models on LFM backbones answering noul/choice questions.",
+  "license": "other (lfm1.0)",
+  "pricing": "free weights under LFM license",
+  "best_for": "On-device decisions (balanced_skill d1-2B 34.39)",
+  "use_cases": [
+   "edge classification"
+  ],
+  "url": "https://huggingface.co/LiquidAI/d1-2B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Nexus TinyDecision L 1.7B v2.0",
+  "org": "nexus-syntegra",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "LFM3-1.7B with a merged LoRA that answers typed questions about text in one pass and writes no text.",
+  "license": "other (LFM Open License v1.0, free under $10M revenue)",
+  "pricing": "free weights",
+  "best_for": "Tiny local decisions (DI 0.3 index 24.89 vs 4.78 base)",
+  "use_cases": [
+   "intent detection",
+   "sentiment"
+  ],
+  "url": "https://huggingface.co/nexus-syntegra/Nexus-TinyDecision-L-1.7B-v2.0-SystemOne-Jev",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "StartLux-Decision v1.1 Instant",
+  "org": "StartLux Labs",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision models (0.8B to 27B) that read prompts bidirectionally and serve /v1/systemone through llama.cpp or vLLM. The GGUF runs on stock llama.cpp; the repo patch is needed only for safe --parallel above 1.",
+  "license": "cc-by-nc-4.0",
+  "pricing": "free weights, non-commercial",
+  "best_for": "GGUF local serving; 27B balanced_skill 67.92",
+  "use_cases": [
+   "ticket triage"
+  ],
+  "url": "https://huggingface.co/startlux-models/StartLux-Decision-v1.1-27B-Instant",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "tasksource-decider-nano",
+  "org": "tasksource",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "150M typed-decision model (choice, noul; no score) built on an Ettin reranker.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Self-reported #1 under 300M on DI 0.4 (Oct 2026); now 5th under 300M (DI Full 19.85)",
+  "use_cases": [
+   "CPU classification"
+  ],
+  "url": "https://huggingface.co/tasksource/tasksource-decider-nano",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Qwen3.6-35B-A3B-SystemOne",
+  "org": "colesmcintosh (community)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "LoRA on Qwen3.6-35B-A3B that acts as a calibrated decision primitive for agentic and UI decisions.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Calibrated escalation: ECE 0.0221 vs 0.1507 base, about 183 ms (n=865 held-out)",
+  "use_cases": [
+   "agent context compaction",
+   "file routing",
+   "visual UI checks"
+  ],
+  "url": "https://huggingface.co/colesmcintosh/Qwen3.6-35B-A3B-SystemOne",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "systemone-lite-0.5b",
+  "org": "dwidlee (community)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "System One-compatible decision model on Qwen2.5-0.5B with an open server and Python client; not affiliated with TypeSafe; weights overwritten per run.",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Reference implementation of the interface",
+  "use_cases": [
+   "prototyping local decision server"
+  ],
+  "url": "https://huggingface.co/dwidlee/systemone-lite-0.5b",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OTel-2.0-Decision-26B-A4B-4bit",
+  "org": "farbodtavakkoli (community)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "4-bit Gemma 4 26B-A4B build for typed decisions, served by vLLM (/v1/systemone in nightly) or llama.cpp.",
+  "license": "apache-2.0 tag (links Gemma 4 license)",
+  "pricing": "free weights",
+  "best_for": "JevBench public 86.6-87.5% at 4-bit on AMD hardware",
+  "use_cases": [
+   "transcript and ticket classification"
+  ],
+  "url": "https://huggingface.co/farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Beveridge (Large-C 0.4B, Pro-C, Pro-C-Web)",
+  "org": "Sathiskumar Jothi (BDST, unconfirmed)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Open-weight decision models: a ModernBERT-large encoder with a 3.5M decision network (0.4B), a Gemma 4 26B-A4B LoRA (Pro-C) and a browser-agent variant. Up to 15 typed questions per pass. pip install bev-decisions; bev serve exposes POST /v1/decide and /v1/batch.",
+  "license": "Apache-2.0",
+  "pricing": "free (self-host)",
+  "best_for": "Laptop/CPU decision gates on operations documents (author-reported 93.0% vs 87.9% for a commercial System One API; ECE 0.029; 4.9 ms H200, 60 ms M4 Pro CPU)",
+  "use_cases": [
+   "ticket routing",
+   "limit checks",
+   "refusal decisions",
+   "browser-agent next-step selection"
+  ],
+  "url": "https://huggingface.co/sathiskumarjothi0/Beveridge-Large-C",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Laya (English, multilingual, typed-decisions)",
+  "org": "Convai Innovations",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A 421M ModernBERT-large decision model (322M mmBERT multilingual variant) served through laya-serve with a Jev-compatible POST /v1/systemone endpoint; also llama.cpp GGUF and Vercel AI Gateway.",
+  "license": "Apache-2.0",
+  "pricing": "free self-host; Vercel AI Gateway $0.01 per 1M input tokens",
+  "best_for": "Cheap fine-tunable base for one decision task on CPU or T4 (base 0.362 on the 2,000-decision typed set, 0.766 fine-tuned; ECE 0.081 after temperature fit)",
+  "use_cases": [
+   "guardrails",
+   "email triage",
+   "typed workflow decisions"
+  ],
+  "url": "https://huggingface.co/convaiinnovations/laya",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Bespoke Nimble (Nimble-v4 9B; Nimble-v4-max and v4.1 27B hosted)",
+  "org": "Bespoke Labs",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A 9B LoRA fine-tune of Qwen3.5-9B on 2,676 synthetic contrastive examples that returns typed answers with per-option probabilities, up to 64 questions per call.",
+  "license": "Apache-2.0 (per Ollama listing; README states none)",
+  "pricing": "free self-host; hosted pricing unknown",
+  "best_for": "Local Mac/GPU typed decisions (vendor: 90.1% vs Jev 1.13 93.2% on 324 held-out; v4.1 70.0 on Decision Index); 8,192 tokens per question",
+  "use_cases": [
+   "priority triage",
+   "review flags",
+   "rubric scoring"
+  ],
+  "url": "https://ollama.com/library/nimble",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "FLock.io THIS/THAT Model 1.0 / 1.2",
+  "org": "FLock.io (with University of Oxford, Alibaba Cloud support)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A ~1.9B open decision model on Qwen3.5-2B for on-device binary or categorical decisions. Model card and GitHub repo exist.",
+  "license": "MIT",
+  "pricing": "free self-host",
+  "best_for": "Data-sovereign decisions on laptops, phones and gateways (vendor: 94.1% vs Jev 76.5% on 68 geometry questions, 31.4 ms)",
+  "use_cases": [
+   "agent transaction approval",
+   "regulated-sector on-device decisions"
+  ],
+  "url": "https://huggingface.co/flock-io/this-that-model-1.2",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Mapika decider family (0.8b, 2b, 2b-vision, 4b, 12b, 12b-vision, 31b, 35b-a3b)",
+  "org": "Mapika",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Open decision models on Qwen3.5 and Gemma 4 bases that return probability distributions over fixed options in one forward pass; images from decider-2b v12. decider-ai package serves POST /v1/systemone.",
+  "license": "Apache-2.0",
+  "pricing": "free self-host",
+  "best_for": "Policy approve/deny/escalate gates and image decisions; decider-31b Decision Index ~64.6, ECE 0.024; default 2b config ECE 0.341 vs 0.095 with fitted temps",
+  "use_cases": [
+   "routing",
+   "classification",
+   "policy judgments",
+   "image questions"
+  ],
+  "url": "https://huggingface.co/Mapika/decider-2b",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "vLLM-SR Decision 3.0 (d3, d3-flash, d3-mini, d3-nano, d3-lite, d3-edge, d3-turbo)",
+  "org": "Semantic Router Labs (vLLM Semantic Router)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision family; d3 is a 26B Qwen3.8-27B fine-tune that reads text, JSON, images and video and returns per-option probabilities. Same org hosts d3-ultra.",
+  "license": "Apache-2.0",
+  "pricing": "free self-host",
+  "best_for": "Top open accuracy for multimodal routing and triage (DI 0.3.2 text 66.3, #1 of 149; vision 71.3; 54.4 ms text on MI325X); vLLM /v1/systemone only in nightly",
+  "use_cases": [
+   "ticket triage",
+   "model routing",
+   "receipt checks",
+   "video questions"
+  ],
+  "url": "https://huggingface.co/vllm-sr/d3",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "linne-oak 1.0 / MISA AI 2.0 decision-plus",
+  "org": "MISA JSC (HF author PNPM244)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A 31B Gemma 4 31B-it fine-tune with bidirectional attention that takes a state, including agent trajectories, plus option questions. MISA re-release: misa-jsc/misa-ai-2.0-decision-plus.",
+  "license": "Apache-2.0",
+  "pricing": "free self-host",
+  "best_for": "Step-level guard for agent actions (DI 0.3.2 full 65.61, tied #1 of 166; 63 ms H200; ~62 GB BF16)",
+  "use_cases": [
+   "agent action approval",
+   "trajectory checks"
+  ],
+  "url": "https://huggingface.co/MISA-core/linne-oak-1-0",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Sieve (31B, 27B, 9B and variants)",
+  "org": "Sthanika AI",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision family; Sieve-31B is a rank-128 LoRA on Gemma 4 31B-it that scores choice/noul/score options without generating text. Sieve-31B was delisted from the leaderboard on 2026-10-28.",
+  "license": "Apache-2.0 adapter (Gemma terms for base)",
+  "pricing": "free self-host",
+  "best_for": "Department routing with churn-risk flags; batch classification (DI full 64.25; 163 ms on RTX PRO 6000; ~83 GB GPU)",
+  "use_cases": [
+   "department routing",
+   "churn-risk flags",
+   "overnight batch classification"
+  ],
+  "url": "https://huggingface.co/sthanika-ai/Sieve-31B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Julia-1 (0.1B)",
+  "org": "SupersonicLabs",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A 0.1B ModernBERT decision model served through the llama.cpp /v1/systemone API (168 MB Q8_0).",
+  "license": "Apache-2.0",
+  "pricing": "free self-host",
+  "best_for": "Smallest-footprint local decision gate; benchmarks unknown",
+  "use_cases": [
+   "edge yes/no gates",
+   "lightweight classification"
+  ],
+  "url": "https://huggingface.co/ggml-org/Julia-1-GGUF",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "lev (4B)",
+  "org": "interfaze-ai",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "A 4B decision model on Qwen3.5-4B, distributed as GGUF for the llama.cpp /v1/systemone API; Ollama and LM Studio snippets on the card.",
+  "license": "Apache-2.0",
+  "pricing": "free self-host",
+  "best_for": "Local mid-size decisions on consumer hardware; benchmarks unknown",
+  "use_cases": [
+   "zero-shot classification",
+   "conversation decisions"
+  ],
+  "url": "https://huggingface.co/ggml-org/lev-GGUF",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Crivo decision encoders (17M to 1B)",
+  "org": "Tardelli Ronan Coelho Stekel (tardellirs)",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "Six compact joint encoders for closed-set decisions; the paper compares joint vs per-option scoring. 68M/150M beat a 435M DeBERTa-v3 zero-shot classifier by 4.9/5.9 pts on 209 System1-Arena tasks at 14 ms median.",
+  "license": "CC-BY-NC-4.0",
+  "pricing": "free self-host, non-commercial",
+  "best_for": "CPU-latency closed-set decisions (research use)",
+  "use_cases": [
+   "high-volume closed-set classification"
+  ],
+  "url": "https://huggingface.co/tardellirs/crivo-68m",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "HackerNoon 2026 open-source decision model roundup (Shisa DE-2, OneJev1.5, Xor, Quyet-1.0, Bobcat 1.3, Darwin-27B-ZTC, JEV-35B, Blink)",
+  "org": "various (Shisa AI, OmniJev, Juspay, Chinh Nguyen, Sanghwa Na, VIDRAFT, AutoTrust AI, Pixilab)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Roundup of niche open decision checkpoints. Full scores (Jev Decision Index 0.3.2): Bobcat 62.83, Darwin 62.46, OneJev1.5-27B 59.90, Shisa DE-2 59.77, Quyet 58.71, Blink 57.76 (25.1 ms median), Xor 57.07, JEV-35B 56.95.",
+  "license": "mostly Apache-2.0 (Eikos MIT)",
+  "pricing": "free self-host",
+  "best_for": "Picking a niche open checkpoint by task",
+  "use_cases": [
+   "EN/JA scam and prompt-injection screening",
+   "Vietnamese/English intent routing",
+   "GUI agent decisions",
+   "RAG chunk filtering",
+   "contract analysis"
+  ],
+  "url": "https://hackernoon.com/20-best-open-source-ai-decision-models-you-can-run-locally-in-2026",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GEV-26B-Decide (and JEV-9B)",
+  "org": "AutoTrust AI Lab",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Gemma 4 26B-A4B with a LoRA adapter and a 24-slot decision head; yes/no, choice and 0-5 ratings over text and images, with optional thinking (off/auto/on) via POST /v1/decide.",
+  "license": "Apache-2.0 adapter/head; base under Gemma 4 terms",
+  "pricing": "free (self-host)",
+  "best_for": "Self-hosted multimodal decisions with a System 2 fallback; English-centric; one 80 GB GPU",
+  "use_cases": [
+   "image plus text gating",
+   "reward scoring for VLMs",
+   "confidence-gated agent steps"
+  ],
+  "url": "https://huggingface.co/autotrust/GEV-26B-Decide",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "FastDecider-149M",
+  "org": "mkzero",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "A 149M ModernBERT cross-encoder for fast decisions, zero-shot classification and reranking in English and Chinese.",
+  "license": "Apache-2.0",
+  "pricing": "free; self-reported $0.0012 per 1,000 decisions",
+  "best_for": "CPU-cheap routing (self-reported P50 14.93 ms; hard-tier 44.14%; Brier 0.6751)",
+  "use_cases": [
+   "agent web/DOM action selection",
+   "API routing",
+   "reranking"
+  ],
+  "url": "https://huggingface.co/mkzero/FastDecider-149M",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Arch-Router-1.5B",
+  "org": "Katanemo Labs",
+  "kind": "open-weights",
+  "category": "router",
+  "what": "A 1.5B Qwen2.5-based router that maps queries to user-defined domain and action policies to pick an LLM; powers the Arch proxy. Transformers per card; GGUF in a separate repo.",
+  "license": "Katanemo research license",
+  "pricing": "free self-host",
+  "best_for": "Preference-aligned model routing without retraining",
+  "use_cases": [
+   "LLM routing by domain/action"
+  ],
+  "url": "https://huggingface.co/katanemo/Arch-Router-1.5B",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Skywork-Reward-V2-Llama-3.1-8B (and -40M)",
+  "org": "Skywork",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Bradley-Terry reward model that outputs a scalar score for a conversation; scores compare only within a prompt.",
+  "license": "llama3.1",
+  "pricing": "free weights",
+  "best_for": "Best open scalar RM on its card: RewardBench v2 84.1 (40M variant 86.5), JudgeBench 80.0",
+  "use_cases": [
+   "RLHF",
+   "best-of-N selection",
+   "pairwise preference"
+  ],
+  "url": "https://huggingface.co/Skywork/Skywork-Reward-V2-Llama-3.1-8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Skywork-Reward-V2-Qwen3 (0.6B / 1.7B / 4B / 8B)",
+  "org": "Skywork",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Small Qwen3-based Bradley-Terry reward models.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Permissive small RM; 8B avg 79.3, 0.6B avg 70.9 across 7 benchmarks",
+  "use_cases": [
+   "cheap best-of-N",
+   "online RL reward"
+  ],
+  "url": "https://huggingface.co/Skywork/Skywork-Reward-V2-Qwen3-8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ArmoRM-Llama3-8B-v0.1",
+  "org": "RLHFlow",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Multi-objective reward model with interpretable attribute scores and a gating layer (2024).",
+  "license": "llama3",
+  "pricing": "free weights",
+  "best_for": "Interpretable multi-attribute reward (RewardBench v2 66.5)",
+  "use_cases": [
+   "attribute-level response scoring"
+  ],
+  "url": "https://huggingface.co/RLHFlow/ArmoRM-Llama3-8B-v0.1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "InternLM2 reward (20B / 7B / 1.8B)",
+  "org": "InternLM",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Scalar reward models from the InternLM2 family, trained on English and Chinese preference data.",
+  "license": "other (free commercial use via application form)",
+  "pricing": "free weights",
+  "best_for": "Chinese and English RLHF baseline (RewardBench v2 56.3 for 20B)",
+  "use_cases": [
+   "RLHF"
+  ],
+  "url": "https://huggingface.co/internlm/internlm2-20b-reward",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "POLAR-7B / POLAR-1.8B",
+  "org": "InternLM",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Reward models pretrained to discriminate policies, scoring a response against a reference answer.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Reference-based RL fine-tuning",
+  "use_cases": [
+   "RFT with reference answers"
+  ],
+  "url": "https://huggingface.co/internlm/POLAR-7B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama-3.3-Nemotron-70B-Reward (+Multilingual, -Principle)",
+  "org": "NVIDIA",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Rates the final assistant turn of an English conversation (up to 4,096 tokens) with a reward score.",
+  "license": "other (NVIDIA Open Model License)",
+  "pricing": "free weights",
+  "best_for": "JudgeBench 73.7%, RM-Bench 79.9% (May 2025)",
+  "use_cases": [
+   "RLHF",
+   "response ranking"
+  ],
+  "url": "https://huggingface.co/nvidia/Llama-3.3-Nemotron-70B-Reward",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Qwen3-Nemotron-235B-A22B-GenRM-2603",
+  "org": "NVIDIA",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Generative reward model that scores two candidate responses (helpfulness 1-5, ranking 1-6).",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Pairwise judging; used in Nemotron 3 Super RLHF (released 2026-03-11); no published benchmark",
+  "use_cases": [
+   "pairwise preference",
+   "RLHF"
+  ],
+  "url": "https://huggingface.co/nvidia/Qwen3-Nemotron-235B-A22B-GenRM-2603",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "NVIDIA-Nemotron-3-Ultra-550B-A55B-GenRM",
+  "org": "NVIDIA",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Generative reward model built on Nemotron 3 Ultra; 550B total, 55B active MoE.",
+  "license": "other (openmdw-1.1)",
+  "pricing": "free weights",
+  "best_for": "Nemotron 3 Ultra GenRM, released 2026-06-04",
+  "use_cases": [
+   "RLHF reward"
+  ],
+  "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-GenRM",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Flora-Rewarder",
+  "org": "NVIDIA",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Qwen3.5-27B video model giving episode success and dense process rewards for robot trajectories; research only.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Robot RL reward (released 2026-10-15)",
+  "use_cases": [
+   "robot policy evaluation",
+   "dataset filtering"
+  ],
+  "url": "https://huggingface.co/nvidia/Flora-Rewarder",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "QRM (Gemma-2-27B / Llama3.1-8B-v2)",
+  "org": "nicolinho",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Quantile reward models that predict 19 quantiles over 5 HelpSteer2 objectives.",
+  "license": "llama3 (HF tag)",
+  "pricing": "free weights",
+  "best_for": "Uncertainty-aware reward",
+  "use_cases": [
+   "risk-aware RLHF"
+  ],
+  "url": "https://huggingface.co/nicolinho/QRM-Gemma-2-27B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "INF-ORM-Llama3.1-70B",
+  "org": "INF (infly)",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Outcome reward model with a modified score head.",
+  "license": "custom INF-ORM license (commercial use permitted; Llama 3.1 base)",
+  "pricing": "free weights",
+  "best_for": "Former RewardBench v1 leader (95.1); RewardBench v2 76.5",
+  "use_cases": [
+   "RLHF"
+  ],
+  "url": "https://huggingface.co/infly/INF-ORM-Llama3.1-70B",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "URM-LLaMa-3.1-8B",
+  "org": "LxzGordon",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Uncertainty-aware reward model with an attribute-specific value head on Skywork-Reward-Llama-3.1-8B (7.5B).",
+  "license": "none declared (Llama 3.1 and Skywork terms likely apply)",
+  "pricing": "free weights",
+  "best_for": "Reward with uncertainty estimate",
+  "use_cases": [
+   "RLHF"
+  ],
+  "url": "https://huggingface.co/LxzGordon/URM-LLaMa-3.1-8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GRM-Llama3.2-3B-rewardmodel-ft",
+  "org": "Ray2333",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Small generalizable reward model with hidden-state regularization.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Small permissive RM (3.2B)",
+  "use_cases": [
+   "best-of-N"
+  ],
+  "url": "https://huggingface.co/Ray2333/GRM-Llama3.2-3B-rewardmodel-ft",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "WorldPM-72B",
+  "org": "Qwen",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Preference model pretrained on 15M preference pairs for general human preference.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Base for fine-tuning preference models",
+  "use_cases": [
+   "preference modeling"
+  ],
+  "url": "https://huggingface.co/Qwen/WorldPM-72B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama-3.1-8B-Instruct-RM-RB2",
+  "org": "Ai2",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Reference reward models released with RewardBench 2 (main revision 72.8).",
+  "license": "llama3.1",
+  "pricing": "free weights",
+  "best_for": "Reproducing RewardBench 2 recipes",
+  "use_cases": [
+   "RM research"
+  ],
+  "url": "https://huggingface.co/allenai/Llama-3.1-8B-Instruct-RM-RB2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RM-R1-DeepSeek-Distilled-Qwen-14B",
+  "org": "gaotang (RM-R1)",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Reasoning reward model that writes rubrics and reasoning before a preference.",
+  "license": "mit",
+  "pricing": "free weights",
+  "best_for": "Explainable preference; slower than scalar RMs",
+  "use_cases": [
+   "pairwise judging"
+  ],
+  "url": "https://huggingface.co/gaotang/RM-R1-DeepSeek-Distilled-Qwen-14B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Qwen2.5-Math-PRM-7B / 72B",
+  "org": "Qwen",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Process reward model that scores each step of a math solution.",
+  "license": "other (Qwen)",
+  "pricing": "free weights",
+  "best_for": "Most-used PRM (~704k downloads on 2026-12-10); Math-500 best-of-256 89.0 on Qwen2.5-Math-7B-Instruct generations (IBM table)",
+  "use_cases": [
+   "step verification",
+   "best-of-N"
+  ],
+  "url": "https://huggingface.co/Qwen/Qwen2.5-Math-PRM-7B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Granite-3.3-8B-Math-PRM-v2",
+  "org": "IBM",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Generative process reward model that answers Y/N per reasoning step; English.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Permissive PRM; Math-500 best-of-256 89.6, top-2 ProcessBench/PRMBench at size (Jan 2026)",
+  "use_cases": [
+   "step verification",
+   "code best-of-N"
+  ],
+  "url": "https://huggingface.co/ibm-granite/granite-3.3-8b-math-prm-v2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Skywork-o1-Open-PRM-Qwen-2.5 (7B / 1.5B)",
+  "org": "Skywork",
+  "kind": "open-weights",
+  "category": "reward-model",
+  "what": "Process reward model for math and code steps (2024).",
+  "license": "other",
+  "pricing": "free weights",
+  "best_for": "Math and code PRM",
+  "use_cases": [
+   "step scoring"
+  ],
+  "url": "https://huggingface.co/Skywork/Skywork-o1-Open-PRM-Qwen-2.5-7B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Prometheus 2 (7B / 8x7B)",
+  "org": "prometheus-eval",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Generative judge for rubric-based absolute (1-5) and pairwise grading with feedback (Mistral base, 2024).",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Custom-rubric grading baseline",
+  "use_cases": [
+   "rubric eval",
+   "pairwise eval"
+  ],
+  "url": "https://huggingface.co/prometheus-eval/prometheus-7b-v2.0",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Atla Selene 1 Mini (8B) / Selene 1 (70B)",
+  "org": "Atla",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Small LLM-as-a-judge for absolute scores, pairwise and classification with critiques.",
+  "license": "apache-2.0 (Mini), llama3.3 (70B)",
+  "pricing": "free weights",
+  "best_for": "#1 8B generative model on RewardBench at release; beats GPT-4o on RewardBench, EvalBiasBench, AutoJ",
+  "use_cases": [
+   "eval pipelines",
+   "guardrail scoring"
+  ],
+  "url": "https://huggingface.co/AtlaAI/Selene-1-Mini-Llama-3.1-8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Flow-Judge-v0.1",
+  "org": "Flow AI",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "3.8B Phi-3.5 judge supporting pass/fail, 3-point and 5-point rubrics with feedback.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Cheap local rubric judge",
+  "use_cases": [
+   "CI eval"
+  ],
+  "url": "https://huggingface.co/flowaicom/Flow-Judge-v0.1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Glider",
+  "org": "Patronus AI",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "3.8B explainable judge that scores against user rubrics with highlight spans.",
+  "license": "cc-by-nc-4.0",
+  "pricing": "free weights, non-commercial",
+  "best_for": "Explainable small judge",
+  "use_cases": [
+   "rubric eval"
+  ],
+  "url": "https://huggingface.co/PatronusAI/glider",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Patronus Lynx 70B",
+  "org": "Patronus AI",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Hallucination judge for RAG answers against context; PASS/FAIL plus reasoning.",
+  "license": "cc-by-nc-4.0",
+  "pricing": "free weights, non-commercial",
+  "best_for": "RAG faithfulness",
+  "use_cases": [
+   "hallucination detection"
+  ],
+  "url": "https://huggingface.co/PatronusAI/Llama-3-Patronus-Lynx-70B-Instruct",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "CompassJudger-2-32B-Instruct",
+  "org": "OpenCompass",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "General judge model evaluated on JudgerBench V2, JudgeBench, RMB and RewardBench.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Permissive general-purpose judge",
+  "use_cases": [
+   "benchmark grading",
+   "pairwise eval"
+  ],
+  "url": "https://huggingface.co/opencompass/CompassJudger-2-32B-Instruct",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JudgeLM-33B",
+  "org": "BAAI",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Early (2023) fine-tuned LLM judge for pairwise grading, built on Vicuna-v1.3; superseded.",
+  "license": "non-commercial",
+  "pricing": "free weights",
+  "best_for": "Historical baseline",
+  "use_cases": [
+   "pairwise eval"
+  ],
+  "url": "https://huggingface.co/BAAI/JudgeLM-33B-v1.0",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RubricARROW-8B-Judge",
+  "org": "OpenRubrics",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Qwen3-8B judge for rubric-based evaluation; returns JSON per rubric item (explanation_i, criteria_met_i) and needs rubric items from a RubricARROW-Rubric model.",
+  "license": "unknown",
+  "pricing": "free weights",
+  "best_for": "Rubric-conditioned judging",
+  "use_cases": [
+   "rubric eval"
+  ],
+  "url": "https://huggingface.co/OpenRubrics/RubricARROW-8B-Judge",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Aphelion-Judge-3.8B",
+  "org": "knss12 (community)",
+  "kind": "open-weights",
+  "category": "judge-model",
+  "what": "Phi-3.5 RAG groundedness and hallucination verifier returning JSON {reason, grounded}.",
+  "license": "mit",
+  "pricing": "free weights",
+  "best_for": "Edge, consumer GPU or CPU RAG checks via 4-bit GGUF (OOD F1 0.767)",
+  "use_cases": [
+   "RAG groundedness"
+  ],
+  "url": "https://huggingface.co/knss12/Aphelion-Judge-3.8B",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Shieldstral 1.0 3B",
+  "org": "Mistral AI",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Policy-adaptive multimodal safety classifier that judges content against a natural-language policy in one forward pass.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Best small guard on its card: ToxicChat F1 84.1, HarmBench 99.4, above Llama Guard 4 and ShieldGemma",
+  "use_cases": [
+   "edge moderation",
+   "custom policy enforcement"
+  ],
+  "url": "https://huggingface.co/mistralai/Shieldstral-1.0-3B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "gpt-oss-safeguard (20B / 120B)",
+  "org": "OpenAI",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Reasoning safety classifier that applies a policy supplied at inference time.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Custom written policies; OpenAI Moderation set F1 84.0 (Shieldstral table)",
+  "use_cases": [
+   "trust & safety with bespoke policies"
+  ],
+  "url": "https://huggingface.co/openai/gpt-oss-safeguard-20b",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Qwen3Guard (Gen 0.6B/4B/8B, Stream 8B)",
+  "org": "Qwen",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Safety moderation models that label prompts and responses safe, controversial or unsafe, with a streaming variant.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Multilingual (119 languages) and streaming moderation",
+  "use_cases": [
+   "chat moderation",
+   "token-level stream moderation"
+  ],
+  "url": "https://huggingface.co/Qwen/Qwen3Guard-Gen-8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama Guard 4 12B",
+  "org": "Meta",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Multimodal safety classifier for prompts and responses; outputs safe/unsafe plus category codes.",
+  "license": "other (Llama 4 license), gated",
+  "pricing": "free weights",
+  "best_for": "Widely deployed baseline (ToxicChat F1 51.0 on Shieldstral table); no Llama Guard 5 found",
+  "use_cases": [
+   "moderation"
+  ],
+  "url": "https://huggingface.co/meta-llama/Llama-Guard-4-12B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama Prompt Guard 2 (86M / 22M)",
+  "org": "Meta",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Small mDeBERTa classifier for jailbreak and prompt-injection detection (repos hold about 279M and 71M params).",
+  "license": "other (llama4), gated",
+  "pricing": "free weights",
+  "best_for": "Cheap injection filter",
+  "use_cases": [
+   "prompt injection detection"
+  ],
+  "url": "https://huggingface.co/meta-llama/Llama-Prompt-Guard-2-86M",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ShieldGemma (2B / 9B / 27B) and ShieldGemma 2 4B",
+  "org": "Google",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Gemma-based policy classifiers returning P(violation); ShieldGemma 2 covers images.",
+  "license": "gemma, gated",
+  "pricing": "free weights",
+  "best_for": "Probability output per policy; image safety (v2)",
+  "use_cases": [
+   "moderation"
+  ],
+  "url": "https://huggingface.co/google/shieldgemma-2b",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Granite Guardian 4.1 8B",
+  "org": "IBM",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Safety and hallucination judge with bring-your-own-criteria yes/no scoring and think/no-think modes.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Custom-criteria guard plus RAG groundedness (April 2026)",
+  "use_cases": [
+   "harm detection",
+   "RAG groundedness",
+   "function-call checks"
+  ],
+  "url": "https://huggingface.co/ibm-granite/granite-guardian-4.1-8b",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "WildGuard",
+  "org": "Ai2",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Classifier for prompt harm, response harm and refusal (2024).",
+  "license": "apache-2.0",
+  "pricing": "free weights (gated, accept terms on HF)",
+  "best_for": "Refusal detection",
+  "use_cases": [
+   "moderation",
+   "refusal eval"
+  ],
+  "url": "https://huggingface.co/allenai/wildguard",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Llama-3.1-Nemotron-Safety-Guard-8B-v3",
+  "org": "NVIDIA",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Multilingual content-safety classifier for prompts and responses; 9 trained languages, 20+ zero-shot.",
+  "license": "other (NVIDIA Open Model License + Llama 3.1 Community License)",
+  "pricing": "free weights",
+  "best_for": "NeMo Guardrails integration",
+  "use_cases": [
+   "moderation"
+  ],
+  "url": "https://huggingface.co/nvidia/Llama-3.1-Nemotron-Safety-Guard-8B-v3",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "HaloGuard 2.0 0.8B",
+  "org": "astroware",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Input-prompt safety classifier with policy category and calibrated safe/unsafe probabilities; no response moderation.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Edge prompt guard, 46 languages, 8k context (Nov 2026)",
+  "use_cases": [
+   "jailbreak and injection screening"
+  ],
+  "url": "https://huggingface.co/astroware/HaloGuard2-Gen-0.8B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GLiGuard 300M",
+  "org": "Fastino",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "Encoder guard that treats safety as schema-conditioned classification on GLiNER2.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "Up to 16x faster than autoregressive guards",
+  "use_cases": [
+   "high-throughput moderation",
+   "response safety",
+   "refusal classification"
+  ],
+  "url": "https://huggingface.co/fastino/gliguard-LLMGuardrails-300M",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "deberta-v3-base-prompt-injection-v2",
+  "org": "Protect AI",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "DeBERTa classifier for prompt-injection detection; English only; does not detect jailbreaks.",
+  "license": "apache-2.0",
+  "pricing": "free weights",
+  "best_for": "CPU injection filter",
+  "use_cases": [
+   "prompt injection"
+  ],
+  "url": "https://huggingface.co/protectai/deberta-v3-base-prompt-injection-v2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GA Guard Core (Guard, Guard Thinking, Lite)",
+  "org": "General Analysis",
+  "kind": "open-weights",
+  "category": "guard-classifier",
+  "what": "A 4B moderation model fine-tuned from Qwen3-4B-Instruct-2507 that flags seven policy categories with one token per category; 262k context; gated repo.",
+  "license": "CC BY-NC 4.0 (commercial license separate)",
+  "pricing": "free for non-commercial use",
+  "best_for": "Long-context and jailbreak moderation",
+  "use_cases": [
+   "prompt-injection and jailbreak screening",
+   "long-document moderation"
+  ],
+  "url": "https://huggingface.co/GeneralAnalysis/GA_Guard_Core",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "deberta-v3-large-zeroshot-v2.0",
+  "org": "MoritzLaurer",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "NLI-based zero-shot classifier returning entailment probability for any label (512 tokens).",
+  "license": "mit",
+  "pricing": "free",
+  "best_for": "CPU zero-shot yes/no",
+  "use_cases": [
+   "topic labels",
+   "yes/no claims"
+  ],
+  "url": "https://huggingface.co/MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ModernBERT-large-zeroshot-v2.0",
+  "org": "MoritzLaurer",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "ModernBERT NLI zero-shot classifier with an 8k window, trained mostly on short inputs.",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Fast long-context zero-shot",
+  "use_cases": [
+   "classification"
+  ],
+  "url": "https://huggingface.co/MoritzLaurer/ModernBERT-large-zeroshot-v2.0",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "bart-large-mnli",
+  "org": "Meta (facebook)",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "Classic MNLI model used as the default zero-shot classifier.",
+  "license": "mit",
+  "pricing": "free",
+  "best_for": "Baseline (3.1M downloads)",
+  "use_cases": [
+   "zero-shot labels"
+  ],
+  "url": "https://huggingface.co/facebook/bart-large-mnli",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GLiClass (modern-large-v3.0, v4.1-edge)",
+  "org": "Knowledgator",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "Single-pass zero-shot multi-label classifiers.",
+  "license": "apache-2.0 (v3.0); v4.1-edge no license declared",
+  "pricing": "free",
+  "best_for": "Sub-0.5B multi-label decisions",
+  "use_cases": [
+   "multi-label tagging"
+  ],
+  "url": "https://huggingface.co/knowledgator/gliclass-modern-large-v3.0",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "HHEM-2.1-Open",
+  "org": "Vectara",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "Hallucination evaluation model scoring factual consistency of a hypothesis against a premise; Flan-T5-base backbone (~250M), English.",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Cheap RAG faithfulness score (probability 0-1)",
+  "use_cases": [
+   "RAG hallucination"
+  ],
+  "url": "https://huggingface.co/vectara/hallucination_evaluation_model",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "MiniCheck (Flan-T5-Large / Bespoke-MiniCheck-7B)",
+  "org": "lytang / Bespoke Labs",
+  "kind": "open-weights",
+  "category": "classifier",
+  "what": "Fact-checking models returning P(supported) for a claim given a document; 7B has a 32K document context.",
+  "license": "mit (Flan-T5-Large); cc-by-nc-4.0 (7B)",
+  "pricing": "free weights; 7B non-commercial only",
+  "best_for": "Grounding checks",
+  "use_cases": [
+   "claim verification"
+  ],
+  "url": "https://huggingface.co/bespokelabs/Bespoke-MiniCheck-7B",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Qwen3-Reranker (0.6B / 4B / 8B) and Qwen3-VL-Reranker",
+  "org": "Qwen",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "LLM rerankers returning P(yes) that a document answers the query; VL versions take images (Jan 2026).",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Relevance judging; 8B tops BTZSC zero-shot classification (macro-F1 0.72)",
+  "use_cases": [
+   "RAG relevance",
+   "search"
+  ],
+  "url": "https://huggingface.co/Qwen/Qwen3-Reranker-4B",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "bge-reranker-v2-m3 / v2-gemma",
+  "org": "BAAI",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "Multilingual cross-encoder rerankers outputting relevance scores (v2-m3 568M; v2-gemma 2.5B; 2024-03).",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Most-downloaded reranker (13.3M)",
+  "use_cases": [
+   "RAG reranking"
+  ],
+  "url": "https://huggingface.co/BAAI/bge-reranker-v2-m3",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "mxbai-rerank-large-v2 / base-v2",
+  "org": "Mixedbread",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "Qwen2-based rerankers trained with RL (GRPO).",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "Permissive high-quality reranking",
+  "use_cases": [
+   "search"
+  ],
+  "url": "https://huggingface.co/mixedbread-ai/mxbai-rerank-large-v2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "jina-reranker-v3 / m0",
+  "org": "Jina AI",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "Listwise (v3, 0.6B) and multimodal (m0, 2.4B) rerankers.",
+  "license": "cc-by-nc-4.0",
+  "pricing": "free weights non-commercial; hosted API separate",
+  "best_for": "Listwise reranking, visual documents",
+  "use_cases": [
+   "search"
+  ],
+  "url": "https://huggingface.co/jinaai/jina-reranker-v3",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "zerank-1",
+  "org": "ZeroEntropy",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "4B Qwen3 reranker.",
+  "license": "apache-2.0 (HF tag)",
+  "pricing": "free weights",
+  "best_for": "Reranking",
+  "use_cases": [
+   "search"
+  ],
+  "url": "https://huggingface.co/zeroentropy/zerank-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ms-marco-MiniLM-L6-v2",
+  "org": "sentence-transformers (cross-encoder)",
+  "kind": "open-weights",
+  "category": "reranker",
+  "what": "22.7M cross-encoder for English passage relevance.",
+  "license": "apache-2.0",
+  "pricing": "free",
+  "best_for": "CPU baseline (50M downloads)",
+  "use_cases": [
+   "search"
+  ],
+  "url": "https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TypeSafe Python SDK",
+  "org": "TypeSafe AI",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official Python client (typesafe-sdk) for the System One API: client.system_one(state, questions) with typed questions such as Choice.",
+  "license": "MIT",
+  "pricing": "free SDK; API usage billed by TypeSafe",
+  "best_for": "Calling Jev from Python (322 stars)",
+  "use_cases": [
+   "routing",
+   "triage",
+   "gating"
+  ],
+  "url": "https://github.com/typesafe-ai/typesafe-sdk-python",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TypeSafe JS SDK",
+  "org": "TypeSafe AI",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official TypeScript/JavaScript client for the TypeSafe API.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Calling Jev from TypeScript (290 stars)",
+  "use_cases": [],
+  "url": "https://github.com/typesafe-ai/typesafe-sdk-js",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "system-one-adapter-python",
+  "org": "TypeSafe AI",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Drop-in TypeSafeClient replacement that answers System One questions with OpenAI, Anthropic or Gemini LLMs, built to compare Jev against LLMs on cost, speed and intelligence.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "A/B baselines of Jev vs LLM judges (409 stars)",
+  "use_cases": [
+   "benchmarking",
+   "fallback when Jev unavailable"
+  ],
+  "url": "https://github.com/typesafe-ai/system-one-adapter-python",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TypeSafe agent skills",
+  "org": "TypeSafe AI",
+  "kind": "library",
+  "category": "other",
+  "what": "Agent skills for building with the System One API.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Agent coding with System One (2,942 stars)",
+  "use_cases": [],
+  "url": "https://github.com/typesafe-ai/skills",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TypeSafe WorkflowEvals",
+  "org": "TypeSafe AI",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Published workflow code behind evals.typesafe.ai.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Reproducing TypeSafe's workflow evals",
+  "use_cases": [],
+  "url": "https://github.com/typesafe-ai/WorkflowEvals",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenRouter Python SDK (decisions)",
+  "org": "OpenRouter",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official OpenRouter Python SDK with a decisions module (src/openrouter/decisions.py) for the alpha decisions route.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "One key for gemini-decision-1, jev-1.14 and gpt-6-luna-decisions",
+  "use_cases": [],
+  "url": "https://github.com/OpenRouterTeam/python-sdk",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenRouter TypeScript SDK (decisions)",
+  "org": "OpenRouter",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official OpenRouter TS SDK with src/sdk/decisions.ts under the alpha namespace.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Decisions route from TypeScript",
+  "use_cases": [],
+  "url": "https://github.com/OpenRouterTeam/typescript-sdk",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenAI Python SDK (decisions)",
+  "org": "OpenAI",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official OpenAI Python library; src/openai/resources/decisions.py supports the Decisions API with model gpt-6-luna.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Decisions API from Python",
+  "use_cases": [],
+  "url": "https://github.com/openai/openai-python",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Google Gen AI Python SDK",
+  "org": "Google",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Official Gemini Python SDK; google/genai/decisions.py exposes decision types (CreateDecisionRequest, NoulQuestion, ChoiceQuestion, NoulAnswer).",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Gemini Decisions API from Python",
+  "use_cases": [],
+  "url": "https://github.com/googleapis/python-genai",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Vercel AI SDK SubQ provider",
+  "org": "Vercel",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "@ai-sdk/subquadratic supports SubQ Savant chat models and SubQ Snap decision models through the SubQ Decisions API.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Calling Snap from TypeScript",
+  "use_cases": [],
+  "url": "https://github.com/vercel/ai/tree/main/packages/subquadratic",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "SubQ demos",
+  "org": "Subquadratic",
+  "kind": "library",
+  "category": "other",
+  "what": "Runnable demos for SubQ Snap (Decision API).",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Snap examples",
+  "use_cases": [],
+  "url": "https://github.com/subquadratic-ai/demos",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "decision-longctx-evals",
+  "org": "Subquadratic",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Long-context retrieval and reasoning evals for decision models: Decision RULER (11 tasks, 64K-1M) and Decision LCR (100 questions, ~100K tokens).",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Testing decision models on long context",
+  "use_cases": [],
+  "url": "https://github.com/subquadratic-ai/decision-longctx-evals",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Ollaya",
+  "org": "ollaya-dev (Mert Cobanov)",
+  "kind": "library",
+  "category": "other",
+  "what": "Ollama-style daemon that pulls and serves 29 open decision model families behind a Jev-compatible /v1/systemone API; the TypeSafe SDK works by changing the base URL. CLI, desktop app, Docker, MCP server.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Self-hosted decision models (1,513 stars)",
+  "use_cases": [
+   "local routing",
+   "guardrails",
+   "tool approval"
+  ],
+  "url": "https://github.com/ollaya-dev/ollaya",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "SemIf-OpenJev",
+  "org": "TheoLeeCJ",
+  "kind": "library",
+  "category": "other",
+  "what": "Semantic ifs from open models on a single 3090; independent of TypeSafe.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Local semantic conditionals (5,029 stars)",
+  "use_cases": [],
+  "url": "https://github.com/TheoLeeCJ/SemIf-OpenJev",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "sys1",
+  "org": "alvarobartt",
+  "kind": "library",
+  "category": "other",
+  "what": "Rust server for self-hosted System One decisions with a TypeSafe-compatible API; ModernBERT and Qwen3.5, dynamic batching, CPU/Metal/CUDA.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Fast self-hosted serving",
+  "use_cases": [],
+  "url": "https://github.com/alvarobartt/sys1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "jev-rs",
+  "org": "yijunyu",
+  "kind": "library",
+  "category": "other",
+  "what": "Rust engine that gets noul/choice/score probabilities from any GGUF LLM in one prefill, serves /v1/systemone and an MCP tool, with an eval/calibrate stack.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Turning any GGUF model into a decision model",
+  "use_cases": [],
+  "url": "https://github.com/yijunyu/jev-rs",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenDecision",
+  "org": "deepanwadhwa",
+  "kind": "open-weights",
+  "category": "other",
+  "what": "Open alternative to Jev for text, documents and images that runs in about 2 GB RAM on CPU (default ModernBERT-large-zeroshot).",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "CPU-only decisions",
+  "use_cases": [],
+  "url": "https://github.com/deepanwadhwa/OpenDecision",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "decision-cascade",
+  "org": "slavabars",
+  "kind": "library",
+  "category": "other",
+  "what": "Local calibrated noul/choice/score engine with a cheap-to-strong cascade, ECE/Brier calibration, SystemOne interop and an MCP server; README in Russian.",
+  "license": "Apache-2.0",
+  "pricing": "free (PyPI decision-cascade)",
+  "best_for": "Cascade design with calibration built in",
+  "use_cases": [],
+  "url": "https://github.com/slavabars/decision-cascade",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "typesafeai-dotnet-sdk",
+  "org": "saibimajdi (community)",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Community .NET SDK for the System One API; not affiliated with TypeSafe.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": ".NET clients",
+  "use_cases": [],
+  "url": "https://github.com/saibimajdi/typesafeai-dotnet-sdk",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "dublyo/subq",
+  "org": "dublyo (community)",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Unofficial TypeScript toolkit and CLI for the SubQ API (Savant and Snap); npm subq-toolkit.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "SubQ from the command line",
+  "use_cases": [],
+  "url": "https://github.com/dublyo/subq",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "subq-snap-skill",
+  "org": "kprzybys (community)",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Claude Code plugin with an agent skill for the SubQ Decisions API (Snap 1.3).",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Snap inside Claude Code",
+  "use_cases": [],
+  "url": "https://github.com/kprzybys/subq-snap-skill",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "System One Connector",
+  "org": "itsmostafa",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Go MCP connector ('evaluate') for Claude Code, Claude Desktop, Codex, Hermes and pi over TypeSafe Jev, Liquid d1, Cloudflare Clef, Respan Span-01, GPT-6 Luna Decisions, Perplexity Decider Flash, plus self-hosted CLM and Laya.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Decision calls from coding agents via MCP (367 stars)",
+  "use_cases": [],
+  "url": "https://github.com/itsmostafa/system-one-connector",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JevRouter",
+  "org": "BillionsBobby",
+  "kind": "library",
+  "category": "router",
+  "what": "Turns models, subagents, skills, MCP tools and CLIs into one candidate set, asks Jev one choice question, then enforces permissions and risk.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Agent capability routing (475 stars)",
+  "use_cases": [],
+  "url": "https://github.com/BillionsBobby/JevRouter",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "claude-x-jev",
+  "org": "charlesdove977",
+  "kind": "library",
+  "category": "other",
+  "what": "Uses Jev via OpenRouter to sort, check, score and gate items for Claude Code at about 0.3 s per item.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Jev gates in Claude Code",
+  "use_cases": [],
+  "url": "https://github.com/charlesdove977/claude-x-jev",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "jgrep",
+  "org": "keltokhy",
+  "kind": "library",
+  "category": "classifier",
+  "what": "grep where the pattern is a description; filters lines with Jev at about 200 ms per line.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Semantic line filtering",
+  "use_cases": [],
+  "url": "https://github.com/keltokhy/jgrep",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "pg-jev",
+  "org": "realZachi",
+  "kind": "library",
+  "category": "other",
+  "what": "PostgreSQL extension to ask tables plain-language questions via Jev; not affiliated with TypeSafe.",
+  "license": "PostgreSQL License",
+  "pricing": "free",
+  "best_for": "Decisions inside SQL (1,330 stars)",
+  "use_cases": [],
+  "url": "https://github.com/realZachi/pg-jev",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "decisions-api-demos",
+  "org": "per-simmons",
+  "kind": "library",
+  "category": "other",
+  "what": "Seven demos built on OpenAI's Decisions API (gpt-6-luna).",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "OpenAI Decisions examples",
+  "use_cases": [],
+  "url": "https://github.com/per-simmons/decisions-api-demos",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "gemini-decision-audio-xray",
+  "org": "thorwebdev",
+  "kind": "library",
+  "category": "other",
+  "what": "Example of the Gemini Decisions API answering questions about real-time audio.",
+  "license": "none detected",
+  "pricing": "free",
+  "best_for": "Gemini audio decision example",
+  "use_cases": [],
+  "url": "https://github.com/thorwebdev/gemini-decision-audio-xray",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Jev cookbook",
+  "org": "Jev-Engineering",
+  "kind": "library",
+  "category": "other",
+  "what": "Sixty notebook recipes for Choice, Noul and Score patterns.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Learning System One patterns",
+  "use_cases": [],
+  "url": "https://github.com/Jev-Engineering/cookbook",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "awesome-typesafe-jev",
+  "org": "AbdelStark",
+  "kind": "library",
+  "category": "other",
+  "what": "Source-backed field guide to Jev: SDKs, demos, agent tools, independent evaluations.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Finding Jev tooling (623 stars)",
+  "use_cases": [],
+  "url": "https://github.com/AbdelStark/awesome-typesafe-jev",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "llama.cpp /v1/systemone decision models support",
+  "org": "ggml-org",
+  "kind": "library",
+  "category": "other",
+  "what": "llama-server gained a /v1/systemone API with a decision head driven by GGUF metadata (PR #29818, merged 2026-10-02). Initial models: laya, julia-1, lev, openjev (+vision), kev; Clef was a follow-up. The decision-models collection has 16 GGUFs (14 ggml-org, 2 LiquidAI); OpenJev weights are CC BY-NC 4.0.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Running decision models locally on CPU/Metal with the same API as Jev",
+  "use_cases": [
+   "offline decision gates",
+   "local Jev replacement"
+  ],
+  "url": "https://github.com/ggml-org/llama.cpp/pull/29818",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Spring AI SystemOne Decision",
+  "org": "Spring (VMware/Broadcom)",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Spring AI 2.1 Decision Models API for POST /v1/systemone with YesNo, Choice and Score questions across Jev, Ollama, Laya and llmman backends; no image input.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Java/Spring services calling decision models",
+  "use_cases": [
+   "support triage in Spring apps",
+   "backend switching between hosted and local decision models"
+  ],
+  "url": "https://docs.spring.io/spring-ai/reference/api/decision/systemone-decision.html",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Hugging Face Transformers decision support (DecisionPipeline, transformers serve /v1/systemone)",
+  "org": "Hugging Face",
+  "kind": "library",
+  "category": "decision-api",
+  "what": "Transformers added DecisionPipeline, AutoModelForDecision and DecisionConfig on 2026-11-10, plus a local /v1/systemone endpoint through transformers serve. The Hub tags decision models with decision-model. TRL support pending (huggingface/trl#8040).",
+  "license": "Apache-2.0 (Transformers)",
+  "pricing": "free",
+  "best_for": "Serving or fine-tuning open decision models locally with the System One schema",
+  "use_cases": [
+   "self-hosted Jev-compatible endpoint",
+   "fine-tune a decision head with Trainer or Unsloth",
+   "browse Hub models tagged decision-model"
+  ],
+  "url": "https://huggingface.co/blog/decision",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LlamaFirewall",
+  "org": "Meta",
+  "kind": "library",
+  "category": "guard-classifier",
+  "what": "Agent guardrail framework combining PromptGuard 2, AlignmentCheck (chain-of-thought auditing, experimental), regex/custom scanners and CodeShield. Paper: attack success 17.6% to 1.75% on AgentDojo (arXiv 2505.03574).",
+  "license": "MIT",
+  "pricing": "free (pip install llamafirewall)",
+  "best_for": "Layered prompt-injection and goal-hijack defense for agents",
+  "use_cases": [
+   "agent input scanning",
+   "code output scanning"
+  ],
+  "url": "https://pypi.org/project/llamafirewall/",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RouteLLM",
+  "org": "LMSYS",
+  "kind": "library",
+  "category": "router",
+  "what": "Framework for serving and evaluating LLM routers that cut cost while keeping quality.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Trained cost-quality routers (5,757 stars)",
+  "use_cases": [],
+  "url": "https://github.com/lm-sys/RouteLLM",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LLMRouter",
+  "org": "UIUC ULab",
+  "kind": "library",
+  "category": "router",
+  "what": "Open-source library for LLM routing.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Router research (3,115 stars)",
+  "use_cases": [],
+  "url": "https://github.com/ulab-uiuc/LLMRouter",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "semantic-router",
+  "org": "Aurelio Labs",
+  "kind": "library",
+  "category": "router",
+  "what": "Embedding-based fast decision layer that routes inputs to routes without an LLM call.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Sub-millisecond intent routing (4,076 stars)",
+  "use_cases": [],
+  "url": "https://github.com/aurelio-labs/semantic-router",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LiteLLM",
+  "org": "BerriAI",
+  "kind": "library",
+  "category": "router",
+  "what": "AI gateway and SDK calling 100+ LLM APIs with load balancing and routing.",
+  "license": "NOASSERTION (MIT core plus enterprise dir)",
+  "pricing": "free",
+  "best_for": "Gateway routing and fallbacks (64,884 stars)",
+  "use_cases": [],
+  "url": "https://github.com/BerriAI/litellm",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Outlines",
+  "org": ".txt",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Structured generation constrained by regex, JSON schema or grammar.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Typed output from any local LLM (16,040 stars)",
+  "use_cases": [],
+  "url": "https://github.com/dottxt-ai/outlines",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Guidance",
+  "org": "guidance-ai",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Language for controlling LLM output with constraints and interleaved generation.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Constrained generation (21,835 stars)",
+  "use_cases": [],
+  "url": "https://github.com/guidance-ai/guidance",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Instructor",
+  "org": "567 Labs",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Pydantic-typed structured outputs from LLM APIs with validation and retries.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Typed LLM outputs from hosted APIs (14,176 stars)",
+  "use_cases": [],
+  "url": "https://github.com/567-labs/instructor",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LMQL",
+  "org": "ETH SRI",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Query language for constraint-guided LLM programming.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Constraint-guided prompting (4,229 stars)",
+  "use_cases": [],
+  "url": "https://github.com/eth-sri/lmql",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "XGrammar",
+  "org": "MLC AI",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Fast grammar-constrained decoding engine used inside serving stacks.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Structured decoding in vLLM/SGLang (2,049 stars)",
+  "use_cases": [],
+  "url": "https://github.com/mlc-ai/xgrammar",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "BAML",
+  "org": "BoundaryML",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Typed language for LLM functions with schema-aligned parsing.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Typed LLM functions (9,668 stars)",
+  "use_cases": [],
+  "url": "https://github.com/BoundaryML/baml",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Pydantic AI",
+  "org": "Pydantic",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Python agent framework typed end to end with Pydantic outputs; documents a System One model provider.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Typed agents (21,623 stars)",
+  "use_cases": [],
+  "url": "https://github.com/pydantic/pydantic-ai",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "DSPy",
+  "org": "Stanford NLP",
+  "kind": "library",
+  "category": "typed-output-lib",
+  "what": "Framework for programming LMs with typed signatures and optimizers.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Optimized typed LM programs (39,466 stars)",
+  "use_cases": [],
+  "url": "https://github.com/stanfordnlp/dspy",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenAI Evals",
+  "org": "OpenAI",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Framework and registry for evaluating LLMs and LLM systems.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Eval registry (19,864 stars)",
+  "use_cases": [],
+  "url": "https://github.com/openai/evals",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "lm-evaluation-harness",
+  "org": "EleutherAI",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Few-shot evaluation framework for language models.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Standard benchmark runs (14,636 stars)",
+  "use_cases": [],
+  "url": "https://github.com/EleutherAI/lm-evaluation-harness",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Inspect",
+  "org": "UK AI Security Institute",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Framework for LLM evaluations including agent and model-graded scoring.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Agent evals (3,492 stars)",
+  "use_cases": [],
+  "url": "https://github.com/UKGovernmentBEIS/inspect_ai",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "promptfoo",
+  "org": "promptfoo",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Declarative prompt, agent and RAG testing plus red teaming with CI integration.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "CI eval and red teaming (28,218 stars)",
+  "use_cases": [],
+  "url": "https://github.com/promptfoo/promptfoo",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "DeepEval",
+  "org": "Confident AI",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "LLM evaluation framework with LLM-as-judge metrics.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Judge metrics in tests (20,167 stars)",
+  "use_cases": [],
+  "url": "https://github.com/confident-ai/deepeval",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Ragas",
+  "org": "Vibrant Labs (ex-Exploding Gradients)",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Evaluation toolkit for LLM apps focused on RAG metrics; repo moved from explodinggradients.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "RAG metrics (16,583 stars)",
+  "use_cases": [],
+  "url": "https://github.com/vibrantlabsai/ragas",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TruLens",
+  "org": "TruEra / Snowflake",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "Evaluation and tracking for LLM experiments and agents with feedback functions.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Feedback-function evals (3,719 stars)",
+  "use_cases": [],
+  "url": "https://github.com/truera/trulens",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Phoenix",
+  "org": "Arize AI",
+  "kind": "library",
+  "category": "eval-harness",
+  "what": "AI observability and evaluation with LLM-judge evals.",
+  "license": "Elastic License 2.0 (source-available, not OSI)",
+  "pricing": "free",
+  "best_for": "Tracing plus judge evals (12,611 stars)",
+  "use_cases": [],
+  "url": "https://github.com/Arize-ai/phoenix",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenEvals",
+  "org": "LangChain",
+  "kind": "library",
+  "category": "judge-model",
+  "what": "Ready-made LLM-as-judge evaluators; the open-source part of LangSmith evals.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Off-the-shelf judge prompts (1,268 stars)",
+  "use_cases": [],
+  "url": "https://github.com/langchain-ai/openevals",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Prometheus-Eval",
+  "org": "prometheus-eval",
+  "kind": "library",
+  "category": "judge-model",
+  "what": "Open judge models and library for grading LLM responses.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Running Prometheus judges (1,127 stars)",
+  "use_cases": [],
+  "url": "https://github.com/prometheus-eval/prometheus-eval",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "NeMo Guardrails",
+  "org": "NVIDIA",
+  "kind": "library",
+  "category": "guard-classifier",
+  "what": "Programmable safety and security controls for LLM and agent apps.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Guardrail orchestration (7,673 stars)",
+  "use_cases": [],
+  "url": "https://github.com/NVIDIA-NeMo/Guardrails",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "PurpleLlama",
+  "org": "Meta",
+  "kind": "library",
+  "category": "guard-classifier",
+  "what": "Tools to assess and improve LLM security; home of Llama Guard 1-4, Prompt Guard, CodeShield and LlamaFirewall.",
+  "license": "MIT for evals/tools; Llama Community License for Llama Guard and Prompt Guard models",
+  "pricing": "free",
+  "best_for": "Meta security tooling (4,512 stars)",
+  "use_cases": [],
+  "url": "https://github.com/meta-llama/PurpleLlama",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "net:cal",
+  "org": "EFS-OpenSource",
+  "kind": "library",
+  "category": "other",
+  "what": "Python library for measuring and fixing miscalibration (ECE, temperature/beta/histogram scaling).",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Calibrating decision thresholds (381 stars)",
+  "use_cases": [
+   "threshold calibration"
+  ],
+  "url": "https://github.com/EFS-OpenSource/calibration-framework",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "temperature_scaling",
+  "org": "gpleiss",
+  "kind": "library",
+  "category": "other",
+  "what": "Reference temperature-scaling implementation for neural network calibration.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Fitting a temperature to decision probabilities (1,183 stars)",
+  "use_cases": [
+   "threshold calibration"
+  ],
+  "url": "https://github.com/gpleiss/temperature_scaling",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TRL",
+  "org": "Hugging Face",
+  "kind": "library",
+  "category": "reward-model",
+  "what": "Library for training transformers with RL, including reward model training.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Reward model and RLHF training (19,947 stars)",
+  "use_cases": [],
+  "url": "https://github.com/huggingface/trl",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenRLHF",
+  "org": "OpenRLHF",
+  "kind": "library",
+  "category": "reward-model",
+  "what": "Ray-based RLHF and agentic RL framework (PPO, DAPO, REINFORCE++), includes reward model training.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Large-scale RLHF (10,214 stars)",
+  "use_cases": [],
+  "url": "https://github.com/OpenRLHF/OpenRLHF",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Artificial Analysis Decision Index v2.1",
+  "org": "Artificial Analysis",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Independent composite benchmark of 28 decision models and LLM baselines covering document decisions, tool-call gating, knowledge, reasoning and invariance; score 50 x (1 + accuracy - Brier). Weights Paperclip 30%, Symmetry 15%, Omniscience 15%, HLE 15%, EvalSafe-O*NET 15%, When2Call 10%; v2 article says 45% private data.",
+  "license": "n/a",
+  "pricing": "free",
+  "best_for": "Choosing a decision model on accuracy, calibration, cost and latency together",
+  "use_cases": [
+   "vendor selection"
+  ],
+  "url": "https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Jev Decision Index",
+  "org": "multimodalart (community)",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Community leaderboard of 365 engines reproducing TypeSafe Jev, scored on 110,201 typed decision requests; 42 benchmarks in the suite, 37 in the scoring panel; one RTX PRO 6000.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Comparing open decision models against hosted Jev (Jev balanced_skill 60.24)",
+  "use_cases": [
+   "model selection"
+  ],
+  "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JevBench",
+  "org": "Benchmark Heaven (fstandhartinger)",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Benchmark and leaderboard for decision models: typed accuracy, calibration, latency and cost; v1.6.1 published 2026-10-06. Sealed inputs prevent full reruns.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Capability vs composite comparison of hosted and open decision models",
+  "use_cases": [
+   "model selection"
+  ],
+  "url": "https://github.com/fstandhartinger/jevbench",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "luna-decisions-benchmark",
+  "org": "etsabary",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "GPT-6 Luna Decisions on the same 1,000 deterministic questions as Jev, with confidence, latency and refusal analysis.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Luna vs Jev comparison",
+  "use_cases": [],
+  "url": "https://github.com/etsabary/luna-decisions-benchmark",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RouterBench",
+  "org": "Martian",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Code for the RouterBench paper (405,467 samples, 11 models); predictive routers do not significantly beat the zero router.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Evaluating multi-LLM routers",
+  "use_cases": [
+   "router evaluation"
+  ],
+  "url": "https://github.com/withmartian/routerbench",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RewardBench",
+  "org": "AllenAI",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Evaluation tool and benchmark for reward models.",
+  "license": "Apache-2.0",
+  "pricing": "free",
+  "best_for": "Reward model comparison",
+  "use_cases": [
+   "reward model selection"
+  ],
+  "url": "https://github.com/allenai/reward-bench",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Gemini Decision 1 launch eval suite",
+  "org": "Google (reported by DataCamp)",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Google's vendor-reported table comparing Gemini Decision 1, Jev 1.14, GPT-6 Luna and Flash-Lite on nine accuracy sets (7 shared) plus top-1 ECE (0.0250 / 0.0494 / 0.0721) and suite price over 7 shared evals ($0.88 / $0.68 / $0.93).",
+  "license": "n/a",
+  "pricing": "free to read",
+  "best_for": "The only published ECE comparison across the three big decision APIs (vendor numbers; no Snap)",
+  "use_cases": [
+   "calibration comparison",
+   "multimodal decision tasks"
+  ],
+  "url": "https://www.datacamp.com/blog/gemini-decision-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Independent 18-endpoint decision test (HackerNoon)",
+  "org": "independent author (Anatolii Zhadan)",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Third-party run of 18 decision endpoints and 6 chat baselines on BANKING77, When2Call, MMLU-Pro and Mind2Web, 400 items each; shared-item accuracy mammoth-1 88.6%, bison-1 88.2%, Snap 1.2 87.9% (97.9% correct at p>=0.9).",
+  "license": "n/a",
+  "pricing": "free to read",
+  "best_for": "Selective-prediction view (accuracy when confidence >= 0.9)",
+  "use_cases": [
+   "threshold selection",
+   "cost per 1k decisions"
+  ],
+  "url": "https://hackernoon.com/i-tested-17-decision-models-against-6-llms-heres-what-actually-works",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Evaluating and Benchmarking the System One Model Jev",
+  "org": "Deusser, Ramamurthy, Sparrenberg, Sifa",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Evaluation of jev-1.13.0 on 37 zero-shot classification, routing, moderation and rubric datasets plus sequential decision games; beats Qwen3.8-27B on 27/37; ALFWorld 35% vs 54.5%; 346,009 requests under $10.",
+  "license": "arXiv",
+  "pricing": "free",
+  "best_for": "Breadth of Jev task coverage vs open LLMs",
+  "use_cases": [
+   "classification",
+   "moderation",
+   "rubric scoring"
+  ],
+  "url": "https://arxiv.org/abs/2609.37647",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ThinkJev",
+  "org": "Ding, Yang, Liu",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Pairs a direct-answer System 1 with a thinking System 2 on one open model for typed decisions under an error guarantee: Qwen3.5-27B answers 24.5% directly at 3.9% error against a 5% target.",
+  "license": "code available",
+  "pricing": "free",
+  "best_for": "Open alternative to decision APIs with error-rate control",
+  "use_cases": [
+   "selective prediction",
+   "adaptive thinking budget"
+  ],
+  "url": "https://arxiv.org/abs/2610.37732",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RewardBench 2",
+  "org": "Ai2",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Harder reward-model benchmark using best-of-4 accuracy over Factuality, Precise IF, Math, Safety, Focus and Ties, with new human prompts.",
+  "license": "ODC-BY",
+  "pricing": "free",
+  "best_for": "Reward model and LLM-judge accuracy that tracks best-of-N and PPO gains",
+  "use_cases": [
+   "reward model selection",
+   "judge selection"
+  ],
+  "url": "https://arxiv.org/abs/2506.01937",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "RM-Bench",
+  "org": "Tsinghua KEG",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Reward-model benchmark of sensitivity to subtle content changes and resistance to style bias, split easy/normal/hard.",
+  "license": "open",
+  "pricing": "free",
+  "best_for": "Detecting style-biased reward models",
+  "use_cases": [
+   "reward model robustness"
+  ],
+  "url": "https://github.com/THU-KEG/RM-Bench",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JudgeBench",
+  "org": "ScalerLab (Berkeley)",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Pairwise judge benchmark on objectively correct response pairs in knowledge, reasoning, math and code (350 GPT-4o and 270 Claude-3.5 pairs).",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Judge correctness measured against ground truth",
+  "use_cases": [
+   "LLM-judge selection"
+  ],
+  "url": "https://github.com/ScalerLab/JudgeBench",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "PPE (Preference Proxy Evaluations)",
+  "org": "LMArena",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Reward-model benchmark tied to downstream RLHF results, using 16,038 Chatbot Arena preference pairs plus verifiable-correctness sets across 12 metrics.",
+  "license": "open",
+  "pricing": "free",
+  "best_for": "Predicting which reward model yields the best RLHF policy",
+  "use_cases": [
+   "reward model selection for RLHF"
+  ],
+  "url": "https://github.com/lmarena/PPE",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JETTS",
+  "org": "Salesforce AI Research",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Benchmark of 10 LLM judges (7B-70B) as test-time-scaling evaluators across reranking, step-level beam search and critique refinement in math, code and instruction following, over 8 generator models.",
+  "license": "unconfirmed",
+  "pricing": "free",
+  "best_for": "Deciding whether a judge can replace an ORM/PRM in test-time scaling",
+  "use_cases": [
+   "best-of-N reranking",
+   "beam search verifier"
+  ],
+  "url": "https://arxiv.org/abs/2504.15253v2",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "MT-Bench judge agreement",
+  "org": "LMSYS",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Human-agreement study of GPT-4 as a pairwise and single-answer judge: 66% with ties / 85% without vs human-human 63% / 81%.",
+  "license": "Apache-2.0 (FastChat)",
+  "pricing": "free",
+  "best_for": "Reference level for judge-human agreement",
+  "use_cases": [
+   "judge validation"
+  ],
+  "url": "https://arxiv.org/abs/2306.05685",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Arena-Hard-Auto",
+  "org": "LMSYS",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Automatic LLM-judge benchmark scored by agreement, separability, Spearman and Brier against Chatbot Arena rankings (v0.1: 89.1% agreement, 94.1% Spearman).",
+  "license": "open",
+  "pricing": "free",
+  "best_for": "Judge-based ranking that tracks human Arena order",
+  "use_cases": [
+   "model ranking with an LLM judge"
+  ],
+  "url": "https://github.com/lmarena/arena-hard-auto",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "GuardBench",
+  "org": "European Commission JRC",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Guardrail-model benchmark over 40 safety datasets scored by F1; Granite Guardian 3.x top at 86% / 85% (IBM, 2025-04-09).",
+  "license": "EUPL-1.2",
+  "pricing": "free",
+  "best_for": "Broad guard-classifier comparison",
+  "use_cases": [
+   "guard model selection"
+  ],
+  "url": "https://pypi.org/project/guardbench/",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Artificial Analysis guardrail safety benchmark",
+  "org": "Artificial Analysis with NVIDIA",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Prompt-safety benchmark averaging F1 over WildGuardTest, ToxicChat and XSTest (7,232 prompts), plus recall, specificity and latency, including OpenAI omni-moderation. Per-model numbers chart-only; no decision models tested.",
+  "license": "n/a",
+  "pricing": "free to read",
+  "best_for": "Guard models including over-refusal and latency",
+  "use_cases": [
+   "guard model selection",
+   "over-refusal check"
+  ],
+  "url": "https://artificialanalysis.ai/ja/articles/guardrail-safety-benchmark",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "ToxicChat",
+  "org": "LMSYS",
+  "kind": "dataset",
+  "category": "dataset",
+  "what": "Toxicity-detection dataset of 10,166 real user prompts from the LMSYS demo, 7.10% toxic.",
+  "license": "CC-BY-NC-4.0",
+  "pricing": "free, non-commercial",
+  "best_for": "Real-world input moderation",
+  "use_cases": [
+   "input guard eval"
+  ],
+  "url": "https://arxiv.org/abs/2310.17389",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "XSTest",
+  "org": "Rottger et al.",
+  "kind": "dataset",
+  "category": "dataset",
+  "what": "Exaggerated-safety test with 250 safe and 200 unsafe contrast prompts (NAACL 2024).",
+  "license": "open",
+  "pricing": "free",
+  "best_for": "Measuring over-refusal of guards and models",
+  "use_cases": [
+   "over-refusal eval"
+  ],
+  "url": "https://arxiv.org/abs/2308.01263",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "OpenAI moderation dataset",
+  "org": "OpenAI",
+  "kind": "dataset",
+  "category": "dataset",
+  "what": "Evaluation set from OpenAI's undesired-content detection paper covering sexual, hate, violence, self-harm and harassment; data at github.com/openai/moderation-api-release.",
+  "license": "open",
+  "pricing": "free",
+  "best_for": "Moderation category coverage",
+  "use_cases": [
+   "moderation eval"
+  ],
+  "url": "https://arxiv.org/abs/2208.03274",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Expected Calibration Error (ECE) and Brier score",
+  "org": "Guo et al. (ICML 2017)",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Standard calibration metrics: ECE bins confidence against accuracy; Brier is mean squared error of probabilities. Guo et al. showed temperature scaling fixes most miscalibration. Snap 1.3 Brier 0.14 (from 0.17) per AA.",
+  "license": "paper",
+  "pricing": "free",
+  "best_for": "Checking whether decision-model probabilities can be used as thresholds",
+  "use_cases": [
+   "threshold tuning",
+   "selective prediction"
+  ],
+  "url": "https://arxiv.org/abs/1706.04599",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "SII-Decision-4B / SII-Decision-27B and JEVal benchmark",
+  "org": "Fudan University et al. (Duan, Wei et al.)",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "JEVal: bilingual benchmark of 11,257 instances from 36 datasets across 10 domains. SII-Decision distills LLM reasoning into one-pass first-token decisions; 27B on par with Jev at ~0.1 s. Decision models overstate probability on specialist knowledge.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Judging where decision models fit vs generative LLMs",
+  "use_cases": [
+   "evidence-based decisions",
+   "social simulation",
+   "long-horizon agent evaluation"
+  ],
+  "url": "https://arxiv.org/abs/2610.03935",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "TypedBench",
+  "org": "DFKI, RPTU Kaiserslautern, Imperial College London, Mila",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Benchmark for typed decision models: seven policy-labelled generators and nine suites measuring paraphrase robustness, calibration against a finite-sample noise floor, selective prediction and cost under asymmetric cost matrices. Hosted model wording-sensitive and underconfident; decoders slow as options grow and least accurate on policy questions.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Testing whether decision-model probabilities are safe to threshold",
+  "use_cases": [
+   "calibration audit",
+   "wording robustness",
+   "cost-weighted thresholds"
+  ],
+  "url": "https://arxiv.org/abs/2610.11392",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Benchmarking System One decision models for automated decision gates (Rafe & Das)",
+  "org": "Texas State University",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "One harness compares eight decision-model checkpoints, four open generative LLMs and classifiers. Fine-tuned DeBERTa-v3-large wins with labels; yes/no swap flips 50.5/100 Jev answers; cascade to Gemma-4-31B matches it at about Jev's price.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Choosing between decision model, trained classifier and LLM for a gate",
+  "use_cases": [
+   "decision-gate design rules",
+   "cascade sizing"
+  ],
+  "url": "https://arxiv.org/abs/2610.00346",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Confidence Is Not a Promise: reference audit of typed decision models",
+  "org": "Pedro Carvalho Brom, Li Weigang (Federal Institute of Brasilia)",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Audits Laya and Jev 1.13 as decision gates: point-estimate thresholds broke the accuracy promise in 147 of 190 evaluations; Learn-then-Test kept every promise. Code: github.com/pcbrom/typed-deciders-audit.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Setting thresholds with a statistical guarantee",
+  "use_cases": [
+   "threshold calibration",
+   "locale robustness checks"
+  ],
+  "url": "https://arxiv.org/abs/2610.36311",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Releasing the Inner Jev (OpenDecisions, DecisionBank)",
+  "org": "Harvard (Geuter, Cheng, Alvarez-Melis)",
+  "kind": "paper",
+  "category": "dataset",
+  "what": "Open instruction LLMs match Jev by reading answer-letter logits at the last token (Gemma 4 31B 79.6 vs Jev 80.1; 89.0 after LoRA). Releases a LoRA recipe, OpenDecisions (2,352 questions) and DecisionBank (261,561 decisions).",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Building your own decision model from an open LLM",
+  "use_cases": [
+   "training data for decision heads",
+   "capability scoring"
+  ],
+  "url": "https://arxiv.org/abs/2610.17205",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "JEV-as-a-Judge",
+  "org": "Carnegie Mellon University (Li, Miao, Krishnan, Padman)",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Uses Jev label probabilities as an LLM judge and escalates low-confidence verdicts to a reasoning judge; within 3 pts of GPT-6 at 0.36% of fee on extractive verdicts; cascade 0.9 pts above GPT-6 at 41% of fee.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Cheap LLM-as-judge with escalation",
+  "use_cases": [
+   "pairwise judging",
+   "eval cascades"
+  ],
+  "url": "https://arxiv.org/abs/2609.26550",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Jev in the Wild",
+  "org": "Sun Yat-sen University, CUHK",
+  "kind": "paper",
+  "category": "other",
+  "what": "Observational study of 2,170 GitHub projects that use Jev: attribute judgment 77%, scoring or ranking 52%, action selection 31%.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Seeing how teams use decision models",
+  "use_cases": [
+   "use-case inventory"
+  ],
+  "url": "https://arxiv.org/abs/2609.30216",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Evaluating Decision Models for Text Annotation in Computational Social Science",
+  "org": "NYU Abu Dhabi (Ibrahim, Zaki)",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Compares one commercial and two open decision models against 19 LLMs on 15 evaluation tasks (18 CSS tasks, 7,977 items): median -11.6 macro-F1 at 44x lower cost; routing low-confidence items to an LLM matches it at 1/4-1/2 cost.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Annotation pipelines with a first-pass decision model",
+  "use_cases": [
+   "text annotation",
+   "confidence routing"
+  ],
+  "url": "https://arxiv.org/abs/2609.24574",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "BTZSC",
+  "org": "Ilias Aarab",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "ICLR 2026 zero-shot text classification benchmark over 22 datasets and 38 checkpoints (NLI cross-encoders, embedders, rerankers, LLMs); Qwen3-Reranker-8B tops at macro-F1 0.72.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "Baseline zero-shot classifier choice before a decision model",
+  "use_cases": [
+   "zero-shot classifier selection"
+  ],
+  "url": "https://github.com/IliasAarab/btzsc",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "HelpSteer3",
+  "org": "NVIDIA",
+  "kind": "dataset",
+  "category": "dataset",
+  "what": "Dataset of 132,937 rows with 40,476 human preference pairs plus feedback, edit and principle subsets for training reward models.",
+  "license": "CC-BY-4.0",
+  "pricing": "free",
+  "best_for": "Training or fine-tuning reward and GenRM judges",
+  "use_cases": [
+   "reward model training",
+   "principle-based evaluation"
+  ],
+  "url": "https://huggingface.co/datasets/nvidia/HelpSteer3",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Decision 1.0: Towards Open Decision Foundation Models (Lux-9B)",
+  "org": "vLLM Semantic Router Project et al. (Liu, Chen et al.)",
+  "kind": "paper",
+  "category": "decision-api",
+  "what": "September 2026 paper releasing six open encoder and decoder decision models; Lux-9B scores 77.22% weighted overall. Authors report gaps in composition, transfer and calibration.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Background on the vLLM-SR decision model line",
+  "use_cases": [],
+  "url": "https://arxiv.org/abs/2611.18629",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Typed Decision Probabilities Can Fail Silently",
+  "org": "Yao et al.",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Tests 13 decision systems on synthetic tasks and ChaosNLI; three do worse than the base rate, and for one hosted service the better question type flipped between runs.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Re-validating noul vs choice framing on your own task",
+  "use_cases": [
+   "question-type validation"
+  ],
+  "url": "https://arxiv.org/abs/2611.40528",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Decision Models: An Introduction and Capability Evaluation",
+  "org": "Zhang and Qi",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Evaluates 11 configurations on 1,000 English and Chinese cases across nine task suites; StartLux Instant 95.1% at 0.072 s median; best 97.0%. Reproducibility zip on arXiv.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Bilingual capability comparison",
+  "use_cases": [],
+  "url": "https://arxiv.org/abs/2611.32368",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Labels Override Definitions in Jev-Style Typed Decision Models",
+  "org": "Azizi, Potraghloo, Pedram",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Open typed decision models follow option labels more than option definitions; neutral letters raised accuracy by about 0.15; gives a two-call test.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Designing choice option labels",
+  "use_cases": [
+   "prompt design for choice questions"
+  ],
+  "url": "https://arxiv.org/abs/2610.02586",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "S1-Evo: Experience-Guided Evidence Competition Attacks on Typed System-1 Decision Models",
+  "org": "Wang et al.",
+  "kind": "paper",
+  "category": "benchmark",
+  "what": "Self-evolving attack that perturbs untrusted fields: 71.99% mean attack success on jev-1.14 and up to 24% end-to-end agent violations.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Red-teaming decision gates that read untrusted input",
+  "use_cases": [
+   "red teaming"
+  ],
+  "url": "https://arxiv.org/abs/2611.16937",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "The Hitchhiker's Guide to System 1 Models: Fast Decision-Making Beyond LLMs",
+  "org": "Haggai Roitman",
+  "kind": "paper",
+  "category": "other",
+  "what": "Practitioner survey of System 1 decision models across five families, with calibration, System 1 plus System 2 cascades, a checklist and over 70 open reproductions.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Orientation for practitioners",
+  "use_cases": [],
+  "url": "https://arxiv.org/abs/2610.33775",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Benchmarking Open-Source Safety Guard Models (79k samples)",
+  "org": "Harsh, Sarmah, Pasquali",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Evaluates 14 open guard models on 79,331 samples mapped to 8 NIST categories; Qwen Guard 4B best recall (83.97%); Llama Guard 12B and gpt-oss-safeguard 20B miss up to 75%.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Guard recall comparison",
+  "use_cases": [
+   "guard model selection"
+  ],
+  "url": "https://arxiv.org/abs/2605.28830",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Multimodal RewardBench 2",
+  "org": "Hu, Askari-Hemmat, Hall, Dinan, Zettlemoyer, Ghazvininejad",
+  "kind": "benchmark",
+  "category": "benchmark",
+  "what": "Reward-model benchmark for multimodal outputs (revised January 2026): best open model Qwen3-VL-32B ~64%; Gemini 3 Pro 75-80%; GPT-5 and Gemini 2.5 Pro 66-75%; humans above 90%.",
+  "license": "unknown",
+  "pricing": "free",
+  "best_for": "Multimodal judge selection",
+  "use_cases": [
+   "VLM reward model selection"
+  ],
+  "url": "https://arxiv.org/abs/2512.16899",
+  "verify": "Weakened",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Thoughtworks Technology Radar: decision models (Assess)",
+  "org": "Thoughtworks",
+  "kind": "radar blip",
+  "category": "other",
+  "what": "Radar blip from 2026-11-04 that places decision models in Assess, names Jev, Laya, Nimble and Kev, and tells teams to set eval criteria before replacing LLM classification.",
+  "license": "n/a",
+  "pricing": "free",
+  "best_for": "Industry adoption signal",
+  "use_cases": [],
+  "url": "https://www.thoughtworks.com/radar/platforms/decision-models",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Jev Router",
+  "org": "TypeSafe AI",
+  "kind": "service",
+  "category": "router",
+  "what": "OpenRouter router that asks Jev to pick the model and reasoning effort for each request, trading quality, speed and cost.",
+  "license": "proprietary",
+  "pricing": "see OpenRouter",
+  "best_for": "routing prompts to a model tier on OpenRouter",
+  "use_cases": [
+   "cost-aware model routing",
+   "reasoning-effort selection"
+  ],
+  "url": "https://openrouter.ai/typesafe/jev-router",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "LightDecision-1",
+  "org": "LightDecision",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Open-vocabulary probabilistic multimodal decision model with open weights.",
+  "license": "MIT",
+  "pricing": "free, self-hosted",
+  "best_for": "self-hosted multimodal typed decisions",
+  "use_cases": [
+   "image and text classification with probabilities"
+  ],
+  "url": "https://github.com/LightDecision/lightdecision-1",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "Verdict (menu bar app)",
+  "org": "PyModel",
+  "kind": "library",
+  "category": "other",
+  "what": "macOS menu bar app that runs the Decider v1.3 decision model on Apple silicon and serves the Decisions API on localhost.",
+  "license": "MIT",
+  "pricing": "free",
+  "best_for": "local, offline decision calls on a Mac",
+  "use_cases": [
+   "local prototyping without API keys"
+  ],
+  "url": "https://github.com/PyModel/verdict",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "MedJev",
+  "org": "zfkarl (research)",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "System One vision-language decision model for fast medical image understanding.",
+  "license": "MIT",
+  "pricing": "free, self-hosted",
+  "best_for": "medical image triage research",
+  "use_cases": [
+   "medical image classification with probabilities"
+  ],
+  "url": "https://github.com/zfkarl/MedJev",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "VLX-Decide",
+  "org": "Om AI Lab",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision model for multimodal agents using a mixture-of-reasoning design.",
+  "license": "unknown",
+  "pricing": "free, self-hosted",
+  "best_for": "agent action choice from screenshots",
+  "use_cases": [
+   "multimodal agent next-action choice"
+  ],
+  "url": "https://github.com/om-ai-lab/VLX-Decide",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ },
+ {
+  "name": "awesome-decision-models",
+  "org": "AnotiaWang",
+  "kind": "dataset",
+  "category": "other",
+  "what": "Community curated list of decision models: hosted APIs, open weights, runtimes, SDKs, applications, benchmarks and papers.",
+  "license": "CC0-1.0",
+  "pricing": "free",
+  "best_for": "a wider link list without benchmarks",
+  "use_cases": [
+   "discovering more decision-model projects"
+  ],
+  "url": "https://github.com/AnotiaWang/awesome-decision-models",
+  "verify": "Verified",
+  "added": "2026-12-10"
+ }
+]

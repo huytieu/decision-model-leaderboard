@@ -108,6 +108,12 @@ def main():
         full.append(open(os.path.join(ROOT, 'data', 'dossier.md')).read())
     full += [entry_md(e) for e in entries]
     write('llms-full.txt', '\n'.join(full))
+    src = open(os.path.join(ROOT, 'web', 'index.html')).read()
+    head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            f'<link rel="canonical" href="{BASE}"><meta property="og:title" content="{NAME}"><meta property="og:url" content="{BASE}">'
+            '<meta property="og:description" content="Benchmarked list of decision models, reward models, LLM judges, guard classifiers and routers, with the best model per task.">'
+            f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt">')
+    write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
 
 

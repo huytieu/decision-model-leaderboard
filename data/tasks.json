@@ -1,1 +1,170 @@
-[]
+[
+ {
+  "task": "Duplicate-bug and repeat-finding merge",
+  "best": "SubQ Snap 1.3, closest 8 candidates, merge at p >= 0.65 (measured)",
+  "runner_up": "Liquid d1.3-ultra (OpenRouter fallback; Symmetry 86.2)",
+  "oss": "karpo-decision-31B or REAX-1.4 via Ollaya",
+  "why": "Snap: 0 wrong merges on 122 findings vs 10 for Jev. Wrong merges hide bugs, so precision rules.",
+  "measured": true
+ },
+ {
+  "task": "PR risk triage (which lane, needs deep review)",
+  "best": "Snap 1.3 on metadata questions (area, size, prod files, migrations)",
+  "runner_up": "Gemini Decision 1 (68% to 73% on diff pairs, measured)",
+  "oss": "vLLM-SR d3 or Strands Decider 31B",
+  "why": "Decision models fail at reading bugs out of code (Snap at chance, 26/60). Ask about properties of the change; send the p 0.3 to 0.7 band to a stronger reviewer.",
+  "measured": false
+ },
+ {
+  "task": "Test-failure triage (product bug, flaky, environment, test defect)",
+  "best": "Snap 1.3 choice question with neutral letter labels",
+  "runner_up": "Jev 1.14",
+  "oss": "karpo-decision-31B; fine-tuned DeBERTa-v3-large once 1k+ labels exist",
+  "why": "Snap won the live 3-way choice task (NLI 0.900, ECE 0.041). Neutral labels add about 0.15 (arXiv 2610.02586).",
+  "measured": false
+ },
+ {
+  "task": "Custom-policy text moderation",
+  "best": "Snap 1.3 (safety 0.917, Brier 0.055, measured)",
+  "runner_up": "Jev 1.14 (0.900, measured)",
+  "oss": "Shieldstral-1.0-3B (ToxicChat F1 84.1, policy in natural language)",
+  "why": "Gemini Decision 1 blocks harmful inputs with HTTP 400, so it cannot judge them.",
+  "measured": true
+ },
+ {
+  "task": "Standard harm moderation (fixed categories)",
+  "best": "OpenAI omni-moderation (free)",
+  "runner_up": "Azure AI Content Safety",
+  "oss": "Qwen3Guard-Gen-4B/8B (119 languages; best recall in the 79k study)",
+  "why": "A guard trained for harm beats a general decision model on known taxonomies and costs nothing.",
+  "measured": false
+ },
+ {
+  "task": "Image, audio or video moderation",
+  "best": "Gemini Decision 1",
+  "runner_up": "HeyGen Decision 1 Turbo",
+  "oss": "Clef-Omni (Apache-2.0); ShieldGemma 2 4B for images",
+  "why": "Only these take audio and video state. Check Gemini's input filter on your content first.",
+  "measured": false
+ },
+ {
+  "task": "Routing a prompt to a model tier",
+  "best": "OpenRouter Auto Router (Jev underneath, no fee)",
+  "runner_up": "Celeris-1.1 (61 ms, $14 per 1M tasks)",
+  "oss": "Arch-Router-1.5B, RouteLLM, vLLM-SR d3",
+  "why": "Latency and cost dominate. RouterBench shows predictive routers barely beat a fixed model, so measure the saving before adopting.",
+  "measured": false
+ },
+ {
+  "task": "Pairwise preference judging (A vs B)",
+  "best": "Snap 1.3 (0.967, ECE 0.010, 1.00 on llmbar adversarial, measured)",
+  "runner_up": "Jev 1.14 (0.967, ECE 0.039, measured)",
+  "oss": "Skywork-Reward-V2-Llama-3.1-8B (RB2 84.1, JudgeBench 80.0)",
+  "why": "Run each pair in both orders and average. Luna scored 0.50 on math-prm pairs.",
+  "measured": true
+ },
+ {
+  "task": "Claim verification against a source",
+  "best": "Snap 1.3 (NLI 0.900, measured)",
+  "runner_up": "Jev 1.14 (NLI 0.817)",
+  "oss": "MiniCheck-Flan-T5-Large (MIT), HHEM-2.1-Open, Granite Guardian 4.1 groundedness",
+  "why": "Entailment is the closest proxy task. Keep a verbatim-quote string check before the model; escalate the 0.3 to 0.7 band.",
+  "measured": true
+ },
+ {
+  "task": "Acceptance-criteria pre-gate",
+  "best": "Snap 1.3",
+  "runner_up": "Jev 1.14 via OpenRouter",
+  "oss": "GEV-26B-Decide (thinking on for low confidence)",
+  "why": "Same calibration argument. A full LLM review stays the gate; the decision model only orders the queue.",
+  "measured": false
+ },
+ {
+  "task": "Retrieval relevance and reranking",
+  "best": "Cohere Rerank v5.0-pro",
+  "runner_up": "Snap 1.3 noul as a keep/drop filter on the top-k",
+  "oss": "Qwen3-Reranker-4B/8B (BTZSC macro-F1 0.72, top zero-shot)",
+  "why": "Rerankers sort; a decision model answers \"is this chunk enough to answer?\" once candidates exist.",
+  "measured": false
+ },
+ {
+  "task": "Ordinal quality scoring (1 to 5 rubric)",
+  "best": "GPT-6 Luna Decisions (0.783 exact, Brier 0.363, measured)",
+  "runner_up": "Snap 1.3 (0.717, ECE 0.049, measured)",
+  "oss": "Prometheus 2 7B or Flow-Judge-v0.1 when a written rationale is needed",
+  "why": "MAE is 0.37 to 0.39 for all four, so use the expected score with a tolerance of one level.",
+  "measured": true
+ },
+ {
+  "task": "Agent next-action and tool-call gating",
+  "best": "Base Labs Bison 1 (When2Call 98.2%)",
+  "runner_up": "Liquid d1.3-ultra (96.7%) or Snap 1.3 (96.3%)",
+  "oss": "linne-oak 1.0 (step guard), Strands Decider 31B, Beveridge Pro-C-Web",
+  "why": "Jev (80.8%) and Gemini (75.2%) are weak here. Multi-step planning stays with an LLM (Jev ALFWorld 35%).",
+  "measured": false
+ },
+ {
+  "task": "Sentiment and intent classification at volume",
+  "best": "Snap 1.3 (sentiment 1.000, measured)",
+  "runner_up": "Perplexity Decider v1.3 (free) or Celeris ($14 per 1M tasks)",
+  "oss": "Fine-tuned DeBERTa-v3-large with labels; Laya or FastDecider-149M on CPU",
+  "why": "All four models score at least 0.967 on SST-2, so price and latency decide.",
+  "measured": true
+ },
+ {
+  "task": "Bulk rubric: hundreds of checks on one document",
+  "best": "Gemini Decision 1 (1,000 questions, input billed once)",
+  "runner_up": "OpenAI Decisions (400 questions, cache discount) or Morph Reflex (cached $0.002)",
+  "oss": "pplx-decider-v1.2 (reads all questions in one sequence)",
+  "why": "Avoid GLiDE here: it bills the state per question ($780 per 1M tasks).",
+  "measured": false
+ },
+ {
+  "task": "Very long documents (over 256k tokens)",
+  "best": "GPT-6 Luna Decisions (1.05M)",
+  "runner_up": "ScaleDown Classify-1 (1M) or Snap 1.3 (384k)",
+  "oss": "Bobcat 1.3 (98K-token contracts)",
+  "why": "Context limit decides. Expect weaker accuracy from Luna on reasoning-heavy questions.",
+  "measured": false
+ },
+ {
+  "task": "Prompt-injection and jailbreak screening",
+  "best": "Azure Prompt Shields",
+  "runner_up": "Shieldstral-1.0-3B self-hosted",
+  "oss": "Llama Prompt Guard 2 86M, HaloGuard 2.0 0.8B, LlamaFirewall",
+  "why": "S1-Evo shows decision models reading untrusted fields are attackable (71.99% on Jev), so a dedicated guard goes first.",
+  "measured": false
+ },
+ {
+  "task": "Annotation and tagging of analytics data (call notes, customer feedback)",
+  "best": "Databricks AI Decide inside the lakehouse",
+  "runner_up": "Snap 1.3 with low-confidence items routed to an LLM",
+  "oss": "Ollaya or `transformers serve` with d3",
+  "why": "Decision models trail the best LLM by a median 11.6 macro-F1 alone; the cascade matches the LLM at 1/4 to 1/2 the cost.",
+  "measured": false
+ },
+ {
+  "task": "Best-of-N and RLHF reward",
+  "best": "Skywork-Reward-V2-Llama-3.1-8B",
+  "runner_up": "Nemotron-70B-Reward (NIM)",
+  "oss": "Granite-3.3-8B-Math-PRM-v2 for step-level math and code",
+  "why": "A reward scalar ranks N answers to one prompt; this is a reward-model job.",
+  "measured": false
+ },
+ {
+  "task": "Questions that need live web facts",
+  "best": "Parallel Decisions Fast ($0.001 per request)",
+  "runner_up": "Gemini Decision 1 with web search ($0.014 add-on)",
+  "oss": "none found",
+  "why": "Only these ground the answer in current pages.",
+  "measured": false
+ },
+ {
+  "task": "EU-resident decisions",
+  "best": "Eden AI Clef or Microsoft decision-1 @eu",
+  "runner_up": "decisionmodels.io EU tier",
+  "oss": "Any Apache-2.0 model self-hosted in the EU",
+  "why": "Data zone rules the choice; accuracy is secondary.",
+  "measured": false
+ }
+]

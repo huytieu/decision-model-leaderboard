@@ -1,19 +1,51 @@
-# Decision models atlas
+# Decision Model Leaderboard
 
-A curated, benchmarked list of decision models (hosted APIs that answer typed questions with probabilities and no text) and the open-source work around them: reward models, LLM judges, guard classifiers, routers, typed-output libraries, datasets and benchmarks.
+A benchmarked list of **decision models**: hosted APIs that answer typed questions (yes/no, choice, score) with calibrated probabilities and no text. It also indexes the open-source work around them: reward models, LLM judges, guard classifiers, routers, typed-output libraries, datasets and benchmarks.
+
+**Site:** https://huytieu.github.io/decision-model-leaderboard/
+
+```bash
+npx decision-model-leaderboard pick "dedupe bug reports"
+npx decision-model-leaderboard list --category router
+OPENROUTER_API_KEY=... npx decision-model-leaderboard compare "This review is positive" --state "Battery died in two days."
+```
+
+## Live benchmark (2026-12-10)
+
+Same 60 public items per task, one question per call. Accuracy, with Brier score after the slash (lower is better).
+
+| Task | SubQ Snap 1.3 | TypeSafe Jev 1.14 | Gemini Decision 1 | GPT-6 Luna Decisions |
+|---|---|---|---|---|
+| Sentiment (SST-2) | **1.000** / .008 | .983 / .027 | .983 / .021 | .967 / .034 |
+| NLI (MNLI) | **.900** / .163 | .817 / .264 | .800 / .267 | .700 / .491 |
+| Preference (RewardBench) | **.967** / .056 | **.967** / .068 | .947 / .095 | .917 / .145 |
+| Star rating (Yelp 1-5) | .717 | .700 | .667 | **.783** |
+| Safety (ToxicChat) | **.917** / .055 | .900 / .060 | .833 / .103 | .783 / .161 |
+
+Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. The run cost USD 0.015 on OpenRouter. Harness, items and raw calls: [`bench/`](bench/). Full write-up: [`data/dossier.md`](data/dossier.md).
+
+## Contents
+
+- [`data/entries.json`](data/entries.json): 241 entries, each checked against its source.
+- [`data/tasks.json`](data/tasks.json): best pick, runner-up and open-source option for 21 tasks.
+- [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.
 
 ## How the list stays current
 
-A weekly GitHub Action (`.github/workflows/refresh.yml`, Monday 01:17 UTC) runs four steps and opens a pull request:
+| Workflow | When | What it does |
+|---|---|---|
+| `refresh.yml` | Mondays | Finds candidates on Hugging Face, GitHub, arXiv and OpenRouter, has a decision model screen them, checks links, lets Claude write entries, opens a PR |
+| `bench.yml` | Monthly | Reruns the benchmark on the fixed sample and opens a PR |
+| `issue-triage.yml` | New issue | A decision model labels the issue, flags duplicates and posts its probabilities |
+| `growth.yml` | Wednesdays | Decision models rank lists to submit to, threads worth a reply, and the week's post topic; output is an issue for a person to act on |
+| `pages.yml` | Push to main | Builds the site: one page per entry and task, `sitemap.xml`, `llms.txt`, `llms-full.txt` |
 
-1. `scripts/discover.py` pulls new candidates from Hugging Face, GitHub search, arXiv, the OpenRouter model list, the awesome-decision-models README, and vendor doc pages (a hash change flags a pricing or limits update).
-2. `scripts/triage.py` asks a decision model (`google/gemini-decision-1` through OpenRouter decisions) whether each candidate is in scope, notable, and which category fits. Spam and off-topic repos drop here.
-3. `scripts/linkcheck.py` re-checks every entry. Three failed weeks in a row mark a link dead.
-4. Claude (`anthropics/claude-code-action`) opens each accepted candidate, writes the entry, and updates hosted-model rows when a vendor page changed.
+This repo runs on the models it lists: every triage and ranking call above goes to the OpenRouter decisions endpoint, and the calls are logged so the agreement between models becomes more benchmark data.
 
-A human merges the PR. `pages.yml` then deploys `site/` to GitHub Pages.
+## Contributing
 
-## Secrets
+Open an issue with a link. A decision model triages it first and a person confirms. Corrections to numbers need a source link.
 
-- `OPENROUTER_API_KEY`: triage only. Calls `/api/alpha/decisions`, never chat models.
-- `ANTHROPIC_API_KEY`: the curation step.
+## License
+
+MIT for code. Data is CC BY 4.0.

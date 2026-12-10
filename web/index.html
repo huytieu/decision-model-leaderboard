@@ -1,0 +1,256 @@
+<title>Decision Model Leaderboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Benchmarked list of decision models (typed, calibrated answers with no text) plus reward models, LLM judges, guard classifiers and routers, with the best model per task.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Dataset","name":"Decision Model Leaderboard","description":"Catalog and live benchmark of decision models and the open-source tools around them.","url":"https://huytieu.github.io/decision-model-leaderboard/","license":"https://opensource.org/licenses/MIT","creator":{"@type":"Person","name":"Huy Tieu"},"distribution":[{"@type":"DataDownload","encodingFormat":"application/json","contentUrl":"https://huytieu.github.io/decision-model-leaderboard/entries.json"}]}</script>
+<style>
+/* VOICE work: newspaper graphics desk
+   IDEA a race results board: one row per event, each model a runner's dot on the same scale
+   PICTURE dot plot of accuracy per task, leader in blue, others grey
+   COLOUR white ground, black ink, metro blue #0a5cff lead, amber #ffb400 marker for measured picks
+   TYPE Figtree 800 display + Figtree text
+   LAYOUT laptop: title and figures left, chart right; phone: title, chart, figures */
+:root{color-scheme:light;--bg:#fff;--ink:#111418;--mute:#5d6573;--line:#e4e6eb;--soft:#f4f6f9;--acc:#0a5cff;--amb:#ffb400;--g1:#9aa3b2;--g2:#c3c9d3;--g3:#6f7887}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1116;--ink:#e9ecf1;--mute:#9aa3b2;--line:#262b34;--soft:#161a21;--acc:#5b8dff;--g1:#6f7887;--g2:#4a515d;--g3:#9aa3b2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.01em;margin:0 0 10px;font-weight:800}
+p{margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute);max-width:36em}
+a{color:var(--acc)}
+.top{display:grid;gap:32px}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin-top:22px}
+.fig b{display:block;font-size:clamp(26px,3.2vw,34px);font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.fig span{font-size:14px;color:var(--mute)}
+.chart{border-top:2px solid var(--ink);padding-top:10px}
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr);align-items:center;height:46px;border-bottom:1px solid var(--line)}
+.crow .t{font-weight:600;font-size:14px}
+.track{position:relative;height:100%;margin:0 14px}
+.dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--g2);border:2px solid var(--bg)}
+.dot.lead{background:var(--acc);width:18px;height:18px;margin:-9px 0 0 -9px;z-index:2}
+.dot.m1{background:var(--g3)}.dot.m2{background:var(--g1)}
+.axis{display:grid;grid-template-columns:7.5em minmax(0,1fr);font-size:13px;color:var(--mute)}
+.axis div{position:relative;height:20px;margin:0 14px}
+.axis i{position:absolute;transform:translateX(-50%);font-style:normal}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.note{font-size:14px;color:var(--mute)}
+.soft{background:var(--soft)}
+input[type=search]{font:inherit;font-size:16px;width:100%;max-width:520px;padding:11px 14px;border:1px solid var(--g1);border-radius:8px;background:var(--bg);color:var(--ink)}
+.task{display:grid;gap:4px 24px;padding:16px 0;border-bottom:1px solid var(--line)}
+@media(min-width:760px){.task{grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(0,5fr)}}
+.task h3{margin:0;font-size:17px}
+.task .k{font-size:13px;color:var(--mute);display:block}
+.mark{display:inline-block;font-size:12px;font-weight:600;background:var(--amb);color:#111;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.two{display:grid;gap:32px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.mech{display:grid;gap:10px;align-content:start}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--bg)}
+.box h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:600}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bar div{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar div i{display:block;height:100%;background:var(--acc)}
+.arrow{text-align:center;color:var(--mute);font-size:20px;line-height:1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.best td{font-weight:600}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tabs button,.chips button{font:inherit;font-size:14px;padding:7px 12px;border-radius:999px;border:1px solid var(--g1);background:var(--bg);color:var(--ink);cursor:pointer;min-height:36px}
+.tabs button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol.steps{padding-left:1.3em;max-width:52em}
+ol.steps li{margin:0 0 10px}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font-size:14px}
+.status{font-size:14px;color:var(--mute)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.crow,.axis{grid-template-columns:5.5em minmax(0,1fr)}}
+</style>
+
+<section class="band"><div class="wrap top">
+  <div>
+    <h1>Decision Model Leaderboard</h1>
+    <p class="lede">SubQ Snap 1.3 led or tied on 4 of 5 public tasks in a live run of 1,200 calls, and it was the fastest and best calibrated. GPT-6 Luna Decisions won only the star-rating task.</p>
+    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, and names the best pick for 21 tasks.</p>
+    <div class="figs">
+      <div class="fig"><b id="f-entries">241</b><span>models, tools and benchmarks</span></div>
+      <div class="fig"><b>0.900</b><span>Snap pooled accuracy, 300 items</span></div>
+      <div class="fig"><b>0.7 s</b><span>Snap median latency</span></div>
+      <div class="fig"><b>$0.015</b><span>OpenRouter bill for the whole run</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="chart" id="chart" aria-label="Accuracy by task and model"></div>
+    <div class="axis"><span></span><div id="axis"></div></div>
+    <div class="legend" id="legend"></div>
+    <p class="note">60 items per task, seed 42, run 2026-12-10. Ordinal is exact star match. Datasets: SST-2, MNLI, RewardBench, Yelp 1-5, ToxicChat.</p>
+  </div>
+</div></section>
+
+<section class="band soft" id="pick"><div class="wrap">
+  <h2>Best model by task</h2>
+  <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
+  <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
+  <div id="tasks"><p class="status">Loading tasks...</p></div>
+</div></section>
+
+<section class="band" id="what"><div class="wrap two">
+  <div>
+    <h2>What a decision model is</h2>
+    <p>A decision model answers a fixed question about a situation and says how sure it is. Think of a vending machine with labelled buttons: you put in the situation, it lights each button with a percentage, and it writes no essay. You get the answer in about a second and pay a fraction of a cent.</p>
+    <p>You send a <b>state</b> (text, JSON, and for some models images or audio) plus named questions of three types. A <b>noul</b> question returns the probability a statement is true. A <b>choice</b> question returns a probability per option. A <b>score</b> question returns a distribution over ordered levels.</p>
+    <p>The probabilities are the product. A threshold such as "merge if p is 0.65 or more" only works when 0.9 confidence is right about 90% of the time, so check Brier score and calibration error (ECE) on your own data.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Neighbour</th><th>Returns</th><th>Use it instead when</th></tr></thead>
+      <tbody>
+        <tr><td>Chat LLM with JSON</td><td>Generated label, uncalibrated confidence</td><td>The task needs an explanation or several reasoning steps</td></tr>
+        <tr><td>Reward model</td><td>One scalar per response</td><td>Ranking N answers to one prompt for best-of-N or RLHF</td></tr>
+        <tr><td>Guard classifier</td><td>Safe or unsafe plus a category</td><td>Harm or prompt-injection screening on a known taxonomy</td></tr>
+        <tr><td>Reranker</td><td>Relative relevance score</td><td>Sorting many documents for one query</td></tr>
+        <tr><td>Fine-tuned classifier</td><td>Label probabilities</td><td>You have thousands of labelled examples and fixed labels</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="mech" aria-label="Example request and answer">
+    <div class="box"><h4>State</h4>"The battery died after two days and support never replied."</div>
+    <div class="arrow">↓</div>
+    <div class="box"><h4>Questions</h4>
+      <div>noul: <i>This review is positive.</i></div>
+      <div>choice: <i>Which team owns this?</i> hardware, support, billing</div>
+      <div>score: <i>How angry is the customer?</i> 1 to 5</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="box"><h4>Answers (probabilities, no text)</h4>
+      <div class="bar"><span>positive</span><div><i style="width:2.6%"></i></div><span>0.03</span></div>
+      <div class="bar"><span>hardware</span><div><i style="width:61%"></i></div><span>0.61</span></div>
+      <div class="bar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
+      <div class="bar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
+      <div class="bar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
+      <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer. The other bars show the answer shape.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band soft" id="bench"><div class="wrap">
+  <h2>Live benchmark</h2>
+  <p class="note">Each hosted model answered the same 60 public items per task, one question per call. Lower Brier and ECE mean better calibrated probabilities.</p>
+  <div class="tabs" id="btabs"></div>
+  <div class="scroll"><table class="stack" id="btable"></table></div>
+  <p class="note" id="bq"></p>
+</div></section>
+
+<section class="band" id="catalog"><div class="wrap">
+  <h2>Catalog</h2>
+  <p class="note">Every row was checked against its source by an independent verifier on 2026-12-10. "Weakened" means one field could not be confirmed.</p>
+  <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
+  <div class="chips" id="chips"></div>
+  <p class="status" id="ccount"></p>
+  <div class="scroll"><table class="stack" id="ctable"></table></div>
+</div></section>
+
+<section class="band soft" id="procedure"><div class="wrap two">
+  <div>
+    <h2>Choosing a tool</h2>
+    <ol class="steps">
+      <li>Needs text, an explanation or multi-step reasoning: use a chat LLM.</li>
+      <li>Thousands of labelled examples and fixed labels: fine-tune a classifier such as DeBERTa-v3-large.</li>
+      <li>Ranking many candidates by relevance: use a reranker.</li>
+      <li>Harm or prompt-injection screening: use a guard classifier.</li>
+      <li>Scoring N answers to train or select a policy: use a reward model.</li>
+      <li>A bounded label, score or choice, under a second, at volume: use a decision model. Start with Snap 1.3; keep Jev 1.14 or Liquid d1.3-ultra as fallback.</li>
+      <li>Label 100 to 300 of your own items before you trust a threshold, and send the 0.3 to 0.7 band to a stronger model.</li>
+      <li>Untrusted text in the state: put a guard or a fixed check in front.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Use it from a terminal</h2>
+    <pre>npx decision-model-leaderboard pick "dedupe bug reports"
+npx decision-model-leaderboard list --category router
+OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
+  "This review is positive" --state "Battery died in two days."</pre>
+    <p>The list refreshes every week. A GitHub Action finds new candidates, a decision model screens out off-topic ones, and a person merges the update. The benchmark reruns monthly on the same sample.</p>
+    <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> · <a href="llms.txt">llms.txt</a> · <a href="entries.json">entries.json</a></p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues.</div></footer>
+
+<script>
+{
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODELS = [
+  ['subq-snap-1.3','Snap 1.3','lead'],
+  ['typesafe/jev-1.14','Jev 1.14','m1'],
+  ['google/gemini-decision-1','Gemini Decision 1','m2'],
+  ['openai/gpt-6-luna-decisions','GPT-6 Luna Decisions','']
+];
+const TASKS = {sentiment:'Sentiment', nli:'NLI', preference:'Preference', ordinal:'Star rating', safety:'Safety'};
+const LO = 0.6, HI = 1.0, pos = v => ((v - LO) / (HI - LO) * 100).toFixed(2) + '%';
+const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
+
+function chart(b) {
+  const cell = (m, t) => b.cells.find(c => c.model === m && c.task === t);
+  document.getElementById('chart').innerHTML = Object.entries(TASKS).map(([t, name]) =>
+    `<div class="crow"><span class="t">${name}</span><div class="track">${MODELS.map(([id, label, cls]) => {
+      const c = cell(id, t); if (!c) return '';
+      return `<span class="dot ${cls}" style="left:${pos(c.accuracy)}" title="${esc(label)}: ${c.accuracy.toFixed(3)}"></span>`;
+    }).join('')}</div></div>`).join('');
+  document.getElementById('axis').innerHTML = [0.6, 0.7, 0.8, 0.9, 1.0].map(v => `<i style="left:${pos(v)}">${v.toFixed(1)}</i>`).join('');
+  const col = {lead:'var(--acc)', m1:'var(--g3)', m2:'var(--g1)', '':'var(--g2)'};
+  document.getElementById('legend').innerHTML = MODELS.map(([, l, c]) => `<span><i style="background:${col[c]}"></i>${esc(l)}</span>`).join('');
+  const tabs = document.getElementById('btabs');
+  tabs.innerHTML = Object.entries(TASKS).map(([t, n], i) => `<button type="button" data-t="${t}" aria-pressed="${i === 0}">${n}</button>`).join('');
+  const show = t => {
+    tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t));
+    const rows = b.cells.filter(c => c.task === t).sort((x, y) => y.accuracy - x.accuracy);
+    const f = (v, d = 3) => v == null ? '-' : Number(v).toFixed(d);
+    document.getElementById('btable').innerHTML = `<thead><tr><th>Model</th><th>Accuracy</th>${t === 'ordinal' ? '<th>MAE</th>' : ''}<th>Brier</th><th>ECE</th><th>p50 s</th><th>Answered</th></tr></thead><tbody>` +
+      rows.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${c.n_answered}/${c.n_items}</td></tr>`).join('') + '</tbody>';
+    const q = b.questions[t];
+    document.getElementById('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions}`;
+  };
+  tabs.onclick = e => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };
+  show('sentiment');
+}
+
+function tasks(list) {
+  const box = document.getElementById('tasks'), q = document.getElementById('tq');
+  const render = () => {
+    const w = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = list.filter(t => w.every(x => (t.task + ' ' + t.why + ' ' + t.best).toLowerCase().includes(x)));
+    box.innerHTML = rows.length ? rows.map(t => `<div class="task"><div><h3>${esc(t.task)}${t.measured ? '<span class="mark">measured</span>' : ''}</h3></div>
+      <div><span class="k">Best</span>${esc(t.best)}<span class="k" style="margin-top:6px">Runner-up</span>${esc(t.runner_up)}</div>
+      <div><span class="k">Open source</span>${esc(t.oss)}<span class="k" style="margin-top:6px">Why</span>${esc(t.why)}</div></div>`).join('')
+      : '<p class="status">No task matches. Try fewer words.</p>';
+  };
+  q.oninput = render; render();
+}
+
+function catalog(list) {
+  document.getElementById('f-entries').textContent = list.length;
+  const cats = ['all', ...Object.entries(list.reduce((a, e) => (a[e.category] = (a[e.category] || 0) + 1, a), {})).sort((a, b) => b[1] - a[1]).map(([c]) => c)];
+  let cat = 'all';
+  const chips = document.getElementById('chips'), q = document.getElementById('cq');
+  chips.innerHTML = cats.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === 'all'}">${esc(c.replace(/-/g, ' '))}</button>`).join('');
+  const render = () => {
+    const w = q.value.toLowerCase();
+    const rows = list.filter(e => (cat === 'all' || e.category === cat) && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for}`.toLowerCase().includes(w)));
+    document.getElementById('ccount').textContent = `${rows.length} of ${list.length} entries`;
+    document.getElementById('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Type</th><th>License</th><th>What it does</th></tr></thead><tbody>' +
+      rows.map(e => `<tr><td data-l="Name"><a href="${esc(e.url)}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Type" style="white-space:nowrap">${esc(e.category)}</td><td data-l="License">${esc(e.license)}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+  };
+  chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
+  q.oninput = render; render();
+}
+
+get('bench-results.json').then(chart).catch(() => { document.getElementById('chart').textContent = 'Benchmark data did not load.'; });
+get('tasks.json').then(tasks).catch(() => { document.getElementById('tasks').textContent = 'Task data did not load.'; });
+get('entries.json').then(l => catalog(l.filter(e => e.verify !== 'Falsified'))).catch(() => { document.getElementById('ccount').textContent = 'Catalog data did not load.'; });
+}
+</script>

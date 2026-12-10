@@ -4,3 +4,4 @@ __pycache__/
 data/dogfood-log.jsonl
 data/candidates.json
 data/accepted.json
+site/
