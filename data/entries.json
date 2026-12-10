@@ -190,6 +190,26 @@
   "area": "Hosted decision APIs"
  },
  {
+  "name": "GLiDE (27B / 9B / 2B / 0.8B / 0.4B)",
+  "org": "Fastino",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "what": "Decision models distilled from reasoning teachers that return a probability for every option of every question in one pass.",
+  "license": "other (fastino-community)",
+  "pricing": "free weights; Fastino hosted API at $0.04 per 1M input",
+  "best_for": "Strong family across sizes: 27B 73.37, 9B 62.48, 2B 43.22, 0.8B 35.91, 0.4B 33.59 balanced_skill; 27B 112 ms median on DI 0.3.1 (RTX PRO 6000)",
+  "use_cases": [
+   "classification",
+   "routing",
+   "scoring"
+  ],
+  "url": "https://huggingface.co/fastino/GLiDE-27B",
+  "verify": "Verified",
+  "added": "2026-12-10",
+  "hf": "https://huggingface.co/fastino/GLiDE-27B",
+  "area": "Open decision models"
+ },
+ {
   "name": "Celeris-1.1 Decision",
   "org": "Celeris",
   "kind": "hosted-api",
@@ -789,26 +809,6 @@
   "verify": "Verified",
   "added": "2026-12-10",
   "hf": "https://huggingface.co/tardellirs/duumvir-decider",
-  "area": "Open decision models"
- },
- {
-  "name": "GLiDE (27B / 9B / 2B / 0.8B / 0.4B)",
-  "org": "Fastino",
-  "kind": "open-weights",
-  "category": "decision-api",
-  "what": "Decision models distilled from reasoning teachers that return a probability for every option of every question in one pass.",
-  "license": "other (fastino-community)",
-  "pricing": "free weights; Fastino hosted API at $0.04 per 1M input",
-  "best_for": "Strong family across sizes: 27B 73.37, 9B 62.48, 2B 43.22, 0.8B 35.91, 0.4B 33.59 balanced_skill; 27B 112 ms median on DI 0.3.1 (RTX PRO 6000)",
-  "use_cases": [
-   "classification",
-   "routing",
-   "scoring"
-  ],
-  "url": "https://huggingface.co/fastino/GLiDE-27B",
-  "verify": "Verified",
-  "added": "2026-12-10",
-  "hf": "https://huggingface.co/fastino/GLiDE-27B",
   "area": "Open decision models"
  },
  {
@@ -3063,7 +3063,12 @@
   "repo": "lm-sys/RouteLLM",
   "stars": 5757,
   "pushed_at": "2024-08-10",
-  "area": "Classification & routing"
+  "area": "Classification & routing",
+  "source_list": "OmniJev/awesome-jev-gallery",
+  "alt_urls": [
+   "https://arxiv.org/abs/2406.18665"
+  ],
+  "paper": "https://arxiv.org/abs/2406.18665"
  },
  {
   "name": "LLMRouter",
@@ -3135,7 +3140,13 @@
   "repo": "dottxt-ai/outlines",
   "stars": 16040,
   "pushed_at": "2026-12-01",
-  "area": "SDKs & integrations"
+  "area": "SDKs & integrations",
+  "source_list": "OmniJev/awesome-jev-gallery",
+  "website": "https://dottxt-ai.github.io/outlines/",
+  "alt_urls": [
+   "https://arxiv.org/abs/2307.09702"
+  ],
+  "paper": "https://arxiv.org/abs/2307.09702"
  },
  {
   "name": "Guidance",
@@ -3261,7 +3272,13 @@
   "repo": "stanfordnlp/dspy",
   "stars": 39467,
   "pushed_at": "2026-12-09",
-  "area": "SDKs & integrations"
+  "area": "SDKs & integrations",
+  "source_list": "OmniJev/awesome-jev-gallery",
+  "website": "https://dspy.ai/",
+  "alt_urls": [
+   "https://arxiv.org/abs/2310.03714"
+  ],
+  "paper": "https://arxiv.org/abs/2310.03714"
  },
  {
   "name": "OpenAI Evals",
@@ -3477,7 +3494,12 @@
   "repo": "meta-llama/PurpleLlama",
   "stars": 4511,
   "pushed_at": "2026-12-08",
-  "area": "Verification & guardrails"
+  "area": "Verification & guardrails",
+  "source_list": "OmniJev/awesome-jev-gallery",
+  "alt_urls": [
+   "https://arxiv.org/abs/2312.06674"
+  ],
+  "paper": "https://arxiv.org/abs/2312.06674"
  },
  {
   "name": "net:cal",
@@ -4555,7 +4577,7 @@
   "url": "https://github.com/OmniJev/flide",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
+  "source_list": "OmniJev/awesome-jev-gallery, andyrewlee/awesome-system-one, AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
   "repo": "OmniJev/flide",
   "website": "https://flide.org",
   "stars": 611,
@@ -5407,22 +5429,26 @@
  {
   "name": "VideoJev",
   "org": "MCG-NJU",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"System One Model for Video Understanding and Interaction\".",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "area": "Open decision models",
+  "what": "Jev-inspired System One models score temporal membership and multiple-choice answers for several queries over one shared video prefix, then decode scores into intervals.",
   "license": "unknown",
   "pricing": "unknown",
-  "best_for": "calibration & research",
+  "best_for": "open decision models",
   "use_cases": [],
-  "url": "https://arxiv.org/abs/2610.18615",
+  "url": "https://github.com/MCG-NJU/VideoJev",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
+  "source_list": "andyrewlee/awesome-system-one, AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools, OmniJev/awesome-jev-gallery",
   "repo": "MCG-NJU/VideoJev",
-  "hf": "https://huggingface.co/ZhuYuhan/VideoJev-4B",
   "stars": 330,
-  "pushed_at": "2026-10-18"
+  "pushed_at": "2026-10-18",
+  "hf": "https://huggingface.co/ZhuYuhan/VideoJev-4B",
+  "alt_urls": [
+   "https://arxiv.org/abs/2610.18615"
+  ],
+  "paper": "https://arxiv.org/abs/2610.18615"
  },
  {
   "name": "Dwight 4B",
@@ -5461,21 +5487,25 @@
  {
   "name": "VerdictAD",
   "org": "sgstq0811",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"VerdictAD: Few-Shot Anomaly Detection via Decision-Guided Refinement\".",
+  "kind": "open-weights",
+  "category": "decision-api",
+  "area": "Open decision models",
+  "what": "Training-free few-shot industrial anomaly detection from the paper VerdictAD: Few-Shot Anomaly Detection via Decision-Guided Refinement: the open Jev-style model Clef-Flash 9B answers Noul questions.",
   "license": "unknown",
   "pricing": "unknown",
-  "best_for": "calibration & research",
+  "best_for": "open decision models",
   "use_cases": [],
-  "url": "https://arxiv.org/abs/2611.02654",
+  "url": "https://github.com/sgstq0811/VerdictAD-Jev-AD",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
+  "source_list": "cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools, OmniJev/awesome-jev-gallery",
   "repo": "sgstq0811/VerdictAD-Jev-AD",
   "stars": 20,
-  "pushed_at": "2026-11-18"
+  "pushed_at": "2026-11-18",
+  "alt_urls": [
+   "https://arxiv.org/abs/2611.02654"
+  ],
+  "paper": "https://arxiv.org/abs/2611.02654"
  },
  {
   "name": "Valen",
@@ -6114,22 +6144,26 @@
  {
   "name": "JevGPT",
   "org": "sunyasheng",
-  "kind": "paper",
+  "kind": "library",
   "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Thinking Fast and Slow in Autonomous Research\".",
+  "area": "Agent decisions",
+  "what": "Research agent from the paper JevGPT: Thinking Fast and Slow in Autonomous Research and successor of Jev Deep Research: GPT-5.5 plans the research; in BrowseComp-Plus QA.",
   "license": "unknown",
   "pricing": "unknown",
-  "best_for": "calibration & research",
+  "best_for": "agent decisions",
   "use_cases": [],
-  "url": "https://arxiv.org/abs/2610.18272",
+  "url": "https://github.com/sunyasheng/JevGPT",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
+  "source_list": "AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools, OmniJev/awesome-jev-gallery",
   "repo": "sunyasheng/JevGPT",
-  "website": "https://sunyasheng.github.io/projects/JevGPT",
   "stars": 66,
-  "pushed_at": "2026-11-08"
+  "pushed_at": "2026-11-08",
+  "website": "https://sunyasheng.github.io/projects/JevGPT",
+  "alt_urls": [
+   "https://arxiv.org/abs/2610.18272"
+  ],
+  "paper": "https://arxiv.org/abs/2610.18272"
  },
  {
   "name": "Sedum",
@@ -6595,20 +6629,23 @@
   "kind": "benchmark",
   "category": "eval-harness",
   "area": "Evaluation & benchmarks",
-  "what": "Typed-decision benchmark with medium and hard sets of 80 situations and 293 questions each, an open runtime and a leaderboard from Hanno Labs; the dataset card scores Jev 1.13 next to frontier LLMs.",
+  "what": "Scores Jev Noul, Choice, and Score answers on pinned document-grounded tasks, counting malformed probability distributions as misses so model comparisons remain reproducible.",
   "license": "unknown",
   "pricing": "unknown",
   "best_for": "evaluation & benchmarks",
   "use_cases": [],
-  "url": "https://huggingface.co/datasets/akhilaaa3/decision-bench",
+  "url": "https://github.com/Hanno-Labs/decision-bench",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery, andyrewlee/awesome-system-one",
+  "source_list": "andyrewlee/awesome-system-one, yibie/awesome-jev, v-modal/awesome-jev-tools, OmniJev/awesome-jev-gallery",
   "repo": "Hanno-Labs/decision-bench",
-  "hf": "https://huggingface.co/datasets/akhilaaa3/decision-bench",
   "stars": 6,
   "pushed_at": "2026-10-09",
-  "archived": true
+  "archived": true,
+  "hf": "https://huggingface.co/datasets/akhilaaa3/decision-bench",
+  "alt_urls": [
+   "https://huggingface.co/datasets/akhilaaa3/decision-bench"
+  ]
  },
  {
   "name": "jev-research-eval",
@@ -7124,42 +7161,50 @@
  {
   "name": "GLiNER",
   "org": "urchade",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Generalist Model for Named Entity Recognition using Bidirectional Transformer\".",
+  "kind": "benchmark",
+  "category": "eval-harness",
+  "area": "Evaluation & benchmarks",
+  "what": "You name the entity types at inference time.",
   "license": "unknown",
   "pricing": "unknown",
-  "best_for": "calibration & research",
+  "best_for": "evaluation & benchmarks",
   "use_cases": [],
-  "url": "https://arxiv.org/abs/2311.08526",
+  "url": "https://github.com/urchade/GLiNER",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
+  "source_list": "andyrewlee/awesome-system-one, OmniJev/awesome-jev-gallery",
   "repo": "urchade/GLiNER",
-  "hf": "https://huggingface.co/urchade/gliner_multi",
   "stars": 4354,
-  "pushed_at": "2026-11-11"
+  "pushed_at": "2026-11-11",
+  "hf": "https://huggingface.co/urchade/gliner_multi",
+  "alt_urls": [
+   "https://arxiv.org/abs/2311.08526"
+  ],
+  "paper": "https://arxiv.org/abs/2311.08526"
  },
  {
   "name": "GLiClass",
-  "org": "Knowledgator",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Generalist Lightweight Model for Sequence Classification Tasks\".",
+  "org": "knowledgator",
+  "kind": "benchmark",
+  "category": "eval-harness",
+  "area": "Evaluation & benchmarks",
+  "what": "Zero-shot classifier over labels given at inference time, in one forward pass.",
   "license": "unknown",
   "pricing": "unknown",
-  "best_for": "calibration & research",
+  "best_for": "evaluation & benchmarks",
   "use_cases": [],
-  "url": "https://arxiv.org/abs/2508.07662",
+  "url": "https://github.com/knowledgator/gliclass",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
-  "repo": "Knowledgator/GLiClass",
-  "hf": "https://huggingface.co/knowledgator/gliclass-modern-base-v3.0",
+  "source_list": "andyrewlee/awesome-system-one, OmniJev/awesome-jev-gallery",
+  "repo": "knowledgator/gliclass",
   "stars": 598,
-  "pushed_at": "2026-12-09"
+  "pushed_at": "2026-12-09",
+  "hf": "https://huggingface.co/knowledgator/gliclass-modern-base-v3.0",
+  "alt_urls": [
+   "https://arxiv.org/abs/2508.07662"
+  ],
+  "paper": "https://arxiv.org/abs/2508.07662"
  },
  {
   "name": "monoBERT",
@@ -7195,25 +7240,6 @@
   "verify": "Listed",
   "added": "2026-12-10",
   "source_list": "OmniJev/awesome-jev-gallery"
- },
- {
-  "name": "Llama Guard",
-  "org": "meta-llama",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"LLM-based Input-Output Safeguard for Human-AI Conversations\".",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "calibration & research",
-  "use_cases": [],
-  "url": "https://arxiv.org/abs/2312.06674",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
-  "repo": "meta-llama/PurpleLlama",
-  "stars": 4511,
-  "pushed_at": "2026-12-08"
  },
  {
   "name": "GPT-4 Technical Report",
@@ -7302,65 +7328,6 @@
   "added": "2026-12-10",
   "source_list": "OmniJev/awesome-jev-gallery",
   "website": "https://www.inceptionlabs.ai/introducing-mercury"
- },
- {
-  "name": "Outlines (dottxt-ai)",
-  "org": "dottxt-ai",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Efficient Guided Generation for Large Language Models\".",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "calibration & research",
-  "use_cases": [],
-  "url": "https://arxiv.org/abs/2307.09702",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
-  "repo": "dottxt-ai/outlines",
-  "website": "https://dottxt-ai.github.io/outlines/",
-  "stars": 16040,
-  "pushed_at": "2026-12-01"
- },
- {
-  "name": "DSPy (stanfordnlp)",
-  "org": "stanfordnlp",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Compiling Declarative Language Model Calls into Self-Improving Pipelines\".",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "calibration & research",
-  "use_cases": [],
-  "url": "https://arxiv.org/abs/2310.03714",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
-  "repo": "stanfordnlp/dspy",
-  "website": "https://dspy.ai/",
-  "stars": 39467,
-  "pushed_at": "2026-12-09"
- },
- {
-  "name": "RouteLLM (lm-sys)",
-  "org": "lm-sys",
-  "kind": "paper",
-  "category": "other",
-  "area": "Calibration & research",
-  "what": "\"Learning to Route LLMs with Preference Data\".",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "calibration & research",
-  "use_cases": [],
-  "url": "https://arxiv.org/abs/2406.18665",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "OmniJev/awesome-jev-gallery",
-  "repo": "lm-sys/RouteLLM",
-  "stars": 5757,
-  "pushed_at": "2024-08-10"
  },
  {
   "name": "OpenAI Structured Outputs",
@@ -9188,25 +9155,6 @@
   "pushed_at": "2026-12-07"
  },
  {
-  "name": "VideoJev (MCG-NJU)",
-  "org": "MCG-NJU",
-  "kind": "open-weights",
-  "category": "decision-api",
-  "area": "Open decision models",
-  "what": "Jev-inspired System One models score temporal membership and multiple-choice answers for several queries over one shared video prefix, then decode scores into intervals.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "open decision models",
-  "use_cases": [],
-  "url": "https://github.com/MCG-NJU/VideoJev",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one, AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "MCG-NJU/VideoJev",
-  "stars": 330,
-  "pushed_at": "2026-10-18"
- },
- {
   "name": "Wald-26B-A4B",
   "org": "org2ai",
   "kind": "open-weights",
@@ -9853,25 +9801,6 @@
   "repo": "Davipar/djev-dev",
   "stars": 198,
   "pushed_at": "2026-09-19"
- },
- {
-  "name": "Flide (OmniJev)",
-  "org": "OmniJev",
-  "kind": "library",
-  "category": "typed-output-lib",
-  "area": "Inference engines & runtimes",
-  "what": "Open inference engine for decision models from the OmniJev team.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "inference engines & runtimes",
-  "use_cases": [],
-  "url": "https://github.com/OmniJev/Flide",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one, AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "OmniJev/Flide",
-  "stars": 611,
-  "pushed_at": "2026-12-07"
  },
  {
   "name": "hunch",
@@ -11958,7 +11887,7 @@
   "url": "https://github.com/wiktorb2004/llama-index-jev",
   "verify": "Listed",
   "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one",
+  "source_list": "andyrewlee/awesome-system-one, AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
   "repo": "wiktorb2004/llama-index-jev",
   "stars": 8,
   "pushed_at": "2026-11-26"
@@ -12143,44 +12072,6 @@
   "archived": true
  },
  {
-  "name": "GLiClass (knowledgator)",
-  "org": "knowledgator",
-  "kind": "benchmark",
-  "category": "eval-harness",
-  "area": "Evaluation & benchmarks",
-  "what": "Zero-shot classifier over labels given at inference time, in one forward pass.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "evaluation & benchmarks",
-  "use_cases": [],
-  "url": "https://github.com/knowledgator/gliclass",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one",
-  "repo": "knowledgator/gliclass",
-  "stars": 598,
-  "pushed_at": "2026-12-09"
- },
- {
-  "name": "GLiNER (urchade)",
-  "org": "urchade",
-  "kind": "benchmark",
-  "category": "eval-harness",
-  "area": "Evaluation & benchmarks",
-  "what": "You name the entity types at inference time.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "evaluation & benchmarks",
-  "use_cases": [],
-  "url": "https://github.com/urchade/GLiNER",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one",
-  "repo": "urchade/GLiNER",
-  "stars": 4354,
-  "pushed_at": "2026-11-11"
- },
- {
   "name": "GLiNER2",
   "org": "fastino-ai",
   "kind": "benchmark",
@@ -12338,26 +12229,6 @@
   "verify": "Listed",
   "added": "2026-12-10",
   "source_list": "andyrewlee/awesome-system-one"
- },
- {
-  "name": "DecisionBench (Hanno-Labs)",
-  "org": "Hanno-Labs",
-  "kind": "benchmark",
-  "category": "eval-harness",
-  "area": "Evaluation & benchmarks",
-  "what": "Scores Jev Noul, Choice, and Score answers on pinned document-grounded tasks, counting malformed probability distributions as misses so model comparisons remain reproducible.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "evaluation & benchmarks",
-  "use_cases": [],
-  "url": "https://github.com/Hanno-Labs/decision-bench",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "andyrewlee/awesome-system-one, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "Hanno-Labs/decision-bench",
-  "stars": 6,
-  "pushed_at": "2026-10-09",
-  "archived": true
  },
  {
   "name": "DecisionPivot",
@@ -15940,25 +15811,6 @@
   "pushed_at": "2026-11-12"
  },
  {
-  "name": "LlamaIndex Jev",
-  "org": "WiktorB2004",
-  "kind": "library",
-  "category": "typed-output-lib",
-  "area": "SDKs & integrations",
-  "what": "Unofficial LlamaIndex adapter where Jev `Score`s each retrieved passage and `Choice`/`Noul` selects the query engine.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "sdks & integrations",
-  "use_cases": [],
-  "url": "https://github.com/WiktorB2004/llama-index-jev",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "WiktorB2004/llama-index-jev",
-  "stars": 8,
-  "pushed_at": "2026-11-26"
- },
- {
   "name": "swift-typesafe",
   "org": "ainame",
   "kind": "library",
@@ -16166,25 +16018,6 @@
   "repo": "aifabrice/jev-rag",
   "stars": 24,
   "pushed_at": "2026-11-15"
- },
- {
-  "name": "JevGPT (sunyasheng)",
-  "org": "sunyasheng",
-  "kind": "library",
-  "category": "other",
-  "area": "Agent decisions",
-  "what": "Research agent from the paper JevGPT: Thinking Fast and Slow in Autonomous Research and successor of Jev Deep Research: GPT-5.5 plans the research; in BrowseComp-Plus QA.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "agent decisions",
-  "use_cases": [],
-  "url": "https://github.com/sunyasheng/JevGPT",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "AnotiaWang/awesome-decision-models, cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "sunyasheng/JevGPT",
-  "stars": 66,
-  "pushed_at": "2026-11-08"
  },
  {
   "name": "Jev Web Analyzer",
@@ -20724,25 +20557,6 @@
   "added": "2026-12-10",
   "source_list": "cobanov/awesome-jev",
   "hf": "https://huggingface.co/MachineFi/Trio-Spark-DI"
- },
- {
-  "name": "VerdictAD (sgstq0811)",
-  "org": "sgstq0811",
-  "kind": "open-weights",
-  "category": "decision-api",
-  "area": "Open decision models",
-  "what": "Training-free few-shot industrial anomaly detection from the paper VerdictAD: Few-Shot Anomaly Detection via Decision-Guided Refinement: the open Jev-style model Clef-Flash 9B answers Noul questions.",
-  "license": "unknown",
-  "pricing": "unknown",
-  "best_for": "open decision models",
-  "use_cases": [],
-  "url": "https://github.com/sgstq0811/VerdictAD-Jev-AD",
-  "verify": "Listed",
-  "added": "2026-12-10",
-  "source_list": "cobanov/awesome-jev, yibie/awesome-jev, v-modal/awesome-jev-tools",
-  "repo": "sgstq0811/VerdictAD-Jev-AD",
-  "stars": 20,
-  "pushed_at": "2026-11-18"
  },
  {
   "name": "Convex Decision Evals",
