@@ -13,7 +13,8 @@ NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quality import stats as quality_stats
-import shop, layout
+import shop, layout, listing
+import urllib.parse
 Q = quality_stats()
 QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
            f"areas set by two decision models with {Q['agree_pct']}% agreement.")
@@ -36,6 +37,15 @@ def write(rel, text):
 def page(title, desc, path, body, ld):
     """Light content page (entries, team hubs): the shared template in layout.py."""
     return layout.doc_page(title, desc, path, body, ld=ld, md_alt=True, kind='article', base=BASE)
+
+
+def claim_block(e):
+    """Claim or edit: a prefilled GitHub edit request, or an email for people without GitHub."""
+    name = e['name']
+    gh = 'https://github.com/' + layout.REPO + '/issues/new?' + urllib.parse.urlencode({'template': 'add-entry.yml', 'title': f'Edit: {name}', 'name': name, 'url': e.get('url') or ''})
+    mail = listing.mailto(f'Edit: {name}', f'Entry: {BASE}models/{slug(name)}/\n\nWhat should change (link, description, area, licence), or: I run this project and want to claim the entry.\n')
+    return (f'<div class="claim"><h2>Claim or edit this entry</h2><p>Run this project, or spotted a wrong line? <a href="{esc(gh)}">Send an edit request on GitHub</a> '
+            f'or <a href="{esc(mail)}">email it</a>. Edits are free and reviewed within 7 days. <a href="{BASE}list/">List another project</a>.</p></div>')
 
 
 def entry_md(e):
@@ -197,6 +207,7 @@ def main():
         body = (f"<h1>{esc(e['name'])}</h1><p class=lede>{esc(e.get('what'))}</p><table>{facts}</table>"
                 + (f'<h2>Use cases</h2><ul>{uses}</ul>' if uses else '')
                 + f"<p><a href=\"{esc(e['url'] if str(e['url']).startswith(('http://', 'https://')) else '#')}\" rel=nofollow>Official page</a></p>"
+                + claim_block(e)
                 + ('<h2>Others in this area</h2><ul>' + ''.join(
                     f"<li><a href=\"{BASE}models/{slug(p['name'])}/\">{esc(p['name'])}</a>: {esc(str(p.get('what', ''))[:140])}</li>" for p in peers) + '</ul>' if peers else ''))
         typ = 'Dataset' if e.get('kind') in ('dataset', 'benchmark') else 'SoftwareApplication'
@@ -212,6 +223,8 @@ def main():
         shutil.copytree(os.path.join(ROOT, 'web', 'sponsor'), os.path.join(SITE, 'sponsor'), dirs_exist_ok=True)
     shop_urls, shop_llms = shop.build(SITE, BASE, entries, tasks, bench, write)
     urls += shop_urls
+    write('list/index.html', listing.page(BASE, layout.areas()))
+    urls.append(BASE + 'list/')
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
           + '\n'.join(f'<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>' for u in urls) + '\n</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
@@ -244,7 +257,7 @@ def main():
             f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt"><script src="{BASE}assets/track.js" defer></script>'
             f'<meta property="og:image" content="{BASE}og/home.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}og/home.png">')
     import home  # the first screen: proof numbers, model cards, jobs strip
-    src = home.render(src, arena)
+    src = home.render(src, arena, entries, layout.areas(), datetime.date.fromisoformat(TODAY))
     src = src.replace('{{ENTRY_COUNT}}', f'{len(entries):,}').replace('{{AREA_COUNT}}', str(len(areas)))
     src = re.sub(r'<title>[^<]*</title>', f'<title>{layout.title(NAME)}</title>', src, 1)
     src, links = layout.apply_shell(src, BASE, SITE)  # shared header and footer, CSS and JS as cached files

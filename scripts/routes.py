@@ -14,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import layout
+import layout, directory
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
@@ -85,8 +85,20 @@ def survival_html(arena):
             f'<table><thead><tr><th>Knight</th>{"".join(f"<th>{esc(n)}</th>" for n in TASKS.values())}</tr></thead><tbody>{rows}</tbody></table>')
 
 
+ENTRIES = []
+
+
+def dir_block(s, route):
+    """The directory section is on home and /catalog/ only. /catalog/ gets the h1 and the all-names list; every other shell page drops the block."""
+    if route == 'catalog':
+        s = s.replace('<h2 id="dir-h" class="dh">Directory</h2>', '<h1 id="dir-h" class="dh">Directory</h1>', 1)
+        return s.replace('<!--DIR-ALL-->', directory.all_by_area(ENTRIES) if ENTRIES else '', 1)
+    return re.sub(r'<!--DIR-->.*?<!--/DIR-->', '', s, flags=re.S)
+
+
 def route_page(src, depth, route, title, desc, path, body, og, task='', attrs=''):
     root = '../' * depth
+    src = dir_block(src, route)
     page_title = layout.title(title)  # one '| decision.land' suffix on every title
     s = src.replace('<html lang="en">', f'<html lang="en" data-root="{root}" data-route="{route}" data-task="{task}"{attrs}>', 1)
     s = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{BASE}{path}">', s, 1)
@@ -102,6 +114,8 @@ def route_page(src, depth, route, title, desc, path, body, og, task='', attrs=''
     if route == 'office':  # the readable page sits under the live office, so the building stays the first screen
         pre = f'<section class="band pre" id="pre"><div class="wrap"><h2>{esc(title)}</h2>{body}<p><a href="{root}">Back to the office building</a></p></div></section>'
         return s.replace('<section class="band" id="realm"', pre + '<section class="band" id="realm"', 1)
+    if route == 'catalog':  # the directory is the first thing on the page and carries the h1
+        return s.replace('</header>', '</header>', 1)
     pre = f'<section class="band pre" id="pre"><div class="wrap"><h1>{esc(title)}</h1>{body}<p><a href="{root}">Back to the office</a></p></div></section>'
     return s.replace('</header>', '</header>' + pre, 1)
 
@@ -232,13 +246,15 @@ def images(arena, entries, lands):
 def main():
     src = open(os.path.join(SITE, 'index.html')).read()
     arena, entries, tasks = jload('arena.json', {}), jload('entries.json', []), jload('tasks.json', [])
+    global ENTRIES
+    ENTRIES = entries
     lands = json.load(open(os.path.join(ROOT, 'web', 'assets', 'realm.json'))).get('lands', [])
     images(arena, entries, lands)
     pages = [('realm', 'Play mode: the realm of decision models', 'Walk the realm, meet four knights that are decision models, and take on quests.', '<p>Play mode: walk the realm with the arrow keys or by tapping. Each land is an area of the catalog; the knights are four decision models.</p>', 'home.png'),
              ('arena', 'Arena: duel replays of four decision models', 'Watch four decision models duel on real benchmark items, and share a duel.', arena_html(arena), 'duel-sentiment.png'),
              ('quests', 'Quest board: which decision model for which job', 'Jobs a coding agent hands to a decision model, with the model to call for each one.', quests_html(tasks), 'home.png'),
              ('library', f'Library: {len(entries):,} decision-model projects', 'The full catalog of decision models and the open-source tools around them, by area.', library_html(entries), 'home.png'),
-             ('catalog', f'Catalog: {len(entries):,} decision models and tools', 'Search every decision model, judge, guard, router and library we track, and the best model per task.', f'<p>{len(entries):,} entries. Search by name or purpose, filter by area, or read the best model for each task.</p>', 'home.png'),
+             ('catalog', f'Directory: {len(entries):,} open decision projects', 'Search and filter every open decision project: libraries, open-weights models, hosted APIs and benchmarks. Free to list.', f'<p>{len(entries):,} entries. Search by name or purpose, filter by area, or read the best model for each task.</p>', 'home.png'),
              ('benchmark', 'Benchmark: four decision models on 1,200 public items', 'Accuracy, calibration, latency and cost of four decision models on the same public items.', '<p>Accuracy, Brier score, calibration error, latency and cost per model and task, from the 2026-12-10 run.</p>', 'home.png'),
              ('install', 'Install: give your agent the decision-model list', 'Add the decision-models MCP server to Claude Code, Cursor, Codex, Gemini CLI, VS Code and more.', '<p>One step per agent. The MCP server gives your agent six tools to pick and call a decision model.</p>', 'home.png'),
              ('learn', 'What a decision model is', 'A decision model answers a fixed question with probabilities and writes no text. How it compares with chat LLMs, reward models and classifiers.', '<p>The long answer: request shape, question types, and when to use something else.</p>', 'home.png'),

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Listing is free: open a pull request or the "Add an entry" form and it is reviewed in the normal queue.
-        The $29 fee buys speed (live within 48 hours) and a slot in the New this week strip. It never buys rank, a "best" pick or different wording. No payment is taken here. Prefer email? tqhuy1991@gmail.com
+        The $29 fee buys speed (live within 48 hours) and a slot in the New this week strip. It never buys rank, a "best" pick or different wording. No payment is taken here. Prefer email? hello@decision.land
   - type: input
     id: url
     attributes: { label: Link, placeholder: "https://github.com/owner/repo" }

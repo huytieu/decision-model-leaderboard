@@ -386,15 +386,15 @@ def advertise_page(base, ads, t):
         sl = by.get(k, [])
         if not sl: continue
         name, what = KIND[k]
-        free = sum(1 for x in sl if not x['sponsor'])
         book = issue_url('ad-booking.yml', f'Ad booking: {sl[0]["id"]}', {'slot': sl[0]['id']})
         cards.append(f'<section class="offer" id="{k}"><div class="top"><h3>{esc(name)}</h3><div class="price">${sl[0]["price_usd_month"]} <small>per month</small></div></div>'
                   f'<p>{esc(what)}</p><div class="duel" style="background:#f6f9ff">{mock_svg(k)}</div>'
-                  f'<p class="small">Creative: {esc(sl[0]["size"])}. {free} of {len(sl)} open.</p>'
-                  f'<div class="btns"><a class="btn primary buy" data-offer="ad_{k}" href="{esc(book)}">Book a {esc(name.lower())}, ${sl[0]["price_usd_month"]}/mo</a></div>'
-                  f'<div class="notlive" id="nl-ad_{k}" hidden><p><b>Booking is by invoice. Open the booking issue or email, and Decision Land replies with an invoice before the slot goes live.</b></p>'
-                  f'<div class="btns"><a class="btn y" data-track="waitlist" data-product="ad_{k}" href="{esc(book)}">Open the booking issue</a>'
-                  f'<a class="btn" data-track="waitlist" data-product="ad_{k}-email" href="mailto:{EMAIL}?subject=decision.land%20ad%3A%20{esc(k)}">Email {EMAIL}</a></div></div></section>')
+                  f'<p class="small">Creative: {esc(sl[0]["size"])}.</p>'
+                  f'<div class="btns"><a class="btn primary" data-track="waitlist" data-product="ad_{k}" href="{esc(book)}">Book a {esc(name.lower())}, ${sl[0]["price_usd_month"]}/mo</a></div></section>')
+    feat = (f'<section class="offer flag" id="featured"><div class="top"><h3>Featured in the directory</h3><div class="price">$49 <small>per month</small></div></div>'
+            f'<p>One of 3 slots in the Sponsored row at the top of the directory, on the home page and on /catalog/. Slots rotate.</p>'
+            f'<div class="btns"><a class="btn primary" data-track="waitlist" data-product="ad_featured" href="{base}list/#featured">Book a featured slot, $49/mo</a></div></section>')
+    cards.insert(0, feat)
     v, p, st, npm = t.get('visits'), t.get('picks'), t.get('stars'), t.get('npm_week')
     num = lambda x: 'not available' if x is None else f'{x:,}'
     small = (v or 0) < 5000
@@ -403,20 +403,18 @@ def advertise_page(base, ads, t):
                     f"<tr><td>Picks shown</td><td>{num(p)}</td></tr><tr><td>GitHub stars</td><td>{num(st)}</td></tr>"
                     f"<tr><td>npm downloads, last 7 days</td><td>{num(npm)}</td></tr></table></div>"
                     f"<p class=small>Visits come from public no-cookie counters, so they include bots that run JavaScript. We do not sell impressions: the price is per month, whatever the traffic.</p>")
-    rows = ''.join(f"<tr><td><code>{esc(x['id'])}</code></td><td>{esc(x['location'])}</td><td>${x['price_usd_month']}</td><td>{'Open' if not x['sponsor'] else 'Booked to ' + esc(x['ends'])}</td></tr>" for x in ads['slots'])
     rules = ''.join(f'<li>{esc(r)}</li>' for r in ads['rules'])
-    body = f"""<h1>Advertise in the office</h1>
-<p class="lede">Rent a sponsored slot in the office building or on Main Street, where visitors look for the right decision model for a job. Each floor is a team and each room holds a few jobs, the same map as the office on the home page, so a room slot reaches people working on those jobs. Main Street holds small businesses, one shop each.</p>
-<div class="proof">Launch offer: {esc(ads['launch_offer'])} Billed monthly by invoice. Sponsored slots never touch picks, results or rankings.</div>
+    body = f"""<h1>Advertise</h1>
+<div class="offer flag"><h2>Just want your project listed?</h2><p>Listing in the directory is free and reviewed within 7 days. Ads are for a place at the top.</p>
+<div class="btns"><a class="btn primary" href="{base}list/">List your project, free</a></div></div>
+<p class="lede">Rent a Sponsored place in the directory, or a sign, poster, shelf or window in the office building and on Main Street, where visitors look for the right decision model for a job.</p>
+<div class="proof">To book: open the booking form on any slot, or email <a href="mailto:{layout.CONTACT}?subject=decision.land%20ad">{layout.CONTACT}</a>. Decision Land replies with an invoice before the slot goes live, billed monthly. {esc(ads['launch_offer'])} Sponsored slots never touch picks, results or rankings.</div>
 <h2>Slots</h2><div class="cols"><div>{''.join(cards[0::2])}</div><div>{''.join(cards[1::2])}</div></div>
 <h2>Rules</h2><ul>{rules}</ul>
 <p>Empty slots show a house ad, "Your tool here", that links to this page.</p>
-<h2>Free listing</h2><p>Any open-source project can sit on its room shelf for free: <a href="https://github.com/{REPO}/issues/new?template=add-entry.yml">add it to the catalog</a> or open a pull request. A paid shelf spot only moves a box to the featured place with a label. It never changes rank or a best pick.</p>
 <h2>Traffic</h2>{traffic_html}
-<h2>All slots</h2><p>Machine-readable: <a href="{base}ads.json">/ads.json</a>. Agents can book with the MCP tool <code>request_service</code>, type <code>ad_slot</code>.</p>
-<div class=tbl><table><tr><th>Slot id</th><th>Where</th><th>Price</th><th>Status</th></tr>{rows}</table></div>
-{FAKE_DOOR_JS}"""
-    return shell(base, 'Advertise | decision.land', 'Sponsored slots in the decision.land office and Main Street, from $29 a month. Always labelled, never on picks or results.', 'advertise/', body)
+<p class="small">Slot ids and status, machine-readable: <a href="{base}ads.json">/ads.json</a>. Agents can book with the MCP tool <code>request_service</code>, type <code>ad_slot</code>.</p>"""
+    return shell(base, 'Advertise | decision.land', 'A Sponsored place in the directory ($49 a month) or a sign, poster or shelf in the office, from $29 a month. Always labelled, never on picks or results.', 'advertise/', body)
 
 
 def llms_lines(base):

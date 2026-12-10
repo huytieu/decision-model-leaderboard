@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Slots and prices: https://decision.land/advertise/ . Every paid slot is labelled "Sponsored", must fit the job of its room or street, and never appears on pick cards, battle results, rankings or best picks. One sponsor per slot. Decision Land can refuse any ad.
-        Payment is by invoice: Decision Land replies with one before the slot goes live. The first 10 sponsors pay half for their first month. Prefer email? tqhuy1991@gmail.com
+        Payment is by invoice: Decision Land replies with one before the slot goes live. The first 10 sponsors pay half for their first month. Prefer email? hello@decision.land
         Listing an open-source project on its room shelf stays free through a pull request.
   - type: input
     id: slot

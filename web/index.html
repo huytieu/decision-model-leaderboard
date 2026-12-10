@@ -457,7 +457,7 @@ a.more{font-weight:600}
 .jobs li.all a{justify-content:center;align-items:center;text-align:center;font-size:18px;font-weight:700;color:var(--ink)}
 </style>
 
-<a class="btn skip" href="#jobs">Skip to the jobs</a>
+<a class="btn skip" href="#directory">Skip to the directory</a>
 <nav class="nav" aria-label="Sections">
   <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Land</span></a>
   <div class="links">
@@ -469,51 +469,29 @@ a.more{font-weight:600}
 <header class="band hero2" id="top" data-on="home"><aside class="wcol wl" aria-label="Try a decision yourself"></aside><aside class="wcol wr" aria-label="Try a decision yourself"></aside><div class="wrap">
   {{HOME_HERO}}
   <div class="cta1" id="cta1">
-    <fieldset class="agents"><legend>1. Pick your coding agent</legend>{{AGENT_PICKER}}</fieldset>
+    <fieldset class="agents"><legend>Pick your coding agent</legend>{{AGENT_PICKER}}</fieldset>
     <div class="cmdbox"><code id="cmdprev"></code><button type="button" class="cpy" id="cmdcopy" aria-label="Copy the command" title="Copy"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h9v10h-2V3H5zM2 4h9v11H2zm2 2v7h5V6z"/></svg></button></div>
+    <p class="ctalead">Finds the LLM calls you're overpaying for</p>
     <button type="button" class="btn primary big" id="addagent">Copy the Claude Code command</button>
-    <p class="ctasub">Finds the LLM calls you're overpaying for</p>
     <div class="addmsg" id="addmsg" aria-live="polite" hidden></div>
+    <p class="how1">How it works: paste it into your agent, ask which calls only pick between options, and get each one with a model, a threshold and the cost per call. <a href="install/">Other agents</a></p>
   </div>
 </div></header>
 
-<section class="band alt" id="jobs" aria-labelledby="jobs-h" data-on="home"><div class="wrap">
-  <h2 id="jobs-h">The pick for your job</h2>
-  <p class="note">Real inbox items, real answers from all four models.</p>
-  {{HOME_JOBS}}
-</div></section>
-<section class="band" id="how" aria-labelledby="how-h" data-on="home"><div class="wrap">
-  <h2 id="how-h">How it works</h2>
-  <ol class="how3">
-    <li><canvas class="hsp" width="16" height="16" data-o="15" aria-hidden="true"></canvas><b>Add it to your agent</b><span>One line for Claude Code:</span><code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code><a href="install/">Other agents &rarr;</a></li>
-    <li><canvas class="hsp" width="16" height="16" data-o="14" aria-hidden="true"></canvas><b>Ask which calls can move</b><span>"Which LLM calls in this repo only make a yes/no or pick-one decision?"</span></li>
-    <li><canvas class="hsp" width="16" height="16" data-o="16" aria-hidden="true"></canvas><b>Get the list</b><span>Each call with the model to use, its threshold, its measured accuracy and the cost per call.</span></li>
-  </ol>
-</div></section>
-
-<section class="band alt" id="teaser" aria-labelledby="teaser-h" data-on="home"><div class="wrap">
-  <h2 id="teaser-h">See it work</h2>
-  <a class="teaser" href="office/"><img src="assets/office-teaser.png" alt="The decision office: nine floors of teams and ten shops on Main Street, each with its pile of work" loading="lazy"><span class="btn">Open the office &rarr;</span></a>
-  <p><a href="arena/">Play the arena &rarr;</a></p>
-</div></section>
-
-<section class="band" id="closing" data-on="home"><div class="wrap closing">
-  <p>Free and open source. Pro reports and sponsored runs on <a href="pricing/">Pricing</a>.</p>
-  <button type="button" class="btn primary big" id="addagent2">Copy the Claude Code command</button><p class="ctasub">Finds the LLM calls you're overpaying for. <a href="#top">Change agent</a></p>
-  <div class="addmsg" id="addmsg2" aria-live="polite" hidden></div>
-</div></section>
+{{DIRECTORY}}
+{{HOME_TILES}}
 <div id="sections" tabindex="-1"></div>
 <section class="band" id="usecases" data-on="use-cases"><div class="wrap">
   <h2>Use cases by team</h2>
   <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
   <div class="chips" id="uchips"></div>
   <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
-</div></section><section class="band alt" id="pick" data-on="catalog"><div class="wrap">
+</div></section><section class="band alt" id="pick" data-on="catalog-legacy"><div class="wrap">
   <h2>Best model by task</h2>
   <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
   <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
   <div id="tasks"><p class="status">Loading tasks...</p></div>
-</div></section><section class="band" id="catalog" data-on="catalog library" aria-labelledby="catalog-h"><div class="wrap">
+</div></section><section class="band" id="catalog" data-on="library" aria-labelledby="catalog-h"><div class="wrap">
   <h2 id="catalog-h">Library catalog</h2>
   <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
   <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
@@ -693,7 +671,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <div class="frame lineup" id="lineup" aria-label="The four knights and their pooled accuracy"></div>
     <p class="note lineup-cap">Pooled accuracy over 300 public items each, live run on 2026-12-10. SubQ Snap 1.3 led or tied on 4 of 5 tasks and was the fastest; GPT-6 Luna won star rating.</p>
   </div>
-</div></section><section class="band alt" id="gallery" data-on="projects"><div class="wrap">
+</div></section><section class="band vendors" id="vendors" data-on="benchmark"><div class="wrap"><h2>The four decision models</h2>{{VENDOR_CARDS}}</div></section><section class="band alt" id="gallery" data-on="projects"><div class="wrap">
   <h2>Hall of projects</h2>
   <p class="note">The champions of the hosted APIs, the most starred open decision models and runtimes, and the top project of each other land. Select a card for details.</p>
   <div class="gallery" id="cards"><p class="status">Loading projects...</p></div>
@@ -1855,7 +1833,7 @@ function catalog(list) {
   more.onclick = () => { limit += 200; render(); };
   chk.onchange = () => { checkedOnly = chk.checked; limit = 100; render(); };
   q.oninput = () => { limit = 100; render(); }; render();
-  catalogArea = setArea;
+  catalogArea = a => { const s = String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80); location.href = ROOT + 'catalog/' + (s ? '?area=' + s : ''); };
 }
 
 /* ===== use cases ===== */

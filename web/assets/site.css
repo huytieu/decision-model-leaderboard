@@ -21,3 +21,6 @@ html[data-route=catalog] .nav [data-k=dir],html[data-route=use-cases] .nav [data
 main.wrap{padding-top:20px}
 .nav .links{mask-image:none;-webkit-mask-image:none}
 .nav .brand span{text-transform:none;letter-spacing:0;font-size:11px;font-family:var(--px)}
+/* entry profile: claim or edit */
+.claim{border-top:2px solid var(--L,#c9cde0);margin-top:24px;padding-top:12px;font-size:14px}
+.claim h2{margin:0 0 6px;font-size:13px}

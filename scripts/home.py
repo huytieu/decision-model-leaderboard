@@ -114,9 +114,9 @@ def hero(F):
                  f'<p class="try">{vlink(m, "Try it")}</p></div></li>' for m in MODELS)
     proof = (f'${fc["judge_cost_per_1m"]:,} is GPT-4 at list price for one million MT-bench verdicts. Jev 1.14 gave the same verdict on {jev["agreement"]:.0f}% of {fc["cases"]} of them, billed at ${jev["cost_per_1m"]:.2f} per million.')
     lk = lambda t: f'<a class="src" href="{SRC}" title="{esc(proof)}" rel="noopener">{t}</a>'
-    return (f'<h1 id="h1">Pay {lk("$" + format(jev["cost_per_1m"], ".0f"))}, not {lk("$" + format(fc["judge_cost_per_1m"], ","))}, for a million AI judgments</h1>'
-            '<p class="lede">A decision model is a small AI that only picks from options you give it, and tells you how sure it is.</p>'
-            f'<ul class="mcards" aria-label="The four decision models we measured">{li}</ul>')
+    h1 = (f'<h1 id="h1">Pay {lk("$" + format(jev["cost_per_1m"], ".0f"))}, not {lk("$" + format(fc["judge_cost_per_1m"], ","))}, for a million AI judgments</h1>'
+          '<p class="lede">A decision model is a small AI that only picks from options you give it, and tells you how sure it is.</p>')
+    return h1, f'<ul class="mcards" aria-label="The four decision models we measured">{li}</ul>'
 
 
 SCENE = {'support-desk': 'support', 'trust-and-safety': 'moderation', 'qa-lab': 'qa', 'accounts': 'finance', 'online-shop': 'shop'}
@@ -164,6 +164,27 @@ def jobs(F):
     return f'<ul class="jobs">{"".join(rows)}</ul>{costs}'
 
 
+TILE_JOBS = [('Support inbox', 'Email and message triage (priority, needs a reply)'), ('Refunds', 'E-commerce return-reason classification'),
+             ('On-call alerts', 'Log and alert triage (actionable, severity, owner)'), ('Duplicate bugs', 'Duplicate-bug and repeat-finding merge'),
+             ('Receipts', 'Receipt and invoice sorting for bookkeeping (category, deductible, duplicate)'), ('Review triage', 'Restaurant and hotel review triage (complaint, praise, urgent)')]
+
+
+def tiles():
+    """One row of three entry points under the directory: jobs, the office, the benchmark."""
+    slug = lambda t: re.sub(r'[^a-z0-9]+', '-', str(t).lower()).strip('-')[:80]
+    tasks = {t['task'] for t in json.load(open(os.path.join(ROOT, 'data', 'tasks.json')))}
+    n = len(tasks)
+    chips = ''.join(f'<a href="tasks/{slug(t)}/">{esc(lab)}</a>' for lab, t in TILE_JOBS if t in tasks)
+    return ('<section class="band alt" id="entry" data-on="home" aria-label="Other ways in"><div class="wrap"><div class="tiles">'
+            f'<div class="tile"><h3>Find the model for your job</h3><p>{n} jobs, each with a measured pick.</p>'
+            '<form action="use-cases/" method="get" role="search"><label class="sr" for="jq">Search jobs</label><input type="search" id="jq" name="q" placeholder="refund emails, fake reviews...">'
+            '<button class="btn sm" type="submit">Search</button></form>'
+            f'<div class="jchips">{chips}</div></div>'
+            '<a class="tile" href="office/"><h3>Play the office</h3><img src="assets/office-teaser.png" alt="The decision office: nine floors of teams and ten shops on Main Street" width="640" height="96"><span class="go">Open the office &rarr;</span></a>'
+            '<a class="tile" href="benchmark/"><h3>See the benchmark</h3><p>Four decision models on the same public items: accuracy, calibration, latency and cost per call.</p><span class="go">Open the benchmark &rarr;</span></a>'
+            '</div></div></section>')
+
+
 def wset(room, si, n=8):
     ri = json.load(open(os.path.join(ROOT, 'data', 'room-items.json')))['rooms'][room]['sets'][si]
     q = ri['question']; keys = [str(o) for o in q['options']]; short = q.get('short') or q.get('labels') or {}
@@ -199,9 +220,13 @@ def widgets(arena):
     return W
 
 
-def render(src, arena=None):
+def render(src, arena=None, entries=None, areas=None, today=None):
+    import directory
     F = facts()
-    return (src.replace('{{HOME_HERO}}', hero(F)).replace('{{HOME_JOBS}}', jobs(F)).replace('{{AGENT_PICKER}}', agent_picker()).replace('{{TASK_COUNT}}', str(len(json.load(open(os.path.join(ROOT, 'data', 'tasks.json'))))))
+    h1, cards = hero(F)
+    d = directory.section(entries or [], areas or [], today, directory.asset_version()) if entries else ''
+    return (src.replace('{{HOME_HERO}}', h1).replace('{{VENDOR_CARDS}}', cards).replace('{{DIRECTORY}}', d).replace('{{HOME_TILES}}', tiles())
+            .replace('{{AGENT_PICKER}}', agent_picker()).replace('{{TASK_COUNT}}', str(len(json.load(open(os.path.join(ROOT, 'data', 'tasks.json'))))))
             .replace('{{SHOW_VENDOR_LOGOS}}', 'true' if SHOW_VENDOR_LOGOS else 'false')
             .replace('{{VENDORS_JSON}}', json.dumps([dict(VENDOR[m], logo=f'assets/vendor/brand/{VENDOR[m]["logo"]}') for m in MODELS_KN]))
             .replace('{{WIDGETS_JSON}}', json.dumps(widgets(arena), separators=(',', ':')).replace('</', '<\\/')))
