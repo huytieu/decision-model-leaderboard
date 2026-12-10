@@ -228,6 +228,8 @@ def main():
             '<meta property="og:description" content="The decision-model list to give your coding agent: which model to call for each job, with live benchmarks and an MCP server.">'
             f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt"><script src="{BASE}assets/track.js" defer></script>'
             f'<meta property="og:image" content="{BASE}og/home.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}og/home.png">')
+    import home  # the first screen: proof numbers, model cards, jobs strip
+    src = home.render(src)
     src = src.replace('{{ENTRY_COUNT}}', f'{len(entries):,}').replace('{{AREA_COUNT}}', str(len(areas)))
     write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')

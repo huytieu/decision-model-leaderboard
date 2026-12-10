@@ -1,0 +1,53 @@
+{
+ "note": "Replays of real LLM call sites by decide-anything. Decision-model cost is billed cost (Snap: input tokens at $0.04 per 1M); the original judge cost is an estimate at list price from characters / 4.",
+ "replays": {
+  "FastChat": {
+   "source": "FastChat.md",
+   "judge": "gpt-4",
+   "judge_cost_per_1m": 36101,
+   "cases": 150,
+   "models": {
+    "typesafe/jev-1.14": {
+     "agreement": 75.3,
+     "cost_per_1m": 39.31
+    },
+    "openai/gpt-6-luna-decisions": {
+     "agreement": 74.0,
+     "cost_per_1m": 71.2
+    },
+    "google/gemini-decision-1": {
+     "agreement": 72.0,
+     "cost_per_1m": 71.71
+    },
+    "subq-snap-1.3": {
+     "agreement": 70.0,
+     "cost_per_1m": 27.92
+    }
+   }
+  },
+  "self-instruct": {
+   "source": "self-instruct.md",
+   "judge": "davinci",
+   "judge_cost_per_1m": 18340,
+   "cases": 175,
+   "models": {
+    "subq-snap-1.3": {
+     "agreement": 95.4,
+     "cost_per_1m": 4.35
+    },
+    "google/gemini-decision-1": {
+     "agreement": 95.4,
+     "cost_per_1m": 11.47
+    },
+    "typesafe/jev-1.14": {
+     "agreement": 92.6,
+     "cost_per_1m": 12.56
+    },
+    "openai/gpt-6-luna-decisions": {
+     "agreement": 16.0,
+     "cost_per_1m": 18.07
+    }
+   }
+  }
+ }
+}

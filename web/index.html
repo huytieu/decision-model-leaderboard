@@ -49,7 +49,7 @@ canvas{image-rendering:pixelated}
 .nav .brand{display:flex;align-items:center;gap:10px;font-family:var(--px);font-size:11px;color:var(--ink);text-decoration:none;white-space:nowrap}
 .nav .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1;mask-image:linear-gradient(90deg,#000 88%,transparent)}
 .nav .links a{flex:none;font-family:var(--ui);font-size:14px;color:var(--ink);text-decoration:none;padding:8px 10px;white-space:nowrap}
-.nav .links a:hover{background:var(--Y)}
+.nav .links a:hover{background:var(--Y)}@media(max-width:480px){.nav .links a{padding:8px 5px;font-size:12px}.nav .brand span{display:none}}
 @media(max-width:700px){.nav .brand span{display:none}}
 
 .hero{display:grid;gap:28px;align-items:center}
@@ -351,21 +351,174 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .svq{margin:0 0 8px;padding:8px 10px;border:3px solid var(--ink);background:var(--W);font-size:14px;min-height:3em}.svq b{font-family:var(--ui);font-weight:400;font-size:12px}
 .sr{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hero2{padding-top:clamp(18px,4vw,44px);padding-bottom:clamp(18px,4vw,40px)}
+.hero2 h1{font-size:clamp(20px,3.4vw,40px);margin:0 0 10px;max-width:22ch}
+.hero2 .lede{font-size:clamp(16px,1.8vw,20px);margin:0 0 16px;max-width:60ch}
+.mcards{list-style:none;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mcard{display:flex;gap:10px;align-items:flex-start;border:3px solid var(--ink);background:var(--W);padding:10px;box-shadow:3px 3px 0 var(--ink)}
+.mcard .msp{width:40px;height:40px;flex:none;image-rendering:pixelated}
+.mcard h3{font-size:12px;margin:0 0 4px;line-height:1.3}.mcard h3 small{display:block;font-family:var(--ui);font-weight:400;font-size:12px;color:var(--mute)}
+.mcard p{margin:0;font-size:13px;line-height:1.35}.mcard .bf{font-weight:600;margin-bottom:4px}.mcard .num b{font-family:var(--px);font-weight:400;font-size:12px}
+@media(max-width:900px){.mcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mcards{gap:6px}.mcard{padding:6px;gap:6px}.mcard .msp{width:28px;height:28px}.mcard h3{font-size:10px}.mcard h3 small,.mcard p{font-size:11px}.mcard .bf{margin-bottom:2px}.mcard .num b{font-size:10px}}
+.cta1{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:760px}
+.cta1 .btn.big{font-size:clamp(15px,1.6vw,18px);min-height:52px;padding:12px 18px}
+.agents{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0;font-size:12px}
+.agents legend{font-size:12px;color:var(--mute);padding:0;margin-bottom:4px}
+.agents label{position:relative}.agents input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.agents span{display:block;padding:5px 8px;border:2px solid var(--ink);margin:0 -2px -2px 0;background:var(--paper);white-space:nowrap}
+.agents input:checked+span{background:var(--ink);color:var(--W)}.agents input:focus-visible+span{outline:3px solid var(--P);outline-offset:1px}
+.addmsg{border:3px solid var(--ink);background:var(--S);padding:10px 12px;font-size:14px;max-width:100%}.addmsg p{margin:0 0 6px}.addmsg pre{white-space:pre-wrap;word-break:break-word;margin:6px 0;font-size:12px;background:var(--W);padding:6px;border:2px solid var(--ink)}
+.proof{margin:14px 0 0;max-width:80ch}
+.jobs{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.jobs a{display:flex;flex-direction:column;gap:4px;height:100%;border:3px solid var(--ink);background:var(--W);padding:10px;color:var(--ink);text-decoration:none;box-shadow:3px 3px 0 var(--ink)}
+.jobs a:hover{background:var(--Y)}.jobs b{font-family:var(--px);font-weight:400;font-size:12px}.jobs .q{font-size:13px;color:var(--mute)}.jobs .pk{font-size:14px}
+.kicker{font-family:var(--px);font-size:11px;color:var(--P);margin:0}
+.h1like{font-size:clamp(18px,3vw,30px);margin:0}
+.btn.icon{min-width:40px;justify-content:center}
+.flinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px}.flinks a{color:var(--ink)}
+.morejobs{display:inline-block}.morejobs summary{cursor:pointer;list-style:none}.morejobs summary::-webkit-details-marker{display:none}.morejobs[open]{display:block;width:100%}.morejobs .chips{margin:8px 0 0}
+.omore{margin:12px 0}.omore>summary{cursor:pointer;font-family:var(--px);font-size:12px;padding:6px 0}
+.ofl-d>summary{cursor:pointer;font-size:13px;color:var(--mute)}
+.otip{position:absolute;pointer-events:none;z-index:5;max-width:260px;background:var(--W);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 8px;font-size:13px;line-height:1.35}.otip b{font-family:var(--px);font-weight:400;font-size:11px;display:block}.otip i{font-style:normal;color:var(--P)}
 </style>
 
 <a class="btn skip" href="#sections">Skip the game</a>
 <nav class="nav" aria-label="Sections">
   <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Land</span></a>
   <div class="links">
-    <a href="#office">Office</a><a href="realm/">Play mode</a><a href="#gallery">Projects</a><a href="#arena">Arena</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#install">Install</a>
+    <a href="#office">Office</a><a href="#arena">Arena</a><a href="#install">Install</a><a href="pricing/">Pricing</a>
   </div>
-  <button type="button" class="btn sm" id="sound" aria-pressed="false">Sound off</button>
-  <button type="button" class="btn sm" id="setbtn" aria-haspopup="dialog">Settings</button>
+  <button type="button" class="btn sm icon" id="setbtn" aria-haspopup="dialog" aria-label="Sound and settings" title="Sound and settings"><svg width="18" height="18" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 3h1v3H1zM2 2h1v5H2zM3 3h1v3H3zM5 2h1v1H5zM6 3h1v3H6zM5 6h1v1H5zM7 1h1v1H7zM8 2h1v5H8zM7 7h1v1H7z"/></svg></button>
 </nav>
 
-<section class="band" id="office" aria-labelledby="office-h"><div class="wrap">
-  <h2 class="oh" id="office-h">Who are you?</h2>
-  <p class="note olede">Pick your role or click a floor. Your desk fills with the work that piles up, and four decision models sort it, each showing the probability it really returned on public data.</p>
+<header class="band hero2" id="top"><div class="wrap">
+  {{HOME_HERO}}
+  <div class="cta1" id="cta1">
+    <button type="button" class="btn primary big" id="addagent">Find the LLM calls I'm overpaying for</button>
+    <fieldset class="agents"><legend>My coding agent</legend>
+      <label><input type="radio" name="agent" value="claude" checked><span>Claude Code</span></label><label><input type="radio" name="agent" value="cursor"><span>Cursor</span></label><label><input type="radio" name="agent" value="codex"><span>Codex</span></label><label><input type="radio" name="agent" value="gemini"><span>Gemini CLI</span></label><label><input type="radio" name="agent" value="vscode"><span>VS Code (Copilot)</span></label><label><input type="radio" name="agent" value="windsurf"><span>Windsurf</span></label><label><input type="radio" name="agent" value="cline"><span>Cline</span></label><label><input type="radio" name="agent" value="zed"><span>Zed</span></label><label><input type="radio" name="agent" value="other"><span>Other (MCP JSON)</span></label>
+    </fieldset>
+    <div class="addmsg" id="addmsg" aria-live="polite" hidden></div>
+  </div>
+  <p class="note proof">{{HOME_PROOF}} <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/data/proof.json">Source</a></p>
+</div></header>
+
+<section class="band alt" id="jobs" aria-labelledby="jobs-h"><div class="wrap">
+  <h2 id="jobs-h">The pick for your job</h2>
+  <p class="note">Real items from each team's inbox, answered live by all four models. The share is how often the model matched the reference answer.</p>
+  {{HOME_JOBS}}
+</div></section>
+<div id="sections" tabindex="-1"></div>
+<section class="band" id="usecases"><div class="wrap">
+  <h2>Use cases by team</h2>
+  <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
+  <div class="chips" id="uchips"></div>
+  <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
+</div></section><section class="band alt" id="pick"><div class="wrap">
+  <h2>Best model by task</h2>
+  <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
+  <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
+  <div id="tasks"><p class="status">Loading tasks...</p></div>
+</div></section><section class="band" id="catalog" aria-labelledby="catalog-h"><div class="wrap">
+  <h2 id="catalog-h">Library catalog</h2>
+  <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
+  <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
+  <div class="chips" id="chips"></div>
+  <label class="chk"><input type="checkbox" id="cchk"> Checked entries only</label>
+  <p class="status" id="ccount"></p>
+  <div class="scroll"><table class="stack" id="ctable"></table></div>
+  <p><button type="button" class="btn sm" id="cmore" hidden>Show more</button></p>
+</div></section><section class="band" id="bench"><div class="wrap two">
+  <div>
+    <h2>Tournament board</h2>
+    <p class="note">Accuracy per task, 60 public items each, seed 42, run 2026-12-10. Star rating counts exact star matches.</p>
+    <div id="chart" aria-label="Accuracy by task and model"></div>
+    <div class="axis"><span></span><div id="axis"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div>
+    <h2>Live benchmark</h2>
+    <p class="note">Same 60 items per task, one question per call. Lower Brier and ECE mean better calibrated probabilities.</p>
+    <div class="chips" id="btabs"></div>
+    <div class="scroll"><table class="stack" id="btable"></table></div>
+    <p class="note" id="bq"></p>
+  </div>
+</div>
+<div class="wrap"><h3 style="margin-top:28px">Images and audio</h3>
+  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
+</div></section><section class="band alt" id="what"><div class="wrap two">
+  <div>
+    <h2>What a decision model is</h2>
+    <p>A decision model answers a fixed question about a situation and says how sure it is. Think of a vending machine with labelled buttons: you put in the situation, it lights each button with a percentage, and it writes no essay. You get the answer in about a second and pay a fraction of a cent.</p>
+    <p>You send a <b>state</b> (text, JSON, and for some models images or audio) plus named questions of three types. A <b>noul</b> question returns the probability a statement is true. A <b>choice</b> question returns a probability per option. A <b>score</b> question returns a distribution over ordered levels.</p>
+    <p>The probabilities are the product. A threshold such as "merge if p is 0.65 or more" only works when 0.9 confidence is right about 90% of the time, so check Brier score and calibration error (ECE) on your own data.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Neighbour</th><th>Returns</th><th>Use it instead when</th></tr></thead>
+      <tbody>
+        <tr><td>Chat LLM with JSON</td><td>Generated label, uncalibrated confidence</td><td>The task needs an explanation or several reasoning steps</td></tr>
+        <tr><td>Reward model</td><td>One scalar per response</td><td>Ranking N answers to one prompt for best-of-N or RLHF</td></tr>
+        <tr><td>Guard classifier</td><td>Safe or unsafe plus a category</td><td>Harm or prompt-injection screening on a known taxonomy</td></tr>
+        <tr><td>Reranker</td><td>Relative relevance score</td><td>Sorting many documents for one query</td></tr>
+        <tr><td>Fine-tuned classifier</td><td>Label probabilities</td><td>You have thousands of labelled examples and fixed labels</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="mech" aria-label="Example request and answer">
+    <div class="frame box"><h4>State</h4>"The battery died after two days and support never replied."</div>
+    <div class="arrow" aria-hidden="true">v</div>
+    <div class="frame box"><h4>Questions</h4>
+      <div>noul: <i>This review is positive.</i></div>
+      <div>choice: <i>Which team owns this?</i> hardware, support, billing</div>
+      <div>score: <i>How angry is the customer?</i> 1 to 5</div>
+    </div>
+    <div class="arrow" aria-hidden="true">v</div>
+    <div class="frame box"><h4>Answers (probabilities, no text)</h4>
+      <div class="pbar"><span>positive</span><div><i style="width:2.6%"></i></div><span>0.03</span></div>
+      <div class="pbar"><span>hardware</span><div><i style="width:61%"></i></div><span>0.61</span></div>
+      <div class="pbar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
+      <div class="pbar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
+      <div class="pbar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
+      <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer from <code>dml compare</code> on 2026-12-10. The other bars show the answer shape.</p>
+    </div>
+  </div>
+</div></section><section class="band alt" id="install"><div class="wrap two">
+  <div>
+    <h2>Give it to your agent</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Agent</th><th>One step</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Agent">Claude Code</td><td data-l="Step"><code>/plugin marketplace add huytieu/decision-model-leaderboard</code> then <code>/plugin install decision-models@decision-model-leaderboard</code></td></tr>
+        <tr><td data-l="Agent">Claude Code (MCP only)</td><td data-l="Step"><code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code></td></tr>
+        <tr><td data-l="Agent">Codex CLI</td><td data-l="Step">add <code>[mcp_servers.decision-models]</code> with <code>command = "npx"</code>, <code>args = ["-y", "decision-model-leaderboard", "mcp"]</code> to <code>~/.codex/config.toml</code></td></tr>
+        <tr><td data-l="Agent">Gemini CLI</td><td data-l="Step"><code>gemini extensions install https://github.com/huytieu/decision-model-leaderboard</code></td></tr>
+        <tr><td data-l="Agent">Cursor, VS Code, Windsurf, Cline</td><td data-l="Step"><a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/docs/install-for-agents.md">MCP config in install for agents</a></td></tr>
+      </tbody></table></div>
+    <p style="margin-top:12px">The MCP server gives your agent six tools: <code>pick_model</code>, <code>find_use_cases</code>, <code>search_catalog</code>, <code>benchmark</code>, <code>build_request</code> and <code>ask</code>.</p>
+    <h3 style="margin-top:24px">Choosing a tool</h3>
+    <ol class="steps">
+      <li>Needs text, an explanation or multi-step reasoning: use a chat LLM.</li>
+      <li>Thousands of labelled examples and fixed labels: fine-tune a classifier such as DeBERTa-v3-large.</li>
+      <li>Ranking many candidates by relevance: use a reranker.</li>
+      <li>Harm or prompt-injection screening: use a guard classifier.</li>
+      <li>Scoring N answers to train or select a policy: use a reward model.</li>
+      <li>A bounded label, score or choice, under a second, at volume: use a decision model. Start with Snap 1.3; keep Jev 1.14 or Liquid d1.3-ultra as fallback.</li>
+      <li>Label 100 to 300 of your own items before you trust a threshold, and send the 0.3 to 0.7 band to a stronger model.</li>
+      <li>Untrusted text in the state: put a guard or a fixed check in front.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Use it from a terminal</h2>
+    <pre class="term">npx decision-model-leaderboard pick "dedupe bug reports"
+npx decision-model-leaderboard list --category router
+OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
+  "This review is positive" --state "Battery died in two days."</pre>
+    <p>The list refreshes every week. A GitHub Action finds new candidates, a decision model screens out off-topic ones, and a person merges the update. The benchmark reruns monthly on the same sample.</p>
+    <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> | <a href="llms.txt">llms.txt</a> | <a href="entries.json">entries.json</a></p>
+  </div>
+</div></section><section class="band" id="office" aria-labelledby="office-h"><div class="wrap">
+  <p class="kicker">See it work</p><h2 class="oh" id="office-h">The decision office</h2>
+  <p class="note olede">Click a floor or a shop to see the AI at work, or pick your job.</p>
   <div class="chips roles" id="roles" role="group" aria-label="Your role"></div>
   <nav class="crumbs" id="ocrumb" aria-label="Where you are in the office"></nav>
   <div class="frame obox" id="obox">
@@ -376,9 +529,25 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
   <p class="sr" id="olive" aria-live="polite"></p>
   <div id="opanel"></div>
   <div class="tut frame" id="tut" aria-live="polite"></div>
-</div></section>
+</div></section><section class="band" id="arena" aria-labelledby="arena-h"><div class="wrap">
+  <h2 id="arena-h">Arena</h2>
+  <p class="note">A replay of the 2026-12-10 benchmark run. Every duel and every monster is one real item, and every hit is the probability a model really returned.</p>
+  <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
 
-<section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
+  <div class="frame arena" id="duelBox">
+    <div class="top"><span class="tag">Battle. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
+    <div class="ctl"><span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span><span class="sep"></span>
+      <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button></div>
+    <div id="abattle" style="padding:0 14px"></div>
+    <div class="sharebox" id="sharebox" hidden></div>
+    <p class="note" style="padding:0 14px 12px;margin:0">Each round is one real item and its question. Each model acts in order of its real response time, sure answers make big moves and unsure ones wobble, then the truth is revealed and the wrong models take damage.</p>
+  </div>
+
+  <div class="frame arena" id="survBox" hidden>
+    <div class="top"><span class="tag">Survival. Replay of the 2026-12-10 run</span><span class="score" id="svscore" aria-live="polite"></span></div>
+    <div id="svbody"></div>
+  </div>
+</div></section><section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
   <h2 id="realm-h">The realm map</h2>
   <div class="frame realm" id="realmbox">
     <div class="host" id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"><div class="ghost">Select the map to play here</div></div>
@@ -414,58 +583,24 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
     <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
     <div class="chips" id="travel"></div>
   </div>
-</div></section>
-
-<header class="band" id="top"><div class="wrap hero">
+</div></section><section class="band" id="knights"><div class="wrap hero">
   <div>
     <div class="title">
       <canvas id="logo" width="16" height="16" role="img" aria-label="Pixel die, the realm's logo"></canvas>
-      <h1 id="h1" aria-label="Decision Model Leaderboard">Decision Model Leaderboard</h1>
+      <h2 class="h1like">Decision Model Leaderboard</h2>
     </div>
     <p class="lede">Decision models are APIs that answer typed questions with probabilities and write no text. Decision Land maps {{ENTRY_COUNT}} of them and the tools around them, shows which one handles each job in your office, replays a live benchmark as battles, and tells your coding agent which one to call.</p>
     <p class="questlog" aria-label="Realm stats"><span><b id="f-entries">{{ENTRY_COUNT}}</b> projects</span><i>&gt;</i><span><b>{{AREA_COUNT}}</b> lands</span><i>&gt;</i><span><b>4</b> knights</span><i>&gt;</i><span><b>1,200</b> duels</span></p>
-    <div class="cta">
-      <a class="btn primary" href="#office">Open the office</a><a class="btn" href="realm/">Play mode</a>
-      <a class="btn" href="#arena">Watch a duel</a>
-      <a class="btn" href="#sections">Skip the game</a>
-    </div>
   </div>
   <div>
     <div class="frame lineup" id="lineup" aria-label="The four knights and their pooled accuracy"></div>
     <p class="note lineup-cap">Pooled accuracy over 300 public items each, live run on 2026-12-10. SubQ Snap 1.3 led or tied on 4 of 5 tasks and was the fastest; GPT-6 Luna won star rating.</p>
   </div>
-</div></header>
-
-
-<div id="sections" tabindex="-1"></div>
-
-<section class="band alt" id="gallery"><div class="wrap">
+</div></section><section class="band alt" id="gallery"><div class="wrap">
   <h2>Hall of projects</h2>
   <p class="note">The champions of the hosted APIs, the most starred open decision models and runtimes, and the top project of each other land. Select a card for details.</p>
   <div class="gallery" id="cards"><p class="status">Loading projects...</p></div>
-</div></section>
-
-<section class="band" id="arena" aria-labelledby="arena-h"><div class="wrap">
-  <h2 id="arena-h">Arena</h2>
-  <p class="note">A replay of the 2026-12-10 benchmark run. Every duel and every monster is one real item, and every hit is the probability a model really returned.</p>
-  <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
-
-  <div class="frame arena" id="duelBox">
-    <div class="top"><span class="tag">Battle. Replay of the 2026-12-10 run</span><span class="score" id="score" aria-live="polite"></span></div>
-    <div class="ctl"><span class="chips" id="atasks" style="margin:0" role="group" aria-label="Task"></span><span class="sep"></span>
-      <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button></div>
-    <div id="abattle" style="padding:0 14px"></div>
-    <div class="sharebox" id="sharebox" hidden></div>
-    <p class="note" style="padding:0 14px 12px;margin:0">Each round is one real item and its question. Each model acts in order of its real response time, sure answers make big moves and unsure ones wobble, then the truth is revealed and the wrong models take damage.</p>
-  </div>
-
-  <div class="frame arena" id="survBox" hidden>
-    <div class="top"><span class="tag">Survival. Replay of the 2026-12-10 run</span><span class="score" id="svscore" aria-live="polite"></span></div>
-    <div id="svbody"></div>
-  </div>
-</div></section>
-
-<section class="band alt" id="quests" aria-labelledby="quests-h"><div class="wrap">
+</div></section><section class="band alt" id="quests" aria-labelledby="quests-h"><div class="wrap">
   <h2 id="quests-h">Quest board</h2>
   <p class="note">Pick your team, then pick the job. The board names the champion, the runner-up, an open-source alternative and the request to send.</p>
   <div class="chips" id="teams" role="group" aria-label="Team"></div>
@@ -473,133 +608,12 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
     <div class="quests" id="qlist"></div>
     <div class="frame reward" id="reward" aria-live="polite"><p class="status">Pick a quest card to see the reward.</p></div>
   </div>
-</div></section>
-
-<section class="band" id="bench"><div class="wrap two">
-  <div>
-    <h2>Tournament board</h2>
-    <p class="note">Accuracy per task, 60 public items each, seed 42, run 2026-12-10. Star rating counts exact star matches.</p>
-    <div id="chart" aria-label="Accuracy by task and model"></div>
-    <div class="axis"><span></span><div id="axis"></div></div>
-    <div class="legend" id="legend"></div>
-  </div>
-  <div>
-    <h2>Live benchmark</h2>
-    <p class="note">Same 60 items per task, one question per call. Lower Brier and ECE mean better calibrated probabilities.</p>
-    <div class="chips" id="btabs"></div>
-    <div class="scroll"><table class="stack" id="btable"></table></div>
-    <p class="note" id="bq"></p>
-  </div>
-</div>
-<div class="wrap"><h3 style="margin-top:28px">Images and audio</h3>
-  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
-</div></section>
-
-<section class="band alt" id="what"><div class="wrap two">
-  <div>
-    <h2>What a decision model is</h2>
-    <p>A decision model answers a fixed question about a situation and says how sure it is. Think of a vending machine with labelled buttons: you put in the situation, it lights each button with a percentage, and it writes no essay. You get the answer in about a second and pay a fraction of a cent.</p>
-    <p>You send a <b>state</b> (text, JSON, and for some models images or audio) plus named questions of three types. A <b>noul</b> question returns the probability a statement is true. A <b>choice</b> question returns a probability per option. A <b>score</b> question returns a distribution over ordered levels.</p>
-    <p>The probabilities are the product. A threshold such as "merge if p is 0.65 or more" only works when 0.9 confidence is right about 90% of the time, so check Brier score and calibration error (ECE) on your own data.</p>
-    <div class="scroll"><table>
-      <thead><tr><th>Neighbour</th><th>Returns</th><th>Use it instead when</th></tr></thead>
-      <tbody>
-        <tr><td>Chat LLM with JSON</td><td>Generated label, uncalibrated confidence</td><td>The task needs an explanation or several reasoning steps</td></tr>
-        <tr><td>Reward model</td><td>One scalar per response</td><td>Ranking N answers to one prompt for best-of-N or RLHF</td></tr>
-        <tr><td>Guard classifier</td><td>Safe or unsafe plus a category</td><td>Harm or prompt-injection screening on a known taxonomy</td></tr>
-        <tr><td>Reranker</td><td>Relative relevance score</td><td>Sorting many documents for one query</td></tr>
-        <tr><td>Fine-tuned classifier</td><td>Label probabilities</td><td>You have thousands of labelled examples and fixed labels</td></tr>
-      </tbody></table></div>
-  </div>
-  <div class="mech" aria-label="Example request and answer">
-    <div class="frame box"><h4>State</h4>"The battery died after two days and support never replied."</div>
-    <div class="arrow" aria-hidden="true">v</div>
-    <div class="frame box"><h4>Questions</h4>
-      <div>noul: <i>This review is positive.</i></div>
-      <div>choice: <i>Which team owns this?</i> hardware, support, billing</div>
-      <div>score: <i>How angry is the customer?</i> 1 to 5</div>
-    </div>
-    <div class="arrow" aria-hidden="true">v</div>
-    <div class="frame box"><h4>Answers (probabilities, no text)</h4>
-      <div class="pbar"><span>positive</span><div><i style="width:2.6%"></i></div><span>0.03</span></div>
-      <div class="pbar"><span>hardware</span><div><i style="width:61%"></i></div><span>0.61</span></div>
-      <div class="pbar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
-      <div class="pbar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
-      <div class="pbar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
-      <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer from <code>dml compare</code> on 2026-12-10. The other bars show the answer shape.</p>
-    </div>
-  </div>
-</div></section>
-
-<section class="band" id="usecases"><div class="wrap">
-  <h2>Use cases by team</h2>
-  <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
-  <div class="chips" id="uchips"></div>
-  <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
-</div></section>
-
-<section class="band alt" id="pick"><div class="wrap">
-  <h2>Best model by task</h2>
-  <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
-  <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
-  <div id="tasks"><p class="status">Loading tasks...</p></div>
-</div></section>
-
-<section class="band" id="catalog" aria-labelledby="catalog-h"><div class="wrap">
-  <h2 id="catalog-h">Library catalog</h2>
-  <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
-  <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
-  <div class="chips" id="chips"></div>
-  <label class="chk"><input type="checkbox" id="cchk"> Checked entries only</label>
-  <p class="status" id="ccount"></p>
-  <div class="scroll"><table class="stack" id="ctable"></table></div>
-  <p><button type="button" class="btn sm" id="cmore" hidden>Show more</button></p>
-</div></section>
-
-<section class="band alt" id="install"><div class="wrap two">
-  <div>
-    <h2>Give it to your agent</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>Agent</th><th>One step</th></tr></thead>
-      <tbody>
-        <tr><td data-l="Agent">Claude Code</td><td data-l="Step"><code>/plugin marketplace add huytieu/decision-model-leaderboard</code> then <code>/plugin install decision-models@decision-model-leaderboard</code></td></tr>
-        <tr><td data-l="Agent">Claude Code (MCP only)</td><td data-l="Step"><code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code></td></tr>
-        <tr><td data-l="Agent">Codex CLI</td><td data-l="Step">add <code>[mcp_servers.decision-models]</code> with <code>command = "npx"</code>, <code>args = ["-y", "decision-model-leaderboard", "mcp"]</code> to <code>~/.codex/config.toml</code></td></tr>
-        <tr><td data-l="Agent">Gemini CLI</td><td data-l="Step"><code>gemini extensions install https://github.com/huytieu/decision-model-leaderboard</code></td></tr>
-        <tr><td data-l="Agent">Cursor, VS Code, Windsurf, Cline</td><td data-l="Step"><a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/docs/install-for-agents.md">MCP config in install for agents</a></td></tr>
-      </tbody></table></div>
-    <p style="margin-top:12px">The MCP server gives your agent six tools: <code>pick_model</code>, <code>find_use_cases</code>, <code>search_catalog</code>, <code>benchmark</code>, <code>build_request</code> and <code>ask</code>.</p>
-    <h3 style="margin-top:24px">Choosing a tool</h3>
-    <ol class="steps">
-      <li>Needs text, an explanation or multi-step reasoning: use a chat LLM.</li>
-      <li>Thousands of labelled examples and fixed labels: fine-tune a classifier such as DeBERTa-v3-large.</li>
-      <li>Ranking many candidates by relevance: use a reranker.</li>
-      <li>Harm or prompt-injection screening: use a guard classifier.</li>
-      <li>Scoring N answers to train or select a policy: use a reward model.</li>
-      <li>A bounded label, score or choice, under a second, at volume: use a decision model. Start with Snap 1.3; keep Jev 1.14 or Liquid d1.3-ultra as fallback.</li>
-      <li>Label 100 to 300 of your own items before you trust a threshold, and send the 0.3 to 0.7 band to a stronger model.</li>
-      <li>Untrusted text in the state: put a guard or a fixed check in front.</li>
-    </ol>
-  </div>
-  <div>
-    <h2>Use it from a terminal</h2>
-    <pre class="term">npx decision-model-leaderboard pick "dedupe bug reports"
-npx decision-model-leaderboard list --category router
-OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
-  "This review is positive" --state "Battery died in two days."</pre>
-    <p>The list refreshes every week. A GitHub Action finds new candidates, a decision model screens out off-topic ones, and a person merges the update. The benchmark reruns monthly on the same sample.</p>
-    <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> | <a href="llms.txt">llms.txt</a> | <a href="entries.json">entries.json</a></p>
-  </div>
-</div></section>
-
-<section class="band" id="fame" aria-labelledby="fame-h"><div class="wrap">
+</div></section><section class="band" id="fame" aria-labelledby="fame-h"><div class="wrap">
   <h2 id="fame-h">Hall of Fame</h2>
   <p class="note">Founder knights keep the realm running: the benchmark runs, the hosting and new seasons.</p>
   <ul class="fame" id="famelist"><li>Be the first founder.</li></ul>
   <p><a class="btn primary" href="https://decision.land/sponsor/">Support the realm</a></p>
-</div></section>
-
-<section class="band alt" id="credits" aria-labelledby="credits-h"><div class="wrap">
+</div></section><section class="band alt" id="credits" aria-labelledby="credits-h"><div class="wrap">
   <h2 id="credits-h">Credits</h2>
   <ul class="credits">
     <li><a href="https://github.com/KilledByAPixel/LittleJS">LittleJS</a> 1.30.1 by Frank Force, MIT licence: the game engine, with its built-in <a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a> for sound.</li>
@@ -609,7 +623,38 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
   </ul>
 </div></section>
 
-<footer class="band"><div class="wrap"><p><!-- quality:start -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<footer class="band"><div class="wrap"><nav class="flinks" aria-label="More"><a href="realm/">Play mode</a><a href="#gallery">Projects</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#credits">Credits</a></nav><p><!-- quality:start -->
 <strong>Quality, 2026-12-10:</strong> 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The realm runs on LittleJS with Kenney's CC0 tiles; see the credits. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
 
@@ -659,9 +704,8 @@ const INK = PAL.K;
 
 /* ===== settings: sound and juice ===== */
 let AC = null, soundOn = store.get('dml-sound') === 'on', juice = !RM && store.get('dml-juice') !== 'off';
-const setSound = on => { soundOn = on; $('sound').setAttribute('aria-pressed', on); $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('optSound').checked = on; store.set('dml-sound', on ? 'on' : 'off'); };
+const setSound = on => { soundOn = on; $('setbtn').title = 'Sound ' + (on ? 'on' : 'off') + '. Settings'; $('optSound').checked = on; store.set('dml-sound', on ? 'on' : 'off'); };
 setSound(soundOn);
-$('sound').onclick = () => { setSound(!soundOn); beep([660, 880], .06); };
 $('optSound').onchange = e => { setSound(e.target.checked); beep([660, 880], .06); };
 $('optJuice').checked = juice; $('optJuice').disabled = RM; $('rmnote').hidden = !RM;
 $('optJuice').onchange = e => { juice = e.target.checked; store.set('dml-juice', juice ? 'on' : 'off'); };
@@ -759,6 +803,42 @@ function kdraw(i, f, x, y, sil, mirror) {
 }
 function poof(x, y, n, c) { for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, r = 4 + n * 4; RECT(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2, c || PAL.W); } }
 const SHEET = new Image(); SHEET.src = ROOT + 'assets/sprites.png';
+
+/* ===== hero: one button, the agent switcher under it ===== */
+(() => {
+  const SRV = {command: 'npx', args: ['-y', 'decision-model-leaderboard', 'mcp']};
+  const PROMPT = 'Scan this repo for LLM calls that only make a yes/no or pick-one decision. For each one, use the decision-models MCP to pick the replacement model: pick_model gives the model and its threshold, benchmark gives measured accuracy and cost per call. Then estimate what I save.';
+  const JS1 = JSON.stringify({mcpServers: {'decision-models': SRV}}, null, 2);
+  const A = {
+    claude: {name: 'Claude Code', copy: `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp && claude "${PROMPT}"`, where: 'your terminal, in the repo'},
+    codex: {name: 'Codex', copy: `codex mcp add decision-models -- npx -y decision-model-leaderboard mcp && codex "${PROMPT}"`, where: 'your terminal, in the repo'},
+    gemini: {name: 'Gemini CLI', copy: `gemini mcp add decision-models npx -y decision-model-leaderboard mcp && gemini -i "${PROMPT}"`, where: 'your terminal, in the repo'},
+    cursor: {name: 'Cursor', link: 'cursor://anysphere.cursor-deeplink/mcp/install?name=decision-models&config=' + encodeURIComponent(btoa(JSON.stringify(SRV))), where: 'Cursor chat'},
+    vscode: {name: 'VS Code (Copilot)', copy: `code --add-mcp '${JSON.stringify({name: 'decision-models', ...SRV})}'`, step: 'Run the copied command in your terminal. Then paste this into Copilot Chat in agent mode:', where: 'Copilot Chat'},
+    windsurf: {name: 'Windsurf', copy: JS1, step: 'Add the copied JSON to Windsurf\'s MCP config (Cascade, MCP servers). Then paste this into Cascade:', where: 'Cascade'},
+    cline: {name: 'Cline', copy: JSON.stringify({mcpServers: {'decision-models': {...SRV, disabled: false, autoApprove: []}}}, null, 2), step: 'In Cline, open MCP Servers, Configure, and add the copied JSON. Then paste this into Cline:', where: 'Cline'},
+    zed: {name: 'Zed', copy: JSON.stringify({context_servers: {'decision-models': {...SRV, env: {}}}}, null, 2), step: 'Add the copied block to your Zed settings (zed: open settings file). Then paste this into the agent panel:', where: 'the Zed agent panel'},
+    other: {name: 'your agent', copy: JS1, step: 'Add the copied JSON to your agent\'s MCP config. Then paste this into the agent:', where: 'your agent'}
+  };
+  const box = $('cta1'); if (!box) return;
+  const radios = [...box.querySelectorAll('input[name=agent]')];
+  let saved = null; try { saved = store.get('dml-agent'); } catch (x) {}
+  const guess = saved || (/Cursor\//.test(navigator.userAgent) ? 'cursor' : /Code\//.test(navigator.userAgent) ? 'vscode' : 'claude');
+  radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} $('addmsg').hidden = true; }; });
+  const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve();
+  $('addagent').onclick = () => {
+    const k = (radios.find(r => r.checked) || radios[0]).value, a = A[k], msg = $('addmsg');
+    track('install_click', {agent: k, cta: 'overpaying'});
+    const done = `Paste into ${a.where}. You'll get a list of calls you can move and what you save.`;
+    if (a.link) { location.href = a.link;
+      msg.innerHTML = `<p>Cursor asks to install decision-models. Then paste this into Cursor chat:</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${esc(done)}</p>`; }
+    else if (a.step) { copy(a.copy); msg.innerHTML = `<p>Copied. ${esc(a.step)}</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${esc(done)}</p>`; }
+    else { copy(a.copy); msg.innerHTML = `<p><b>Copied.</b> ${esc(done)}</p><pre>${esc(a.copy)}</pre>`; }
+    msg.hidden = false; const cp = msg.querySelector('[data-cp]'); if (cp) cp.onclick = () => { copy(PROMPT); cp.textContent = 'Copied'; };
+  };
+  const drawCards = () => document.querySelectorAll('canvas.msp').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+  if (SHEET.complete && SHEET.naturalWidth) drawCards(); else SHEET.addEventListener('load', drawCards);
+})();
 const sheetReady = () => SHEET.complete && SHEET.naturalWidth ? Promise.resolve() : new Promise(r => SHEET.addEventListener('load', r, {once: true}));
 function kFrames(i) {
   const fr = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = 16; return c; });
@@ -963,7 +1043,6 @@ if (!RM) setInterval(() => { if (document.hidden) return; for (const c of animat
   const roll = [3, 5, 2, 6, 4, 1, 5, 6].map(dieFace), rest = dieFace(6), seq = [...roll, ...Array(24).fill(rest)];
   const lc = $('logo'); lc._frames = seq; lc._f = RM ? seq.length - 1 : 0; paint(lc, seq[lc._f]); animated.add(lc);
 }
-{ let i = 0; $('h1').innerHTML = 'Decision Model Leaderboard'.split(' ').map(w => `<span style="white-space:nowrap">${[...w].map(ch => `<span class="l" style="--i:${i++}" aria-hidden="true">${esc(ch)}</span>`).join('')}</span>`).join(' '); }
 
 /* ===== benchmark board and hero lineup ===== */
 const TASKS = {sentiment:'Sentiment', nli:'NLI', preference:'Preference', ordinal:'Star rating', safety:'Safety'};
@@ -1938,49 +2017,116 @@ function office(O) {
   const FLOORC = ['#f2d3a0', '#c0cbdc', '#ffe7a8', '#cfe8f7', '#e7d7f7', '#d8f0d0'];
   const SHOPC = ['#ff4f7b', '#14b8a6', '#3b8bd6', '#e0883a', '#8b5cf6', '#2f9e44', '#a8235a', '#ffd23f', '#5ec8f2'];
   const pain = (p, t) => p.calm ? .15 : Math.min(1, .25 + ((t / 9000 + p.rooms.length * .07) % .75));
+  /* department props: each floor is a cutaway of its team, drawn from rects on the 16 px grid */
+  const THEME = n => /front|desk|support/i.test(n) ? 'desk' : /sales|market/i.test(n) ? 'sales' : /finance|legal/i.test(n) ? 'fin' : /people|hr/i.test(n) ? 'people'
+    : /engineer/i.test(n) ? 'eng' : /ops|operation|security/i.test(n) ? 'ops' : /data|research/i.test(n) ? 'data' : /ai platform|platform/i.test(n) ? 'ai' : /lab/i.test(n) ? 'lab' : 'desk';
+  const blink = (tt, k, p = 600) => RM ? true : Math.floor(tt / p + k) % 2 === 0;
+  function props(th, x, y0, by, tt, j) {
+    const W2 = '#f4f8ff', DK = '#3a4466', GR = '#8b9bb4';
+    if (th === 'desk') { R(x, by - 10, 26, 10, '#bd6c4a'); R(x, by - 11, 26, 2, INK); R(x + 3, by - 14, 6, 3, DK); if (blink(tt, j, 350)) { R(x + 4, by - 19, 2, 3, '#ff4f7b'); R(x + 8, by - 18, 2, 2, '#ff4f7b'); }
+      for (let k = 0; k < 3; k++) R(x + 14 + k * 3, by - 13 - k * 2, 8, 2, k % 2 ? W2 : '#ffe7a8'); }
+    else if (th === 'sales') { R(x, y0 + 6, 26, 18, W2); R(x, y0 + 6, 26, 1, INK); R(x + 3, y0 + 9, 20, 3, '#ff4f7b'); R(x + 6, y0 + 13, 14, 3, '#e0883a'); R(x + 9, y0 + 17, 8, 3, '#2f9e44'); R(x + 12, by - 16, 1, 16 - 10, GR);
+      R(x + 30, y0 + 8, 10, 14, '#8b5cf6'); R(x + 32, y0 + 10, 6, 4, '#ffd23f'); }
+    else if (th === 'fin') { R(x, by - 22, 12, 22, GR); for (let k = 0; k < 3; k++) { R(x, by - 22 + k * 7, 12, 1, INK); R(x + 5, by - 19 + k * 7, 3, 1, INK); }
+      for (let k = 0; k < 4; k++) R(x + 14 + (k % 2), by - 3 - k * 2, 8, 2, k % 2 ? W2 : '#ffe7a8');
+      R(x + 30, y0 + 8, 1, 12, INK); R(x + 24, y0 + 9, 13, 1, INK); const tl = RM ? 0 : Math.sin(tt / 700 + j); R(x + 23, y0 + 12 + tl, 4, 2, '#ffd23f'); R(x + 34, y0 + 12 - tl, 4, 2, '#ffd23f'); }
+    else if (th === 'people') { for (let k = 0; k < 4; k++) R(x + (k % 2), by - 13 - k * 2, 9, 2, k % 2 ? W2 : '#cfe8f7'); R(x + 12, by - 8, 18, 3, '#bd6c4a'); R(x + 14, by - 5, 2, 5, '#763b36'); R(x + 26, by - 5, 2, 5, '#763b36');
+      R(x + 10, by - 12, 3, 7, '#14b8a6'); R(x + 30, by - 12, 3, 7, '#14b8a6'); }
+    else if (th === 'eng') { for (let k = 0; k < 3; k++) { R(x + k * 9, by - 22, 8, 6, INK); R(x + k * 9 + 1, by - 21, 6, 4, blink(tt, k + j, 900) ? '#5ec8f2' : '#2f9e44'); }
+      R(x + 30, by - 30, 10, 30, DK); for (let k = 0; k < 6; k++) R(x + 32, by - 28 + k * 4, 2, 1, blink(tt, k * .37 + j, 200) ? '#6ad66a' : '#1d1b2e');
+      R(x + 44, y0 + 6, 16, 12, '#bd6c4a'); for (let k = 0; k < 4; k++) R(x + 46 + (k * 5) % 12, y0 + 8 + (k * 3) % 8, 2, 2, '#ff4f7b'); }
+    else if (th === 'ops') { R(x, y0 + 5, 28, 18, INK); for (let k = 0; k < 6; k++) R(x + 1 + (k % 3) * 9, y0 + 6 + Math.floor(k / 3) * 8, 8, 7, blink(tt, k * .5 + j, 1300) ? '#2f6fd6' : '#5ec8f2');
+      R(x + 32, y0 + 4, 6, 4, blink(tt, j, 300) ? '#ff4f7b' : '#a8235a'); if (blink(tt, j, 300)) R(x + 30, y0 + 3, 10, 1, 'rgba(255,79,123,.5)'); }
+    else if (th === 'data') { R(x, y0 + 6, 28, 16, W2); R(x, y0 + 6, 28, 1, INK); [5, 9, 7, 12, 10].forEach((h, k) => R(x + 3 + k * 5, y0 + 20 - h, 3, h, k % 2 ? '#2f6fd6' : '#14b8a6'));
+      R(x + 32, by - 10, 24, 3, GR); R(x + 34, by - 7, 2, 7, GR); R(x + 52, by - 7, 2, 7, GR); R(x + 36, by - 15, 3, 5, '#6ad66a'); R(x + 42, by - 14, 3, 4, '#8b5cf6'); }
+    else if (th === 'ai') { for (let r2 = 0; r2 < 2; r2++) { R(x + r2 * 14, by - 32, 12, 32, INK); for (let k = 0; k < 7; k++) for (let c2 = 0; c2 < 3; c2++) R(x + r2 * 14 + 2 + c2 * 3, by - 30 + k * 4, 2, 2, blink(tt, k * .3 + c2 * .7 + r2 + j, 160) ? '#6ad66a' : '#2f9e44'); } }
+    else if (th === 'lab') { R(x, by - 10, 30, 3, GR); ['#6ad66a', '#ff4f7b', '#5ec8f2'].forEach((c2, k) => { R(x + 3 + k * 9, by - 17, 5, 7, W2); R(x + 3 + k * 9, by - 14 + (RM ? 0 : Math.sin(tt / 300 + k) * 1), 5, 4, c2); });
+      const a = RM ? .6 : .6 + Math.sin(tt / 600 + j) * .5; R(x + 36, by - 6, 8, 6, DK); const ex = x + 40 + Math.cos(a) * 10, ey = by - 8 - Math.sin(a) * 10; for (let k = 0; k <= 5; k++) R(x + 40 + (ex - x - 40) * k / 5, by - 8 + (ey - by + 8) * k / 5, 3, 3, '#e0883a'); R(ex, ey - 2, 4, 2, INK); }
+  }
+  /* shop interiors through the display window, keyed by shop id */
+  function interior(id, x, y, w, h, tt) {
+    const W2 = '#f4f8ff', BR = '#bd6c4a';
+    if (/cafe|restaurant/.test(id)) { R(x + 2, y + 2, 12, 7, INK); for (let k = 0; k < 3; k++) R(x + 4, y + 4 + k * 2, 8, 1, W2); R(x + 18, y + h - 8, 10, 2, BR); R(x + 22, y + h - 6, 2, 6, BR); R(x + 20, y + h - 11, 3, 3, W2); R(x + 25, y + h - 11, 3, 3, W2); }
+    else if (/hotel/.test(id)) { R(x + 4, y + h - 9, 22, 9, BR); R(x + 4, y + h - 10, 22, 2, INK); R(x + 14, y + h - 13, 4, 3, '#ffd23f'); R(x + 28, y + 3, 6, 10, '#8b5cf6'); }
+    else if (/school/.test(id)) { R(x + 2, y + 2, w - 4, 12, '#2f6e4a'); R(x + 5, y + 5, 12, 1, W2); R(x + 5, y + 8, 18, 1, W2); R(x + 5, y + 11, 8, 1, W2); R(x + 6, y + h - 7, 8, 3, BR); R(x + 20, y + h - 7, 8, 3, BR); }
+    else if (/salon/.test(id)) { R(x + 4, y + 2, 12, 14, '#cfe8f7'); R(x + 3, y + 2, 14, 1, INK); R(x + 6, y + h - 10, 8, 4, '#ff4f7b'); R(x + 9, y + h - 6, 2, 6, INK); R(x + 22, y + 4, 2, 6, '#e0883a'); }
+    else if (/store|corner/.test(id)) { for (let r2 = 0; r2 < 3; r2++) { R(x + 2, y + 6 + r2 * 7, w - 4, 1, BR); for (let k = 0; k < 6; k++) R(x + 3 + k * 6, y + 2 + r2 * 7, 4, 4, ['#ff4f7b', '#ffd23f', '#2f9e44', '#5ec8f2'][(k + r2) % 4]); } }
+    else if (/clinic/.test(id)) { R(x + w / 2 - 6, y + 3, 12, 4, '#ff4f7b'); R(x + w / 2 - 2, y - 1, 4, 12, '#ff4f7b'); for (let k = 0; k < 3; k++) R(x + 4 + k * 10, y + h - 7, 7, 4, '#5ec8f2'); }
+    else if (/law/.test(id)) { for (let r2 = 0; r2 < 2; r2++) { R(x + 2, y + 10 + r2 * 9, w - 4, 1, BR); for (let k = 0; k < 9; k++) R(x + 3 + k * 4, y + 3 + r2 * 9, 3, 7, ['#a8235a', '#2f6fd6', '#2f9e44', '#7a4b22'][k % 4]); } }
+    else if (/real-estate|estate/.test(id)) { for (let k = 0; k < 3; k++) { const hx = x + 3 + k * 12, hy = y + 6; R(hx, hy + 4, 9, 8, W2); R(hx + 1, hy + 1, 7, 3, '#ff4f7b'); R(hx + 3, hy, 3, 1, '#ff4f7b'); R(hx + 3, hy + 8, 3, 4, BR); } }
+    else if (/account/.test(id)) { R(x + 4, y + 6, 10, 14, '#8b9bb4'); R(x + 5, y + 7, 8, 3, '#6ad66a'); for (let k = 0; k < 6; k++) R(x + 5 + (k % 3) * 3, y + 12 + Math.floor(k / 3) * 3, 2, 2, W2); for (let k = 0; k < 3; k++) R(x + 20 + k * 5, y + h - 14, 4, 12, '#2f9e44'); }
+    else if (/online|shop/.test(id)) { for (let k = 0; k < 4; k++) R(x + 3 + (k % 2) * 9, y + h - 7 - Math.floor(k / 2) * 7, 8, 6, '#c08a4e'); R(x + 24, y + h - 10, 12, 7, INK); R(x + 25, y + h - 9, 10, 5, '#5ec8f2'); R(x + 22, y + h - 3, 16, 2, '#8b9bb4'); }
+  }
   function drawWorld(t) {
-    const f8 = RM ? 0 : Math.floor(t / 300);
-    R(-2000, -2000, 6000, 6000, night ? '#262b44' : '#9fd8f5');
-    if (night) for (let i = 0; i < 40; i++) R((i * 97) % L.ww, (i * 53) % (L.G - 40), 1, 1, '#f4f8ff'); else { R(60, 22, 30, 6, '#f4f8ff'); R(L.ww - 140, 34, 40, 6, '#f4f8ff'); }
+    const tt = RM ? 0 : t, f8 = RM ? 0 : Math.floor(t / 300);
+    const sky = g.createLinearGradient(0, -200, 0, L.G); sky.addColorStop(0, night ? '#14172b' : '#5fb2ea'); sky.addColorStop(1, night ? '#3a3f63' : '#d7f0fb');
+    g.fillStyle = sky; g.fillRect(-2000, -2000, 6000, L.G + 2000);
+    if (night) for (let i = 0; i < 60; i++) R((i * 97) % L.ww, (i * 53) % (L.G - 40) - 20, 1, 1, '#f4f8ff');
+    else for (let k = 0; k < 5; k++) { const cx = ((tt / 220 + k * 190) % (L.ww + 160)) - 80, cy = 6 + (k * 37) % 60; R(cx, cy, 34, 6, '#f4f8ff'); R(cx + 6, cy - 4, 18, 4, '#f4f8ff'); }
+    /* far city behind the tower */
+    for (let k = 0; k < Math.ceil(L.ww / 26); k++) { const bh = 40 + (k * 53) % 90, bx = k * 26 - 6; R(bx, L.G - bh, 24, bh, night ? '#2b3150' : '#a9c6dc'); if (night) for (let w = 0; w < bh / 10 - 1; w++) if ((k + w) % 3) R(bx + 4 + (w % 2) * 10, L.G - bh + 6 + w * 9, 3, 3, '#ffd23f'); }
     R(-2000, L.G, 6000, 2000, '#8b9bb4'); R(-2000, L.G, 6000, 3, '#3f2631'); R(-2000, L.G + 10, 6000, 2, '#c0cbdc');
+    for (let x = -10; x < L.ww + 20; x += 18) R(x, L.G + 20, 10, 2, '#f4f8ff');
     /* rooftop: Play mode */
     const ry = L.top; R(8, ry + 14, FW - 16, ROOF - 14, '#5a6988'); R(8, ry + 14, FW - 16, 2, INK);
     for (let i = 0; i < 6; i++) { const x = FW / 2 - 60 + i * 20; R(x, ry + 4, 12, 10, '#c0cbdc'); R(x, ry + 4, 12, 1, INK); }
-    R(FW / 2 - 2, ry - 6, 1, 12, INK); R(FW / 2 - 1, ry - 6, 8, 5, '#ff4f7b');
+    R(FW / 2 - 2, ry - 6, 1, 12, INK); R(FW / 2 - 1, ry - 6, 8, 5, '#ff4f7b'); R(FW - 70, ry + 2, 18, 12, '#8b9bb4'); R(FW - 66, ry - 2, 3, 4, '#5a6988');
     if (SHEET.complete) for (let i = 0; i < 4; i++) g.drawImage(SHEET, i * 16, 16, 16, 16, 40 + i * 20, ry + 18, 16, 16);
+    /* elevator shaft with a moving car */
+    const shX = FW - 40, shTop = L.top + ROOF, shBot = L.G;
     /* floors */
-    L.fl.forEach((F, i) => { const p = F.p, c = FLOORC[i % FLOORC.length], lit = night;
+    L.fl.forEach((F, i) => { const p = F.p, c = FLOORC[i % FLOORC.length], lit = night, th = THEME(p.name), by = F.y + FH - 3;
       R(0, F.y, FW, FH, c); R(0, F.y + FH - 3, FW, 3, '#763b36'); R(0, F.y, 3, FH, INK); R(FW - 3, F.y, 3, FH, INK);
-      F.rooms.forEach((rm, j) => { const x = rm.x, by = F.y + FH - 3, pl = pain(p, t + j * 700);
+      for (let x = 20; x < FW - 50; x += 64) { R(x, F.y + 1, 8, 2, lit ? '#ffd23f' : '#f4f8ff'); if (lit) R(x - 2, F.y + 3, 12, 1, 'rgba(255,210,63,.35)'); }
+      F.rooms.forEach((rm, j) => { const x = rm.x, pl = pain(p, t + j * 700), wx = x + Math.max(8, rm.w / 2 - 40) + 4;
         if (j) R(x - 1, F.y + 4, 2, FH - 7, '#8b9bb4');
-        R(x + rm.w / 2 - 10, F.y + 8, 20, 12, lit ? '#ffd23f' : '#5ec8f2'); R(x + rm.w / 2 - 10, F.y + 8, 20, 1, INK); R(x + rm.w / 2, F.y + 8, 1, 12, INK);
-        const dx = x + Math.max(2, rm.w / 2 - 16), wk = (j + i) % 3, fr = (f8 + j) % 2;
+        /* window with the city behind */
+        R(wx, F.y + 6, 24, 15, lit ? '#2b3150' : '#9fd8f5'); for (let k = 0; k < 4; k++) { const bh = 4 + ((i * 7 + j * 3 + k * 5) % 9); R(wx + 1 + k * 6, F.y + 20 - bh, 5, bh, lit ? '#1d1b2e' : '#7f9bb5'); if (lit && k % 2) R(wx + 2 + k * 6, F.y + 21 - bh + 1, 1, 1, '#ffd23f'); }
+        R(wx, F.y + 6, 24, 1, INK); R(wx, F.y + 20, 24, 1, INK); R(wx + 11, F.y + 6, 2, 15, INK);
+        const dx = x + Math.max(8, rm.w / 2 - 40), wk = (j + i) % 3, fr = (f8 + j) % 2;
+        props(th, dx + 40, F.y, by, tt, j + i);
         SP(20 + wk + (fr ? 3 : 0), dx + 6, by - 22); SP(9, dx, by - 16); SP(10, dx + 16, by - 16);
         const n = Math.round(pl * 6); for (let k2 = 0; k2 < n; k2++) SP(13 + (k2 % 3), dx + 2 + (k2 % 2) * 4, by - 22 - k2 * 3, 10, 10);
-        if (rm.w > 50) SP(11, x + rm.w - 16, by - 16);
-        if (hover && hover.rm === rm) { R(x, F.y + 3, rm.w, 1, '#ff4f7b'); R(x, F.y + FH - 4, rm.w, 1, '#ff4f7b'); } });
-      if (focus === i && mode === 'building') { R(0, F.y, FW, 2, '#ff4f7b'); R(0, F.y + FH - 2, FW, 2, '#ff4f7b'); } });
-    /* lobby and elevator */
+        /* papers fly in from the window to the desk */
+        if (!RM) { const ph = ((t / 1600) + j * .37 + i * .21) % 1, px = wx + 12 + (dx + 8 - wx - 12) * ph, py = F.y + 14 + (by - 24 - F.y - 14) * ph - Math.sin(ph * Math.PI) * 8; SP(13, px, py, 8, 8); }
+        if (rm.w > 90) { SP(11, x + rm.w - 18, by - 16); }
+        if (j === 0 && rm.w > 240) { R(x + rm.w - 34, by - 12, 8, 12, '#5a6988'); R(x + rm.w - 33, by - 10, 6, 3, '#3a4466'); R(x + rm.w - 32, by - 5, 3, 3, '#f4f8ff'); if (!RM && blink(t, i, 900)) R(x + rm.w - 31, by - 8, 1, 2, '#c0cbdc'); }
+        if (hover && hover.F === F) { R(x, F.y + 3, rm.w, 1, '#ff4f7b'); R(x, F.y + FH - 4, rm.w, 1, '#ff4f7b'); } });
+      /* someone walks between desks */
+      if (!RM) { const span = FW - 80, ph = ((t / 60 + i * 137) % (span * 2)), wxp = 20 + (ph < span ? ph : span * 2 - ph); SP(20 + ((i + 1) % 3) + ((f8 % 2) ? 3 : 0), wxp, by - 16, 14, 14); }
+      if ((focus === i && mode === 'building') || (hover && hover.F === F)) { R(0, F.y, FW, 2, '#ff4f7b'); R(0, F.y + FH - 2, FW, 2, '#ff4f7b'); } });
+    /* lobby */
     const ly = L.G - LOBBY; R(0, ly, FW, LOBBY, '#ffe7a8'); R(0, ly, FW, 3, '#763b36'); R(0, ly, 3, LOBBY, INK); R(FW - 3, ly, 3, LOBBY, INK);
     R(FW / 2 - 18, L.G - 32, 36, 32, '#3a4466'); R(FW / 2 - 1, L.G - 32, 2, 32, INK); R(40, L.G - 14, 60, 14, '#bd6c4a'); R(40, L.G - 14, 60, 2, INK);
-    R(FW - 40, L.top + ROOF, 22, L.G - L.top - ROOF, 'rgba(58,68,102,.18)');
-    const ef = cur && cur.kind === 'floor' ? L.fl.find(F => F.p === cur.p) : null, ey = ef ? ef.y + 20 : L.G - 28;
-    R(FW - 38, ey, 18, 26, '#c0cbdc'); R(FW - 38, ey, 18, 2, INK);
-    SP(28 + (f8 % 4), 120 + (f8 % 2), L.G - 16); SP(30, 160, L.G - 16);
+    R(shX, shTop, 22, shBot - shTop, 'rgba(58,68,102,.22)'); R(shX, shTop, 1, shBot - shTop, 'rgba(29,27,46,.4)'); R(shX + 21, shTop, 1, shBot - shTop, 'rgba(29,27,46,.4)');
+    const ef = cur && cur.kind === 'floor' ? L.fl.find(F => F.p === cur.p) : null, span = shBot - shTop - 30, ep = RM ? 0 : (t / 40) % (span * 2), ey = ef ? ef.y + 20 : shBot - 28 - (ep < span ? ep : span * 2 - ep);
+    R(shX + 2, ey, 18, 26, '#c0cbdc'); R(shX + 2, ey, 18, 2, INK); R(shX + 10, ey, 1, 26, '#8b9bb4'); R(shX + 10, shTop, 1, ey - shTop, INK);
+    SP(28 + (f8 % 4), 120 + (f8 % 2), L.G - 16); SP(30, 160, L.G - 16); SP(11, 12, L.G - 16); SP(11, FW - 70, L.G - 16);
     R(FW - 120, L.G - 40, 60, 30, INK); R(FW - 118, L.G - 38, 56, 26, '#3b8bd6');  /* lobby screen, the sponsor slot */
     /* Main Street */
     if (L.bb) { R(L.bb.x, L.bb.y, L.bb.w, L.bb.h, INK); R(L.bb.x + 2, L.bb.y + 2, L.bb.w - 4, L.bb.h - 4, '#ffd23f'); R(L.bb.x + L.bb.w / 2 - 2, L.bb.y + L.bb.h, 4, L.G - L.bb.y - L.bb.h, '#5a6988'); }
     if (L.wide && L.shops.some(s => s.back)) { const b0 = L.shops.find(s => s.back); R(FW + 32, b0.y + b0.h, L.ww - FW - 32, 40, '#84c669'); R(FW + 32, b0.y + b0.h, L.ww - FW - 32, 3, INK); R(FW + 32, b0.y + b0.h + 18, L.ww - FW - 32, 6, '#c0cbdc'); for (let x = FW + 40; x < L.ww; x += 24) SP(11, x, b0.y + b0.h + 24, 12, 12); }
-    L.shops.forEach((s, i) => { const c = SHOPC[i % SHOPC.length], pl = pain(s.p, t + i * 500), by = s.y + s.h, aw = by - 52;
+    L.shops.forEach((s, i) => { const c = SHOPC[i % SHOPC.length], pl = pain(s.p, t + i * 500), by = s.y + s.h, aw = by - 52, id = s.p.slug;
       R(s.x, s.y, s.w, s.h, i % 2 ? '#f2d3a0' : '#f4f8ff'); R(s.x - 2, s.y, s.w + 4, 4, INK); R(s.x, s.y, 2, s.h, INK); R(s.x + s.w - 2, s.y, 2, s.h, INK);
+      if (/hotel/.test(id)) R(s.x, s.y + 4, s.w, 10, '#e7d7f7'); if (/clinic/.test(id)) { R(s.x + s.w / 2 - 5, s.y - 8, 10, 4, '#ff4f7b'); R(s.x + s.w / 2 - 2, s.y - 11, 4, 10, '#ff4f7b'); }
+      if (/school/.test(id)) { R(s.x + s.w / 2 - 1, s.y - 12, 2, 12, INK); R(s.x + s.w / 2 + 1, s.y - 12, 8, 5, '#2f6fd6'); } if (/law/.test(id)) for (let k = 0; k < 4; k++) R(s.x + 6 + k * 15, s.y + 36, 3, 14, '#c0cbdc');
       for (let w = 0; w < 2; w++) { const wx = s.x + 10 + w * 28, wy = s.y + 18; R(wx, wy, 16, 16, night ? '#ffd23f' : '#5ec8f2'); R(wx, wy, 16, 2, INK); R(wx + 7, wy, 2, 16, INK); }
       for (let a2 = 0; a2 < s.w; a2 += 8) R(s.x + a2, aw, 8, 8, (a2 / 8) % 2 ? c : '#f4f8ff'); R(s.x, aw + 8, s.w, 1, INK);
-      R(s.x + 4, aw + 14, s.w - 26, 26, night ? '#ffd23f' : '#cfe8f7'); R(s.x + 4, aw + 14, s.w - 26, 2, INK);
+      const iw = s.w - 26; R(s.x + 4, aw + 14, iw, 26, night ? '#ffe7a8' : '#e8f4fb'); interior(id, s.x + 4, aw + 14, iw, 26, tt); R(s.x + 4, aw + 14, iw, 2, INK); R(s.x + 4, aw + 39, iw, 1, INK);
       R(s.x + s.w - 20, aw + 16, 14, by - aw - 16, '#763b36'); R(s.x + s.w - 10, by - 18, 2, 2, '#ffd23f');
       SP(28 + (i % 4), s.x + 6, by - 16);
-      const n = Math.round(pl * 5); for (let k2 = 0; k2 < n; k2++) SP(14 + (k2 % 3), s.x + 8 + (k2 % 3) * 9, aw + 16 + (k2 >> 2) * 6 - (RM ? 0 : (f8 + k2) % 2), 10, 10);
-      if (hover && hover.shop === s) R(s.x, by, s.w, 2, '#ff4f7b'); });
-    if (O.shops.some(s => /shop|store|online/i.test(s.name + s.shop)) && L.shops.length) { const last = L.shops[L.shops.length - 1], vx = RM ? 40 : (t / 30) % (L.ww + 60) - 40, vy = (L.wide ? L.G : last.y + last.h) + 2; SP(26, vx, vy); SP(27, vx + 16, vy); }
+      const n = Math.round(pl * 3); for (let k2 = 0; k2 < n; k2++) SP(14 + (k2 % 3), s.x + 8 + (k2 % 3) * 9, aw + 2 - (RM ? 0 : (f8 + k2) % 2), 8, 8);
+      if (hover && hover.shop === s) { R(s.x - 2, s.y - 2, s.w + 4, 2, '#ff4f7b'); R(s.x - 2, by, s.w + 4, 2, '#ff4f7b'); R(s.x - 2, s.y, 2, s.h, '#ff4f7b'); R(s.x + s.w, s.y, 2, s.h, '#ff4f7b'); } });
+    /* street furniture: lamps, trees, people */
+    const rowY = L.wide ? [L.G] : [...new Set(L.shops.map(s => s.y + s.h))];
+    rowY.forEach((yy, r2) => { const x0 = L.wide ? FW + 10 : 6, x1 = L.ww - 6;
+      for (let x = x0; x < x1; x += 72) { R(x, yy - 30, 2, 30, '#3a4466'); R(x - 2, yy - 32, 6, 3, night ? '#ffd23f' : '#c0cbdc'); if (night) R(x - 6, yy - 29, 14, 2, 'rgba(255,210,63,.35)'); }
+      if (!L.wide || r2 === 0) for (let k = 0; k < 3; k++) { if (RM) break; const ph = (t / (70 + k * 23) + k * 300 + r2 * 120) % ((x1 - x0) * 2), px = x0 + (ph < x1 - x0 ? ph : (x1 - x0) * 2 - ph); SP(28 + ((k + r2) % 4), px, yy + 4, 12, 12); } });
+    if (L.wide) for (let x = 8; x < FW - 8; x += 92) { R(x + 6, L.G - 12, 3, 12, '#7a4b22'); R(x, L.G - 24, 15, 13, '#2f9e44'); R(x + 3, L.G - 28, 9, 5, '#6ad66a'); }
+    /* the delivery van stops at each shop in turn */
+    if (L.shops.length) { const row = L.wide ? L.shops.filter(s => !s.back) : L.shops.filter(s => s.y === L.shops[L.shops.length - 1].y), stops = row.map(s => s.x + s.w / 2 - 16).sort((a, b) => a - b), vy = (L.wide ? L.G : row[0].y + row[0].h) + 2;
+      let vx = stops[0]; if (!RM && stops.length > 1) { const seg = 3000, k = Math.floor(t / seg) % (stops.length * 2 - 2), ph = (t % seg) / seg, idx = k < stops.length - 1 ? k : stops.length * 2 - 2 - k, nx = k < stops.length - 1 ? idx + 1 : idx - 1, mv = Math.min(1, ph * 2); vx = stops[idx] + (stops[nx] - stops[idx]) * (mv < 1 ? mv * mv * (3 - 2 * mv) : 1); }
+      SP(26, vx, vy); SP(27, vx + 16, vy); }
   }
   /* labels in screen pixels, readable at every zoom */
   function drawLabels(t) {
@@ -1990,7 +2136,7 @@ function office(O) {
     const z = cam.s, small = W < 500;
     const [rx, ry] = W2S(FW / 2, L.top + 22); if (mode === 'building') tag('ROOFTOP: PLAY MODE', rx, ry, '#ffd23f', INK, small ? 9 : 11, 'center');
     L.fl.forEach((F, i) => { const [sx, sy] = W2S(6, F.y + 8), p = F.p;
-      if (mode === 'building') { const s = `${p.n}. ${p.name.toUpperCase()}  ${p.n_jobs} JOBS  ${p.n_oss} OSS`; tag(small ? p.n + '. ' + p.name.toUpperCase() : s, sx, sy, night ? '#ffd23f' : '#f4f8ff', INK, small ? 8 : 10);
+      if (mode === 'building') { tag(p.name, sx, sy, night ? '#ffd23f' : '#f4f8ff', INK, small ? 9 : 12); if (!small) { g.font = '11px system-ui, sans-serif'; const sub = `${p.n_jobs} jobs · ${p.n_oss} open-source projects`, w2 = g.measureText(sub).width + 8; R(sx, sy + 9, w2, 15, 'rgba(244,248,255,.92)'); g.fillStyle = INK; g.fillText(sub, sx + 4, sy + 17); }
         const pl = pain(p, t), [mx, my] = W2S(FW - 6, F.y + 8); R(mx - 34, my - 3, 30, 6, INK); R(mx - 33, my - 2, 28 * pl, 4, pl > .7 ? '#ff4f7b' : pl > .45 ? '#e0883a' : '#84c669'); }
       else if (cur && cur.p === p) F.rooms.forEach(rm => { const [qx, qy] = W2S(rm.x + rm.w / 2, rm.y + 2); const w = rm.w * z; g.font = `${small ? 9 : 11}px Silkscreen, monospace`;
         let s = rm.r.label.toUpperCase(); while (s.length > 4 && g.measureText(s).width > w - 8) s = s.slice(0, -2); if (s !== rm.r.label.toUpperCase()) s += '.';
@@ -2045,8 +2191,10 @@ function office(O) {
     tag(adFor(O, 'room-poster-' + room.r.slug).house ? 'YOUR TOOL' : 'SPONSORED', 87, 25, '#ffd23f', INK);
     if (st.phase === 'pain') tag(`STRESS ${Math.round(st.stress * 100)}%`, 6, 33, '#ff4f7b', '#f4f8ff', 'left');
   }
+  let onScreen = true; try { new IntersectionObserver(es => { onScreen = es[0].isIntersecting; }).observe(host); } catch (x) {}
   function frame(t) {
     if (!host.isConnected) return;
+    if (!onScreen && mode !== 'room') { raf = requestAnimationFrame(frame); return; }
     if (want) { const a = RM ? 1 : .18; cam.x += (want.x - cam.x) * a; cam.y += (want.y - cam.y) * a; cam.s += (want.s - cam.s) * a; if (Math.abs(want.s - cam.s) < .002 && Math.abs(want.x - cam.x) < .5) { cam = want; want = null; } }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
     if (mode === 'room') { roomStep(t); drawRoom(t); }
@@ -2063,7 +2211,13 @@ function office(O) {
     if (L.bb && x >= L.bb.x && x < L.bb.x + L.bb.w && y >= L.bb.y && y < L.bb.y + L.bb.h) return {ad: 'main-street-billboard-1'};
     return null;
   }
-  host.addEventListener('pointermove', e => { if (mode === 'room') return; const r = host.getBoundingClientRect(); hover = hit(e.clientX - r.left, e.clientY - r.top); host.style.cursor = hover ? 'pointer' : 'default'; });
+  const tipEl = document.createElement('div'); tipEl.className = 'otip'; tipEl.hidden = true; $('obox').append(tipEl);
+  const pileOf = p => { const r0 = p.rooms[0] || {}; return r0.covers || (r0.jobs || []).slice(0, 2).map(j => j.job).join(', '); };
+  host.addEventListener('pointermove', e => { if (mode === 'room') { tipEl.hidden = true; return; } const r = host.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; hover = hit(mx, my); host.style.cursor = hover ? 'pointer' : 'default';
+    const p = hover && (hover.F ? hover.F.p : hover.shop ? hover.shop.p : null);
+    if (p && e.pointerType === 'mouse' && mode === 'building') { tipEl.innerHTML = `<b>${esc(p.name)}</b>Piles up: ${esc(pileOf(p))}<br><i>Click to see the bots sort it</i>`; tipEl.hidden = false;
+      tipEl.style.left = Math.min(mx + 14, r.width - 270) + 'px'; tipEl.style.top = Math.min(my + 14, r.height - 90) + 'px'; } else tipEl.hidden = true; });
+  host.addEventListener('pointerleave', () => { hover = null; tipEl.hidden = true; });
   host.addEventListener('click', e => {
     if (mode === 'room') return; const r = host.getBoundingClientRect(), h = hit(e.clientX - r.left, e.clientY - r.top); if (!h) return; beep([660], .03);
     if (h.roof) { location.href = ROOT + 'realm/'; return; }
@@ -2083,7 +2237,7 @@ function office(O) {
     const parts = [`<button type="button" class="btn sm" data-nav="b"${mode === 'building' ? ' aria-current="page"' : ''}>Building</button>`];
     if (cur) parts.push(`<button type="button" class="btn sm" data-nav="p"${mode === 'place' ? ' aria-current="page"' : ''}>${esc(cur.p.name)}</button>`);
     if (mode === 'room') parts.push(`<span class="here">${esc(room.r.label)}</span>`);
-    crumb.innerHTML = parts.join('<i>&gt;</i>');
+    crumb.innerHTML = mode === 'building' ? '' : parts.join('<i>&gt;</i>');
   }
   crumb.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (!b) return; if (b.dataset.nav === 'b') goBuilding(); else if (cur) goPlace(cur.p); });
   function up() { if (mode === 'room') goPlace(cur.p); else if (mode === 'place') goBuilding(); }
@@ -2097,9 +2251,9 @@ function office(O) {
   }
   const loadItems = p => ITEMS[p.slug] || (ITEMS[p.slug] = get('office/' + p.slug + '.json').catch(() => ({})));
   function buildingPanel() {
-    panel.innerHTML = `<div class="opl"><h2 class="sr">Floors and shops</h2><div class="ofl">${O.floors.map(f => `<button type="button" class="btn sm" data-place="${esc(f.slug)}">${esc(f.name)} <span>${f.rooms.length} jobs</span></button>`).join('')}</div>
+    panel.innerHTML = `<details class="opl ofl-d"><summary>Floors and shops as a list</summary><div class="ofl">${O.floors.map(f => `<button type="button" class="btn sm" data-place="${esc(f.slug)}">${esc(f.name)} <span>${f.rooms.length} jobs</span></button>`).join('')}</div>
       ${O.shops.length ? `<h3>Main Street</h3><div class="ofl">${O.shops.map(s => `<button type="button" class="btn sm" data-place="${esc(s.slug)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
-      <p class="note">The rooftop is Play mode: <a href="${ROOT}realm/">the realm</a>, <a href="${ROOT}arena/">the arena</a> and <a href="${ROOT}survival/">survival</a>.</p></div>`;
+      <p class="note">The rooftop is Play mode: <a href="${ROOT}realm/">the realm</a>, <a href="${ROOT}arena/">the arena</a> and <a href="${ROOT}survival/">survival</a>.</p></details>`;
   }
   function placePanel(p) {
     const floor = p.kind === 'floor';
@@ -2155,8 +2309,7 @@ function office(O) {
     counters();
   }
   function showItem(q) {
-    card.hidden = false; card.innerHTML = `<p class="note" style="margin:0"><b>${esc(q.job.job)}</b>. Real item${q.it.src ? ` from ${esc(q.it.src)}` : ''}${q.it.t == null ? ' (no answer key)' : ''}${q.it.note ? `. Reference: ${esc(q.it.note)}` : ''}</p>${itemHTML(q.it, q.set)}<button type="button" class="btn sm" data-watch>Watch the models compete on this item</button>`;
-    card.querySelector('[data-watch]').onclick = () => watch(q);
+    card.hidden = false; card.innerHTML = `<p class="note" style="margin:0"><b>${esc(q.job.job)}</b>. Real item${q.it.src ? ` from ${esc(q.it.src)}` : ''}${q.it.t == null ? ' (no answer key)' : ''}${q.it.note ? `. Reference: ${esc(q.it.note)}` : ''}</p>${itemHTML(q.it, q.set)}`; if (room) room.cur = q;
   }
   function counters() {
     const st = RS.st, vol = Math.max(1, num($('ovol') && $('ovol').value) || 500), share = st.done ? st.senior / st.done : .2;
@@ -2172,15 +2325,18 @@ function office(O) {
       <p class="hrs"><label>Items a week <input id="ovol" type="number" min="1" step="50" value="${shop ? 150 : 500}"></label> <b id="ohrs"></b></p>
       <p class="note">${n ? `${n} real item${n > 1 ? 's' : ''} with each model's real answer from the public runs.` : 'No sample items for these jobs yet: the picks below come from measured results.'} Speed assumes 8 calls in parallel; hours assume 30 seconds per item by hand. Unsure answers (below 0.80) go to the senior, a large chat model assumed at $0.01 and 4 s per item.</p>
       ${r.media ? `<p class="lesson"><b>Gemini's room.</b> Images go to all four models. Video and PDF go to Gemini Decision 1 alone: in the probe the other three returned HTTP 400 or have no field for them (bench/media/probe.json).${O.gemini_run ? ` Its full public run sorted ${O.gemini_run.items.toLocaleString()} media items at ${O.gemini_run.ipm} a minute for $${O.gemini_run.cost.toFixed(2)} (${esc(O.gemini_run.src)}).` : ''}</p>` : ''}
-      <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
       <div id="opick"></div><div id="obattle" hidden></div>
+      <details class="omore"><summary>More in this ${shop ? 'shop' : 'room'}: other jobs, the duel, open-source projects</summary>
+      <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
+      <p><button type="button" class="btn sm" data-watchnow>Watch the models compete on this item</button></p><div id="oextra"></div>
       ${adHTML(O, 'room-poster-' + r.slug, 'wide')}
-      <h3>Open-source projects that do these jobs</h3><ul class="shelf" id="oshelf"></ul></div>`;
-    $('ogo').onclick = () => { const st = RS.st; if (st.phase !== 'pain') return; st.phase = 'sort'; $('ogo').textContent = 'The bots are sorting'; track('office_sort', {room: r.slug}); beep([392, 523, 659], .06);
+      <h3>Open-source projects that do these jobs</h3><ul class="shelf" id="oshelf"></ul></details></div>`;
+    $('ogo').onclick = () => { const st = RS.st; if (st.phase !== 'pain') return; st.phase = 'sort'; $('ogo').textContent = 'The bots are sorting'; $('ogo').classList.remove('primary'); track('office_sort', {room: r.slug}); beep([392, 523, 659], .06);
       if (!room.queue.length) { st.phase = 'done'; showPick(); } setTimeout(() => { if (room && room.r === r) showPick(); }, RM ? 0 : 10000); };
     panel.querySelector('.ojobs').onclick = e => { const b = e.target.closest('[data-job]'); if (!b) return; const j = room.jobs.find(x => x.slug === b.dataset.job); setJob(j);
       panel.querySelectorAll('[data-job]').forEach(x => x.setAttribute('aria-pressed', x === b)); const q = room.queue.find(x => x.job === j); if (q) showItem(q); else card.hidden = true; if ($('opick').dataset.on) { delete $('opick').dataset.on; showPick(); } fillShelf(); };
     $('ovol').oninput = counters; counters(); fillShelf(); legend($('olegend'));
+    panel.querySelector('[data-watchnow]').onclick = () => { const q = room.cur || room.queue.find(x => x.job === room.job) || room.queue[0]; if (q) watch(q); };
     if (room.queue.length) showItem(room.queue.find(x => x.job === room.job) || room.queue[0]); else card.hidden = true;
   }
   function fillShelf() { const seen = new Set(), oss = []; [room.job, ...room.jobs].forEach(j => (j.oss || []).forEach(o => { if (!seen.has(o.u)) { seen.add(o.u); oss.push(o); } }));
@@ -2190,9 +2346,11 @@ function office(O) {
     const tabs = agentTabs(q), price = app.price ? ` ($${app.price})` : '';
     el.innerHTML = `<div class="pickc">${P ? `<div class="win"><div><p class="say" style="margin:0">The pick for <b>${esc(j.job)}</b>:</p><h3 style="margin:2px 0 0">${esc(P.best)}</h3></div></div>
       <dl><dt>Runner-up</dt><dd>${esc(P.runner_up || '-')}</dd><dt>Open source</dt><dd>${esc(P.oss || '-')}</dd><dt>Why</dt><dd>${esc(P.why || '')}</dd>${j.recipe && j.recipe.threshold ? `<dt>Threshold</dt><dd>${esc(j.recipe.threshold)}</dd>` : ''}</dl>` : `<p><b>${esc(j.job)}</b>: no measured pick yet.</p>`}
-      <div class="octa"><a class="btn primary" href="${ROOT}${esc(app.url)}" data-product="${esc(app.product)}">${shop ? 'Try it on your messages' : esc(app.name) + price}</a><span class="note">${shop ? esc(app.name) + price + ': ' : ''}${esc(app.job)}</span></div>
-      <details${shop ? '' : ' open'}><summary>Give this to your agent</summary><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="otab">${codeBlock(tabs['Claude Code'])}</div></details>
-      ${endBar(duelTask(q), q)}</div>`;
+      <p><button type="button" class="btn primary big" data-end="copy" data-q="${esc(q)}">Use this in my agent</button></p>
+      <details class="omore"><summary>Other agents, the duel, run it on my data</summary><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="otab">${codeBlock(tabs['Claude Code'])}</div>
+      <div class="octa"><a class="btn sm" href="${ROOT}${esc(app.url)}" data-product="${esc(app.product)}">${shop ? 'Try it on your messages' : esc(app.name) + price}</a><span class="note">${shop ? esc(app.name) + price + ': ' : ''}${esc(app.job)}</span></div>
+      <div class="endbar"><button type="button" class="btn sm" data-end="duel" data-t="${esc(duelTask(q))}">Watch the duel</button></div></details></div>`;
+    const go = $('ogo'); if (go) go.hidden = true;
     el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-tab]').forEach(x => { x.setAttribute('aria-selected', x === b); x.setAttribute('aria-pressed', x === b); }); el.querySelector('.otab').innerHTML = codeBlock(tabs[b.dataset.tab]); el.querySelector('.otab').dataset.tab = b.dataset.tab; });
     track('pick_shown', {task: j.job, room: room.r.slug}); if (window.dmlQuestDone) window.dmlQuestDone('sort');
   }
@@ -2205,7 +2363,8 @@ function office(O) {
   document.addEventListener('click', e => { const a = e.target.closest('.octa [data-product]'); if (a) track('price_click', {product: a.dataset.product}); });
   /* role chips in the lobby: each rides the elevator to its floor or walks to its shop */
   const chip = (r, i) => `<button type="button" class="btn${r.small ? ' small-biz' : ''}" data-role="${i}">${esc(r.label)}</button>`;
-  $('roles').innerHTML = `<span class="rg">In a company</span>${O.roles.map((r, i) => r.small ? '' : chip(r, i)).join('')}<span class="rg">Small business</span>${O.roles.map((r, i) => r.small ? chip(r, i) : '').join('')}`;
+  { const big = O.roles.map((r, i) => [r, i]).filter(x => !x[0].small), sm = O.roles.map((r, i) => [r, i]).filter(x => x[0].small), first = [...big.slice(0, 4), ...sm.slice(0, 2)], rest = O.roles.map((r, i) => [r, i]).filter(x => !first.includes(x) && !first.some(f => f[1] === x[1]));
+    $('roles').innerHTML = first.map(([r, i]) => chip(r, i)).join('') + (rest.length ? `<details class="morejobs"><summary class="btn">More jobs (${rest.length})</summary><div class="chips">${rest.map(([r, i]) => chip(r, i)).join('')}</div></details>` : ''); }
   $('roles').onclick = e => { const b = e.target.closest('[data-role]'); if (!b) return; const ro = O.roles[+b.dataset.role], p = PLACES.find(x => x.slug === ro.to); if (!p) return; track('role_pick', {role: ro.label});
     try { store.set('dml-role', ro.label); } catch (x) {}
     $('obox').scrollIntoView({block: 'start', behavior: RM ? 'auto' : 'smooth'}); goPlace(p);
@@ -2255,7 +2414,7 @@ function endBar(task, q) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-end]'); if (!b) return;
-  if (b.dataset.end === 'copy') { const t = agentTabs(b.dataset.q || 'my task')['Claude Code']; const ok = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy for my agent', 1400); };
+  if (b.dataset.end === 'copy') { const t = agentTabs(b.dataset.q || 'my task')['Claude Code']; const was = b.dataset.was || (b.dataset.was = b.textContent), ok = () => { b.textContent = 'Copied. Paste it into Claude Code; other agents are under the list below.'; setTimeout(() => b.textContent = was, 2400); };
     navigator.clipboard ? navigator.clipboard.writeText(t).then(ok, () => {}) : ok(); track('install_copied', {tab: 'endbar'}); }
   else if (b.dataset.end === 'duel') { if ($('drawer').open) $('drawer').close(); openPanel('arena', 'Arena', () => window.dmlDuel && window.dmlDuel(b.dataset.t || null)); }
 });
