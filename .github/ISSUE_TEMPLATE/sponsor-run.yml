@@ -8,7 +8,7 @@ body:
       value: |
         $750 per season. Your model joins the next season within 7 days, runs on every battle in public, gets a knight in the Arena, a day in the X battle series and a "sponsored run" label.
         Results are published win or lose. Sponsors never change rank, picks, items or wording. Read [SPONSORS.md](https://github.com/huytieu/decision-model-leaderboard/blob/main/SPONSORS.md) before you submit.
-        No payment is taken here. Huy replies with an invoice or payment link. Prefer email? tqhuy1991@gmail.com
+        No payment is taken here. Decision Land replies with an invoice or payment link. Prefer email? tqhuy1991@gmail.com
   - type: input
     id: company
     attributes: { label: Company }

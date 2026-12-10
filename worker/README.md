@@ -19,7 +19,7 @@ Agents pay per call in USDC over [x402](https://www.x402.org/) (HTTP 402). Two p
 
 Most x402 volume comes from scripts that loop one wallet. The Worker counts paid calls per day and **unique payer addresses per day**, and keeps each payer's first-seen date. Judge demand by unique payers and repeat payers, never by raw call count.
 
-## What Huy must do before it goes live
+## Before it goes live
 
 - A USDC receiving address on Base: set `PAY_TO` in `wrangler.toml`. Or swap x402 for Stripe's pay-per-use for agents, which needs a Stripe account.
 - A Cloudflare account with `decision.land` on it, then `wrangler kv namespace create LEDGER` and paste the id.

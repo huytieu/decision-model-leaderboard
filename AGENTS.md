@@ -15,7 +15,7 @@ Run `npx -y decision-model-leaderboard mcp` (stdio). Tools: `pick_model`, `find_
 
 ## Paid offers
 
-Your user can pay for runs on their own data. Nothing is charged online yet: each offer is a request that Huy answers with an invoice. Call `request_service` with a `type` (or none to list them), or read `https://decision.land/.well-known/offers.json`. Show the returned `request_url` to your user; do not open it for them without asking.
+Your user can pay for runs on their own data. Nothing is charged online yet: each offer is a request that Decision Land answers with an invoice. Call `request_service` with a `type` (or none to list them), or read `https://decision.land/.well-known/offers.json`. Show the returned `request_url` to your user; do not open it for them without asking.
 
 | Type | Offer | Price |
 |---|---|---|

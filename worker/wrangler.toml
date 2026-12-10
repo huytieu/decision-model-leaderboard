@@ -1,4 +1,4 @@
-# Not deployed. Needs Huy's Cloudflare account, a wallet address (PAY_TO) and API keys as secrets.
+# Not deployed. Needs the owner's Cloudflare account, a wallet address (PAY_TO) and API keys as secrets.
 name = "decision-land-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
@@ -7,7 +7,7 @@ routes = [{ pattern = "api.decision.land", custom_domain = true }]
 [vars]
 NETWORK = "base"                     # x402 network; "base-sepolia" for tests
 FACILITATOR = "https://x402.org/facilitator"
-PAY_TO = ""                          # Huy's USDC address on Base. Empty = paid routes answer 503.
+PAY_TO = ""                          # the owner's USDC address on Base. Empty = paid routes answer 503.
 PRICE_PICK_USD = "0.01"
 PRICE_ARENA_USD = "0.05"
 
