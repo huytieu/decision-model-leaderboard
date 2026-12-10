@@ -266,7 +266,7 @@ function tasks(list) {
 }
 
 function catalog(list) {
-  document.getElementById('f-entries').textContent = list.length;
+  document.getElementById('f-entries').textContent = list.length.toLocaleString('en-US');
   const areaOf = e => e.area || 'Other';
   const counts = list.reduce((a, e) => (a[areaOf(e)] = (a[areaOf(e)] || 0) + 1, a), {});
   const areas = ['all', ...Object.keys(counts).sort((a, b) => counts[b] - counts[a])];
