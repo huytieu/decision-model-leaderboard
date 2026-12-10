@@ -19,3 +19,5 @@ html[data-route=catalog] .nav [data-k=dir],html[data-route=use-cases] .nav [data
 .sitefoot .fine{margin:20px 0 0;padding-top:14px;border-top:2px solid var(--L,#c9cde0)}
 @media(max-width:700px){.sitefoot .fcols{grid-template-columns:1fr 1fr}}
 main.wrap{padding-top:20px}
+.nav .links{mask-image:none;-webkit-mask-image:none}
+.nav .brand span{text-transform:none;letter-spacing:0;font-size:11px;font-family:var(--px)}
