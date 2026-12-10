@@ -1,0 +1,58 @@
+name: Weekly refresh
+on:
+  schedule:
+    - cron: '17 1 * * 1'   # Monday 01:17 UTC (08:17 ICT)
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+concurrency: refresh
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Discover candidates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: RUN_DATE=$(date -u +%F) python3 scripts/discover.py
+      - name: Triage with a decision model
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python3 scripts/triage.py
+      - name: Check links
+        run: python3 scripts/linkcheck.py
+      - name: Count accepted
+        id: acc
+        run: echo "n=$(python3 -c 'import json;print(len(json.load(open("data/accepted.json"))))')" >> "$GITHUB_OUTPUT"
+      - name: Curate new entries with Claude
+        if: steps.acc.outputs.n != '0'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: '--max-turns 60 --allowedTools Read,Edit,Write,WebFetch,WebSearch,Bash(python3:*),Bash(curl:*)'
+          prompt: |
+            Curate data/accepted.json into data/entries.json.
+            For each accepted candidate: open its url, confirm it exists and fits the atlas scope, then add one entry
+            with the fields used by existing entries (name, org, kind, category, what, license, pricing, best_for,
+            use_cases, url, verify, added). Set verify to "Verified" only after you opened the source.
+            Skip duplicates of existing entries. For "vendor-watch" items, read the changed page and update the
+            matching hosted entry (pricing, limits, versions); note the change in data/changelog.md with today's date.
+            Mark entries with link_status "dead" as verify "Falsified" unless you find a new url.
+            Style: short plain sentences, no em dashes, no marketing words. Do not touch scripts/ or .github/.
+      - name: Build site
+        run: python3 scripts/build.py
+      - name: Open pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: bot/weekly-refresh
+          title: 'Weekly refresh: ${{ steps.acc.outputs.n }} candidates'
+          commit-message: 'data: weekly refresh'
+          body: 'Automated discover, decision-model triage, link check and Claude curation. Review data/entries.json and data/changelog.md.'
+          add-paths: |
+            data/**
+            site/**
