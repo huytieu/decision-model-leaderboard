@@ -2,7 +2,6 @@ name: Deploy site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'data/entries.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +13,7 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/build.py
+      - run: RUN_DATE=$(date -u +%F) python3 scripts/build.py
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: d

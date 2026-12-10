@@ -20,10 +20,10 @@ jobs:
           SUBQ_API_KEY: ${{ secrets.SUBQ_API_KEY }}
         run: |
           cd bench && rm -f calls.jsonl
-          python3 -I bench.py run && python3 -I bench.py report
+          python3 -I bench.py run && RUN_DATE=$(date -u +%F) python3 -I bench.py report
           cp results.json ../data/bench-results.json
           echo "- $(date -u +%F): monthly benchmark rerun" >> ../data/changelog.md
-      - run: python3 scripts/build.py
+      - run: RUN_DATE=$(date -u +%F) python3 scripts/build.py
       - uses: peter-evans/create-pull-request@v7
         with:
           branch: bot/monthly-bench

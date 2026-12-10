@@ -89,12 +89,12 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   <div>
     <h1>Decision Model Leaderboard</h1>
     <p class="lede">SubQ Snap 1.3 led or tied on 4 of 5 public tasks in a live run of 1,200 calls, and it was the fastest and best calibrated. GPT-6 Luna Decisions won only the star-rating task.</p>
-    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, names the best pick for 21 tasks, and shows 61 use cases by team.</p>
+    <p>Decision models answer typed questions with probabilities and write no text. This page lists 241 of them and the tools around them, names the best pick for 22 tasks, and shows 61 use cases by team.</p>
     <div class="figs">
       <div class="fig"><b id="f-entries">241</b><span>models, tools and benchmarks</span></div>
       <div class="fig"><b>0.900</b><span>Snap pooled accuracy, 300 items</span></div>
       <div class="fig"><b>0.7 s</b><span>Snap median latency</span></div>
-      <div class="fig"><b>$0.015</b><span>OpenRouter bill for the whole run</span></div>
+      <div class="fig"><b>$0.02</b><span>inference cost for all 1,200 calls</span></div>
     </div>
   </div>
   <div>
@@ -158,7 +158,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
       <div class="bar"><span>support</span><div><i style="width:36%"></i></div><span>0.36</span></div>
       <div class="bar"><span>billing</span><div><i style="width:3%"></i></div><span>0.03</span></div>
       <div class="bar"><span>anger, expected</span><div><i style="width:78%"></i></div><span>3.9</span></div>
-      <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer. The other bars show the answer shape.</p>
+      <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer from <code>dml compare</code> on 2026-12-10. The other bars show the answer shape.</p>
     </div>
   </div>
 </div></section>
@@ -209,6 +209,8 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
 
 <script>
 {
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? u : '#';
+const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODELS = [
   ['subq-snap-1.3','Snap 1.3','lead'],
@@ -237,7 +239,7 @@ function chart(b) {
     const rows = b.cells.filter(c => c.task === t).sort((x, y) => y.accuracy - x.accuracy);
     const f = (v, d = 3) => v == null ? '-' : Number(v).toFixed(d);
     document.getElementById('btable').innerHTML = `<thead><tr><th>Model</th><th>Accuracy</th>${t === 'ordinal' ? '<th>MAE</th>' : ''}<th>Brier</th><th>ECE</th><th>p50 s</th><th>Answered</th></tr></thead><tbody>` +
-      rows.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${c.n_answered}/${c.n_items}</td></tr>`).join('') + '</tbody>';
+      rows.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${num(c.n_answered)}/${num(c.n_items)}</td></tr>`).join('') + '</tbody>';
     const q = b.questions[t];
     document.getElementById('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions}`;
   };
@@ -269,7 +271,7 @@ function catalog(list) {
     const rows = list.filter(e => (cat === 'all' || e.category === cat) && (!w || `${e.name} ${e.org} ${e.what} ${e.best_for}`.toLowerCase().includes(w)));
     document.getElementById('ccount').textContent = `${rows.length} of ${list.length} entries`;
     document.getElementById('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Type</th><th>License</th><th>What it does</th></tr></thead><tbody>' +
-      rows.map(e => `<tr><td data-l="Name"><a href="${esc(e.url)}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Type" style="white-space:nowrap">${esc(e.category)}</td><td data-l="License">${esc(e.license)}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+      rows.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Type" style="white-space:nowrap">${esc(e.category)}</td><td data-l="License">${esc(e.license)}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}</td></tr>`).join('') + '</tbody>';
   };
   chips.onclick = e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
   q.oninput = render; render();
@@ -292,7 +294,7 @@ function usecases(list) {
     box.innerHTML = list.filter(u => dom === 'all' || u.domain === dom).map(u => {
       const keys = Object.keys(u.questions);
       const row = (m, label) => { const r = u.live[m]; if (!r || r.error) return `<div class="ans">${label}: error</div>`;
-        return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' · ')} <span class="note">${r.latency_s}s</span></div>`; };
+        return `<div class="ans"><b>${label}</b> ${keys.map(k => `${esc(k)}: ${esc(fmt(r.answers[k], u.questions[k]))}`).join(' · ')} <span class="note">${num(r.latency_s)}s</span></div>`; };
       return `<div class="uc"><span class="note">${esc(u.domain_name)}</span><h3>${esc(u.title)}</h3><div>${esc(u.decision)}</div>
         <div class="q">${keys.map(k => `${esc(u.questions[k].type)}: ${esc(u.questions[k].instructions)}`).join('<br>')}</div>
         <div class="q">State: ${esc(Object.values(u.state).join(' / ')).slice(0, 220)}</div>
@@ -310,7 +312,7 @@ function worldmap(svgText, list) {
     const g = ev.target.closest('.pin'); if (!g) return;
     const e = byName.get(g.dataset.name); if (!e) return;
     card.hidden = false;
-    card.innerHTML = `<h3 style="margin:0 0 4px">${esc(e.name)}</h3><div class="note">${esc(e.org)} · ${esc(e.category)} · ${esc(e.license)}</div><p style="margin:8px 0">${esc(e.what)}</p>${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}<a href="${esc(e.url)}" rel="nofollow noopener">Official page</a>`;
+    card.innerHTML = `<h3 style="margin:0 0 4px">${esc(e.name)}</h3><div class="note">${esc(e.org)} · ${esc(e.category)} · ${esc(e.license)}</div><p style="margin:8px 0">${esc(e.what)}</p>${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}<a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">Official page</a>`;
   });
 }
 

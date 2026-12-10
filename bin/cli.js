@@ -37,11 +37,12 @@ async function main() {
     if (!bench) return console.log(`No benchmark data bundled. See ${SITE}`);
     console.log(JSON.stringify(bench.summary || bench, null, 2));
   } else if (cmd === 'ask' || cmd === 'compare') {
-    const statement = rest.join(' ');
     const state = flag('state', '');
+    const model = flag('model', 'google/gemini-decision-1');
+    const statement = rest.join(' ');
     const models = cmd === 'compare'
       ? ['google/gemini-decision-1', 'typesafe/jev-1.14', 'openai/gpt-6-luna-decisions']
-      : [flag('model', 'google/gemini-decision-1')];
+      : [model];
     for (const model of models) {
       const t0 = Date.now();
       try {

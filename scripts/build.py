@@ -10,7 +10,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
 BASE = os.environ.get('SITE_URL', 'https://huytieu.github.io/decision-model-leaderboard/')
 NAME = 'Decision Model Leaderboard'
-TODAY = os.environ.get('RUN_DATE', '2026-12-10')
+import datetime
+TODAY = os.environ.get('RUN_DATE') or datetime.date.today().isoformat()
 esc = lambda s: html.escape(str(s or ''), quote=True)
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
 
@@ -27,14 +28,15 @@ def write(rel, text):
 
 
 def page(title, desc, path, body, ld):
+    ldj = json.dumps(ld).replace('</', '<\\/')
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)}</title><meta name="description" content="{esc(desc)[:300]}">
+<title>{esc(title)}</title><meta name="description" content="{esc(str(desc)[:300])}">
 <link rel="canonical" href="{BASE}{path}"><link rel="alternate" type="text/markdown" href="{BASE}{path}index.md">
-<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)[:300]}">
+<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(str(desc)[:300])}">
 <meta property="og:url" content="{BASE}{path}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="{BASE}assets/page.css">
-<script type="application/ld+json">{json.dumps(ld)}</script></head>
+<script type="application/ld+json">{ldj}</script></head>
 <body><header><a href="{BASE}">{NAME}</a></header><main>{body}</main>
 <footer>Updated {TODAY}. <a href="https://github.com/huytieu/decision-model-leaderboard">Source and data on GitHub</a>. <code>npx decision-model-leaderboard pick "your task"</code></footer></body></html>"""
 
@@ -89,9 +91,9 @@ def main():
         uses = ''.join(f'<li>{esc(u)}</li>' for u in e.get('use_cases') or [])
         body = (f"<h1>{esc(e['name'])}</h1><p class=lede>{esc(e.get('what'))}</p><table>{facts}</table>"
                 + (f'<h2>Use cases</h2><ul>{uses}</ul>' if uses else '')
-                + f"<p><a href=\"{esc(e['url'])}\" rel=nofollow>Official page</a></p>"
+                + f"<p><a href=\"{esc(e['url'] if str(e['url']).startswith(('http://', 'https://')) else '#')}\" rel=nofollow>Official page</a></p>"
                 + ('<h2>Others in this category</h2><ul>' + ''.join(
-                    f"<li><a href=\"{BASE}models/{slug(p['name'])}/\">{esc(p['name'])}</a>: {esc(p.get('what', ''))[:140]}</li>" for p in peers) + '</ul>' if peers else ''))
+                    f"<li><a href=\"{BASE}models/{slug(p['name'])}/\">{esc(p['name'])}</a>: {esc(str(p.get('what', ''))[:140])}</li>" for p in peers) + '</ul>' if peers else ''))
         typ = 'Dataset' if e.get('kind') in ('dataset', 'benchmark') else 'SoftwareApplication'
         ld = {'@context': 'https://schema.org', '@type': typ, 'name': e['name'], 'description': e.get('what'),
               'url': e['url'], 'license': e.get('license'), 'creator': {'@type': 'Organization', 'name': e.get('org') or 'unknown'}}

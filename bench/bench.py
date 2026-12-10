@@ -241,7 +241,7 @@ def report():
     json.dump(res, open(os.path.join(HERE, 'results.json'), 'w'), indent=1)
     f = lambda x, d=3: '-' if x is None else (('%.' + str(d) + 'f') % x)
     L = ['# Decision model head-to-head (public data)', '',
-         'Run 2026-12-10. Seed %d. One question per call. Concurrency 4 per provider. OpenRouter models called only through `POST /api/alpha/decisions`; SubQ Snap through `POST /v1/systemone`.' % SEED, '',
+         'Run %s. Seed %d. One question per call. Concurrency 4 per provider. OpenRouter models called only through `POST /api/alpha/decisions`; SubQ Snap through `POST /v1/systemone`.' % (os.environ.get('RUN_DATE', '2026-12-10'), SEED), '',
          '## Datasets and questions', '', '| Task | Dataset id | Items | Question type | Question wording |', '|---|---|---|---|---|']
     for t in Q:
         q = Q[t]; extra = ''

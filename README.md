@@ -20,11 +20,11 @@ Same 60 public items per task, one question per call. Accuracy, with Brier score
 |---|---|---|---|---|
 | Sentiment (SST-2) | **1.000** / .008 | .983 / .027 | .983 / .021 | .967 / .034 |
 | NLI (MNLI) | **.900** / .163 | .817 / .264 | .800 / .267 | .700 / .491 |
-| Preference (RewardBench) | **.967** / .056 | **.967** / .068 | .947 / .095 | .917 / .145 |
-| Star rating (Yelp 1-5) | .717 | .700 | .667 | **.783** |
+| Preference (RewardBench) | **.967** / .056 | **.967** / .068 | .947 / .095 (57 of 60 answered) | .917 / .145 |
+| Star rating (Yelp 1-5) | .717 / .405 | .700 / .436 | .667 / .443 | **.783** / .363 |
 | Safety (ToxicChat) | **.917** / .055 | .900 / .060 | .833 / .103 | .783 / .161 |
 
-Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. The run cost USD 0.015 on OpenRouter. Harness, items and raw calls: [`bench/`](bench/). Full write-up: [`data/dossier.md`](data/dossier.md).
+Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. Inference for all 1,200 calls cost about USD 0.02. Harness, items and raw calls: [`bench/`](bench/). Full write-up: [`data/dossier.md`](data/dossier.md).
 
 ## Use cases by team
 
@@ -33,7 +33,7 @@ Snap 1.3 was also the fastest (median 0.65 to 0.75 s) and the best calibrated. T
 ## Contents
 
 - [`data/entries.json`](data/entries.json): 241 entries, each checked against its source.
-- [`data/tasks.json`](data/tasks.json): best pick, runner-up and open-source option for 21 tasks.
+- [`data/tasks.json`](data/tasks.json): best pick, runner-up and open-source option for 22 tasks.
 - [`data/dossier.md`](data/dossier.md): explainer, hosted model profiles, published benchmarks, decision procedure.
 
 ## How the list stays current

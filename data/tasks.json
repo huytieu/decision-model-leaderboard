@@ -13,7 +13,7 @@
   "runner_up": "Gemini Decision 1 (68% to 73% on diff pairs, measured)",
   "oss": "vLLM-SR d3 or Strands Decider 31B",
   "why": "Decision models fail at reading bugs out of code (Snap at chance, 26/60). Ask about properties of the change; send the p 0.3 to 0.7 band to a stronger reviewer.",
-  "measured": false
+  "measured": true
  },
  {
   "task": "Test-failure triage (product bug, flaky, environment, test defect)",
@@ -28,7 +28,7 @@
   "best": "Snap 1.3 (safety 0.917, Brier 0.055, measured)",
   "runner_up": "Jev 1.14 (0.900, measured)",
   "oss": "Shieldstral-1.0-3B (ToxicChat F1 84.1, policy in natural language)",
-  "why": "Gemini Decision 1 blocks harmful inputs with HTTP 400, so it cannot judge them.",
+  "why": "Gemini Decision 1 refused 3 harmful RewardBench prompts with HTTP 400 in the live run, so test its input filter on your content first.",
   "measured": true
  },
  {
@@ -69,6 +69,14 @@
   "runner_up": "Jev 1.14 (NLI 0.817)",
   "oss": "MiniCheck-Flan-T5-Large (MIT), HHEM-2.1-Open, Granite Guardian 4.1 groundedness",
   "why": "Entailment is the closest proxy task. Keep a verbatim-quote string check before the model; escalate the 0.3 to 0.7 band.",
+  "measured": true
+ },
+ {
+  "task": "Task difficulty and effort routing",
+  "best": "Snap 1.3 (best calibration, fastest p50, measured)",
+  "runner_up": "Jev 1.14 through OpenRouter",
+  "oss": "vLLM-SR d3 or Kev via Ollaya, offline",
+  "why": "Low volume, thresholds drive the lane, so ECE matters most. Measure the 0.3 to 0.7 band on 100 past tasks.",
   "measured": true
  },
  {
@@ -123,7 +131,7 @@
   "task": "Very long documents (over 256k tokens)",
   "best": "GPT-6 Luna Decisions (1.05M)",
   "runner_up": "ScaleDown Classify-1 (1M) or Snap 1.3 (384k)",
-  "oss": "Bobcat 1.3 (98K-token contracts)",
+  "oss": "none found",
   "why": "Context limit decides. Expect weaker accuracy from Luna on reasoning-heavy questions.",
   "measured": false
  },
@@ -154,7 +162,7 @@
  {
   "task": "Questions that need live web facts",
   "best": "Parallel Decisions Fast ($0.001 per request)",
-  "runner_up": "Gemini Decision 1 with web search ($0.014 add-on)",
+  "runner_up": "none found",
   "oss": "none found",
   "why": "Only these ground the answer in current pages.",
   "measured": false
