@@ -4,7 +4,7 @@ web/assets/realm.json (layout the site's playable map renders on a canvas).
 Each area is a land. Each entry is a settlement: hosted APIs are castles, open weights and
 services are towns, libraries are villages, benchmarks and datasets are watchtowers, papers
 are scrolls. The most important entry of a land is its capital. A hub island in the middle
-holds the Arena, the Quest Board and the Library. Lands are packed by size; settlements sit
+holds the Arena, the Jobs Board and the Directory. Lands are packed by size; settlements sit
 on a sunflower spiral inside each coastline.
 """
 import html, json, math, os
@@ -39,7 +39,7 @@ LANDS = {
     'Compliance & legal': ('Ledger Court', 'contracts and policy', '#d6ccc2'),
     'Related lists & discussions': ('Tavern Row', 'lists, threads and talks', '#f4b6a6'),
 }
-HUB = ('Town Square', 'arena, quest board and library', '#fff3b0')
+HUB = ('Town Square', 'arena, jobs board and directory', '#fff3b0')
 CROWNS = [  # (name prefix, short name, specialty)
     ('SubQ Snap 1.3', 'SubQ Snap 1.3', 'crown of text accuracy (measured)'),
     ('Gemini Decision 1', 'Gemini Decision 1', 'crown of audio, video and PDF (measured)'),
@@ -197,7 +197,7 @@ def build(entries):
         realm['lands'].append(land)
         labels.append((x, y - R * 0.86 - 30, name, 22, fill))
         if c == H:
-            for k, (bk, bn) in enumerate((('arena', 'Arena'), ('quests', 'Quest Board'), ('library', 'Library'))):
+            for k, (bk, bn) in enumerate((('arena', 'Arena'), ('quests', 'Jobs Board'), ('library', 'Directory'))):
                 bx, by = x + (k - 1) * 90, y + (18 if k == 1 else 40)
                 realm['buildings'].append({'key': bk, 'name': bn, 'x': round(bx), 'y': round(by)})
                 out.append(px_icon('hosted-api' if bk == 'arena' else ('paper' if bk == 'quests' else 'open-weights'), bx, by, 2.2, '#fff'))

@@ -260,6 +260,17 @@ dialog::backdrop{background-color:rgba(29,27,46,.72);background-image:linear-gra
 .realm .banner .meta,.realm .tip,.realm .prompt,.svlog,.lvcard p,.onb li,.ask .say{font-family:var(--dlg);font-size:18px;line-height:1.15}
 .key{display:inline-block;width:24px;height:24px;background:url(assets/vendor/kenney-input-prompts-pixel/keys.png) no-repeat;background-size:168px 24px;image-rendering:pixelated;vertical-align:middle}
 .k-w{background-position:0 0}.k-a{background-position:-24px 0}.k-s{background-position:-48px 0}.k-d{background-position:-72px 0}.k-ent{width:48px;background-position:-96px 0}.k-ptr{background-position:-144px 0}
+/* play tabs, install strip, knight start label */
+.ptabs{display:flex;gap:8px;margin:0 0 14px}
+.ptabs a{font-family:var(--ui);font-size:13px;text-decoration:none;color:var(--ink);background:var(--paper);padding:8px 16px;min-height:40px;display:inline-flex;align-items:center;border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);white-space:nowrap}
+.ptabs a:hover{background:var(--Y)}
+html[data-route="office"] .ptabs [data-pt="office"],html[data-route="arena"] .ptabs [data-pt="arena"],html[data-route="survival"] .ptabs [data-pt="arena"],html[data-route="realm"] .ptabs [data-pt="realm"]{background:var(--P);color:#fff;box-shadow:none;transform:translate(3px,3px)}
+.istripbox[hidden]{display:none}
+.istrip{display:grid;gap:8px;margin:14px 0;padding:12px 14px;background:var(--paper);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.istrip .code{margin:0}
+.kpick .kgo{font-family:var(--ui);font-size:12px;background:var(--P);color:#fff;padding:6px 10px;border:3px solid var(--ink);justify-self:start}
+.hudc[hidden]{display:none}
+.tut .tbar .btn.primary{font-size:14px}
 .onb{position:absolute;left:12px;bottom:64px;padding:4px 8px;max-width:270px;background:var(--paper)}
 .onb[hidden]{display:none}
 .onb .ot{font-family:var(--ui);font-size:12px;margin:0 0 2px}
@@ -304,7 +315,7 @@ dialog::backdrop{background-color:rgba(29,27,46,.72);background-image:linear-gra
 .fame li{font-family:var(--ui)}
 .credits li{margin-bottom:6px}
 html.js .pre{display:none}
-@media(max-width:600px){.nav .btn.sm{font-size:11px;padding:1px 3px}.ask .chips .btn{font-size:10px;padding:1px 4px}.ask .chips{gap:6px}.onb{bottom:60px;left:8px;max-width:calc(100% - 16px)}.realm{height:clamp(420px,calc(100dvh - 120px),720px)}.ask h2{font-size:13px}}
+@media(max-width:600px){.nav .btn.sm{font-size:11px;padding:1px 3px}.ask .chips .btn{font-size:10px;padding:1px 4px}.ask .chips{gap:6px}.onb{bottom:112px;left:8px;max-width:calc(100% - 16px)}.ptabs{gap:6px}.ptabs a{padding:6px 12px;font-size:12px}.realm{height:clamp(420px,calc(100dvh - 120px),720px)}.ask h2{font-size:13px}}
 
 /* office: the tower, Main Street and the rooms */
 .band[data-on]{display:none}
@@ -347,7 +358,7 @@ html[data-route="about"] .band[data-on~="about"]{display:block}
 .shelf .ad{margin:0;width:auto}
 /* battles */
 .battle .bitem{padding:10px 12px;border:3px solid var(--ink);background:var(--W);font-size:15px}
-.bq{margin:0 0 6px;font-size:15px}.bf p{margin:4px 0;line-height:1.45}.bf .k{font-family:var(--px);font-size:11px;color:var(--mute);margin-right:6px;text-transform:uppercase}
+.bq{margin:0 0 6px;font-size:15px}.bf p{margin:4px 0;line-height:1.45;white-space:pre-line}.bf .k{font-family:var(--px);font-size:11px;color:var(--mute);margin-right:6px;text-transform:uppercase}
 .bf.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.bf.two{grid-template-columns:1fr}}
 .bo{margin:6px 0 0;font-family:var(--ui);font-size:11px;color:var(--mute)}.bo span{display:inline-block;border:2px solid var(--ink);padding:0 4px;margin:2px 2px 0 0;color:var(--ink);background:var(--paper)}
 .bimg{float:right;width:96px;height:96px;object-fit:cover;border:3px solid var(--ink);margin:0 0 6px 8px;image-rendering:auto}
@@ -598,19 +609,21 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> | <a href="llms.txt">llms.txt</a> | <a href="entries.json">entries.json</a></p>
   </div>
 </div></section><section class="band" id="office" data-on="office" aria-labelledby="office-h"><div class="wrap">
+  <nav class="ptabs" aria-label="Play"><a href="office/" data-pt="office">Office</a><a href="arena/" data-pt="arena">Arena</a><a href="realm/" data-pt="realm">Realm</a></nav>
   <p class="kicker">See it work</p><h2 class="oh" id="office-h">The decision office</h2>
-  <p class="note olede">Click a floor or a shop to see the AI at work, or pick your job.</p>
+  <div class="tut frame" id="tut" aria-live="polite"></div>
+  <p class="note olede">Then click a floor or a shop to see the AI at work, or pick your job.</p>
   <div class="chips roles" id="roles" role="group" aria-label="Your role"></div>
   <nav class="crumbs" id="ocrumb" aria-label="Where you are in the office"></nav>
   <div class="frame obox" id="obox">
-    <div class="ohost" id="ocv" tabindex="0" role="application" aria-roledescription="office building" aria-label="The Decision Office: one floor per team, Main Street beside it, Play mode on the roof. Click or press Enter to zoom in, Escape to zoom out. Every floor, shop and room is also listed below the picture."><canvas id="ocanvas"></canvas></div>
+    <div class="ohost" id="ocv" tabindex="0" role="application" aria-roledescription="office building" aria-label="The Decision Office: one floor per team, Main Street beside it, the realm on the roof. Click or press Enter to zoom in, Escape to zoom out. Every floor, shop and room is also listed below the picture."><canvas id="ocanvas"></canvas></div>
     <div class="rload" id="oload"><p style="margin:0">Loading the office</p></div>
   </div>
   <div class="ocard frame" id="ocard" hidden aria-live="polite"></div>
   <p class="sr" id="olive" aria-live="polite"></p>
   <div id="opanel"></div>
-  <div class="tut frame" id="tut" aria-live="polite"></div>
 </div></section><section class="band" id="arena" data-on="arena survival" aria-labelledby="arena-h"><div class="wrap">
+  <nav class="ptabs" aria-label="Play"><a href="office/" data-pt="office">Office</a><a href="arena/" data-pt="arena">Arena</a><a href="realm/" data-pt="realm">Realm</a></nav>
   <h2 id="arena-h">Arena</h2>
   <p class="note">A replay of the 2026-12-10 benchmark run. Every duel and every monster is one real item, and every hit is the probability a model really returned.</p>
   <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
@@ -621,6 +634,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
       <button type="button" class="btn" id="auto" aria-pressed="false">Auto-play</button></div>
     <div id="abattle" style="padding:0 14px"></div>
     <div class="sharebox" id="sharebox" hidden></div>
+    <div class="istripbox" id="aistrip" hidden></div>
     <p class="note" style="padding:0 14px 12px;margin:0">Each round is one real item and its question. Each model acts in order of its real response time, sure answers make big moves and unsure ones wobble, then the truth is revealed and the wrong models take damage.</p>
   </div>
 
@@ -629,7 +643,8 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <div id="svbody"></div>
   </div>
 </div></section><section class="band" id="realm" data-on="realm" aria-labelledby="realm-h"><div class="wrap">
-  <h2 id="realm-h">The realm map</h2>
+  <nav class="ptabs" aria-label="Play"><a href="office/" data-pt="office">Office</a><a href="arena/" data-pt="arena">Arena</a><a href="realm/" data-pt="realm">Realm</a></nav>
+  <h2 id="realm-h">Realm</h2>
   <div class="frame realm" id="realmbox">
     <div class="host" id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"><div class="ghost">Select the map to play here</div></div>
     <div class="rload" id="rload"><p style="margin:0">Loading the realm</p><div class="bar"><i id="rlbar"></i></div><p class="note" id="rlnote" style="margin:0">map data</p></div>
@@ -658,7 +673,8 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
       </div>
     </div>
   </div>
-  <p class="note">Each land is an area of the catalog, each building a project. Castles are hosted APIs, houses are open weights, huts are libraries, towers are benchmarks, signposts are papers. Gold crowns mark the knight that is best at one job. Roads and bridges join the lands. Town Square holds the Arena, the Quest Board and the Library.</p>
+  <div class="istripbox" id="ristrip"></div>
+  <p class="note">Each land is an area of the catalog, each building a project. Castles are hosted APIs, houses are open weights, huts are libraries, towers are benchmarks, signposts are papers. Gold crowns mark the knight that is best at one job. Roads and bridges join the lands. Town Square holds the Arena, the Jobs Board and the Directory.</p>
   <div class="hudc" id="hudc" aria-label="Your progress on this device"></div>
   <div class="travel">
     <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
@@ -682,7 +698,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
   <p class="note">The champions of the hosted APIs, the most starred open decision models and runtimes, and the top project of each other land. Select a card for details.</p>
   <div class="gallery" id="cards"><p class="status">Loading projects...</p></div>
 </div></section><section class="band alt" id="quests" data-on="quests" aria-labelledby="quests-h"><div class="wrap">
-  <h2 id="quests-h">Quest board</h2>
+  <h2 id="quests-h">Jobs board</h2>
   <p class="note">Pick your team, then pick the job. The board names the champion, the runner-up, an open-source alternative and the request to send.</p>
   <div class="chips" id="teams" role="group" aria-label="Team"></div>
   <div class="qb">
@@ -1212,6 +1228,7 @@ function bench(b) {
 
 /* ===== copy helper ===== */
 const codeBlock = text => `<div class="code"><pre><code>${esc(text)}</code></pre><button type="button" class="btn" data-copy="${esc(text)}">Copy</button></div>`;
+const istrip = why => `<div class="istrip"><p class="say" style="margin:0"><b>Try it on your own agent.</b> ${esc(why)}</p>${codeBlock(MCP)}<p class="note" style="margin:0"><a href="${ROOT}install/">Other agents and the full install</a></p></div>`;
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-copy]'); if (!b) return;
   const t = b.dataset.copy, done = () => { b.textContent = 'Copied'; beep([988, 1319], .05); setTimeout(() => b.textContent = 'Copy', 1400); };
@@ -1331,8 +1348,9 @@ const ARCH_NAME = {banner: 'Banners', gate: 'Gates', pedestal: 'Pedestals', scal
 const pickOf = d => d.indexOf(Math.max(...d));
 const expScore = d => d.reduce((s, p, i) => s + p * i, 0);
 /* the item, readable as text: field name, then the text; pairs side by side */
+const unesc = v => typeof v === 'string' ? v.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\'/g, "'") : v;
 function itemHTML(it, set) {
-  const f = Object.entries(it.f || {});
+  const f = Object.entries(it.f || {}).map(([k, v]) => [k, unesc(v)]);
   const med = !it.img ? '' : it.frames ? `<span class="bimg vstrip" role="img" aria-label="Video clip, ${it.frames} frames" style="background-image:url('${esc(ROOT + it.img)}');--n:${it.frames}"></span>`
     : `<img class="bimg" src="${esc(ROOT + it.img)}" alt="${it.kind === 'pdf' ? 'First page of the PDF' : 'The image'}" loading="lazy">`;
   return `<p class="bq"><b>${esc(set.q)}</b></p>${med}
@@ -1473,10 +1491,10 @@ function duel(A) {
   const shuffle = () => { deck = items.filter(x => task === 'all' || x.it.t === task).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); };
   const score = () => $('score').innerHTML = `<span>Round ${String(played).padStart(3, '0')}</span>` + KN.map((k, i) => `<span style="color:${PAL[k.a]}">${esc(k.short)} ${String(wins[i]).padStart(2, '0')}</span>`).join('');
   const B = battle($('abattle'), {chars: 'knight', share: true, next: () => start(),
-    onEnd: S => { if (S.win) { wins[S.win.m]++; score(); } bump('duels'); onb('duel'); },
+    onEnd: S => { if (S.win) { wins[S.win.m]++; score(); } bump('duels'); onb('duel'); const ib = $('aistrip'); if (ib && ib.hidden) { ib.innerHTML = istrip('The four knights are decision models your agent can call. One command adds them.'); ib.hidden = false; } },
     share: S => shareIt(S)});
   function start() { if (!deck.length) shuffle(); cur = deck.pop(); if (!cur) return; played++; score(); B.show(cur.d, TASKQ[cur.it.t]); track('duel_watched', {task: cur.it.t}); }
-  function shareIt(S) { if (!cur) return; const it = cur.it, w = S.win ? S.win.m : -1, url = `https://decision.land/arena/${it.t}/?duel=${encodeURIComponent(it.id)}`;
+  function shareIt(S) { if (!cur) return; const it = cur.it, w = S.win ? S.win.m : -1, url = `https://decision.land/arena/?task=${it.t}&duel=${encodeURIComponent(it.id)}`;
     const text = w >= 0 ? `${KN[w].short} won this ${TASKS[it.t]} battle: four decision models, one real benchmark item.` : `Four decision models, one real benchmark item: who was right?`;
     const v = KN.map((k, i) => { const r = it.m[i]; return r && r[0] !== 'blocked' ? num(r[2]) : 0; });
     shareRow($('sharebox'), url, text, {kind: 'bars', title: `${TASKS[it.t]} battle`, sub: 'bar = probability on the true answer', vals: v, labels: v.map(x => x.toFixed(2)), win: w}, `battle-${it.t}-${it.id}`); }
@@ -1518,8 +1536,8 @@ function tutorial(A) {
   }
   function render() {
     if (BT) BT = null;
-    if (!open) { el.innerHTML = `<div class="tbar"><span><b>Tutorial</b>: five quests, under 30 seconds each. ${Object.keys(T.done).length}/5 done.</span>
-      <button type="button" class="btn sm primary" data-tq="open">${at === 4 && T.done.decide ? 'Your agent\'s quest' : Object.keys(T.done).length ? 'Continue' : 'Start quest 1'}</button>${Object.keys(T.done).length ? '<button type="button" class="btn sm" data-tq="replay">Replay tutorial</button>' : ''}</div>`; return; }
+    if (!open) { el.innerHTML = `<div class="tbar"><span><b>Start here.</b> Five short quests on a real decision. ${Object.keys(T.done).length}/5 done.</span>
+      <button type="button" class="btn primary" data-tq="open">${at === 4 && T.done.decide ? 'Your agent\'s quest' : Object.keys(T.done).length ? 'Continue the tutorial' : 'Start the 30-second tutorial'}</button>${Object.keys(T.done).length ? '<button type="button" class="btn sm" data-tq="replay">Replay tutorial</button>' : ''}</div>`; return; }
     const id = Q[at][0]; track('quest_start', {id});
     el.innerHTML = head() + `<div class="tbody" id="tbody"></div>`; const b = $('tbody');
     ({decide, hp, gate, champ, agent})[id](b);
@@ -1578,10 +1596,10 @@ function tutorial(A) {
     const job = (window.dmlOffice && window.dmlOffice.job && window.dmlOffice.job()) || 'screen toxic chat messages before they post', tabs = agentTabs(job);
     b.innerHTML = `<h3>Quest 5: your agent's quest</h3><p class="note">${role ? esc(role) + ': h' : 'H'}and this job to your coding agent. It calls the decision-models MCP server, picks the model and writes the request.</p>
       <p class="say">The job: <b>${esc(job)}</b></p><div class="tabs" role="tablist">${Object.keys(tabs).map((k, i) => `<button type="button" class="btn sm" role="tab" aria-selected="${!i}" aria-pressed="${!i}" data-tab="${esc(k)}">${esc(k)}</button>`).join('')}</div><div class="otab">${codeBlock(tabs['Claude Code'])}</div>
-      ${endBar(duelTask(job), job)}<button type="button" class="btn primary" id="tfin">I gave it to my agent</button><div id="tres" aria-live="polite"></div>` + nav(true);
+      ${endBar(duelTask(job), job, true)}<button type="button" class="btn" id="tfin">I gave it to my agent</button><div id="tres" aria-live="polite"></div>` + nav(true);
     b.querySelectorAll('[data-tab]').forEach(k => k.onclick = () => { b.querySelectorAll('[data-tab]').forEach(z => { z.setAttribute('aria-selected', z === k); z.setAttribute('aria-pressed', z === k); }); b.querySelector('.otab').innerHTML = codeBlock(tabs[k.dataset.tab]); });
     const fin = () => { done('agent'); PROG.apprentice = 1; saveProg();
-      $('tres').innerHTML = `<p><b>Decision Apprentice.</b> You finished the tutorial. Survival is unlocked: <a href="${ROOT}survival/">play seven waves of real items</a>.</p>` + lesson('Your agent picks the decision model; you set the gate.')
+      $('tres').innerHTML = `<p><b>Decision Apprentice.</b> You finished the tutorial. Survival is unlocked: <a href="${ROOT}arena/#survival">play seven waves of real items</a>.</p>` + lesson('Your agent picks the decision model; you set the gate.')
         + `<div class="chips"><button type="button" class="btn sm" id="tbadge">Save the badge GIF</button><a class="btn sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent('I earned the Decision Apprentice badge in Decision Land.')}&url=${encodeURIComponent('https://decision.land/')}">Post on X</a></div>`;
       $('tbadge').onclick = () => { const k = $('tbadge'); k.textContent = 'Drawing the GIF'; cardGif({kind: 'badge', title: 'Decision Apprentice', sub: 'five quests on decision models'}, 1200, 675).then(bl => { saveBlob(bl, 'decision-apprentice.gif'); k.textContent = 'Saved'; track('badge_saved'); }).catch(() => { k.textContent = 'This browser could not draw the GIF'; }); }; };
     $('tfin').onclick = fin; if (T.done.agent) fin();
@@ -1595,6 +1613,7 @@ function tutorial(A) {
     else if (a === 'next') { at = Math.min(4, at + 1); render(); } });
   window.dmlTut = {open: i => { at = i == null ? at : i; open = true; render(); }};
   render();
+  if (location.hash === '#tutorial') { open = true; render(); }
 }
 
 /* ===== survival mode ===== */
@@ -1622,7 +1641,7 @@ function survival(A) {
         <span class="stat"><b>Aim</b>${pips(s.aim, c)}<span>${s.aim.toFixed(3)}</span></span>
         <span class="stat"><b>Speed</b>${pips(Math.max(0, 1 - s.speed / 2), c)}<span>${s.speed.toFixed(2)}&nbsp;s</span></span>
         <span class="stat"><b>Gold</b>${pips(s.gold ? Math.max(0.1, 1 - s.gold * 20) : 1, c)}<span>${s.gold ? '$' + s.gold.toFixed(3) : 'no cost field'}</span></span>
-        <span class="trait">${esc(k.trait)}</span><span class="note">${(() => { const r = bestRuns().find(x => x.k === i); return r ? `Your best: wave ${r.w}/7, score ${r.s}` : 'No run yet on this device'; })()}</span><span class="note">Power is accuracy, Aim is 1 minus calibration error, Speed is median latency, Gold is USD per 1,000 calls.</span>`;
+        <span class="trait">${esc(k.trait)}</span><span class="kgo">Play as ${esc(k.short)}</span><span class="note">${(() => { const r = bestRuns().find(x => x.k === i); return r ? `Your best: wave ${r.w}/7, score ${r.s}` : 'No run yet on this device'; })()}</span><span class="note">Power is accuracy, Aim is 1 minus calibration error, Speed is median latency, Gold is USD per 1,000 calls.</span>`;
       const hd = b.querySelector('.hd'); hd.append(spriteCanvas(kFrames(i))); hd.insertAdjacentHTML('beforeend', `<span class="nm">${esc(k.short)}</span>`);
       b.onclick = () => play(i); $('svsel').append(b); });
     if (bestRuns().length) $('svsel').insertAdjacentHTML('afterend', `<div style="padding:0 14px 12px">${bestTable()}</div>`);
@@ -1731,9 +1750,9 @@ function survival(A) {
         <div class="scroll"><table class="stack"><thead><tr><th>Knight on the same monsters</th><th>Accuracy</th><th>Brier</th><th>Total latency</th><th>Cost</th></tr></thead><tbody>${KN.map((k, i) => { const r = row(i);
           return `<tr><td data-l="Knight" class="${i === me ? 'me' : ''}">${esc(k.full)}${i === me ? ' (you)' : ''}</td><td class="n" data-l="Accuracy">${r.acc.toFixed(3)}</td><td class="n" data-l="Brier">${r.brier == null ? '-' : r.brier.toFixed(3)}</td><td class="n" data-l="Latency">${r.lat.toFixed(1)}&nbsp;s</td><td class="n" data-l="Cost">${r.usd ? '$' + r.usd.toFixed(4) : 'no cost field'}</td></tr>`; }).join('')}</tbody></table></div>
         <p class="note">Same items for every knight, from the 2026-12-10 run. Brier counts answered items; a knight with no call on an audio item scores it as wrong.</p>
-        <div class="chips"><button type="button" class="btn primary" id="svuse">Use this knight</button><button type="button" class="btn" id="svagain">Play again</button><button type="button" class="btn" id="svshare">Share this run</button></div><div class="sharebox" id="svsharebox" hidden></div><div id="svreq"></div>${bestTable()}</div>`;
+        <div class="chips"><button type="button" class="btn primary" id="svuse">Use this knight</button><button type="button" class="btn" id="svagain">Play again</button><button type="button" class="btn" id="svshare">Share this run</button></div><div class="sharebox" id="svsharebox" hidden></div><div id="svreq"></div>${istrip('Your agent can pick the knight for your job. One command adds the picker.')}${bestTable()}</div>`;
       const hp = Math.max(0, G.hp);
-      $('svshare').onclick = () => shareRow($('svsharebox'), 'https://decision.land/survival/', `${KN[me].short} survived ${wavesDone} of ${waves.length} waves in Survival, score ${scoreV}. Every monster is a real benchmark item.`,
+      $('svshare').onclick = () => shareRow($('svsharebox'), 'https://decision.land/arena/#survival', `${KN[me].short} survived ${wavesDone} of ${waves.length} waves in Survival, score ${scoreV}. Every monster is a real benchmark item.`,
         {kind: 'run', title: 'Survival run', sub: KN[me].full, k: me, wave: wavesDone, waves: waves.length, score: scoreV, kills, hp}, `survival-${KN[me].short.toLowerCase()}`);
       $('svagain').onclick = select;
       $('svuse').onclick = () => { $('svreq').innerHTML = `<h3>Request</h3>${codeBlock(JSON.stringify(req, null, 1))}<h3>Give your agent the board</h3>${codeBlock(MCP)}`; };
@@ -1995,9 +2014,9 @@ function realm(R) {
     keys.clear(); enterAt = -1e9;
     if (h.b) { beep([523, 659, 784], .06); onb('enter');
       if (h.b.key === 'arena') openPanel('arena', 'Arena', () => window.dmlDuel && window.dmlDuel());
-      else if (h.b.key === 'quests') openPanel('quests', 'Quest board');
+      else if (h.b.key === 'quests') openPanel('quests', 'Jobs board');
       else if (h.b.key === 'fame') openPanel('fame', 'Hall of Fame');
-      else openPanel('catalog', 'Library catalog', () => setTimeout(() => $('cq').focus(), 50));
+      else openPanel('catalog', 'Directory', () => setTimeout(() => $('cq').focus(), 50));
     } else { bump('seen'); openEntry(BYNAME.get(h.p.n)); }
   }
   function arrive() { if (P.open) { const h = P.open; P.open = null; if (!h.b) openThing(h); } }
@@ -2006,7 +2025,7 @@ function realm(R) {
     const L = R.lands[li]; b.hidden = false; b.style.background = L.color; bump('lands', li);
     const champs = L.pins.filter(p => p.crown).map(p => p.crown[0]);
     b.innerHTML = L.area ? `<p class="ln">${esc(L.name)}</p><p class="meta">${esc(L.area)}: ${num(L.count)} projects, ${esc(L.motto)}.${champs.length ? ' Champions: ' + esc(champs.join(', ')) + '.' : ' Capital: ' + esc((L.pins[0] || {}).n || '') + '.'}</p><button type="button" class="btn sm" id="bshow">Show its ${num(L.count)} projects</button>`
-      : `<p class="ln">${esc(L.name)}</p><p class="meta">The Arena, the Quest Board, the Library and the Hall of Fame. Walk into a building to open it.</p>`;
+      : `<p class="ln">${esc(L.name)}</p><p class="meta">The Arena, the Jobs Board, the Directory and the Hall of Fame. Walk into a building to open it.</p>`;
     const s = $('bshow'); if (s) s.onclick = () => { catalogArea(L.area); $('catalog').scrollIntoView(); };
     beep([392, 523], .05, 'triangle');
   }
@@ -2269,9 +2288,9 @@ function office(O) {
     const tag = (txt, sx, sy, bg, fg = INK, px = 11, al = 'left') => { g.font = `${px}px Silkscreen, monospace`; const w = g.measureText(txt).width + 8, x = al === 'center' ? sx - w / 2 : sx;
       R(x, sy - px * .75, w, px * 1.5, INK); R(x + 1, sy - px * .75 + 1, w - 2, px * 1.5 - 2, bg); g.fillStyle = fg; g.textAlign = 'left'; g.fillText(txt, x + 4, sy + 1); return w; };
     const z = cam.s, small = W < 500;
-    const [rx, ry] = W2S(FW / 2, L.top + 22); if (mode === 'building') tag('ROOFTOP: PLAY MODE', rx, ry, '#ffd23f', INK, small ? 9 : 11, 'center');
-    L.fl.forEach((F, i) => { const [sx, sy] = W2S(6, F.y + 8), p = F.p;
-      if (mode === 'building') { tag(p.name, sx, sy, night ? '#ffd23f' : '#f4f8ff', INK, small ? 9 : 12); if (!small) { g.font = '11px system-ui, sans-serif'; const sub = `${p.n_jobs} jobs · ${p.n_oss} open-source projects`, w2 = g.measureText(sub).width + 8; R(sx, sy + 9, w2, 15, 'rgba(244,248,255,.92)'); g.fillStyle = INK; g.fillText(sub, sx + 4, sy + 17); }
+    const [rx, ry] = W2S(FW / 2, L.top + 22); if (mode === 'building') tag('ROOFTOP: THE REALM', rx, ry, '#ffd23f', INK, small ? 9 : 11, 'center');
+    L.fl.forEach((F, i) => { const [sx, sy] = W2S(6, F.y + 3), p = F.p;
+      if (mode === 'building') { const nw = tag(p.name, sx, sy, night ? '#ffd23f' : '#f4f8ff', INK, small ? 9 : 12); if (!small) { g.font = '11px system-ui, sans-serif'; const sub = `${p.n_jobs} jobs · ${p.n_oss} open-source projects`, w2 = g.measureText(sub).width + 8; R(sx + nw + 3, sy - 7, w2, 15, 'rgba(244,248,255,.92)'); g.fillStyle = INK; g.fillText(sub, sx + nw + 7, sy + 1); }
         const pl = pain(p, t), [mx, my] = W2S(FW - 6, F.y + 8); R(mx - 34, my - 3, 30, 6, INK); R(mx - 33, my - 2, 28 * pl, 4, pl > .7 ? '#ff4f7b' : pl > .45 ? '#e0883a' : '#84c669'); }
       else if (cur && cur.p === p) F.rooms.forEach(rm => { const [qx, qy] = W2S(rm.x + rm.w / 2, rm.y + 2); const w = rm.w * z; g.font = `${small ? 9 : 11}px Silkscreen, monospace`;
         let s = rm.r.label.toUpperCase(); while (s.length > 4 && g.measureText(s).width > w - 8) s = s.slice(0, -2); if (s !== rm.r.label.toUpperCase()) s += '.';
@@ -2388,7 +2407,7 @@ function office(O) {
   function buildingPanel() {
     panel.innerHTML = `<details class="opl ofl-d"><summary>Floors and shops as a list</summary><div class="ofl">${O.floors.map(f => `<button type="button" class="btn sm" data-place="${esc(f.slug)}">${esc(f.name)} <span>${f.rooms.length} jobs</span></button>`).join('')}</div>
       ${O.shops.length ? `<h3>Main Street</h3><div class="ofl">${O.shops.map(s => `<button type="button" class="btn sm" data-place="${esc(s.slug)}">${esc(s.name)}</button>`).join('')}</div>` : ''}
-      <p class="note">The rooftop is Play mode: <a href="${ROOT}realm/">the realm</a>, <a href="${ROOT}arena/">the arena</a> and <a href="${ROOT}survival/">survival</a>.</p></details>`;
+      <p class="note">More to play: <a href="${ROOT}realm/">the realm</a> and <a href="${ROOT}arena/">the arena</a>, with its <a href="${ROOT}arena/#survival">survival</a> mode.</p></details>`;
   }
   function placePanel(p) {
     const floor = p.kind === 'floor';
@@ -2449,7 +2468,8 @@ function office(O) {
   function counters() {
     const st = RS.st, vol = Math.max(1, num($('ovol') && $('ovol').value) || 500), share = st.done ? st.senior / st.done : .2;
     const ipm = st.done ? Math.round(8 * 60 / (st.lat / st.done)) : 0, hrs = vol * (1 - share) * 30 / 3600;
-    $('octr').innerHTML = `<span>Sorted <b>${st.done}</b></span><span>Items per minute <b>${ipm || '-'}</b></span><span>Accuracy <b>${st.lab ? Math.round(st.right / st.lab * 100) + '%' : 'no key'}</b></span><span>Cost so far <b>$${st.cost.toFixed(4)}</b></span><span>To the senior <b>${st.senior}</b></span>` + (room.r.media && O.gemini_run ? `<span>Gemini full media run <b>${O.gemini_run.ipm} items a minute</b>, <b>$${O.gemini_run.cost.toFixed(2)}</b> for <b>${O.gemini_run.items.toLocaleString()}</b> items</span>` : '');
+    $('octr').hidden = !st.done && !(room.r.media && O.gemini_run);
+    $('octr').innerHTML = (st.done ? `<span>Sorted <b>${st.done}</b></span><span>Items per minute <b>${ipm || '-'}</b></span>${st.lab ? `<span>Accuracy <b>${Math.round(st.right / st.lab * 100)}%</b></span>` : ''}<span>Cost so far <b>$${st.cost.toFixed(4)}</b></span><span>To the senior <b>${st.senior}</b></span>` : '') + (room.r.media && O.gemini_run ? `<span>Gemini full media run <b>${O.gemini_run.ipm} items a minute</b>, <b>$${O.gemini_run.cost.toFixed(2)}</b> for <b>${O.gemini_run.items.toLocaleString()}</b> items</span>` : '');
     $('ohrs').textContent = `You'd save about ${hrs < 10 ? hrs.toFixed(1) : Math.round(hrs)} hours a week.`;
   }
   function roomPanel() {
@@ -2460,7 +2480,7 @@ function office(O) {
       <p class="hrs"><label>Items a week <input id="ovol" type="number" min="1" step="50" value="${shop ? 150 : 500}"></label> <b id="ohrs"></b></p>
       <p class="note">${n ? `${n} real item${n > 1 ? 's' : ''} with each model's real answer from the public runs.` : 'No sample items for these jobs yet: the picks below come from measured results.'} Speed assumes 8 calls in parallel; hours assume 30 seconds per item by hand. Unsure answers (below 0.80) go to the senior, a large chat model assumed at $0.01 and 4 s per item.</p>
       ${r.media ? `<p class="lesson"><b>Gemini's room.</b> Images go to all four models. Video and PDF go to Gemini Decision 1 alone: in the probe the other three returned HTTP 400 or have no field for them (bench/media/probe.json).${O.gemini_run ? ` Its full public run sorted ${O.gemini_run.items.toLocaleString()} media items at ${O.gemini_run.ipm} a minute for $${O.gemini_run.cost.toFixed(2)} (${esc(O.gemini_run.src)}).` : ''}</p>` : ''}
-      <div id="opick"></div><div id="obattle" hidden></div>
+      <div id="opick"></div><div id="obattle" hidden></div>${istrip('The picks in this room come from the same four models. One command adds them.')}
       <details class="omore"><summary>More in this ${shop ? 'shop' : 'room'}: other jobs, the duel, open-source projects</summary>
       <h3>Jobs in this ${shop ? 'shop' : 'room'}</h3><div class="ojobs chips" role="group" aria-label="Jobs">${room.jobs.map(j => `<button type="button" class="btn sm" data-job="${esc(j.slug)}" aria-pressed="${j === room.job}">${esc(j.job)}${j.n_items ? '' : ' (no samples)'}</button>`).join('')}</div>
       <p><button type="button" class="btn sm" data-watchnow>Watch the models compete on this item</button></p><div id="oextra"></div>
@@ -2542,10 +2562,10 @@ function agentTabs(q) {
     'curl': `npx -y decision-model-leaderboard pick "${q.replace(/"/g, '')}"\n# or read the same picks as JSON:\ncurl -s https://decision.land/tasks.json`
   };
 }
-function endBar(task, q) {
-  return `<div class="endbar"><button type="button" class="btn sm" data-end="copy" data-q="${esc(q || '')}">Copy for my agent</button>
-    <button type="button" class="btn sm" data-end="duel" data-t="${esc(task || '')}">Watch the duel</button>
-    <a class="btn sm primary" href="${ROOT}pricing/" data-product="my-arena">Run on my data ($4)</a></div>`;
+function endBar(task, q, game) {
+  return `<div class="endbar"><button type="button" class="btn sm primary" data-end="copy" data-q="${esc(q || '')}">Copy for my agent</button>
+    <button type="button" class="btn sm" data-end="duel" data-t="${esc(task || '')}">Watch the duel</button>${game ? '' : `
+    <a class="btn sm" href="${ROOT}pricing/" data-product="my-arena">Run on my data ($4)</a>`}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-end]'); if (!b) return;
@@ -2560,7 +2580,7 @@ function askInit(tasks) {
   const show = q => {
     q = String(q || '').trim(); if (!q) return; $('askq').value = q; track('ask', {q: q.slice(0, 80)});
     const r = pickTasks(tasks, q), t = r[0], dt = duelTask(q + ' ' + (t ? t.task : ''));
-    if (!t) { $('pick').innerHTML = `<div class="pickc"><p>No measured job matches yet. Try one of the examples, or open the Quest Board.</p>${endBar(dt, q)}</div>`; return; }
+    if (!t) { $('pick').innerHTML = `<div class="pickc"><p>No measured job matches yet. Try one of the examples, or open the Jobs Board.</p>${endBar(dt, q)}</div>`; return; }
     const kn = KN.findIndex(k => String(t.best).toLowerCase().includes(k.short.toLowerCase())), tabs = agentTabs(q);
     $('pick').innerHTML = `<div class="pickc"><div class="win"><span id="pkn"></span><div><p class="say" style="margin:0">Your knight for <b>${esc(t.task)}</b>:</p><h3 style="margin:2px 0 0">${esc(t.best)}</h3></div></div>
       <dl><dt>Runner-up</dt><dd>${esc(t.runner_up || '-')}</dd><dt>Open source</dt><dd>${esc(t.oss || '-')}</dd><dt>Why</dt><dd>${esc(t.why || '')}</dd></dl>
@@ -2600,6 +2620,7 @@ function socialSpecs(A) {
 const rl = (p, s) => { const b = $('rlbar'); if (b) b.style.width = p + '%'; if (s && $('rlnote')) $('rlnote').textContent = s; };
 get('office.json').then(office).catch(err => { $('oload').innerHTML = '<p>The office did not load. Every job and project is still listed below.</p>'; console.error(err); });
 get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
+{ const rs = $('ristrip'); if (rs) rs.innerHTML = istrip('The knights you meet here are decision models your agent can call.'); }
 get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival' || (ROUTE === 'arena' && location.hash === '#survival')) setMode('surv'); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
 Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
 get('assets/founders.json').then(fame, () => fame([]));
