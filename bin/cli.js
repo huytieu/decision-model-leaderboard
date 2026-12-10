@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-const { entries, tasks, bench, pick, find, decide } = require('../index.js');
+const { entries, tasks, bench, usecases, pick, find, decide } = require('../index.js');
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n, d) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest.splice(i, 2)[1] : d; };
 const SITE = 'https://huytieu.github.io/decision-model-leaderboard/';
@@ -13,6 +13,8 @@ const help = `decision-model-leaderboard (alias: dml)
                            guard-classifier, router, classifier, typed-output-lib, eval-harness, dataset, benchmark)
   show "<name>"            one entry in full
   bench                    live benchmark table
+  usecases [team]          example requests by team (marketing, sales, seo, support, product, dev,
+                           testing, ops, data, safety, finance, hr, legal, agents)
   ask "<statement>" [--state "<text>"] [--model m]   probability a statement is true (OpenRouter decisions)
   compare "<statement>" [--state "<text>"]           same question across every OpenRouter decision model
 
@@ -33,6 +35,11 @@ async function main() {
   } else if (cmd === 'show') {
     const e = find(rest.join(' '));
     console.log(e ? JSON.stringify(e, null, 2) : 'Not found');
+  } else if (cmd === 'usecases') {
+    const team = rest[0];
+    const rows = usecases.filter(u => !team || u.domain === team);
+    for (const u of rows) console.log(`\n[${u.domain_name}] ${u.title}\n  ${u.decision}\n  model: ${u.pick}\n  request: ${JSON.stringify({ state: u.state, questions: u.questions })}`);
+    console.log(`\n${rows.length} use cases`);
   } else if (cmd === 'bench') {
     if (!bench) return console.log(`No benchmark data bundled. See ${SITE}`);
     console.log(JSON.stringify(bench.summary || bench, null, 2));

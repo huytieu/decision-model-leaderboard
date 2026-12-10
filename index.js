@@ -5,6 +5,7 @@ const load = (f, d) => { try { return JSON.parse(fs.readFileSync(path.join(__dir
 const entries = load('entries.json', []).filter(e => e.verify !== 'Falsified');
 const tasks = load('tasks.json', []);
 const bench = load('bench-results.json', null);
+const usecases = load('usecases.json', []);
 const words = s => String(s || '').toLowerCase().match(/[a-z0-9]+/g) || [];
 
 function pick(query) {
@@ -31,4 +32,4 @@ async function decide({ state, questions, model = 'google/gemini-decision-1', ap
   return r.json();
 }
 
-module.exports = { entries, tasks, bench, pick, find, decide };
+module.exports = { entries, tasks, bench, usecases, pick, find, decide };
