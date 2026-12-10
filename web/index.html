@@ -440,6 +440,7 @@ a.more{font-weight:600}
   .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
 
 .cmdbox{display:flex;align-items:stretch;max-width:min(760px,100%);border:2px solid var(--ink);background:var(--K);color:var(--W)}
+.then{margin:6px 0 0;font-size:13px;max-width:min(760px,100%)}.then code{background:var(--S);padding:1px 4px;overflow-wrap:anywhere}
 .cmdbox code{flex:1;min-width:0;padding:6px 10px;font-size:12px;line-height:1.5;color:var(--W);background:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-all}
 .cmdbox .cpy{flex:none;border:0;border-left:2px solid var(--W);background:none;color:var(--W);padding:0 10px;cursor:pointer;min-width:40px}.cmdbox .cpy:hover{background:var(--P);color:var(--K)}
 .ctasub{margin:-2px 0 0;font-size:13px;color:var(--mute)}
@@ -472,6 +473,7 @@ a.more{font-weight:600}
     <fieldset class="agents"><legend>Pick your coding agent</legend>{{AGENT_PICKER}}</fieldset>
     <div class="cmdbox"><code id="cmdprev"></code><button type="button" class="cpy" id="cmdcopy" aria-label="Copy the command" title="Copy"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h9v10h-2V3H5zM2 4h9v11H2zm2 2v7h5V6z"/></svg></button></div>
     <p class="ctalead">Finds the LLM calls you're overpaying for</p>
+    <p class="then" id="thenline" hidden></p>
     <button type="button" class="btn primary big" id="addagent">Copy the Claude Code command</button>
     <div class="addmsg" id="addmsg" aria-live="polite" hidden></div>
     <p class="how1">How it works: paste it into your agent, ask which calls only pick between options, and get each one with a model, a threshold and the cost per call. <a href="install/">Other agents</a></p>
@@ -950,7 +952,7 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-vend
   const cur = () => (radios.find(r => r.checked) || radios[0]).value;
   const textOf = a => a.link ? PROMPT : a.copy.replace(/\s*\n\s*/g, ' ');
   const label = a => a.link ? `Install in ${a.name}` : `Copy the ${a.name === 'your agent' ? 'MCP config' : a.name.replace(' (Copilot)', '') + (a.step && a.copy.startsWith('{') ? ' config' : ' command')}`;
-  const sync = () => { const a = A[cur()]; $('cmdprev').textContent = a.link ? `Installs decision-models in ${a.name}. Then ask: ${PROMPT}` : textOf(a);
+  const sync = () => { const a = A[cur()]; const th = $('thenline'); if (th) { if (a.step || a.link) { th.hidden = false; th.innerHTML = `Then type this in ${esc(a.where)}: <code>${esc(PROMPT)}</code>`; } else th.hidden = true; } $('cmdprev').textContent = a.link ? `Installs decision-models in ${a.name}. Then ask: ${PROMPT}` : textOf(a);
     ['addagent', 'addagent2'].forEach(id => { if ($(id)) $(id).textContent = label(a); }); $('addmsg').hidden = true; if ($('addmsg2')) $('addmsg2').hidden = true; };
   radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} sync(); }; });
   const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve();

@@ -160,7 +160,7 @@ def jobs(F):
     hi = max(max(v['cost_per_1m'] for v in r['models'].values()) for r in (si, fc))
     costs = (f'<p class="costrow"><span><b>${lo:.0f} to ${hi:.0f}</b> per million calls with a decision model</span>'
              f'<span><b>${si["judge_cost_per_1m"]:,} to ${fc["judge_cost_per_1m"]:,}</b> with the chat models they replaced (list price)</span></p>')
-    rows.append(f'<li class="all"><a href="use/">All {len(json.load(open(os.path.join(ROOT, "data", "tasks.json"))))} jobs &rarr;<span class="stat">Each with its measured pick</span></a></li>')
+    rows.append(f'<li class="all"><a href="use-cases/">All {len(json.load(open(os.path.join(ROOT, "data", "tasks.json"))))} jobs &rarr;<span class="stat">Each with its measured pick</span></a></li>')
     return f'<ul class="jobs">{"".join(rows)}</ul>{costs}'
 
 

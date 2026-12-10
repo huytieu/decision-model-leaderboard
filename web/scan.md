@@ -2,6 +2,18 @@
 
 You are a coding agent working in the user's repository. Follow these steps. Do not edit any file until the user says yes.
 
+## Before you start
+
+This scan needs the `decision-models` MCP server. Check that its tools `pick_model` and `benchmark` are listed in your tool list.
+
+If they are missing, stop here and tell the user to install it once, then restart you:
+
+```
+claude mcp add decision-models -- npx -y decision-model-leaderboard mcp
+```
+
+Other agents (Cursor, Codex, Gemini CLI, VS Code, Windsurf, Cline, Zed) are listed at https://decision.land/install/. Do not guess a pick without the tools. Do not continue with invented numbers.
+
 ## Goal
 
 Find the LLM calls in this repo that only make a yes/no or pick-one decision. For each one, report whether it can move to a decision model and what that saves. A decision model answers a fixed question with a probability per option and writes no text, so it costs a small fraction of a chat model call.
@@ -56,7 +68,17 @@ Confidence is high when a measured pick matches the job and the volume is known,
 
 Then, for the top call only:
 
-1. Propose a code diff that calls the decision API with the question, the options and the threshold. Below the threshold, fall back to the current model.
+1. Propose a code diff that calls the decision API with the question, the options and the threshold. Below the threshold, fall back to the current model. The call is one POST with a bearer key:
+
+   ```
+   POST https://api.subq.ai/v1/systemone            (key: SUBQ_API_KEY, model "subq-snap-1.3")
+   POST https://openrouter.ai/api/alpha/decisions   (key: OPENROUTER_API_KEY, model from pick_model, for example "google/gemini-decision-1")
+
+   {"model": "<model>", "state": "<the item, as a string>",
+    "questions": {"q": {"type": "choice", "instructions": "<the question>", "criteria": {"A": "<option>", "B": "<option>"}}}}
+   ```
+
+   Question types: `choice` (pick one option, returns `choice` and `probabilities`), `noul` (yes or no, returns a probability of yes), `score` (a level on a scale, returns `score` and `probabilities`). Read the result at `answers.q`. Use the model and the threshold that `pick_model` returned, not the example above.
 2. Offer a replay check: run both the current model and the decision model on 50 recent real inputs, and report how often they agree before switching.
 
 Do not edit files until the user says yes.

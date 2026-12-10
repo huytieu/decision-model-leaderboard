@@ -184,17 +184,8 @@ def main():
     doms = {}
     for u in usecases:
         doms.setdefault((u['domain'], u['domain_name']), []).append(u)
-    for (d, dname), items in doms.items():
-        path = f'use-cases/{d}/'
-        cards = ''.join(f"<h2>{esc(u['title'])}</h2><p>{esc(u['decision'])}</p><p><b>Model:</b> {esc(u['pick'])}. <b>Open source:</b> {esc(u['oss'])}</p>"
-                        f"<pre>{esc(json.dumps({'state': u['state'], 'questions': u['questions']}, indent=1))}</pre>" for u in items)
-        q = f'How can {dname.lower()} teams use decision models?'
-        ans = ' '.join(f"{u['title']}: {u['decision']} Recommended: {u['pick']}." for u in items)
-        ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}}]}
-        write(path + 'index.html', page(f'Decision models for {dname.lower()}: {len(items)} use cases | {NAME}', ans[:300], path,
-                                        f'<h1>Decision models for {esc(dname.lower())}</h1><p class=lede>{len(items)} use cases, each tested live on 2026-12-10.</p>' + cards, ld))
-        write(path + 'index.md', f'# {q}\n\n' + '\n'.join(f"## {u['title']}\n\n{u['decision']}\n\n- Model: {u['pick']}\n- Open source: {u['oss']}\n- Request: `{json.dumps({'state': u['state'], 'questions': u['questions']})}`\n" for u in items))
-        urls.append(BASE + path)
+    for (d, dname) in doms:  # the team pages themselves are written by jobs.main() after routes.main()
+        urls.append(BASE + f'use-cases/{d}/')
     by_cat = {}
     for e in entries:
         by_cat.setdefault(e.get('area') or e.get('category', 'other'), []).append(e)
@@ -265,8 +256,10 @@ def main():
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
     import office  # the office tower and Main Street: office.json, per-place items, static room pages
     office.main()
+    import jobs  # /use-cases/ job search, team pages (replaces the app-shell route)
     import routes  # static routes (/arena/, /quests/, /library/, /survival/), share images and badges
     routes.main()
+    jobs.main()
     moved = layout.write_redirects(write, tasks, BASE)  # stubs replace the old pages; they leave the sitemap
     sm = os.path.join(SITE, 'sitemap.xml')
     keep = re.findall(r'<url>.*?</url>', open(sm).read())

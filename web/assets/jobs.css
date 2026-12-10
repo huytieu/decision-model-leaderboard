@@ -1,0 +1,84 @@
+/* Jobs: /use-cases/, team pages, and the How to use this block on /tasks/<slug>/. Same tokens as shop.css. */
+.mname{font-weight:700;text-decoration-thickness:2px;text-underline-offset:2px}
+.src{font-family:var(--ui);font-size:10px;line-height:1;text-decoration:none;border:2px solid var(--ink);background:var(--Y);color:var(--ink);padding:1px 4px;margin-left:4px;vertical-align:2px;white-space:nowrap;display:inline-block}
+.src:hover{background:var(--P)}
+h2 small{font-family:var(--mono);font-size:13px;color:var(--mute);margin-left:8px;white-space:normal}
+.jb-search{background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh);padding:14px;margin:14px 0}
+.jb-lab{font-family:var(--ui);font-size:13px;color:var(--mute);display:block;margin-bottom:6px}
+#jb-q{width:100%;font:16px var(--mono);padding:12px;border:3px solid var(--ink);background:var(--W);color:var(--ink);border-radius:0}
+#jb-q:focus{outline:3px solid var(--U);outline-offset:2px}
+.jb-eqs{margin-top:10px;font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.jb-eq{font:13px var(--mono);border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:6px 10px;min-height:36px;cursor:pointer}
+.jb-eq:hover{background:var(--Y)}
+.jb-msg{font-family:var(--ui);font-size:14px;background:var(--Y);border:3px solid var(--ink);padding:10px 12px;margin:12px 0}
+.jb-jobs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.jb-jobs li{background:var(--paper);border:3px solid var(--ink);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.jb-jobs li[hidden]{display:none}
+.jb-jobs li>a{color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:2px;min-height:44px}
+.jb-jobs li>a:hover b{text-decoration:underline}
+.jb-jobs li>a b{font-size:14px;line-height:1.4}
+.jb-sec{font-family:var(--ui);font-size:11px;color:var(--mute)}
+.jb-pk{font-size:12px;color:var(--mute)}
+.jb-teams{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.jb-teams .btn{min-height:36px;padding:6px 10px;font-size:12px}
+.jb-teams .btn[aria-pressed=true]{background:var(--Y)}
+.jb-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
+.jb-card{background:var(--paper);border:3px solid var(--ink);box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px}
+.jb-card[hidden],.jb-card[data-off="1"]{display:none}
+.jb-card header{display:flex;gap:10px;align-items:center}
+.jb-ic{flex:none;display:grid;place-items:center;width:48px;height:48px;background:var(--W);border:3px solid var(--ink)}
+.jb-ico{image-rendering:pixelated;display:block}
+.jb-team{font-family:var(--ui);font-size:11px;color:var(--mute);display:block}
+.jb-card h3{margin:2px 0 0;font-size:12px;line-height:1.5}
+.jb-dec{margin:0;font-size:14px}
+.jb-in{background:var(--W);border:2px solid var(--ink);padding:0;position:relative}
+.jb-in p{margin:0;padding:10px 12px 10px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.jb-tab{display:block;font-family:var(--ui);font-size:10px;background:var(--ink);color:var(--W);padding:2px 8px}
+.jb-q{border-top:2px dashed var(--L);padding-top:10px}
+.jb-qt{margin:0 0 8px;font-size:13px}
+.jb-qt span{font-family:var(--ui);font-size:10px;background:var(--Y);border:2px solid var(--ink);padding:0 4px;margin-right:4px}
+.jb-opts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.jb-opt{border:2px solid var(--L);background:var(--paper);padding:6px 10px;font-size:13px;position:relative;color:var(--mute);display:flex;align-items:center;gap:6px;max-width:100%}
+.jb-opt.on{border-color:var(--ink);background:var(--S);color:var(--ink);font-weight:700}
+.jb-ol{overflow-wrap:anywhere}
+.jb-who{display:inline-flex;margin-left:2px}
+.jb-who .jb-sp{margin-left:-4px;margin-top:-14px;margin-bottom:-8px}
+.jb-sp{display:inline-block;flex:none;image-rendering:pixelated}
+.jb-bars{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.jb-bars li{display:grid;grid-template-columns:24px 52px minmax(60px,1fr) auto;gap:8px;align-items:center;font-size:12px}
+.jb-mn{font-family:var(--ui);font-size:11px}
+.jb-bar{height:12px;background:var(--W);border:2px solid var(--ink);display:block;position:relative}
+.jb-bar i{display:block;height:100%;background:var(--D)}
+.jb-bars b{font-family:var(--ui);font-weight:400;font-size:11px;white-space:nowrap}
+.jb-at{display:none}
+.jb-win{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--W);padding:10px 12px;box-shadow:4px 4px 0 var(--P);flex-wrap:wrap}
+.jb-win .mname{color:var(--Y);text-decoration:underline;font-size:16px}
+.jb-wl{font-family:var(--ui);font-size:10px;display:block;color:var(--L)}
+.jb-win .jb-ico{background:var(--W)}
+.jb-note{font-size:12px;color:var(--L);flex-basis:100%}
+.jb-oss{margin:0;font-size:13px;overflow-wrap:anywhere}
+.jb-oss span{font-family:var(--ui);font-size:10px;background:var(--g);border:2px solid var(--ink);padding:0 4px;margin-right:4px}
+.jb-ext{font-family:var(--ui);font-size:11px;border:2px solid var(--ink);padding:1px 6px;background:var(--W);color:var(--ink);text-decoration:none;display:inline-block;white-space:nowrap}
+.jb-ext:hover{background:var(--Y)}
+.jb-card footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px;border-top:2px solid var(--L);padding-top:8px}
+.jb-card footer a:first-child{min-height:24px}
+/* How to use this */
+.jb-how{margin:24px 0}
+.jb-why{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.jb-why li{background:var(--paper);border:3px solid var(--ink);padding:10px 12px;font-size:14px}
+.jb-tabs{display:flex;flex-wrap:wrap;gap:0;margin:12px 0}
+.jb-tabs input{position:absolute;opacity:0;pointer-events:none}
+.jb-tabs>label{font-family:var(--ui);font-size:14px;padding:10px 14px;border:3px solid var(--ink);background:var(--paper);cursor:pointer;min-height:44px;display:flex;align-items:center;margin-right:-3px}
+.jb-tabs input:checked+label{background:var(--Y)}
+.jb-tabs input:focus-visible+label{outline:3px solid var(--U);outline-offset:2px}
+.jb-pane{display:none;flex-basis:100%;border:3px solid var(--ink);background:var(--paper);padding:12px 14px;margin-top:-3px}
+#hw1:checked~.jb-pane[data-p="1"],#hw2:checked~.jb-pane[data-p="2"],#hw3:checked~.jb-pane[data-p="3"]{display:block}
+.jb-pane pre{max-width:100%;overflow-x:auto;white-space:pre;overflow-wrap:normal;border:3px solid var(--ink)}
+.jb-pane h3{margin:14px 0 4px}
+@media(max-width:600px){.jb-cards{grid-template-columns:1fr}.jb-jobs{grid-template-columns:1fr}.jb-bars li{grid-template-columns:24px 44px minmax(40px,1fr) auto}.jb-tabs>label{padding:10px 8px;font-size:12px}}
+
+.jb-pane pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.jb-cards[data-collapsed] .jb-card.jb-more{display:none}
+.jb-allwrap{text-align:center;margin:20px 0}
+.jb-allwrap[hidden],#jb-all[hidden]{display:none}
+.jb-mn .mname{font-weight:400;font-size:11px}

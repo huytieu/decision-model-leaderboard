@@ -5,7 +5,7 @@ Called from build.py. Every page is static HTML readable without JS; JS only add
 """
 import html, json, os, re, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import layout
+import layout, links, jobs
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = 'huytieu/decision-model-leaderboard'
@@ -250,13 +250,17 @@ def install_block(task_name, curl_body):
 SIZE = {'smb': 'small businesses', 'enterprise': 'large companies', 'any': 'businesses of any size'}
 
 
+BASE_FOR_LINKS = os.environ.get('SITE_URL', 'https://decision.land/')
+
+
 def recipe_html(t):
     r = t.get('recipe')
     if not r:
         return ''
-    return ('<h2>Recipe</h2><div class=tbl><table>'
+    note = '<p class="small">Question type <code>noul</code> is a yes/no check: it returns the probability of yes.</p>' if (r.get('question') or {}).get('type') == 'noul' else ''
+    return ('<h2>Recipe</h2>' + note + '<div class=tbl><table>'
             f"<tr><th>Question</th><td><pre>{esc(json.dumps(r.get('question'), indent=1))}</pre></td></tr>"
-            f"<tr><th>Threshold</th><td>{esc(r.get('threshold'))}</td></tr><tr><th>Cascade</th><td>{esc(r.get('cascade'))}</td></tr></table></div>")
+            f"<tr><th>Threshold</th><td>{links.link_names(r.get('threshold'), BASE_FOR_LINKS)}</td></tr><tr><th>Cascade</th><td>{links.link_names(r.get('cascade'), BASE_FOR_LINKS)}</td></tr></table></div>")
 
 
 def wild_html(t):
@@ -264,7 +268,7 @@ def wild_html(t):
     if not w:
         return ''
     return ('<h2>Seen in the wild</h2><p class="small">Projects from the catalog that make this decision. Patterns come from their catalog entries and READMEs, sorted by a decision-model pass and checked by hand.</p><ul>'
-            + ''.join(f"<li><a href=\"{esc(x['url'])}\" rel=nofollow>{esc(x['name'])}</a>: {esc(x['how'])}</li>" for x in w) + '</ul>')
+            + ''.join(f"<li><a href=\"{esc(x['url'])}\" rel=nofollow>{esc(x['name'])}</a>: {links.link_names(x['how'], BASE_FOR_LINKS)}</li>" for x in w) + '</ul>')
 
 
 def usecase_md(t):
@@ -285,7 +289,7 @@ def use_page(base, t, bench):
     if bt and bench:
         cells = sorted([c for c in bench.get('cells', []) if c['task'] == bt], key=lambda c: -(c.get('accuracy') or 0))
         f = lambda x, d=3: '-' if x is None else f'{x:.{d}f}'
-        rows = ''.join(f"<tr><td>{esc(NAMES.get(c['model'], c['model']))}</td><td>{f(c.get('accuracy'))}</td><td>{f(c.get('brier'))}</td><td>{f(c.get('ece10'))}</td><td>{f(c.get('p50_s'), 2)}</td></tr>" for c in cells)
+        rows = ''.join(f"<tr><td>{links.name_link(NAMES.get(c['model'], c['model']), base)}</td><td>{f(c.get('accuracy'))}</td><td>{f(c.get('brier'))}</td><td>{f(c.get('ece10'))}</td><td>{f(c.get('p50_s'), 2)}</td></tr>" for c in cells)
         rows = (f"<h2>Numbers</h2><p>Benchmark task <code>{bt}</code>, 60 public items, run 2026-12-10. Higher accuracy is better; lower Brier and ECE are better.</p>"
                 f"<div class=tbl><table><tr><th>Model</th><th>Accuracy</th><th>Brier</th><th>ECE</th><th>p50 s</th></tr>{rows}</table></div>")
     duel_file = os.path.join(ROOT, 'web', 'assets', 'duels', s + '.gif')
@@ -297,21 +301,21 @@ def use_page(base, t, bench):
             "-H 'Content-Type: application/json' -d '" + json.dumps(req) + "'")
     q = f"Best decision model for {t['task'].lower()}"
     body = f"""<h1>{esc(q)}</h1>
-<div class="pick"><div class="k">Pick</div><div class="v">{esc(t['best'])}</div>
-<div class="k">Runner-up</div><div>{esc(t['runner_up'])}</div><div class="k">Open source</div><div>{esc(t['oss'])}</div>
-<div class="k">Why</div><p>{esc(t['why'])}</p>{f'<div class="k">Who runs it</div><div>{esc(t["sector"])}, {SIZE.get(t.get("business_size"), "")}</div>' if t.get('sector') else ''}<p class="small">{'Measured on this benchmark.' if t.get('measured') else 'From vendor docs and public benchmarks; not yet measured here.'}</p>
-<div class="btns"><a class="btn" href="#install">Copy for my agent</a><a class="btn" href="{base}#arena" data-track="duel_watched" data-product="{s}">Watch the duel</a>
-<a class="btn primary" href="{base}pricing/#my_arena" data-track="price_click" data-product="my_arena">Run on my data, $4</a></div></div>
+<div class="pick"><div class="k">Pick</div><div class="v">{links.sourced(t['best'], base)}</div>
+<div class="k">Runner-up</div><div>{links.sourced(t['runner_up'], base)}</div><div class="k">Open source</div><div>{links.sourced(t['oss'], base)}</div>
+{f'<div class="k">Who runs it</div><div>{esc(t["sector"])}, {SIZE.get(t.get("business_size"), "")}</div>' if t.get('sector') else ''}<p class="small">{'Measured on this benchmark.' if t.get('measured') else 'From vendor docs and public benchmarks; not yet measured here.'}</p>
+<div class="btns"><a class="btn primary" href="#how">How to use this</a><a class="btn" href="{base}#arena" data-track="duel_watched" data-product="{s}">Watch the duel</a>
+<a class="btn" href="{base}pricing/#my_arena" data-track="price_click" data-product="my_arena">Run on my data, $4</a></div></div>
+{jobs.howto(t, base, bench)}
 <div class="proof">Last run 2026-12-10. 60 public items per battle. Results published win or lose.</div>
 {recipe_html(t)}{wild_html(t)}{rows}<h2>Duel</h2><div class="duel">{duel}</div>
-<div id="install">{install_block(t['task'], curl)}</div>
 <h2>Run it on your own items</h2><p><a href="{base}pricing/#my_arena">My Arena</a>: paste 10 to 50 of your items and every decision model battles on them, $4. Or ask from the terminal: <code>npx -y decision-model-leaderboard pick "{esc(t['task'].lower())}"</code></p>
 {COPY_JS}"""
     ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [{'@type': 'Question', 'name': f'What is the best decision model for {t["task"].lower()}?',
           'acceptedAnswer': {'@type': 'Answer', 'text': f"{t['best']}. Runner-up: {t['runner_up']}. Open source: {t['oss']}. {t['why']}"}}]}
     head = '<script type="application/ld+json">' + json.dumps(ld).replace('</', '<\\/') + '</script>'
     md = f"# {q}\n\n" + (f"- Sector: {t['sector']} ({SIZE.get(t.get('business_size'), '')})\n" if t.get('sector') else '') + f"- Pick: {t['best']}\n- Runner-up: {t['runner_up']}\n- Open source: {t['oss']}\n- Why: {t['why']}\n- Run on your own items: {base}pricing/#my_arena\n" + usecase_md(t)
-    return path, shell(base, f'{q} | decision.land', f"{t['best']}. {t['why']}", path, body, head), md
+    return path, shell(base, f'{q} | decision.land', f"{t['best']}. {t['why']}", path, body, head + f'<link rel="stylesheet" href="{base}assets/jobs.css">'), md
 
 
 def area_page(base, area, items):

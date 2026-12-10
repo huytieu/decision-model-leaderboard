@@ -20,6 +20,8 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install pillow==11.0.0
       - run: RUN_DATE=$(date -u +%F) python3 scripts/build.py
+      - name: Links and sources rule (unlinked model names, leaked tokens)
+        run: python3 scripts/check_links.py
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
   deploy:
