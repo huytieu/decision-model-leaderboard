@@ -2118,7 +2118,7 @@ function office(O) {
     if (!nopush) push(p, r); track('room_open', {room: r.slug});
     const J = (await loadItems(p)) || {}, jobs = r.jobs.map(j => J[j.slug]).filter(Boolean), queue = [];
     /* interleave the jobs so the pile shows every kind of work in the room */
-    const lists = jobs.map(j => (j.sets || []).filter(s => !s.room || s.room === r.slug).flatMap(s => s.items.map(it => ({it, set: s, job: j}))));
+    const lists = jobs.flatMap(j => (j.sets || []).filter(s => !s.room || s.room === r.slug).map(s => s.items.map(it => ({it, set: s, job: j}))));  // one list per set, so a room's video set mixes in early
     for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (l[i]) queue.push(l[i]); });
     const job0 = (queue[0] && queue[0].job) || jobs[0] || {job: r.label, opts: [], type: 'noul', oss: [], app: {name: 'My Arena', url: 'pricing/#my_arena', product: 'my_arena', price: 4, job: ''}};
     room = {place: p, r, jobs, job: job0, idx: PLACES.indexOf(p), icon: ICON(r.label + ' ' + (r.covers || '') + ' ' + job0.job), queue, bots: [0, 1, 2, 3]};
