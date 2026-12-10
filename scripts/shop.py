@@ -53,7 +53,7 @@ def shell(base, title, desc, path, body, extra_head=''):
 <link rel="stylesheet" href="{base}assets/shop.css">{extra_head}
 <script src="{base}assets/track.js" defer></script></head>
 <body><nav class="nav"><div class="wrap"><a class="brand" href="{base}">decision.land</a>
-<a class="l" href="{base}use/">Use cases</a><a class="l" href="{base}pricing/">Pricing</a><a class="l" href="{base}requests/">Requests</a><a class="l" href="{base}bounties/">Bounties</a>
+<a class="l" href="{base}use/">Use cases</a><a class="l" href="{base}apps/">Apps</a><a class="l" href="{base}pricing/">Pricing</a><a class="l" href="{base}requests/">Requests</a><a class="l" href="{base}bounties/">Bounties</a>
 <a class="l" href="https://github.com/{REPO}" data-track="star_click">GitHub</a></div></nav>
 <main class="wrap">{body}</main>
 <footer><div class="wrap">Results are published win or lose. Money never changes rank, picks, items or wording: <a href="https://github.com/{REPO}/blob/main/SPONSORS.md">integrity policy</a>.
@@ -309,6 +309,9 @@ def build(site, base, entries, tasks, bench, write):
         path, page_html, md = area_page(base, a, items)
         write(path + 'index.html', page_html); write(path + 'index.md', md)
         urls.append(base + path)
+    import apps
+    app_urls, app_llms = apps.build(base, write)
+    urls += app_urls
     llms = ['', '## Best model per use case (pages)'] + [f"- [{t['task']}]({base}{p}index.md)" for t, p in uses]
     llms += ['', '## Use-case recipes (question, threshold, seen in the wild)']
     for t, p in uses:
@@ -317,4 +320,4 @@ def build(site, base, entries, tasks, bench, write):
             seen = ', '.join(f"{x['name']} ({x['url']})" for x in (t.get('seen_in_wild') or [])[:4])
             llms.append(f"- {t['task']}: ask `{json.dumps(r.get('question'))}`; {r.get('threshold')} Seen in: {seen}")
     llms += ['', '## Areas (pages)'] + [f"- [{a}]({base}area/{slug(a)}/index.md): {len(v)} entries" for a, v in sorted(areas.items())]
-    return urls, llms + llms_lines(base)
+    return urls, llms + app_llms + llms_lines(base)

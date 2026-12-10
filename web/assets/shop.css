@@ -56,3 +56,7 @@ footer{border-top:3px solid var(--ink);margin-top:40px;padding:16px 0 32px;color
 .copy{font-family:var(--ui);font-size:12px;min-height:32px;padding:4px 8px;border:2px solid var(--ink);background:var(--Y);cursor:pointer}
 .bar{display:inline-block;height:12px;background:var(--D);border:2px solid var(--ink);vertical-align:middle}
 .small{font-size:13px;color:var(--mute)}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;align-items:start}
+.app-card img,.app-demo img{width:100%;height:auto;image-rendering:pixelated;display:block;border:3px solid var(--ink);margin:0 0 10px}
+.app-demo{max-width:660px;background:var(--paper)}
+.app-demo img{margin:0}

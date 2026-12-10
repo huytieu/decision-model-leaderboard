@@ -111,6 +111,135 @@
    ]
   },
   {
+   "id": "dupe_guard",
+   "type": "dupe_guard",
+   "for": "you",
+   "name": "Dupe Guard",
+   "price_usd": 5,
+   "billing": "per month per private repo, or $39 a year. Free for public repos",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "A GitHub Action that comments \"possible duplicate of #123 (p=0.91)\" on new issues and pull requests, and adds a possible-duplicate label.",
+   "includes": [
+    "runs in your own GitHub Actions",
+    "lexical shortlist, then one decision call per candidate",
+    "your OpenRouter key; about $0.60 per 1,000 new issues on Gemini Decision",
+    "free on public repos, 14-day trial on private repos",
+    "license key by Polar"
+   ],
+   "app": {
+    "slug": "dupe-guard",
+    "job": "Finds the issue a new issue or pull request repeats, and says how sure it is.",
+    "runs_on": "GitHub Actions, your OpenRouter key",
+    "model": "Gemini Decision 1 through OpenRouter",
+    "replay": {
+     "dataset": "mano-wii/blender_duplicates",
+     "pairs": 200,
+     "model": "google/gemini-decision-1",
+     "threshold": 0.8,
+     "precision": 0.87,
+     "recall": 0.52,
+     "auc": 0.894,
+     "cost_per_1k_pairs_usd": 0.059,
+     "run": "2026-12-10"
+    }
+   }
+  },
+  {
+   "id": "triage_label",
+   "type": "triage_label",
+   "for": "you",
+   "name": "Triage Label",
+   "price_usd": 5,
+   "billing": "per month per private repo, or $39 a year. Free for public repos",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "A GitHub Action that labels new issues bug, feature, question or docs with a confidence, and asks for repro steps when p(bug) is high but the steps are missing.",
+   "includes": [
+    "four labels with a probability in the comment",
+    "asks for repro steps only when p(bug) is high and steps are missing",
+    "your OpenRouter key",
+    "free on public repos"
+   ],
+   "app": {
+    "slug": "triage-label",
+    "job": "Labels each new issue as bug, feature, question or docs, and asks for repro steps when a bug report has none.",
+    "runs_on": "GitHub Actions, your OpenRouter key",
+    "model": "Gemini Decision 1 through OpenRouter"
+   }
+  },
+  {
+   "id": "toxic_gate",
+   "type": "toxic_gate",
+   "for": "you",
+   "name": "Toxic Gate",
+   "price_usd": 3,
+   "billing": "per month per server",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "A Discord and Slack bot that hides toxic messages using your server's own rules, written in plain words.",
+   "includes": [
+    "your rules in plain words, no keyword lists",
+    "hides the message and tells the moderators why, with the probability",
+    "Discord and Slack",
+    "runs on your OpenRouter key or an open model you host"
+   ],
+   "app": {
+    "slug": "toxic-gate",
+    "job": "Hides messages that break your server's rules, using rules you write in plain words.",
+    "runs_on": "Discord or Slack bot, your key or an open model",
+    "model": "Any OpenRouter decision model, or an open guard model"
+   }
+  },
+  {
+   "id": "review_radar",
+   "type": "review_radar",
+   "for": "you",
+   "name": "Review Radar",
+   "price_usd": 7,
+   "billing": "per month, or $9 one-time per app per month of reviews",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "A weekly sort of App Store, Google Play and G2 reviews into bug, feature request, praise and churn risk, sent as a CSV and an email.",
+   "includes": [
+    "App Store, Google Play and G2",
+    "bug, feature request, praise, churn risk, with a probability each",
+    "weekly CSV and email",
+    "your OpenRouter key"
+   ],
+   "app": {
+    "slug": "review-radar",
+    "job": "Sorts each week's app reviews into bugs, feature requests, praise and churn risk.",
+    "runs_on": "Scheduled job, your OpenRouter key",
+    "model": "Gemini Decision 1 through OpenRouter"
+   }
+  },
+  {
+   "id": "photo_sorter",
+   "type": "photo_sorter",
+   "for": "you",
+   "name": "Photo Sorter",
+   "price_usd": 12,
+   "billing": "one-time license",
+   "live": false,
+   "template": "waitlist.yml",
+   "summary": "A CLI that tags a folder of thousands of photos and videos (people, food, receipts, screenshots, documents) with Gemini Decision on your own key. Measured at 474 items a minute and about $0.15 per 1,000.",
+   "includes": [
+    "photos and videos, thousands at a time",
+    "people, food, receipts, screenshots, documents, or your own tags",
+    "writes tags to a CSV and to folders or file metadata",
+    "your own Gemini Decision key through OpenRouter",
+    "474 items a minute, about $0.15 per 1,000 (our 2,250-item run)"
+   ],
+   "app": {
+    "slug": "photo-sorter",
+    "job": "Tags every photo and video in a folder (people, food, receipts, screenshots, documents) so you can find them.",
+    "runs_on": "Your computer, your OpenRouter key",
+    "model": "Gemini Decision 1 through OpenRouter",
+    "results": "https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/gemini/results.md"
+   }
+  },
+  {
    "id": "sponsor_run",
    "type": "sponsor_run",
    "for": "companies",
