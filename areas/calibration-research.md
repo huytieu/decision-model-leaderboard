@@ -1,6 +1,6 @@
 # Calibration & research
 
-Papers, studies, reproductions and calibration work. 200 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Papers, studies, reproductions and calibration work. 201 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [vLLM](https://arxiv.org/abs/2309.06180), "Efficient Memory Management for Large Language Model Serving with PagedAttention". [![Code](https://img.shields.io/github/stars/vllm-project/vllm?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/vllm-project/vllm) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://docs.vllm.ai/en/latest/design/prefix_caching.html)
 - [DSPy (stanfordnlp)](https://arxiv.org/abs/2310.03714), "Compiling Declarative Language Model Calls into Self-Improving Pipelines". [![Code](https://img.shields.io/github/stars/stanfordnlp/dspy?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/stanfordnlp/dspy) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://dspy.ai/)
@@ -96,6 +96,7 @@ Papers, studies, reproductions and calibration work. 200 entries, sorted by GitH
 - [Do Semantic Query Engines Need LLMs?](https://arxiv.org/abs/2612.00949), Without labels, a 9B decision model matches or beats a 120B LLM on most SemBench queries at a twelfth of the cost.
 - [Drift Monitor](https://arxiv.org/abs/2612.06122), A 3.35B model reads an agent session and emits one drift digit whose probabilities decide when to call a stronger advisor.
 - [Dual-processing accounts of reasoning, judgment, and social cognition](https://pubmed.ncbi.nlm.nih.gov/18154502), Evans (2008). Review of dual-process theories.
+- [EEG-Jev: A Unified Single-Pass Decision Model for EEG](http://arxiv.org/abs/2611.31875v1), One model answers EEG choice, yes/no and ordinal-rating questions in a single forward pass. Prior correction and temperature scaling cut negative log-likelihood. Direct readout is about 1.94 times faster at batch size 1 than a matched generative model.
 - [Escalate or Close](https://arxiv.org/abs/2611.08229), In two-tier web-attack triage, Jev.
 - [Evaluating and Benchmarking the System One Model Jev](https://arxiv.org/abs/2609.37647), Evaluation of jev-1.13.0 on 37 zero-shot classification, routing, moderation and rubric datasets plus sequential decision games; beats Qwen3.8-27B on 27/37; ALFWorld 35% vs 54.5%; 346,009 requests under $10.
 - [Evaluating Decision Models for Text Annotation in Computational Social Science](https://arxiv.org/abs/2609.24574), Compares one commercial and two open decision models against 19 LLMs on 15 evaluation tasks (18 CSS tasks, 7,977 items): median -11.6 macro-F1 at 44x lower cost; routing low-confidence items to an LLM matches it at 1/4-1/2 cost.
