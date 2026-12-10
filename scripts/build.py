@@ -7,7 +7,7 @@ tasks/<slug>/index.html + index.md, sitemap.xml, robots.txt, llms.txt, llms-full
 import html, json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SITE = os.path.join(ROOT, 'site')
+SITE = os.environ.get('SITE_DIR', os.path.join(ROOT, 'site'))
 BASE = os.environ.get('SITE_URL', 'https://huytieu.github.io/decision-model-leaderboard/')
 NAME = 'Decision Model Leaderboard'
 TODAY = os.environ.get('RUN_DATE', '2026-12-10')
@@ -53,6 +53,8 @@ def main():
     entries = [e for e in load('entries.json', []) if e.get('verify') != 'Falsified']
     tasks = load('tasks.json', [])
     bench = load('bench-results.json', None)
+    os.makedirs(SITE, exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, 'web', 'assets'), os.path.join(SITE, 'assets'), dirs_exist_ok=True)
     for d in ('models', 'tasks'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
     json.dump(entries, open(os.path.join(SITE, 'entries.json'), 'w'))
