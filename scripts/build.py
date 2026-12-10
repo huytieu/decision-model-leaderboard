@@ -139,7 +139,7 @@ def main():
     src = open(os.path.join(ROOT, 'web', 'index.html')).read()
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f'<link rel="canonical" href="{BASE}"><meta property="og:title" content="{NAME}"><meta property="og:url" content="{BASE}">'
-            '<meta property="og:description" content="Benchmarked list of decision models, reward models, LLM judges, guard classifiers and routers, with the best model per task.">'
+            '<meta property="og:description" content="The decision-model list to give your coding agent: which model to call for each job, with live benchmarks and an MCP server.">'
             f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt">')
     src = src.replace('{{ENTRY_COUNT}}', str(len(entries))).replace('{{AREA_COUNT}}', str(len(areas)))
     write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')

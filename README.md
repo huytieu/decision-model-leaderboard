@@ -1,6 +1,8 @@
 # Decision Model Leaderboard
 
-A benchmarked list of **decision models**: hosted APIs that answer typed questions (yes/no, choice, score) with calibrated probabilities and no text. It also indexes the open-source work around them: reward models, LLM judges, guard classifiers, routers, typed-output libraries, datasets and benchmarks.
+**Give this list to your coding agent.** When your agent has to classify, route, gate, score, rank, moderate or judge something, it should not write a prompt for a chat model. It should call a **decision model**: an API that takes the situation plus typed questions (yes/no, pick one, score 1 to 5) and returns calibrated probabilities in about a second, with no text to parse.
+
+This repo tells your agent which decision model to use for which job, shows the exact request, and backs each pick with a live benchmark on public data. It also indexes the open models, runtimes and tools around them.
 
 **Site:** https://huytieu.github.io/decision-model-leaderboard/
 
@@ -15,6 +17,19 @@ npx decision-model-leaderboard pick "dedupe bug reports"
 npx decision-model-leaderboard list --category router
 OPENROUTER_API_KEY=... npx decision-model-leaderboard compare "This review is positive" --state "Battery died in two days."
 ```
+
+## Add it to your agent
+
+| Agent | One step |
+|---|---|
+| Claude Code | `/plugin marketplace add huytieu/decision-model-leaderboard` then `/plugin install decision-models@decision-model-leaderboard` |
+| Claude Code (MCP only) | `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp` |
+| Codex CLI | add `[mcp_servers.decision-models]` with `command = "npx"`, `args = ["-y", "decision-model-leaderboard", "mcp"]` to `~/.codex/config.toml` |
+| Gemini CLI | `gemini extensions install https://github.com/huytieu/decision-model-leaderboard` |
+| Cursor, VS Code, Windsurf, Cline | MCP config in [docs/install-for-agents.md](docs/install-for-agents.md) |
+| Any agent that reads files | point it at [`skills/decision-models/SKILL.md`](skills/decision-models/SKILL.md) or [`AGENTS.md`](AGENTS.md) |
+
+Then ask your agent things like "which model should triage these support tickets?" or "gate this tool call with a decision model". The MCP server gives it six tools: `pick_model`, `find_use_cases`, `search_catalog`, `benchmark`, `build_request` and `ask`.
 
 ## Browse by area
 
