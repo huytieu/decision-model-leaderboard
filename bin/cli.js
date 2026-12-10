@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+'use strict';
+const { entries, tasks, bench, pick, find, decide } = require('../index.js');
+const [cmd, ...rest] = process.argv.slice(2);
+const flag = (n, d) => { const i = rest.indexOf(`--${n}`); return i >= 0 ? rest.splice(i, 2)[1] : d; };
+const SITE = 'https://huytieu.github.io/decision-model-leaderboard/';
+const pad = (s, n) => String(s ?? '').slice(0, n).padEnd(n);
+
+const help = `decision-model-leaderboard (alias: dml)
+
+  pick "<task>"            best decision model for a task, with runner-up and open-source option
+  list [--category c] [--kind k]   list entries (categories: decision-api, reward-model, judge-model,
+                           guard-classifier, router, classifier, typed-output-lib, eval-harness, dataset, benchmark)
+  show "<name>"            one entry in full
+  bench                    live benchmark table
+  ask "<statement>" [--state "<text>"] [--model m]   probability a statement is true (OpenRouter decisions)
+  compare "<statement>" [--state "<text>"]           same question across every OpenRouter decision model
+
+Site: ${SITE}`;
+
+async function main() {
+  if (cmd === 'pick') {
+    const hits = pick(rest.join(' '));
+    if (!hits.length) return console.log(`No task matched. Tasks: ${tasks.map(t => t.task).join('; ')}`);
+    for (const t of hits.slice(0, 3)) {
+      console.log(`\n${t.task}\n  best:        ${t.best}\n  runner-up:   ${t.runner_up}\n  open source: ${t.oss}\n  why:         ${t.why}`);
+    }
+  } else if (cmd === 'list') {
+    const c = flag('category'), k = flag('kind');
+    const rows = entries.filter(e => (!c || e.category === c) && (!k || e.kind === k));
+    rows.forEach(e => console.log(`${pad(e.name, 34)} ${pad(e.category, 17)} ${pad(e.license, 14)} ${e.url}`));
+    console.log(`\n${rows.length} entries`);
+  } else if (cmd === 'show') {
+    const e = find(rest.join(' '));
+    console.log(e ? JSON.stringify(e, null, 2) : 'Not found');
+  } else if (cmd === 'bench') {
+    if (!bench) return console.log(`No benchmark data bundled. See ${SITE}`);
+    console.log(JSON.stringify(bench.summary || bench, null, 2));
+  } else if (cmd === 'ask' || cmd === 'compare') {
+    const statement = rest.join(' ');
+    const state = flag('state', '');
+    const models = cmd === 'compare'
+      ? ['google/gemini-decision-1', 'typesafe/jev-1.14', 'openai/gpt-6-luna-decisions']
+      : [flag('model', 'google/gemini-decision-1')];
+    for (const model of models) {
+      const t0 = Date.now();
+      try {
+        const out = await decide({ model, state: state || statement, questions: { q: { type: 'noul', instructions: statement } } });
+        console.log(`${pad(model, 30)} p=${out.answers.q.noul.toFixed(3)}  ${Date.now() - t0} ms`);
+      } catch (err) { console.log(`${pad(model, 30)} error: ${err.message.slice(0, 120)}`); }
+    }
+  } else {
+    console.log(help);
+  }
+}
+main();

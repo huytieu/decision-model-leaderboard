@@ -1,0 +1,16 @@
+{
+  "name": "decision-model-leaderboard",
+  "version": "0.1.0",
+  "description": "Benchmarked list of decision models (typed, calibrated answers) plus reward models, LLM judges, guard classifiers and routers. CLI to pick a model per task and query OpenRouter decisions.",
+  "keywords": ["decision-model", "llm-as-a-judge", "reward-model", "llm-router", "guardrails", "classifier", "benchmark", "openrouter", "calibration", "awesome-list"],
+  "homepage": "https://huytieu.github.io/decision-model-leaderboard/",
+  "repository": { "type": "git", "url": "git+https://github.com/huytieu/decision-model-leaderboard.git" },
+  "bugs": "https://github.com/huytieu/decision-model-leaderboard/issues",
+  "license": "MIT",
+  "author": "Huy Tieu",
+  "type": "commonjs",
+  "main": "index.js",
+  "bin": { "decision-model-leaderboard": "bin/cli.js", "dml": "bin/cli.js" },
+  "files": ["bin/", "index.js", "data/entries.json", "data/tasks.json", "data/bench-results.json", "README.md"],
+  "engines": { "node": ">=18" }
+}

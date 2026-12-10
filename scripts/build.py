@@ -1,11 +1,115 @@
-"""Copy data/entries.json (and bench results when present) into site/ for the static page."""
-import json, os, shutil
+"""Build the static site for GitHub Pages: SEO and GEO surfaces generated from data/.
+
+Inputs: data/entries.json, data/tasks.json, data/bench-results.json (optional), site/index.html (hand-built).
+Outputs under site/: entries.json, tasks.json, bench-results.json, models/<slug>/index.html + index.md,
+tasks/<slug>/index.html + index.md, sitemap.xml, robots.txt, llms.txt, llms-full.txt.
+"""
+import html, json, os, re, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-site = os.path.join(ROOT, 'site')
-entries = [e for e in json.load(open(os.path.join(ROOT, 'data', 'entries.json'))) if e.get('verify') != 'Falsified']
-json.dump(entries, open(os.path.join(site, 'entries.json'), 'w'), indent=0)
-bench = os.path.join(ROOT, 'data', 'bench-results.json')
-if os.path.exists(bench):
-    shutil.copy(bench, os.path.join(site, 'bench-results.json'))
-print(len(entries), 'entries ->', site)
+SITE = os.path.join(ROOT, 'site')
+BASE = os.environ.get('SITE_URL', 'https://huytieu.github.io/decision-model-leaderboard/')
+NAME = 'Decision Model Leaderboard'
+TODAY = os.environ.get('RUN_DATE', '2026-12-10')
+esc = lambda s: html.escape(str(s or ''), quote=True)
+slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
+
+
+def load(f, d):
+    p = os.path.join(ROOT, 'data', f)
+    return json.load(open(p)) if os.path.exists(p) else d
+
+
+def write(rel, text):
+    p = os.path.join(SITE, rel)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, 'w').write(text)
+
+
+def page(title, desc, path, body, ld):
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{esc(title)}</title><meta name="description" content="{esc(desc)[:300]}">
+<link rel="canonical" href="{BASE}{path}"><link rel="alternate" type="text/markdown" href="{BASE}{path}index.md">
+<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)[:300]}">
+<meta property="og:url" content="{BASE}{path}"><meta property="og:type" content="article"><meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="{BASE}assets/page.css">
+<script type="application/ld+json">{json.dumps(ld)}</script></head>
+<body><header><a href="{BASE}">{NAME}</a></header><main>{body}</main>
+<footer>Updated {TODAY}. <a href="https://github.com/huytieu/decision-model-leaderboard">Source and data on GitHub</a>. <code>npx decision-model-leaderboard pick "your task"</code></footer></body></html>"""
+
+
+def entry_md(e):
+    rows = [f"# {e['name']}", '', e.get('what', ''), '']
+    for k in ('org', 'kind', 'category', 'license', 'pricing', 'best_for', 'url', 'verify'):
+        if e.get(k):
+            rows.append(f"- {k.replace('_', ' ')}: {e[k]}")
+    if e.get('use_cases'):
+        rows += ['', '## Use cases'] + [f'- {u}' for u in e['use_cases']]
+    return '\n'.join(rows) + '\n'
+
+
+def main():
+    entries = [e for e in load('entries.json', []) if e.get('verify') != 'Falsified']
+    tasks = load('tasks.json', [])
+    bench = load('bench-results.json', None)
+    for d in ('models', 'tasks'):
+        shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
+    json.dump(entries, open(os.path.join(SITE, 'entries.json'), 'w'))
+    json.dump(tasks, open(os.path.join(SITE, 'tasks.json'), 'w'))
+    if bench:
+        json.dump(bench, open(os.path.join(SITE, 'bench-results.json'), 'w'))
+    urls = [BASE]
+    by_cat = {}
+    for e in entries:
+        by_cat.setdefault(e.get('category', 'other'), []).append(e)
+    for e in entries:
+        s, path = slug(e['name']), f"models/{slug(e['name'])}/"
+        peers = [p for p in by_cat.get(e.get('category'), []) if p is not e][:8]
+        facts = ''.join(f"<tr><th>{esc(k.replace('_', ' '))}</th><td>{esc(e.get(k))}</td></tr>"
+                        for k in ('org', 'kind', 'category', 'license', 'pricing', 'limits', 'best_for', 'verify') if e.get(k))
+        uses = ''.join(f'<li>{esc(u)}</li>' for u in e.get('use_cases') or [])
+        body = (f"<h1>{esc(e['name'])}</h1><p class=lede>{esc(e.get('what'))}</p><table>{facts}</table>"
+                + (f'<h2>Use cases</h2><ul>{uses}</ul>' if uses else '')
+                + f"<p><a href=\"{esc(e['url'])}\" rel=nofollow>Official page</a></p>"
+                + ('<h2>Others in this category</h2><ul>' + ''.join(
+                    f"<li><a href=\"{BASE}models/{slug(p['name'])}/\">{esc(p['name'])}</a>: {esc(p.get('what', ''))[:140]}</li>" for p in peers) + '</ul>' if peers else ''))
+        typ = 'Dataset' if e.get('kind') in ('dataset', 'benchmark') else 'SoftwareApplication'
+        ld = {'@context': 'https://schema.org', '@type': typ, 'name': e['name'], 'description': e.get('what'),
+              'url': e['url'], 'license': e.get('license'), 'creator': {'@type': 'Organization', 'name': e.get('org') or 'unknown'}}
+        if typ == 'SoftwareApplication':
+            ld['applicationCategory'] = 'DeveloperApplication'
+        write(path + 'index.html', page(f"{e['name']}: {e.get('category', '')} profile | {NAME}", e.get('what', ''), path, body, ld))
+        write(path + 'index.md', entry_md(e))
+        urls.append(BASE + path)
+    for t in tasks:
+        path = f"tasks/{slug(t['task'])}/"
+        q = f"What is the best decision model for {t['task'].lower()}?"
+        ans = f"{t['best']}. Runner-up: {t['runner_up']}. Open-source option: {t['oss']}. {t['why']}"
+        body = (f"<h1>Best model for {esc(t['task'].lower())}</h1><table><tr><th>Best</th><td>{esc(t['best'])}</td></tr>"
+                f"<tr><th>Runner-up</th><td>{esc(t['runner_up'])}</td></tr><tr><th>Open source</th><td>{esc(t['oss'])}</td></tr></table>"
+                f"<h2>Why</h2><p>{esc(t['why'])}</p>")
+        ld = {'@context': 'https://schema.org', '@type': 'FAQPage', 'mainEntity': [
+            {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': ans}}]}
+        write(path + 'index.html', page(f"Best decision model for {t['task'].lower()} | {NAME}", ans, path, body, ld))
+        write(path + 'index.md', f"# {q}\n\n{ans}\n")
+        urls.append(BASE + path)
+    write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+          + '\n'.join(f'<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>' for u in urls) + '\n</urlset>\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
+    llms = [f'# {NAME}', '', '> A benchmarked list of decision models (hosted APIs that answer typed questions with calibrated probabilities and no text) and the open-source work around them: reward models, LLM judges, guard classifiers, routers, typed-output libraries, datasets and benchmarks. Includes a live head-to-head benchmark and the best model per task.', '',
+            f'- [Full text for LLMs]({BASE}llms-full.txt)', f'- [All entries as JSON]({BASE}entries.json)', f'- [Best model per task as JSON]({BASE}tasks.json)',
+            '- CLI: `npx decision-model-leaderboard pick "<task>"`', '', '## Best model per task']
+    llms += [f"- [{t['task']}]({BASE}tasks/{slug(t['task'])}/index.md): {t['best']}" for t in tasks]
+    llms += ['', '## Entries'] + [f"- [{e['name']}]({BASE}models/{slug(e['name'])}/index.md): {e.get('what', '')[:160]}" for e in entries]
+    write('llms.txt', '\n'.join(llms) + '\n')
+    full = [f'# {NAME}: full text', '']
+    if os.path.exists(os.path.join(ROOT, 'data', 'dossier.md')):
+        full.append(open(os.path.join(ROOT, 'data', 'dossier.md')).read())
+    full += [entry_md(e) for e in entries]
+    write('llms-full.txt', '\n'.join(full))
+    print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
+
+
+if __name__ == '__main__':
+    main()

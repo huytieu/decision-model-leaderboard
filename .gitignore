@@ -1,3 +1,6 @@
 __pycache__/
 .env
 *.key
+data/dogfood-log.jsonl
+data/candidates.json
+data/accepted.json
