@@ -233,6 +233,13 @@ def main():
              ('arena', 'Arena: duel replays of four decision models', 'Watch four decision models duel on real benchmark items, and share a duel.', arena_html(arena), 'duel-sentiment.png'),
              ('quests', 'Quest board: which decision model for which job', 'Jobs a coding agent hands to a decision model, with the model to call for each one.', quests_html(tasks), 'home.png'),
              ('library', f'Library: {len(entries):,} decision-model projects', 'The full catalog of decision models and the open-source tools around them, by area.', library_html(entries), 'home.png'),
+             ('catalog', f'Catalog: {len(entries):,} decision models and tools', 'Search every decision model, judge, guard, router and library we track, and the best model per task.', f'<p>{len(entries):,} entries. Search by name or purpose, filter by area, or read the best model for each task.</p>', 'home.png'),
+             ('benchmark', 'Benchmark: four decision models on 1,200 public items', 'Accuracy, calibration, latency and cost of four decision models on the same public items.', '<p>Accuracy, Brier score, calibration error, latency and cost per model and task, from the 2026-12-10 run.</p>', 'home.png'),
+             ('install', 'Install: give your agent the decision-model list', 'Add the decision-models MCP server to Claude Code, Cursor, Codex, Gemini CLI, VS Code and more.', '<p>One step per agent. The MCP server gives your agent six tools to pick and call a decision model.</p>', 'home.png'),
+             ('learn', 'What a decision model is', 'A decision model answers a fixed question with probabilities and writes no text. How it compares with chat LLMs, reward models and classifiers.', '<p>The long answer: request shape, question types, and when to use something else.</p>', 'home.png'),
+             ('projects', 'Projects: the hall of decision-model projects', 'Champion hosted APIs, open decision models and the top project in every area.', '<p>Select a card for details.</p>', 'home.png'),
+             ('use-cases', 'Use cases by team', 'Worked decision-model examples for 14 teams, with the answers the models returned.', '<p>Pick a team to see its examples.</p>', 'home.png'),
+             ('about', 'About decision.land', 'Founders, credits and licences.', '<p>Founders who keep the benchmark running, and the art and code this site is built on.</p>', 'home.png'),
              ('survival', 'Survival: seven waves of real benchmark items', 'Pick a knight and survive seven waves of monsters made from real benchmark items.', survival_html(arena), 'survival.png')]
     urls = []
     for r, title, desc, body, og in pages:
@@ -244,6 +251,11 @@ def main():
         open(os.path.join(SITE, 'arena', t, 'index.html'), 'w').write(
             route_page(src, 2, 'arena', f'{n} duel: four decision models on real items', f'Replay {n.lower()} duels between four decision models.', f'arena/{t}/', arena_html(arena, t), f'duel-{t}.png', t))
         urls.append(f'{BASE}arena/{t}/')
+    os.makedirs(os.path.join(SITE, 'office'), exist_ok=True)
+    O = jload('office.json', {})
+    ob = '<ul>' + ''.join(f'<li><a href="office/{esc(p["slug"])}/">{esc(p["name"])}</a></li>' for p in O.get('floors', []) + O.get('shops', [])) + '</ul>'
+    open(os.path.join(SITE, 'office', 'index.html'), 'w').write(route_page(src, 1, 'office', 'The decision office: every team and shop, and the AI that sorts its work', 'Nine floors of teams and ten shops. Click one to watch four decision models sort its real work.', 'office/', ob, 'home.png'))
+    urls.append(BASE + 'office/')
     urls += office_pages(src)
     sm = os.path.join(SITE, 'sitemap.xml')
     if os.path.exists(sm):

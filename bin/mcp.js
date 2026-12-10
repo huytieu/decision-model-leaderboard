@@ -3,6 +3,10 @@
 // MCP server for decision-model-leaderboard. stdio, newline-delimited JSON-RPC 2.0, no dependencies.
 const { entries, tasks, bench, usecases, offers, office, pick, decide, requestService } = require('../index.js');
 const pkg = require('../package.json');
+const fs = require('fs'), path = require('path');
+const SCAN_URL = 'https://decision.land/scan.md';
+const scanText = () => { try { return fs.readFileSync(path.join(__dirname, '..', 'web', 'scan.md'), 'utf8'); } catch { return `Read ${SCAN_URL} and follow it on this repo.`; } };
+const prompts = [{ name: 'scan_repo', title: 'Find the LLM calls I am overpaying for', description: 'Scan this repo for LLM calls that only make a yes/no or pick-one decision, pick a decision model for each with pick_model and benchmark, and report the saving as a ranked table.', arguments: [] }];
 
 const PROTOCOL = '2025-06-18';
 const REFERER = 'https://github.com/huytieu/decision-model-leaderboard';
@@ -161,13 +165,18 @@ async function handle(msg) {
     case 'initialize':
       return ok(id, {
         protocolVersion: PROTOCOL,
-        capabilities: { tools: { listChanged: false } },
+        capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
         serverInfo: { name: 'decision-models', title: 'Decision Model Leaderboard', version: pkg.version },
         instructions: 'Use pick_model to choose a decision model for a classify, route, gate, score, rank or moderate job. Use find_use_cases for ready requests, build_request to assemble one, ask for a live call when a key is set. request_service orders a paid run (My Arena, reports, sponsored runs) for the user.',
       });
     case 'ping': return ok(id, {});
     case 'tools/list':
       return ok(id, { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
+    case 'prompts/list': return ok(id, { prompts });
+    case 'prompts/get': {
+      if ((params || {}).name !== 'scan_repo') return fail(id, -32602, `Unknown prompt: ${(params || {}).name}`);
+      return ok(id, { description: prompts[0].description, messages: [{ role: 'user', content: { type: 'text', text: scanText() } }] });
+    }
     case 'tools/call': {
       const t = tools.find(x => x.name === (params || {}).name);
       if (!t) return fail(id, -32602, `Unknown tool: ${(params || {}).name}`);

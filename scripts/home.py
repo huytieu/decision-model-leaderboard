@@ -9,6 +9,7 @@ build.py calls render(src) to fill {{HOME_*}} placeholders in web/index.html.
 """
 import html, json, os, re, sys
 
+SRC = 'https://github.com/huytieu/decision-model-leaderboard/blob/main/data/proof.json'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 esc = html.escape
 MODELS = ['subq-snap-1.3', 'google/gemini-decision-1', 'typesafe/jev-1.14', 'openai/gpt-6-luna-decisions']
@@ -68,6 +69,34 @@ def facts():
     return {'fc': fc, 'si': si, 'jev': jev, 'ag': ag, 'total': total, 'gem': (int(gi), int(gpm), float(gc)), 'ordinal': ordl}
 
 
+SHOW_VENDOR_LOGOS = True  # one switch for every third-party logo on the site (hero, job cards, agent picker, legends, catalog)
+VENDOR = {  # official product page (checked 200 on 2026-12-10) and the maker's own icon file, self-hosted unmodified
+    'subq-snap-1.3': {'url': 'https://docs.subq.ai/endpoints/decisions-api/', 'logo': 'subq.svg', 'maker': 'SubQ'},
+    'typesafe/jev-1.14': {'url': 'https://docs.typesafe.ai/models', 'logo': 'typesafe.png', 'maker': 'TypeSafe'},
+    'google/gemini-decision-1': {'url': 'https://ai.google.dev/gemini-api/docs/decisions-api', 'logo': 'google.svg', 'maker': 'Google'},
+    'openai/gpt-6-luna-decisions': {'url': 'https://developers.openai.com/api/docs/guides/decisions', 'logo': 'openai.svg', 'maker': 'OpenAI'},
+}
+AGENTS = [('claude', 'Claude Code', 'claude.svg'), ('cursor', 'Cursor', 'cursor.svg'), ('codex', 'Codex', 'codex.png'), ('gemini', 'Gemini CLI', 'gemini-cli.ico'),
+          ('vscode', 'VS Code (Copilot)', 'vscode.png'), ('windsurf', 'Windsurf', 'windsurf.ico'), ('cline', 'Cline', 'cline.svg'), ('zed', 'Zed', 'zed.png'), ('other', 'Other (MCP JSON)', 'plug.svg')]
+
+
+def logo(m, cls='vlogo'):
+    v = VENDOR[m]
+    return f'<img class="{cls}" src="assets/vendor/brand/{v["logo"]}" alt="{esc(v["maker"])} logo" width="16" height="16">' if SHOW_VENDOR_LOGOS else ''
+
+
+def vlink(m, text, cls=''):
+    return f'<a class="{cls}" href="{VENDOR[m]["url"]}" rel="noopener" target="_blank" data-vendor="{esc(NAMES[m][0])}">{text}</a>'
+
+
+def agent_picker():
+    out = []
+    for i, (k, name, ico) in enumerate(AGENTS):
+        img = f'<img src="assets/vendor/brand/{ico}" alt="" width="16" height="16">' if SHOW_VENDOR_LOGOS or k == 'other' else ''
+        out.append(f'<label><input type="radio" name="agent" value="{k}"{" checked" if not i else ""}><span>{img}{esc(name)}</span></label>')
+    return '<div class="agrow">' + ''.join(out) + '</div>'
+
+
 def hero(F):
     fc, jev, ag, (gi, gpm, gc) = F['fc'], F['jev'], F['ag'], F['gem']
     snap, luna = ag['subq-snap-1.3'], F['ordinal']['openai/gpt-6-luna-decisions']
@@ -79,39 +108,97 @@ def hero(F):
         'openai/gpt-6-luna-decisions': ('Ratings and scales', f'<b>{luna * 100:.0f}%</b> exact star matches on Yelp reviews{", the best of the four" if best_ord else ""}'),
     }
     li = ''.join(f'<li class="mcard"><canvas class="msp" width="16" height="16" data-k="{SHEET_IX[m]}" aria-hidden="true"></canvas>'
-                 f'<div><h3>{esc(NAMES[m][0])} <small>{esc(NAMES[m][1])}</small></h3><p class="bf">{esc(cards[m][0])}</p><p class="num">{cards[m][1]}</p></div></li>' for m in MODELS)
-    return (f'<h1 id="h1">Pay ${jev["cost_per_1m"]:.0f}, not ${fc["judge_cost_per_1m"]:,}, for a million AI judgments</h1>'
+                 f'<div><h3>{vlink(m, esc(NAMES[m][0]))} <small>{logo(m)}{esc(NAMES[m][1])}</small></h3><p class="bf">{esc(cards[m][0])}</p><p class="num">{cards[m][1]}</p>'
+                 f'<p class="try">{vlink(m, "Try it")}</p></div></li>' for m in MODELS)
+    proof = (f'${fc["judge_cost_per_1m"]:,} is GPT-4 at list price for one million MT-bench verdicts. Jev 1.14 gave the same verdict on {jev["agreement"]:.0f}% of {fc["cases"]} of them, billed at ${jev["cost_per_1m"]:.2f} per million.')
+    lk = lambda t: f'<a class="src" href="{SRC}" title="{esc(proof)}" rel="noopener">{t}</a>'
+    return (f'<h1 id="h1">Pay {lk("$" + format(jev["cost_per_1m"], ".0f"))}, not {lk("$" + format(fc["judge_cost_per_1m"], ","))}, for a million AI judgments</h1>'
             '<p class="lede">A decision model is a small AI that only picks from options you give it, and tells you how sure it is.</p>'
-            f'<ul class="mcards" aria-label="The four decision models we measured">{li}</ul>',
-            f'${fc["judge_cost_per_1m"]:,} is GPT-4 at list price for one million MT-bench verdicts. Jev 1.14 gave the same verdict on {jev["agreement"]:.0f}% of {fc["cases"]} of them, billed at ${jev["cost_per_1m"]:.2f} per million.')
+            f'<ul class="mcards" aria-label="The four decision models we measured">{li}</ul>')
+
+
+SCENE = {'support-desk': 'support', 'trust-and-safety': 'moderation', 'qa-lab': 'qa', 'accounts': 'finance', 'online-shop': 'shop'}
+
+
+def text_of(f, n=110):
+    t = ' / '.join(str(v) for v in f.values())
+    t = ' '.join(t.split())
+    return t if len(t) <= n else t[:n - 1].rsplit(' ', 1)[0] + '...'
 
 
 def jobs(F):
+    ri = json.load(open(os.path.join(ROOT, 'data', 'room-items.json')))['rooms']
     rows = []
     for label, place, room in JOBS:
-        ri = json.load(open(os.path.join(ROOT, 'data', 'room-items.json')))['rooms']
         rid = room or place
         if rid not in ri:
             continue
         ag = agreement({rid})
         best = max(ag, key=lambda m: (ag[m][0], ag[m][1]))
         pct, n = ag[best]
-        jobs_q = ri[rid]['sets'][0]['question']['instructions'].split('?')[0] + '?'
+        st = ri[rid]['sets'][0]
+        q, keys = st['question'], [str(o) for o in st['question']['options']]
+        short = q.get('short') or q.get('labels') or {}
+        ex = next((it for it in st['items'] if it.get('ref') is not None and (it.get('answers', {}).get(best) or {}).get('probs')
+                   and max(it['answers'][best]['probs'], key=it['answers'][best]['probs'].get) == it['ref']), None)
+        pick = max(ex['answers'][best]['probs'], key=ex['answers'][best]['probs'].get) if ex else None
+        prob = ex['answers'][best]['probs'][pick] if ex else 0
+        chips = ''.join(f'<span class="ch{" on" if k == pick else ""}">{esc(str(short.get(k, k)))}{f" {prob:.2f}" if k == pick else ""}</span>' for k in keys)
         href = f'office/{place}/' + (f'{room}/' if room else '')
-        rows.append(f'<li><a href="{href}" data-room="{esc(rid)}"><b>{esc(label)}</b><span class="q">{esc(jobs_q)}</span>'
-                    f'<span class="pk">{esc(NAMES[best][0])}: <b>{pct * 100:.0f}%</b> right on {n} real items</span></a></li>')
+        rows.append(f'<li><a href="{href}" data-room="{esc(rid)}"><canvas class="jscene" width="96" height="40" data-scene="{SCENE.get(rid, "support")}" aria-hidden="true"></canvas>'
+                    f'<b class="jt">{esc(label)}</b>'
+                    + (f'<span class="bub" title="{esc(text_of({0: list(ex["f"].values())[-1]}, 400))}">{esc(text_of({0: list(ex["f"].values())[-1]}, 90))}</span><span class="chips2">{chips}</span>' if ex else '')
+                    + f'<span class="win"><canvas class="msp" width="16" height="16" data-k="{SHEET_IX[best]}" aria-hidden="true"></canvas>{logo(best)}<span>{esc(NAMES[best][0])}</span></span>'
+                    f'<span class="stat"><b>{pct * 100:.0f}%</b><small>right on {n} real items</small></span><span class="go">See it sort &rarr;</span></a></li>')
     si, fc = F['si'], F['fc']
     lo = min(min(v['cost_per_1m'] for v in r['models'].values()) for r in (si, fc))
     hi = max(max(v['cost_per_1m'] for v in r['models'].values()) for r in (si, fc))
-    note = (f'Cost: the four decision models billed ${lo:.0f} to ${hi:.0f} per million calls in two replays of real call sites. '
-            f'The chat models they replaced cost ${si["judge_cost_per_1m"]:,} ({esc(si["judge"])}) and ${fc["judge_cost_per_1m"]:,} ({esc(fc["judge"])}) per million at list price.')
-    return f'<ul class="jobs">{"".join(rows)}</ul><p class="note">{note}</p>'
+    costs = (f'<p class="costrow"><span><b>${lo:.0f} to ${hi:.0f}</b> per million calls with a decision model</span>'
+             f'<span><b>${si["judge_cost_per_1m"]:,} to ${fc["judge_cost_per_1m"]:,}</b> with the chat models they replaced (list price)</span></p>')
+    return f'<ul class="jobs">{"".join(rows)}</ul>{costs}'
 
 
-def render(src):
+def wset(room, si, n=8):
+    ri = json.load(open(os.path.join(ROOT, 'data', 'room-items.json')))['rooms'][room]['sets'][si]
+    q = ri['question']; keys = [str(o) for o in q['options']]; short = q.get('short') or q.get('labels') or {}
+    items = []
+    for it in ri['items']:
+        if it.get('ref') is None or str(it['ref']) not in keys:
+            continue
+        a = []
+        for m in MODELS_KN:
+            r = (it.get('answers') or {}).get(m) or {}
+            a.append([round(float(r['probs'].get(k, 0)), 3) for k in keys] if r.get('probs') else ('cant' if r.get('cannot_see') else 'err' if r.get('error') else None))
+        md = it.get('media') or {}
+        row = {'x': text_of({k: v for k, v in (it.get('f') or {}).items() if k != 'file'}, 180), 't': keys.index(str(it['ref'])), 'a': a}
+        if md.get('thumb'):
+            row['img'] = md['thumb']; row['fr'] = md.get('frames', 0)
+        items.append(row)
+        if len(items) >= n:
+            break
+    return {'q': q['instructions'].split('?')[0] + '?', 'o': [str(short.get(k, k)) for k in keys], 'items': items}
+
+
+MODELS_KN = ['subq-snap-1.3', 'typesafe/jev-1.14', 'google/gemini-decision-1', 'openai/gpt-6-luna-decisions']  # the page's KN order
+
+
+def widgets(arena):
+    W = [dict(id='dup', title='Is this a duplicate bug?', side='l', **wset('bug-desk', 0)),
+         dict(id='review', title='What does this review need?', side='l', **wset('cafe-restaurant', 0)),
+         dict(id='clip', title="What's in this clip?", side='r', **wset('marketing-studio', 1))]
+    stars = [r for r in (arena or {}).get('items', []) if r.get('t') == 'ordinal'][:8]
+    if stars:
+        items = [{'x': text_of(r['s'], 180), 't': int(r['g']), 'a': [(m[5] if m and isinstance(m, list) and len(m) > 5 and m[0] != 'blocked' else None) for m in r['m']]} for r in stars]
+        W.append({'id': 'stars', 'title': 'How many stars?', 'side': 'r', 'q': 'How many stars did the reviewer give?', 'o': ['1', '2', '3', '4', '5'], 'items': items})
+    return W
+
+
+def render(src, arena=None):
     F = facts()
-    h, proof = hero(F)
-    return src.replace('{{HOME_HERO}}', h).replace('{{HOME_PROOF}}', esc(proof)).replace('{{HOME_JOBS}}', jobs(F))
+    return (src.replace('{{HOME_HERO}}', hero(F)).replace('{{HOME_JOBS}}', jobs(F)).replace('{{AGENT_PICKER}}', agent_picker()).replace('{{TASK_COUNT}}', str(len(json.load(open(os.path.join(ROOT, 'data', 'tasks.json'))))))
+            .replace('{{SHOW_VENDOR_LOGOS}}', 'true' if SHOW_VENDOR_LOGOS else 'false')
+            .replace('{{VENDORS_JSON}}', json.dumps([dict(VENDOR[m], logo=f'assets/vendor/brand/{VENDOR[m]["logo"]}') for m in MODELS_KN]))
+            .replace('{{WIDGETS_JSON}}', json.dumps(widgets(arena), separators=(',', ':')).replace('</', '<\\/')))
 
 
 if __name__ == '__main__':
@@ -119,4 +206,4 @@ if __name__ == '__main__':
         write_proof(sys.argv[2])
     else:
         F = facts()
-        print(hero(F)[1]); print(jobs(F))
+        print(jobs(F)[:1500]); print(json.dumps(widgets(None))[:800])

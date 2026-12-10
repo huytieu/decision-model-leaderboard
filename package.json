@@ -54,7 +54,8 @@
     "data/usecases.json",
     "data/offers.json",
     "data/office.json",
-    "README.md"
+    "README.md",
+    "web/scan.md"
   ],
   "engines": {
     "node": ">=18"

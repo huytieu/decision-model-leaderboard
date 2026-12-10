@@ -307,8 +307,21 @@ html.js .pre{display:none}
 @media(max-width:600px){.nav .btn.sm{font-size:11px;padding:1px 3px}.ask .chips .btn{font-size:10px;padding:1px 4px}.ask .chips{gap:6px}.onb{bottom:60px;left:8px;max-width:calc(100% - 16px)}.realm{height:clamp(420px,calc(100dvh - 120px),720px)}.ask h2{font-size:13px}}
 
 /* office: the tower, Main Street and the rooms */
-html:not([data-route]) #realm,html[data-route="office"] #realm{display:none}
-html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-route="survival"] #office,html[data-route="quests"] #office,html[data-route="library"] #office{display:none}
+.band[data-on]{display:none}
+html:not([data-route]) .band[data-on~="home"],
+html[data-route="use-cases"] .band[data-on~="use-cases"],
+html[data-route="catalog"] .band[data-on~="catalog"],
+html[data-route="library"] .band[data-on~="library"],
+html[data-route="benchmark"] .band[data-on~="benchmark"],
+html[data-route="learn"] .band[data-on~="learn"],
+html[data-route="install"] .band[data-on~="install"],
+html[data-route="office"] .band[data-on~="office"],
+html[data-route="arena"] .band[data-on~="arena"],
+html[data-route="survival"] .band[data-on~="survival"],
+html[data-route="realm"] .band[data-on~="realm"],
+html[data-route="projects"] .band[data-on~="projects"],
+html[data-route="quests"] .band[data-on~="quests"],
+html[data-route="about"] .band[data-on~="about"]{display:block}
 #office{padding-top:20px}
 .oh{font-size:clamp(18px,3vw,26px);margin:0}
 .olede{margin:4px 0 0;max-width:70ch}
@@ -362,7 +375,7 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .mcard p{margin:0;font-size:13px;line-height:1.35}.mcard .bf{font-weight:600;margin-bottom:4px}.mcard .num b{font-family:var(--px);font-weight:400;font-size:12px}
 @media(max-width:900px){.mcards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.mcards{gap:6px}.mcard{padding:6px;gap:6px}.mcard .msp{width:28px;height:28px}.mcard h3{font-size:10px}.mcard h3 small,.mcard p{font-size:11px}.mcard .bf{margin-bottom:2px}.mcard .num b{font-size:10px}}
-.cta1{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:760px}
+.cta1{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:100%}@media(min-width:900px){.agrow{flex-wrap:nowrap}}
 .cta1 .btn.big{font-size:clamp(15px,1.6vw,18px);min-height:52px;padding:12px 18px}
 .agents{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0;font-size:12px}
 .agents legend{font-size:12px;color:var(--mute);padding:0;margin-bottom:4px}
@@ -370,7 +383,7 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .agents span{display:block;padding:5px 8px;border:2px solid var(--ink);margin:0 -2px -2px 0;background:var(--paper);white-space:nowrap}
 .agents input:checked+span{background:var(--ink);color:var(--W)}.agents input:focus-visible+span{outline:3px solid var(--P);outline-offset:1px}
 .addmsg{border:3px solid var(--ink);background:var(--S);padding:10px 12px;font-size:14px;max-width:100%}.addmsg p{margin:0 0 6px}.addmsg pre{white-space:pre-wrap;word-break:break-word;margin:6px 0;font-size:12px;background:var(--W);padding:6px;border:2px solid var(--ink)}
-.proof{margin:14px 0 0;max-width:80ch}
+.hero2 h1 a.src{color:inherit;text-decoration:underline dotted 2px;text-underline-offset:6px}.hero2 h1 a.src:hover{background:var(--Y)}
 .jobs{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .jobs a{display:flex;flex-direction:column;gap:4px;height:100%;border:3px solid var(--ink);background:var(--W);padding:10px;color:var(--ink);text-decoration:none;box-shadow:3px 3px 0 var(--ink)}
 .jobs a:hover{background:var(--Y)}.jobs b{font-family:var(--px);font-weight:400;font-size:12px}.jobs .q{font-size:13px;color:var(--mute)}.jobs .pk{font-size:14px}
@@ -382,46 +395,96 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 .omore{margin:12px 0}.omore>summary{cursor:pointer;font-family:var(--px);font-size:12px;padding:6px 0}
 .ofl-d>summary{cursor:pointer;font-size:13px;color:var(--mute)}
 .otip{position:absolute;pointer-events:none;z-index:5;max-width:260px;background:var(--W);border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 8px;font-size:13px;line-height:1.35}.otip b{font-family:var(--px);font-weight:400;font-size:11px;display:block}.otip i{font-style:normal;color:var(--P)}
+
+.vlogo{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:4px;image-rendering:auto}
+.mcard h3 a{color:inherit;text-decoration:none}.mcard h3 a:hover{text-decoration:underline}.mcard .try{margin-top:6px;font-size:12px}.mcard .try a{color:var(--ink);font-weight:600}
+.agents span img{width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:5px;image-rendering:auto}
+.agents input:checked+span{box-shadow:inset 0 -3px 0 var(--P)}
+.agents{display:block;max-width:100%;min-width:0}.agrow{display:flex;flex-wrap:wrap}.agrow label{flex:none}@media(max-width:600px){.agrow{flex-wrap:nowrap;overflow-x:auto;padding:0 0 6px 0;scrollbar-width:thin}}
+.jobs a{gap:6px}.jscene{width:96px;height:40px;image-rendering:pixelated;align-self:flex-start}
+.jobs .jt{font-family:var(--px);font-weight:400;font-size:12px}
+.jobs .bub{position:relative;display:block;background:var(--W);border:2px solid var(--ink);padding:4px 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips2{display:flex;flex-wrap:wrap;gap:3px}.chips2 .ch{font-size:11px;border:2px solid var(--L);padding:1px 5px;color:var(--mute)}.chips2 .ch.on{border-color:var(--ink);background:var(--Y);color:var(--ink);font-weight:700}
+.jobs .win{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:600}.jobs .win .msp{width:24px;height:24px;image-rendering:pixelated}
+.jobs .stat{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}.jobs .stat small{font-size:12px}.jobs .stat b{display:block;font-family:var(--px);font-weight:400;font-size:28px;color:var(--ink);line-height:1.1}
+.jobs .go{margin-top:auto;font-size:13px;font-weight:600;color:var(--P)}
+.costrow{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;margin:6px 0}.costrow span:first-child b{color:#2f9e44}.costrow span:last-child b{color:var(--M)}
+a.more{font-weight:600}
+.how3{list-style:none;padding:0;margin:12px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:st}
+.how3 li{border:3px solid var(--ink);background:var(--W);padding:12px;display:flex;flex-direction:column;gap:6px;counter-increment:st;min-width:0}
+.how3 li b{font-family:var(--px);font-weight:400;font-size:12px}.how3 li b::before{content:counter(st) ". "}
+.how3 .hsp{width:32px;height:32px;image-rendering:pixelated}.how3 code{font-size:11px;word-break:break-all;background:var(--S);padding:4px}.how3 span{font-size:14px}
+@media(max-width:800px){.how3{grid-template-columns:1fr}}
+.teaser{position:relative;display:block;border:3px solid var(--ink);max-height:420px;overflow:hidden;background:#9fd8f5}.teaser img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.teaser .btn{position:absolute;right:12px;bottom:12px}
+.closing{display:flex;flex-direction:column;align-items:flex-start;gap:12px}.closing p{margin:0;font-size:17px}
+.wcol{display:none}
+@media(min-width:1780px){.hero2{position:relative}.wcol{display:block;position:absolute;top:24px;bottom:24px;width:240px}.wl{left:calc((100vw - 1240px) / 4 - 120px)}.wr{right:calc((100vw - 1240px) / 4 - 120px)}
+  .wid{position:sticky;top:76px;margin-bottom:14px;border:2px solid var(--L);background:var(--W);padding:8px;font-size:12px}
+  .wid+.wid{position:relative;top:0}
+  .wid .wt{font-family:var(--px);font-size:10px;margin:0 0 6px}.wid .wx{margin:0 0 6px;max-height:6.2em;overflow:hidden}
+  .wid .wimg{display:block;width:100%;height:110px;object-fit:cover;margin:0 0 6px;border:2px solid var(--ink)}.wid .wimg.vstrip{float:none;width:100%;height:110px;margin:0 0 6px}
+  .wid .wo{display:flex;flex-wrap:wrap;gap:4px}.wid .wo .btn{min-height:28px;font-size:11px;padding:2px 6px}.wid .wo .btn.ok{outline:2px solid #2f9e44}
+  .wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 3.5em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
+  .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
 </style>
 
-<a class="btn skip" href="#sections">Skip the game</a>
+<a class="btn skip" href="#jobs">Skip to the jobs</a>
 <nav class="nav" aria-label="Sections">
   <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="1" y="1" width="14" height="14" fill="#1d1b2e"/><rect x="2" y="2" width="12" height="12" fill="#f6f9ff"/><rect x="4" y="4" width="3" height="3" fill="#ff4f7b"/><rect x="9" y="9" width="3" height="3" fill="#1d1b2e"/></svg><span>Decision Land</span></a>
   <div class="links">
-    <a href="#office">Office</a><a href="#arena">Arena</a><a href="#install">Install</a><a href="pricing/">Pricing</a>
+    <a href="office/">Office</a><a href="arena/">Arena</a><a href="install/">Install</a><a href="pricing/">Pricing</a>
   </div>
   <button type="button" class="btn sm icon" id="setbtn" aria-haspopup="dialog" aria-label="Sound and settings" title="Sound and settings"><svg width="18" height="18" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 3h1v3H1zM2 2h1v5H2zM3 3h1v3H3zM5 2h1v1H5zM6 3h1v3H6zM5 6h1v1H5zM7 1h1v1H7zM8 2h1v5H8zM7 7h1v1H7z"/></svg></button>
 </nav>
 
-<header class="band hero2" id="top"><div class="wrap">
+<header class="band hero2" id="top" data-on="home"><aside class="wcol wl" aria-label="Try a decision yourself"></aside><aside class="wcol wr" aria-label="Try a decision yourself"></aside><div class="wrap">
   {{HOME_HERO}}
   <div class="cta1" id="cta1">
     <button type="button" class="btn primary big" id="addagent">Find the LLM calls I'm overpaying for</button>
-    <fieldset class="agents"><legend>My coding agent</legend>
-      <label><input type="radio" name="agent" value="claude" checked><span>Claude Code</span></label><label><input type="radio" name="agent" value="cursor"><span>Cursor</span></label><label><input type="radio" name="agent" value="codex"><span>Codex</span></label><label><input type="radio" name="agent" value="gemini"><span>Gemini CLI</span></label><label><input type="radio" name="agent" value="vscode"><span>VS Code (Copilot)</span></label><label><input type="radio" name="agent" value="windsurf"><span>Windsurf</span></label><label><input type="radio" name="agent" value="cline"><span>Cline</span></label><label><input type="radio" name="agent" value="zed"><span>Zed</span></label><label><input type="radio" name="agent" value="other"><span>Other (MCP JSON)</span></label>
-    </fieldset>
+    <fieldset class="agents"><legend>My coding agent</legend>{{AGENT_PICKER}}</fieldset>
     <div class="addmsg" id="addmsg" aria-live="polite" hidden></div>
   </div>
-  <p class="note proof">{{HOME_PROOF}} <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/data/proof.json">Source</a></p>
 </div></header>
 
-<section class="band alt" id="jobs" aria-labelledby="jobs-h"><div class="wrap">
+<section class="band alt" id="jobs" aria-labelledby="jobs-h" data-on="home"><div class="wrap">
   <h2 id="jobs-h">The pick for your job</h2>
-  <p class="note">Real items from each team's inbox, answered live by all four models. The share is how often the model matched the reference answer.</p>
+  <p class="note">Real inbox items, real answers from all four models.</p>
   {{HOME_JOBS}}
+  <p><a class="more" href="use/">All {{TASK_COUNT}} jobs &rarr;</a></p>
+</div></section>
+<section class="band" id="how" aria-labelledby="how-h" data-on="home"><div class="wrap">
+  <h2 id="how-h">How it works</h2>
+  <ol class="how3">
+    <li><canvas class="hsp" width="16" height="16" data-o="15" aria-hidden="true"></canvas><b>Add it to your agent</b><span>One line for Claude Code:</span><code>claude mcp add decision-models -- npx -y decision-model-leaderboard mcp</code><a href="install/">Other agents &rarr;</a></li>
+    <li><canvas class="hsp" width="16" height="16" data-o="14" aria-hidden="true"></canvas><b>Ask which calls can move</b><span>"Which LLM calls in this repo only make a yes/no or pick-one decision?"</span></li>
+    <li><canvas class="hsp" width="16" height="16" data-o="16" aria-hidden="true"></canvas><b>Get the list</b><span>Each call with the model to use, its threshold, its measured accuracy and the cost per call.</span></li>
+  </ol>
+</div></section>
+
+<section class="band alt" id="teaser" aria-labelledby="teaser-h" data-on="home"><div class="wrap">
+  <h2 id="teaser-h">See it work</h2>
+  <a class="teaser" href="office/"><img src="assets/office-teaser.png" alt="The decision office: nine floors of teams and ten shops on Main Street, each with its pile of work" loading="lazy"><span class="btn">Open the office &rarr;</span></a>
+  <p><a href="arena/">Play the arena &rarr;</a></p>
+</div></section>
+
+<section class="band" id="closing" data-on="home"><div class="wrap closing">
+  <p>Free and open source. Pro reports and sponsored runs on <a href="pricing/">Pricing</a>.</p>
+  <button type="button" class="btn primary big" id="addagent2">Find the LLM calls I'm overpaying for</button>
+  <div class="addmsg" id="addmsg2" aria-live="polite" hidden></div>
 </div></section>
 <div id="sections" tabindex="-1"></div>
-<section class="band" id="usecases"><div class="wrap">
+<section class="band" id="usecases" data-on="use-cases"><div class="wrap">
   <h2>Use cases by team</h2>
   <p class="note">61 examples across 14 teams. Each one ran live on SubQ Snap 1.3 and Gemini Decision 1 on 2026-12-10; the answers below are what the models returned.</p>
   <div class="chips" id="uchips"></div>
   <div class="ucs" id="ucs"><p class="status">Loading use cases...</p></div>
-</div></section><section class="band alt" id="pick"><div class="wrap">
+</div></section><section class="band alt" id="pick" data-on="catalog"><div class="wrap">
   <h2>Best model by task</h2>
   <p class="note">A yellow mark means the pick rests on the live run or practitioner tests. Other picks rest on published or vendor numbers; check 100 to 300 of your own items first.</p>
   <input type="search" id="tq" placeholder="Type a task: moderation, dedupe, routing, rubric..." aria-label="Filter tasks">
   <div id="tasks"><p class="status">Loading tasks...</p></div>
-</div></section><section class="band" id="catalog" aria-labelledby="catalog-h"><div class="wrap">
+</div></section><section class="band" id="catalog" data-on="catalog library" aria-labelledby="catalog-h"><div class="wrap">
   <h2 id="catalog-h">Library catalog</h2>
   <p class="note">Rows marked Verified were checked against their source by an independent verifier on 2026-12-10; "Weakened" means one field could not be confirmed. Rows marked "from a community list" come from the Jev and System One awesome lists and were not opened. Each entry sits in one of {{AREA_COUNT}} areas.</p>
   <input type="search" id="cq" placeholder="Search name, org or purpose" aria-label="Search catalog">
@@ -430,7 +493,7 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
   <p class="status" id="ccount"></p>
   <div class="scroll"><table class="stack" id="ctable"></table></div>
   <p><button type="button" class="btn sm" id="cmore" hidden>Show more</button></p>
-</div></section><section class="band" id="bench"><div class="wrap two">
+</div></section><section class="band" id="bench" data-on="benchmark"><div class="wrap two">
   <div>
     <h2>Tournament board</h2>
     <p class="note">Accuracy per task, 60 public items each, seed 42, run 2026-12-10. Star rating counts exact star matches.</p>
@@ -448,7 +511,7 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
 </div>
 <div class="wrap"><h3 style="margin-top:28px">Images and audio</h3>
   <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
-</div></section><section class="band alt" id="what"><div class="wrap two">
+</div></section><section class="band alt" id="what" data-on="learn"><div class="wrap two">
   <div>
     <h2>What a decision model is</h2>
     <p>A decision model answers a fixed question about a situation and says how sure it is. Think of a vending machine with labelled buttons: you put in the situation, it lights each button with a percentage, and it writes no essay. You get the answer in about a second and pay a fraction of a cent.</p>
@@ -482,7 +545,7 @@ html[data-route="realm"] #office,html[data-route="arena"] #office,html[data-rout
       <p class="note" style="margin:8px 0 0">The "positive" value is a real gemini-decision-1 answer from <code>dml compare</code> on 2026-12-10. The other bars show the answer shape.</p>
     </div>
   </div>
-</div></section><section class="band alt" id="install"><div class="wrap two">
+</div></section><section class="band alt" id="install" data-on="install"><div class="wrap two">
   <div>
     <h2>Give it to your agent</h2>
     <div class="scroll"><table>
@@ -516,7 +579,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <p>The list refreshes every week. A GitHub Action finds new candidates, a decision model screens out off-topic ones, and a person merges the update. The benchmark reruns monthly on the same sample.</p>
     <p><a href="https://github.com/huytieu/decision-model-leaderboard">Source, data and issues on GitHub</a> | <a href="llms.txt">llms.txt</a> | <a href="entries.json">entries.json</a></p>
   </div>
-</div></section><section class="band" id="office" aria-labelledby="office-h"><div class="wrap">
+</div></section><section class="band" id="office" data-on="office" aria-labelledby="office-h"><div class="wrap">
   <p class="kicker">See it work</p><h2 class="oh" id="office-h">The decision office</h2>
   <p class="note olede">Click a floor or a shop to see the AI at work, or pick your job.</p>
   <div class="chips roles" id="roles" role="group" aria-label="Your role"></div>
@@ -529,7 +592,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
   <p class="sr" id="olive" aria-live="polite"></p>
   <div id="opanel"></div>
   <div class="tut frame" id="tut" aria-live="polite"></div>
-</div></section><section class="band" id="arena" aria-labelledby="arena-h"><div class="wrap">
+</div></section><section class="band" id="arena" data-on="arena survival" aria-labelledby="arena-h"><div class="wrap">
   <h2 id="arena-h">Arena</h2>
   <p class="note">A replay of the 2026-12-10 benchmark run. Every duel and every monster is one real item, and every hit is the probability a model really returned.</p>
   <div class="modes" role="group" aria-label="Arena mode"><button type="button" class="btn" id="m-duel" aria-pressed="true">Duel</button><button type="button" class="btn" id="m-surv" aria-pressed="false">Survival</button></div>
@@ -547,7 +610,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <div class="top"><span class="tag">Survival. Replay of the 2026-12-10 run</span><span class="score" id="svscore" aria-live="polite"></span></div>
     <div id="svbody"></div>
   </div>
-</div></section><section class="band" id="realm" aria-labelledby="realm-h"><div class="wrap">
+</div></section><section class="band" id="realm" data-on="realm" aria-labelledby="realm-h"><div class="wrap">
   <h2 id="realm-h">The realm map</h2>
   <div class="frame realm" id="realmbox">
     <div class="host" id="game" tabindex="0" role="application" aria-roledescription="game" aria-label="Playable map of the Decision Realm. Arrow keys or WASD walk, Enter opens the nearest building. Every project on the map is also listed in the sections below." aria-describedby="prompt"><div class="ghost">Select the map to play here</div></div>
@@ -583,7 +646,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <p class="note" style="margin:16px 0 0">Fast travel: pick a land to jump there and list its projects in the catalog. <a href="#sections">Skip the game</a></p>
     <div class="chips" id="travel"></div>
   </div>
-</div></section><section class="band" id="knights"><div class="wrap hero">
+</div></section><section class="band" id="knights" data-on="benchmark"><div class="wrap hero">
   <div>
     <div class="title">
       <canvas id="logo" width="16" height="16" role="img" aria-label="Pixel die, the realm's logo"></canvas>
@@ -596,11 +659,11 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <div class="frame lineup" id="lineup" aria-label="The four knights and their pooled accuracy"></div>
     <p class="note lineup-cap">Pooled accuracy over 300 public items each, live run on 2026-12-10. SubQ Snap 1.3 led or tied on 4 of 5 tasks and was the fastest; GPT-6 Luna won star rating.</p>
   </div>
-</div></section><section class="band alt" id="gallery"><div class="wrap">
+</div></section><section class="band alt" id="gallery" data-on="projects"><div class="wrap">
   <h2>Hall of projects</h2>
   <p class="note">The champions of the hosted APIs, the most starred open decision models and runtimes, and the top project of each other land. Select a card for details.</p>
   <div class="gallery" id="cards"><p class="status">Loading projects...</p></div>
-</div></section><section class="band alt" id="quests" aria-labelledby="quests-h"><div class="wrap">
+</div></section><section class="band alt" id="quests" data-on="quests" aria-labelledby="quests-h"><div class="wrap">
   <h2 id="quests-h">Quest board</h2>
   <p class="note">Pick your team, then pick the job. The board names the champion, the runner-up, an open-source alternative and the request to send.</p>
   <div class="chips" id="teams" role="group" aria-label="Team"></div>
@@ -608,12 +671,12 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
     <div class="quests" id="qlist"></div>
     <div class="frame reward" id="reward" aria-live="polite"><p class="status">Pick a quest card to see the reward.</p></div>
   </div>
-</div></section><section class="band" id="fame" aria-labelledby="fame-h"><div class="wrap">
+</div></section><section class="band" id="fame" data-on="about" aria-labelledby="fame-h"><div class="wrap">
   <h2 id="fame-h">Hall of Fame</h2>
   <p class="note">Founder knights keep the realm running: the benchmark runs, the hosting and new seasons.</p>
   <ul class="fame" id="famelist"><li>Be the first founder.</li></ul>
   <p><a class="btn primary" href="https://decision.land/sponsor/">Support the realm</a></p>
-</div></section><section class="band alt" id="credits" aria-labelledby="credits-h"><div class="wrap">
+</div></section><section class="band alt" id="credits" data-on="about" aria-labelledby="credits-h"><div class="wrap">
   <h2 id="credits-h">Credits</h2>
   <ul class="credits">
     <li><a href="https://github.com/KilledByAPixel/LittleJS">LittleJS</a> 1.30.1 by Frank Force, MIT licence: the game engine, with its built-in <a href="https://github.com/KilledByAPixel/ZzFX">ZzFX</a> for sound.</li>
@@ -654,7 +717,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
 
 
 
-<footer class="band"><div class="wrap"><nav class="flinks" aria-label="More"><a href="realm/">Play mode</a><a href="#gallery">Projects</a><a href="#quests">Quests</a><a href="#bench">Benchmark</a><a href="#catalog">Catalog</a><a href="#credits">Credits</a></nav><p><!-- quality:start -->
+<footer class="band"><div class="wrap"><nav class="flinks" aria-label="More"><a href="catalog/">Catalog</a><a href="benchmark/">Benchmark</a><a href="use-cases/">Use cases</a><a href="projects/">Projects</a><a href="quests/">Quests</a><a href="realm/">Play mode</a><a href="learn/">What a decision model is</a><a href="advertise/">Advertise</a><a href="about/">About</a><a href="https://github.com/huytieu/decision-model-leaderboard">GitHub</a></nav><p><!-- quality:start -->
 <strong>Quality, 2026-12-10:</strong> 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The realm runs on LittleJS with Kenney's CC0 tiles; see the credits. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
 
@@ -803,11 +866,59 @@ function kdraw(i, f, x, y, sil, mirror) {
 }
 function poof(x, y, n, c) { for (let j = 0; j < 8; j++) { const a = j / 8 * 6.283, r = 4 + n * 4; RECT(Math.round(x + Math.cos(a) * r) - 1, Math.round(y + Math.sin(a) * r) - 1, 2, 2, c || PAL.W); } }
 const SHEET = new Image(); SHEET.src = ROOT + 'assets/sprites.png';
+const OFS = new Image(); OFS.src = ROOT + 'assets/office.png';
 
+
+/* ===== logos and links for the four makers (one switch in scripts/home.py) ===== */
+const LOGOS = {{SHOW_VENDOR_LOGOS}}, VENDORS = {{VENDORS_JSON}};
+const vlogo = i => LOGOS && VENDORS[i] ? `<img class="vlogo" src="${esc(ROOT + VENDORS[i].logo)}" alt="${esc(VENDORS[i].maker)} logo" width="16" height="16">` : '';
+const vhref = (i, txt) => VENDORS[i] ? `<a href="${esc(VENDORS[i].url)}" rel="noopener" target="_blank" data-vendor="${esc(KN[i].full)}">${txt}</a>` : txt;
+document.addEventListener('click', e => { const a = e.target.closest('[data-vendor]'); if (a) track('vendor_click', {model: a.dataset.vendor}); });
+/* ===== old anchors: a section that moved to its own page sends the visitor there ===== */
+(() => {
+  const MOVED = {catalog: 'catalog/', pick: 'catalog/', bench: 'benchmark/', knights: 'benchmark/', what: 'learn/', install: 'install/', office: 'office/', arena: 'arena/', realm: 'realm/', gallery: 'projects/', quests: 'quests/', usecases: 'use-cases/', fame: 'about/', credits: 'about/', sections: ''};
+  const go = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id || !(id in MOVED)) return; const el = document.getElementById(id), sec = el && el.closest('.band');
+    if (sec && getComputedStyle(sec).display === 'none' && MOVED[id]) location.replace(ROOT + MOVED[id] + location.search); };
+  go(); addEventListener('hashchange', go);
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1), el = document.getElementById(id), sec = el && el.closest('.band');
+    if (id in MOVED && MOVED[id] && sec && getComputedStyle(sec).display === 'none') { e.preventDefault(); location.href = ROOT + MOVED[id]; } });
+})();
+/* ===== small pixel scenes: job cards and the three steps ===== */
+(() => {
+  const SC = {support: [[9, 0, 24], [10, 16, 24], [20, 8, 10], [14, 36, 22], [14, 40, 16], [14, 44, 10]], moderation: [[14, 4, 8], [14, 22, 16], [14, 40, 6], [18, 58, 12], [28, 72, 24]],
+    qa: [[9, 0, 24], [10, 16, 24], [21, 8, 10], [13, 40, 14], [13, 46, 20]], finance: [[16, 6, 12], [16, 14, 18], [19, 34, 20], [19, 40, 24], [22, 60, 18]], shop: [[26, 0, 22], [27, 16, 22], [13, 40, 14], [17, 58, 14], [31, 76, 22]]};
+  const cs = [...document.querySelectorAll('canvas.jscene')], hs = [...document.querySelectorAll('canvas.hsp')];
+  const draw = t => { cs.forEach(c => { const g = c.getContext('2d'), L = SC[c.dataset.scene] || SC.support; g.imageSmoothingEnabled = false; g.clearRect(0, 0, 96, 40); g.fillStyle = '#c0cbdc'; g.fillRect(0, 38, 96, 2);
+      L.forEach(([i, x, y], k) => { const dy = RM ? 0 : Math.round(Math.sin(t / 400 + k) * (i >= 13 && i <= 19 ? 1.5 : 0)); g.drawImage(OFS, (i % 16) * 16, (i >> 4) * 16, 16, 16, x, y - 8 + dy, 16, 16); }); });
+    hs.forEach(c => { const g = c.getContext('2d'), i = +c.dataset.o; g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 16); g.drawImage(OFS, (i % 16) * 16, (i >> 4) * 16, 16, 16, 0, 0, 16, 16); }); };
+  let vis = false; const io = new IntersectionObserver(es => { vis = es.some(e => e.isIntersecting); }); cs.forEach(c => io.observe(c));
+  const loop = t => { if (vis) draw(t); if (!RM) requestAnimationFrame(loop); };
+  const start = () => { draw(0); if (!RM) requestAnimationFrame(loop); };
+  if (OFS.complete && OFS.naturalWidth) start(); else OFS.addEventListener('load', start);
+})();
+/* ===== side widgets on wide screens: answer it yourself, then see the four models' stored answers ===== */
+(() => {
+  const WD = {{WIDGETS_JSON}}, cols = {l: document.querySelector('.wcol.wl'), r: document.querySelector('.wcol.wr')};
+  if (!cols.l || !matchMedia('(min-width: 1780px)').matches) return;
+  WD.forEach(w => { const el = document.createElement('div'); el.className = 'wid'; cols[w.side].append(el); let i = 0, played = false;
+    const show = () => { const it = w.items[i % w.items.length];
+      el.innerHTML = `<p class="wt">${esc(w.title)}</p>${it.img ? (it.fr ? `<span class="wimg vstrip" style="background-image:url('${esc(ROOT + it.img)}');--n:${it.fr}" role="img" aria-label="Video clip"></span>` : `<img class="wimg" src="${esc(ROOT + it.img)}" alt="The item" loading="lazy">`) : ''}${it.x ? `<p class="wx">${esc(it.x)}</p>` : ''}
+        <div class="wo">${w.o.map((o, k) => `<button type="button" class="btn sm" data-o="${k}">${esc(o)}</button>`).join('')}</div><ul class="wr4" hidden></ul><button type="button" class="btn sm wn" hidden>Next item</button>`;
+      el.querySelector('.wo').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; const me = +b.dataset.o;
+        if (!played) { played = true; track('widget_play', {widget: w.id}); }
+        el.querySelectorAll('.wo button').forEach((x, k) => { x.setAttribute('aria-pressed', k === me); if (k === it.t) x.classList.add('ok'); });
+        const ul = el.querySelector('.wr4'); ul.innerHTML = KN.map((kn, m) => { const d = it.a[m];
+          if (!Array.isArray(d)) return `<li><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${d === 'cant' ? "can't see this file" : 'no answer'}</span></li>`;
+          const p = d.indexOf(Math.max(...d)); return `<li class="${p === it.t ? 'ag' : 'no'}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${esc(w.o[p])} ${d[p].toFixed(2)}</span><i>${p === it.t ? 'agrees' : 'misses'}</i></li>`; }).join('') +
+          `<li class="you"><b>You</b><span>${esc(w.o[me])}</span><i>${me === it.t ? 'agrees' : 'misses'}</i></li>`;
+        ul.hidden = false; el.querySelectorAll('.wr4 canvas').forEach(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+        const n = el.querySelector('.wn'); n.hidden = false; n.onclick = () => { i++; show(); }; };
+    }; show(); });
+})();
 /* ===== hero: one button, the agent switcher under it ===== */
 (() => {
   const SRV = {command: 'npx', args: ['-y', 'decision-model-leaderboard', 'mcp']};
-  const PROMPT = 'Scan this repo for LLM calls that only make a yes/no or pick-one decision. For each one, use the decision-models MCP to pick the replacement model: pick_model gives the model and its threshold, benchmark gives measured accuracy and cost per call. Then estimate what I save.';
+  const PROMPT = 'Read https://decision.land/scan.md and follow it on this repo';
   const JS1 = JSON.stringify({mcpServers: {'decision-models': SRV}}, null, 2);
   const A = {
     claude: {name: 'Claude Code', copy: `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp && claude "${PROMPT}"`, where: 'your terminal, in the repo'},
@@ -826,9 +937,9 @@ const SHEET = new Image(); SHEET.src = ROOT + 'assets/sprites.png';
   const guess = saved || (/Cursor\//.test(navigator.userAgent) ? 'cursor' : /Code\//.test(navigator.userAgent) ? 'vscode' : 'claude');
   radios.forEach(r => { r.checked = r.value === guess; r.onchange = () => { try { store.set('dml-agent', r.value); } catch (x) {} $('addmsg').hidden = true; }; });
   const copy = t => navigator.clipboard ? navigator.clipboard.writeText(t).catch(() => {}) : Promise.resolve();
-  $('addagent').onclick = () => {
-    const k = (radios.find(r => r.checked) || radios[0]).value, a = A[k], msg = $('addmsg');
-    track('install_click', {agent: k, cta: 'overpaying'});
+  const run = (msgId, where) => () => {
+    const k = (radios.find(r => r.checked) || radios[0]).value, a = A[k], msg = $(msgId);
+    track('install_click', {agent: k, cta: 'overpaying', where});
     const done = `Paste into ${a.where}. You'll get a list of calls you can move and what you save.`;
     if (a.link) { location.href = a.link;
       msg.innerHTML = `<p>Cursor asks to install decision-models. Then paste this into Cursor chat:</p><pre>${esc(PROMPT)}</pre><button type="button" class="btn sm" data-cp>Copy the prompt</button><p class="note">${esc(done)}</p>`; }
@@ -836,7 +947,8 @@ const SHEET = new Image(); SHEET.src = ROOT + 'assets/sprites.png';
     else { copy(a.copy); msg.innerHTML = `<p><b>Copied.</b> ${esc(done)}</p><pre>${esc(a.copy)}</pre>`; }
     msg.hidden = false; const cp = msg.querySelector('[data-cp]'); if (cp) cp.onclick = () => { copy(PROMPT); cp.textContent = 'Copied'; };
   };
-  const drawCards = () => document.querySelectorAll('canvas.msp').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+  $('addagent').onclick = run('addmsg', 'hero'); if ($('addagent2')) $('addagent2').onclick = run('addmsg2', 'closing');
+  const drawCards = () => document.querySelectorAll('canvas.msp, canvas[data-k]:not([data-done])').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
   if (SHEET.complete && SHEET.naturalWidth) drawCards(); else SHEET.addEventListener('load', drawCards);
 })();
 const sheetReady = () => SHEET.complete && SHEET.naturalWidth ? Promise.resolve() : new Promise(r => SHEET.addEventListener('load', r, {once: true}));
@@ -1004,7 +1116,7 @@ const MOVE = [p => Math.min(1, p * 1.8),                       // Snap darts
   p => p * p * (3 - 2 * p)];                                     // Luna glides
 const IDLE = (m, T) => m === 0 ? [(Math.floor(T * 10) % 9 === 0 ? 1 : 0), 0] : m === 1 ? [0, Math.floor(T * 1.5) % 2] : m === 2 ? [0, 0] : [0, Math.round(Math.sin(T * 2.2) * 1.5) - 2];
 const IDLEUP = (m, T) => m === 2 && Math.floor(T * 3) % 5 === 0;  // Gemini's sparkles twinkle
-function legend(el) { if (!el) return; el.innerHTML = KN.map((k, i) => `<li><canvas width="16" height="16" data-k="${i}" aria-hidden="true"></canvas><span style="border-bottom:3px solid ${PAL[k.a]}"><b>${esc(k.full)}</b> <small>${esc(k.co)}</small></span></li>`).join('');
+function legend(el) { if (!el) return; el.innerHTML = KN.map((k, i) => `<li><canvas width="16" height="16" data-k="${i}" aria-hidden="true"></canvas><span style="border-bottom:3px solid ${PAL[k.a]}"><b>${vhref(i, esc(k.full))}</b> <small>${vlogo(i)}${esc(k.co)}</small></span></li>`).join('');
   const go = () => el.querySelectorAll('canvas').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, 16, 16); x.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
   SHEET.complete ? go() : SHEET.addEventListener('load', go, {once: true}); }
 const VOICE = [() => beep([1568, 2093], .03, 'square', .035), () => beep([196, 784], .045, 'triangle'), () => beep([1047, 1319, 1568, 2093], .03, 'sine'), () => beep([330, 392], .12, 'sine', .05)];
@@ -1187,7 +1299,6 @@ function toDecision(it) {
    the option count, so a new task only needs its question and options (no new code):
    noul -> gate (banners, or gates for screening questions), choice with 2 options -> pedestals, 3 or more -> a scale,
    score -> a star track, photos -> a conveyor into labelled bins. */
-const OFS = new Image(); OFS.src = ROOT + 'assets/office.png';
 const imgCache = {};
 const imgOf = u => imgCache[u] || (imgCache[u] = Object.assign(new Image(), {src: ROOT + u}));
 const MCOL = ['#ff7a1a', '#4d6580', '#4285f4', '#a6a9c2'];
@@ -1354,7 +1465,7 @@ function duel(A) {
   shuffle(); score();
   { const dt = document.documentElement.dataset.task, dq = new URLSearchParams(location.search).get('duel'); setTask(dt);
     const x = dq && items.find(y => String(y.it.id) === dq); if (x) { setTask(x.it.t); shuffle(); deck.push(x); }
-    if (ROUTE === 'arena') openPanel('arena', 'Arena', start); else start(); }
+    start(); }
 }
 
 /* ===== tutorial: five short quests on the decision itself, inside the office =====
@@ -1693,7 +1804,7 @@ function catalog(list) {
     const shown = rws.slice(0, limit);
     $('ccount').textContent = `${rws.length} of ${list.length} entries${rws.length > shown.length ? `, showing the top ${shown.length} by GitHub stars` : ''}`;
     $('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Area</th><th>Stars</th><th>What it does</th></tr></thead><tbody>' +
-      shown.map(e => `<tr><td data-l="Name"><a href="${esc(safeUrl(e.url))}" rel="nofollow noopener">${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`).join('') + '</tbody>';
+      shown.map(e => { const vi = VENDORS.findIndex(v => v.url === e.url); return `<tr><td data-l="Name">${vi >= 0 ? vlogo(vi) : ''}<a href="${esc(safeUrl(e.url))}" rel="nofollow noopener"${vi >= 0 ? ` data-vendor="${esc(KN[vi].full)}"` : ''}>${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`; }).join('') + '</tbody>';
     more.hidden = rws.length <= shown.length;
   };
   const setArea = a => { area = counts[a] ? a : 'all'; limit = 100; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === area)); render(); };
@@ -2243,7 +2354,7 @@ function office(O) {
   function up() { if (mode === 'room') goPlace(cur.p); else if (mode === 'place') goBuilding(); }
   const url = (p, r) => ROOT + 'office/' + (p ? p.slug + '/' + (r ? r.slug + '/' : '') : '');
   function push(p, r) { try { const u = new URL(url(p, r), location.href); if (u.pathname !== location.pathname) history.pushState({o: [p && p.slug, r && r.slug]}, '', u.pathname); } catch (x) {} }
-  function goBuilding(nopush) { mode = 'building'; cur = null; room = null; card.hidden = true; resize(); aim(); setCrumb(); buildingPanel(); if (!nopush) try { history.pushState({o: []}, '', ROOT || '/'); } catch (x) {} }
+  function goBuilding(nopush) { mode = 'building'; cur = null; room = null; card.hidden = true; resize(); aim(); setCrumb(); buildingPanel(); if (!nopush) try { history.pushState({o: []}, '', ROOT + 'office/'); } catch (x) {} }
   function goPlace(p, nopush) {
     const was = mode; mode = 'place'; room = null; card.hidden = true;
     cur = p.kind === 'floor' ? {p, kind: 'floor', ...L.fl.find(F => F.p === p)} : {p, kind: 'shop', ...L.shops.find(s => s.p === p)};
@@ -2465,15 +2576,15 @@ function socialSpecs(A) {
 const rl = (p, s) => { const b = $('rlbar'); if (b) b.style.width = p + '%'; if (s && $('rlnote')) $('rlnote').textContent = s; };
 get('office.json').then(office).catch(err => { $('oload').innerHTML = '<p>The office did not load. Every job and project is still listed below.</p>'; console.error(err); });
 get('bench-results.json').then(bench).catch(() => { $('chart').textContent = 'Benchmark data did not load.'; });
-get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') { openPanel('arena', 'Survival'); setMode('surv'); } }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
-Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); if (ROUTE === 'quests') openPanel('quests', 'Quest board'); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
+get('arena.json').then(A => { duel(A); survival(A); tutorial(A); window.dmlCard.specs = () => socialSpecs(A); if (ROUTE === 'survival') setMode('surv'); }).catch(err => { $('qcard').textContent = 'Duel data did not load.'; console.error(err); });
+Promise.all([get('tasks.json'), get('usecases.json')]).then(([t, u]) => { tasksList(t); usecases(u); quests(t, u); askInit(t); }).catch(err => { $('tasks').textContent = 'Task data did not load.'; console.error(err); });
 get('assets/founders.json').then(fame, () => fame([]));
 rl(15, 'map data');
 Promise.all([get('entries.json'), get('assets/realm.json'), fetch(ROOT + 'showcase.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([l, R, sc]) => {
   ENTRIES = l.filter(e => e.verify !== 'Falsified'); BYNAME = new Map(ENTRIES.map(e => [e.name, e])); SHOW = sc && typeof sc === 'object' && !Array.isArray(sc) ? sc : {};
   R.lands.forEach((L, i) => { L.color = PAL[LANDCOL[i % LANDCOL.length]]; if (L.area) LANDS[L.area] = L; });
   catalog(ENTRIES); gallery(); rl(50, 'engine and tiles');
-  if (ROUTE === 'library') openPanel('catalog', 'Library catalog');
+
   const go = () => loadEngine().then(() => { rl(100, 'ready'); realm(R); setTimeout(() => { $('rload').hidden = true; }, RM ? 0 : 200); },
     err => { rl(100, 'The game engine did not load. Every project is still listed below.'); console.error(err); });
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, {rootMargin: '600px'}); io.observe($('realmbox'));

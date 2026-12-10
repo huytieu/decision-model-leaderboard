@@ -121,7 +121,7 @@ def main():
     os.makedirs(SITE, exist_ok=True)
     shutil.copytree(os.path.join(ROOT, 'web', 'assets'), os.path.join(SITE, 'assets'), dirs_exist_ok=True)
     for f in os.listdir(os.path.join(ROOT, 'web')):
-        if f.endswith('.txt') or f == 'CNAME':
+        if f.endswith('.txt') or f.endswith('.md') or f == 'CNAME':
             shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(SITE, f))
     for d in ('models', 'tasks', 'use-cases', 'use', 'area'):
         shutil.rmtree(os.path.join(SITE, d), ignore_errors=True)
@@ -202,7 +202,7 @@ def main():
           + '\n'.join(f'<url><loc>{u}</loc><lastmod>{TODAY}</lastmod></url>' for u in urls) + '\n</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n')
     llms = [f'# {NAME}', '', '> A benchmarked list of decision models (hosted APIs that answer typed questions with calibrated probabilities and no text) and the open-source work around them: reward models, LLM judges, guard classifiers, routers, typed-output libraries, datasets and benchmarks. Includes a live head-to-head benchmark and the best model per task.', '',
-            f'- [Full text for LLMs]({BASE}llms-full.txt)', f'- [All entries as JSON]({BASE}entries.json)', f'- [Best model per task as JSON]({BASE}tasks.json)',
+            f'- [Scan a repo for LLM calls a decision model can take over (agent instructions)]({BASE}scan.md)', f'- [Full text for LLMs]({BASE}llms-full.txt)', f'- [All entries as JSON]({BASE}entries.json)', f'- [Best model per task as JSON]({BASE}tasks.json)',
             '- CLI: `npx decision-model-leaderboard pick "<task>"`', '', '## Best model per task']
     llms += [f"- [{t['task']}]({BASE}tasks/{slug(t['task'])}/index.md): {t['best']}" for t in tasks]
     if office:
@@ -229,7 +229,7 @@ def main():
             f'<link rel="alternate" type="text/plain" href="{BASE}llms.txt"><script src="{BASE}assets/track.js" defer></script>'
             f'<meta property="og:image" content="{BASE}og/home.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}og/home.png">')
     import home  # the first screen: proof numbers, model cards, jobs strip
-    src = home.render(src)
+    src = home.render(src, arena)
     src = src.replace('{{ENTRY_COUNT}}', f'{len(entries):,}').replace('{{AREA_COUNT}}', str(len(areas)))
     write('index.html', head + src.replace('<style>', '</head><body><style>', 1) + '</body></html>')
     print(f'{len(entries)} entry pages, {len(tasks)} task pages, {len(urls)} urls')
