@@ -38,7 +38,8 @@ CSS = """
 .prq{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:10px 0 30px}
 .prq div{border:2px solid var(--ink);padding:12px 14px;background:#fff}
 .prq b{display:block;margin-bottom:4px}
-.prtbl{border-collapse:collapse;margin:8px 0 24px;width:100%;max-width:720px}
+.prwrap{overflow-x:auto;margin:8px 0 16px}
+.prtbl{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
 .prtbl th,.prtbl td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left}
 .prtbl td.n{text-align:right;font-variant-numeric:tabular-nums}
 """
@@ -67,19 +68,29 @@ def sample():
 
 
 def replay():
-    p = os.path.join(ROOT, 'bench', 'pr-replay', 'summary.json')
-    if not os.path.exists(p):
+    d = os.path.join(ROOT, 'bench', 'pr-replay')
+    names = [('snap', 'SubQ Snap 1.3'), ('gemini', 'Gemini Decision'), ('jev', 'Jev 1.14')]
+    if not all(os.path.exists(os.path.join(d, f'{m}-summary.json')) for m, _ in names):
         return '<p>The replay on public PRs is running. Numbers appear here when it finishes.</p>'
-    s = json.load(open(p))
-    pct = lambda v: f'{v * 100:.0f}%' if isinstance(v, (int, float)) and v <= 1 else f'{v}%'
-    rows = [('Reverted or later-fixed PRs flagged NO YOLO', pct(s.get('catch_rate', 0)), s.get('n_bad', '')),
-            ('Clean PRs flagged NO YOLO (false alarm)', pct(s.get('false_alarm_rate', 0)), s.get('n_clean', '')),
-            ('Reverted PRs marked yolo merge', pct(s.get('yolo_on_bad_rate', 0)), s.get('n_bad', '')),
-            ('Median time to answer', f"{s.get('median_latency_ms', 0) / 1000:.1f} s", ''),
-            ('Cost for the whole replay', f"${s.get('total_cost_usd', 0):.4f}", '')]
-    tr = ''.join(f'<tr><td>{esc(a)}</td><td class="n">{esc(b)}</td><td class="n">{esc(c)}</td></tr>' for a, b, c in rows)
-    return (f'<table class="prtbl"><thead><tr><th>Measure</th><th>Result</th><th>PRs</th></tr></thead><tbody>{tr}</tbody></table>'
-            f'<p class="small">Method, dataset and every answer: <a href="https://github.com/{layout.REPO}/tree/main/bench/pr-replay">bench/pr-replay</a>. A later revert is a proxy for a bad PR, so read the false-alarm number with that in mind.</p>')
+    R = {m: json.load(open(os.path.join(d, f'{m}-summary.json'))) for m, _ in names}
+    F = {m: json.load(open(os.path.join(d, f'{m}-summary-fixseq.json'))) for m, _ in names}
+    pct = lambda v: f'{v * 100:.0f}%'
+    s = R['snap']
+    rows = ''.join(
+        f'<tr><td>{esc(n)}</td><td class="n">{pct(R[m]["catch_rate"])}</td><td class="n">{pct(R[m]["false_alarm_rate"])}</td>'
+        f'<td class="n">{pct(R[m]["yolo_on_bad_rate"])}</td><td class="n">{pct(F[m]["hotspot"]["precision_micro"])} vs {pct(F[m]["hotspot"]["baseline_precision_micro"])}</td>'
+        f'<td class="n">{pct(F[m]["area_hit"]["hit_rate"])} vs {pct(F[m]["area_hit"]["base_rate_all_areas"])}</td>'
+        f'<td class="n">{R[m]["median_latency_ms"] / 1000:.1f} s</td></tr>' for m, n in names)
+    nfix = F['snap']['n_total']
+    return (f'<p>On {s["n_bad"]} public PRs that were later reverted or fixed, and {s["n_clean"]} similar clean PRs, SubQ Snap said NO YOLO on '
+            f'<b>{pct(s["catch_rate"])}</b> of the reverted ones and <b>{pct(s["false_alarm_rate"])}</b> of the clean ones. '
+            f'It said "YOLO · merge it" on {pct(s["yolo_on_bad_rate"])} of the reverted PRs.</p>'
+            f'<div class="prwrap"><table class="prtbl"><thead><tr><th>Model</th><th>Reverted PRs flagged NO YOLO</th><th>Clean PRs flagged</th><th>Reverted PRs marked YOLO</th>'
+            f'<th>Hotspot hit vs random hunks</th><th>Risky area hit vs base rate</th><th>Median time</th></tr></thead><tbody>{rows}</tbody></table></div>'
+            f'<p class="small">The hotspot and area columns come from {nfix} more PRs, run on their first commit and scored against the lines later commits fixed. '
+            f'Line hotspots are no better than random hunks yet, so read them as places to start. Risky areas hit two to three times the base rate. '
+            f'The check uses Snap on public repos because it flags the fewest clean PRs. A later revert is a proxy for a bad PR. '
+            f'Method, data and every answer: <a href="https://github.com/{layout.REPO}/tree/main/bench/pr-replay">bench/pr-replay</a>.</p>')
 
 
 def page(base):
@@ -95,7 +106,7 @@ def page(base):
 <div class="prq">
 <div><b>YOLO or NO YOLO</b>Merge it, merge after a skim, read it line by line, or do not merge, each with a probability. YOLO passes the check and NO YOLO fails it, so you can make it required.</div>
 <div><b>Risky areas</b>Auth, payments, data and migrations, API contract, concurrency, infra and dependencies, scored for the areas the diff touches.</div>
-<div><b>Likely bug types</b>Missing authz, injection, race, null handling, unsafe migration and more, pinned to file and line ranges.</div>
+<div><b>Where to start</b>Likely bug types per hunk with file and line ranges. Treat them as a starting point: on the replay they hit fixes about as often as random hunks.</div>
 <div><b>Agent handoff</b>A JSON block and a prompt in the check, with the skill to run on each hotspot. Claude Code, Codex or Copilot can start there.</div>
 </div>
 
@@ -139,10 +150,10 @@ codex plugin add decision-land@decision-land</code></pre>
 <p>The plugins send your diff from your machine to OpenRouter with your own key; decision.land receives nothing. In the GitHub App, public repos go to SubQ Snap and private repos to a decision model on OpenRouter; the app stores no code. <a href="../privacy/">Privacy</a></p>
 
 <h2>Price</h2>
-<p>Public repos: free. Private repos: {PRICE} after a 14-day trial. Results stay the same on both plans.</p>
+<p>Public repos: free. Private repos: free for early-access teams while the paid plan is set up. Results stay the same on every plan.</p>
 
 <h2>With CodeRabbit or a human reviewer</h2>
-<p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the hotspots already marked.</p>
+<p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the risky areas named.</p>
 """
     return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
                            'pr/', body, base=base)

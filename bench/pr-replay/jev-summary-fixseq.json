@@ -1,0 +1,65 @@
+{
+  "set": "fixseq",
+  "generated_at": "2026-12-11T06:07:58.540Z",
+  "n_total": 150,
+  "n_ok": 150,
+  "n_errors": 0,
+  "n_with_fix": 88,
+  "n_with_review_fix": 50,
+  "n_no_fix": 62,
+  "hotspot": {
+    "slack_lines": 5,
+    "n_hotspots": 223,
+    "precision_micro": 0.17040358744394618,
+    "precision_macro": 0.233994708994709,
+    "baseline_precision_micro": 0.13533632286995514,
+    "baseline_precision_macro": 0.17644391534391535,
+    "n_fix_ranges": 401,
+    "recall_micro": 0.14214463840399003,
+    "recall_macro": 0.21891226285235502,
+    "baseline_recall_micro": 0.10503740648379054,
+    "baseline_recall_macro": 0.15271966774979784,
+    "note": "baseline = same number of random hunks per PR (50 trials); precision counts PRs without fixes as zero hits"
+  },
+  "area_hit": {
+    "threshold": 0.5,
+    "n_flagged": 82,
+    "prs_with_flag": 71,
+    "hit_rate": 0.12195121951219512,
+    "base_rate_all_areas": 0.043333333333333335
+  },
+  "verdict": {
+    "review_fix_not_yolo_rate": 0.96,
+    "self_fix_not_yolo_rate": 0.9387755102040817,
+    "any_fix_not_yolo_rate": 0.9545454545454546,
+    "no_fix_yolo_rate": 0.0967741935483871,
+    "by_label": {
+      "fix": {
+        "deep_review": 53,
+        "light_review": 27,
+        "yolo_merge": 4,
+        "block": 4
+      },
+      "no_fix": {
+        "deep_review": 35,
+        "light_review": 19,
+        "yolo_merge": 6,
+        "block": 2
+      }
+    }
+  },
+  "tests_needed": {
+    "threshold": 0.5,
+    "tp": 25,
+    "fp": 26,
+    "fn": 64,
+    "tn": 35,
+    "precision": 0.49019607843137253,
+    "recall": 0.2808988764044944
+  },
+  "median_latency_ms": 417.5,
+  "total_cost_usd": 0.043107000000000006,
+  "models": [
+    "typesafe/jev-1.14"
+  ]
+}

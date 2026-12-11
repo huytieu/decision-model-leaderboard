@@ -55,6 +55,9 @@ function routeModel({ private: isPrivate } = {}, env = process.env) {
     const pick = PRIVATE_MODELS[String(env.PR_REVIEW_PRIVATE_MODEL || 'gemini').toLowerCase()] || PRIVATE_MODELS.gemini;
     return { id: pick, via: 'openrouter', url: 'https://openrouter.ai/api/alpha/decisions', keyEnv: 'OPENROUTER_API_KEY' };
   }
+  // Public code may also go to an OpenRouter decision model (benchmarks, A/B).
+  const pub = String(env.PR_REVIEW_PUBLIC_MODEL || '').toLowerCase();
+  if (PRIVATE_MODELS[pub]) return { id: PRIVATE_MODELS[pub], via: 'openrouter', url: 'https://openrouter.ai/api/alpha/decisions', keyEnv: 'OPENROUTER_API_KEY' };
   return { id: 'subq-snap-1.3', via: 'subq', url: 'https://api.subq.ai/v1/systemone', keyEnv: 'SUBQ_API_KEY' };
 }
 

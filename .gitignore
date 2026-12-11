@@ -8,3 +8,5 @@ site/
 bench/media/data/
 social/
 .uc-cache/
+bench/pr-replay/cache/
+bench/pr-replay/*.log

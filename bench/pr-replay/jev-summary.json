@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-12-11T06:08:23.438Z",
+  "n_total": 200,
+  "n_ok": 200,
+  "n_errors": 0,
+  "n_bad": 100,
+  "n_clean": 100,
+  "by_label": {
+    "bad": {
+      "deep_review": 61,
+      "light_review": 30,
+      "yolo_merge": 5,
+      "block": 4
+    },
+    "clean": {
+      "yolo_merge": 10,
+      "light_review": 46,
+      "deep_review": 41,
+      "block": 3
+    }
+  },
+  "catch_rate": 0.65,
+  "false_alarm_rate": 0.44,
+  "yolo_on_bad_rate": 0.05,
+  "median_latency_ms": 434.5,
+  "total_cost_usd": 0.07206600000000002,
+  "models": [
+    "typesafe/jev-1.14"
+  ],
+  "thresholds": [
+    {
+      "threshold": 0.3,
+      "catch_rate": 0.73,
+      "false_alarm_rate": 0.53,
+      "precision": 0.5793650793650794
+    },
+    {
+      "threshold": 0.4,
+      "catch_rate": 0.69,
+      "false_alarm_rate": 0.47,
+      "precision": 0.5948275862068966
+    },
+    {
+      "threshold": 0.5,
+      "catch_rate": 0.64,
+      "false_alarm_rate": 0.45,
+      "precision": 0.5871559633027523
+    },
+    {
+      "threshold": 0.6,
+      "catch_rate": 0.61,
+      "false_alarm_rate": 0.36,
+      "precision": 0.6288659793814433
+    },
+    {
+      "threshold": 0.7,
+      "catch_rate": 0.56,
+      "false_alarm_rate": 0.31,
+      "precision": 0.6436781609195402
+    }
+  ]
+}
