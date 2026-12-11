@@ -112,10 +112,11 @@ def page(base):
 </div>
 
 <h2 id="plugins">Run it in your coding agent</h2>
-<p>Claude Code:</p>
+<p>Claude Code, Cowork and the Claude apps: <a href="https://claude.ai/customize/plugins/id/484ab375-3a40-4404-b7c7-c05460a2ebf2%40anthropic-plugin-directory?via=directory" data-ev="pr_claude_dir">install yolo-merge from the Claude plugin directory</a>, then type <code>/yolo</code>. Or from the terminal:</p>
 <pre><code>/plugin marketplace add huytieu/decision-model-leaderboard
-/plugin install decision-models@decision-model-leaderboard
+/plugin install yolo-merge@decision-model-leaderboard
 /yolo</code></pre>
+<p class="small">The directory version has Claude answer the reviewer questions itself, on your machine. For decision-model speed (about half a second, a few hundredths of a cent per PR) run <code>npx -y yolo-merge</code> with your own OpenRouter key.</p>
 <p>Codex:</p>
 <pre><code>codex plugin marketplace add huytieu/decision-model-leaderboard
 codex plugin add decision-land@decision-land</code></pre>

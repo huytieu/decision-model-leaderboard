@@ -19,6 +19,8 @@ Next step: replay 50 real tickets through both versions and switch at 95% agreem
 
 ## YOLO or no YOLO?
 
+Listed in the Claude plugin directory: [yolo-merge](https://claude.ai/customize/plugins/id/484ab375-3a40-4404-b7c7-c05460a2ebf2%40anthropic-plugin-directory?via=directory).
+
 ![yolo-merge demo](assets/yolo-demo.gif)
 
 ![Replay results](assets/yolo-results.gif)
@@ -27,7 +29,7 @@ The `/yolo` command (Claude Code) and the Decision Land plugin (Codex) run decis
 
 ```bash
 /plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code
-/plugin install decision-models@decision-model-leaderboard
+/plugin install yolo-merge@decision-model-leaderboard
 /yolo
 
 codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex
@@ -89,7 +91,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare "This review is po
 
 | Agent | One step |
 |---|---|
-| Claude Code | `/plugin marketplace add huytieu/decision-model-leaderboard` then `/plugin install decision-models@decision-model-leaderboard` |
+| Claude Code | `/plugin marketplace add huytieu/decision-model-leaderboard` then `/plugin install yolo-merge@decision-model-leaderboard` |
 | Claude Code (MCP only) | `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp` |
 | Codex CLI | add `[mcp_servers.decision-models]` with `command = "npx"`, `args = ["-y", "decision-model-leaderboard", "mcp"]` to `~/.codex/config.toml` |
 | Gemini CLI | `gemini extensions install https://github.com/huytieu/decision-model-leaderboard` |
