@@ -197,7 +197,8 @@ def wset(room, si, n=8):
             r = (it.get('answers') or {}).get(m) or {}
             a.append([round(float(r['probs'].get(k, 0)), 3) for k in keys] if r.get('probs') else ('cant' if r.get('cannot_see') else 'err' if r.get('error') else None))
         md = it.get('media') or {}
-        row = {'x': text_of({k: v for k, v in (it.get('f') or {}).items() if k != 'file'}, 180), 't': keys.index(str(it['ref'])), 'a': a}
+        ms = [(round(float(((it.get('answers') or {}).get(m) or {})['latency_s']) * 1000) if ((it.get('answers') or {}).get(m) or {}).get('latency_s') and isinstance(a[i], list) else None) for i, m in enumerate(MODELS_KN)]
+        row = {'x': text_of({k: v for k, v in (it.get('f') or {}).items() if k != 'file'}, 180), 't': keys.index(str(it['ref'])), 'a': a, 'ms': ms}
         if md.get('thumb'):
             row['img'] = md['thumb']; row['fr'] = md.get('frames', 0)
         items.append(row)

@@ -20,6 +20,9 @@ const MODELS = {
   jev: { id: 'typesafe/jev-1.14', via: 'openrouter' },
   gemini: { id: 'google/gemini-decision-1', via: 'openrouter' },
   luna: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
+  openai: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
+  chatgpt: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
+  gpt: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
 };
 function resolveModel(m) {
   const k = String(m || 'gemini').toLowerCase().trim();
@@ -102,7 +105,7 @@ const tools = [
   {
     name: 'build_request',
     description: 'Build a ready request body and endpoint for a decision model. No network call. Give state and questions, or a use_case_id from find_use_cases. Questions are an object: noul {type,instructions}; choice {type,instructions,criteria:{label:description}}; score {type,instructions,criteria:[ordered labels]}.',
-    inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'snap, jev, gemini, luna, or a full OpenRouter id such as google/gemini-decision-1 (default gemini)' }, state: { description: 'Text, or an array of parts for images and audio' }, questions: { type: 'object' }, use_case_id: { type: 'string' } } },
+    inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'snap, jev, gemini, openai (GPT-6 Luna Decisions), or a full OpenRouter id such as google/gemini-decision-1 (default gemini)' }, state: { description: 'Text, or an array of parts for images and audio' }, questions: { type: 'object' }, use_case_id: { type: 'string' } } },
     run: ({ model, state, questions, use_case_id }) => {
       if (use_case_id) {
         const u = usecases.find(x => x.id === use_case_id);
@@ -140,7 +143,7 @@ const tools = [
   {
     name: 'replay_check',
     description: 'Return the steps and a ready Python script that replays N of the user\'s own inputs through their current LLM and the picked decision model, then reports agreement, the share that would fall back, and a file of disagreements to read by hand. Makes no network call: the script runs on the user\'s machine with the user\'s keys. Run it before switching any call site.',
-    inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'The job in plain words; used to pick the model and the question' }, model: { type: 'string', description: 'Override: snap, jev, gemini, luna or an OpenRouter id' }, n: { type: 'integer', description: 'Inputs to replay, 20 to 500, default 50' }, threshold: { type: 'number', description: 'Fallback threshold on the top probability, default 0.6' }, current_model: { type: 'string', description: 'Name of the LLM now in use, for the notes' }, language: { type: 'string', enum: ['python'] } } },
+    inputSchema: { type: 'object', properties: { task: { type: 'string', description: 'The job in plain words; used to pick the model and the question' }, model: { type: 'string', description: 'Override: snap, jev, gemini, openai (GPT-6 Luna Decisions) or an OpenRouter id' }, n: { type: 'integer', description: 'Inputs to replay, 20 to 500, default 50' }, threshold: { type: 'number', description: 'Fallback threshold on the top probability, default 0.6' }, current_model: { type: 'string', description: 'Name of the LLM now in use, for the notes' }, language: { type: 'string', enum: ['python'] } } },
     run: args => core.replayCheck(args || {}),
   },
   {

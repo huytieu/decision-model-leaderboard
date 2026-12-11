@@ -22,7 +22,7 @@ BASE = 'https://decision.land/'
 esc = lambda s: html.escape(str(s or ''), quote=True)
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
 KN = [('subq-snap-1.3', 'Snap', 'SubQ Snap 1.3'), ('typesafe/jev-1.14', 'Jev', 'TypeSafe Jev 1.14'),
-      ('google/gemini-decision-1', 'Gemini', 'Gemini Decision 1'), ('openai/gpt-6-luna-decisions', 'Luna', 'GPT-6 Luna Decisions')]
+      ('google/gemini-decision-1', 'Gemini', 'Gemini Decision 1'), ('openai/gpt-6-luna-decisions', 'OpenAI', 'OpenAI GPT-6 Luna Decisions')]
 KCOL = ['#ff7a1a', '#4d6580', '#4285f4', '#a6a9c2']
 TASKS = {'sentiment': 'Sentiment', 'nli': 'Entailment', 'preference': 'Preference', 'ordinal': 'Star rating', 'safety': 'Toxicity'}
 LANDCOL = ['#ffd23f', '#6ad66a', '#ffe7a8', '#5ec8f2', '#c9cde0', '#e0883a', '#14b8a6', '#ff4f7b']

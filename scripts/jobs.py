@@ -17,7 +17,7 @@ slug = lambda s: re.sub(r'[^a-z0-9]+', '-', str(s).lower()).strip('-')[:80]
 load = lambda n, d=None: json.load(open(os.path.join(ROOT, 'data', n))) if os.path.exists(os.path.join(ROOT, 'data', n)) else d
 
 # the four models with live answers on the site: sprite column on assets/sprites.png, short name
-SPRITE = {'subq-snap-1.3': (0, 'Snap'), 'typesafe/jev-1.14': (1, 'Jev'), 'google/gemini-decision-1': (2, 'Gemini'), 'openai/gpt-6-luna-decisions': (3, 'Luna')}
+SPRITE = {'subq-snap-1.3': (0, 'Snap'), 'typesafe/jev-1.14': (1, 'Jev'), 'google/gemini-decision-1': (2, 'Gemini'), 'openai/gpt-6-luna-decisions': (3, 'OpenAI')}
 FULL = {'subq-snap-1.3': 'SubQ Snap 1.3', 'typesafe/jev-1.14': 'Jev 1.14', 'google/gemini-decision-1': 'Gemini Decision 1', 'openai/gpt-6-luna-decisions': 'GPT-6 Luna Decisions'}
 PICK_KEY = {'SubQ Snap 1.3': 'subq-snap-1.3', 'Jev 1.14': 'typesafe/jev-1.14', 'Gemini Decision 1': 'google/gemini-decision-1'}
 

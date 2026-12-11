@@ -436,7 +436,10 @@ a.more{font-weight:600}
   .wid .wt{font-family:var(--px);font-size:10px;margin:0 0 6px}.wid .wx{margin:0 0 6px;max-height:6.2em;overflow:hidden}
   .wid .wimg{display:block;width:100%;height:110px;object-fit:cover;margin:0 0 6px;border:2px solid var(--ink)}.wid .wimg.vstrip{float:none;width:100%;height:110px;margin:0 0 6px}
   .wid .wo{display:flex;flex-wrap:wrap;gap:4px}.wid .wo .btn{min-height:28px;font-size:11px;padding:2px 6px}.wid .wo .btn.ok{outline:2px solid #2f9e44}
-  .wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 3.5em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
+  .wrace{margin:0 0 6px;font-size:12px;color:var(--mute)}
+.wclock{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.wclock li{display:flex;gap:6px;align-items:center;padding:2px 0}.wclock .tm{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}.wclock li.done .tm{color:#2f7d32}.wclock .you .tm{color:var(--ink);font-weight:700}
+.wverd{margin:6px 0 0;font-size:13px;font-weight:700}
+.wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 3.5em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
   .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
 
 .cmdbox{display:flex;align-items:stretch;max-width:min(760px,100%);border:2px solid var(--ink);background:var(--K);color:var(--W)}
@@ -914,20 +917,38 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-vend
 (() => {
   const WD = {{WIDGETS_JSON}}, cols = {l: document.querySelector('.wcol.wl'), r: document.querySelector('.wcol.wr')};
   if (!cols.l || !matchMedia('(min-width: 1780px)').matches) return;
-  WD.forEach(w => { const el = document.createElement('div'); el.className = 'wid'; cols[w.side].append(el); let i = 0, played = false;
-    const show = () => { const it = w.items[i % w.items.length];
-      el.innerHTML = `<p class="wt">${esc(w.title)}</p>${it.img ? (it.fr ? `<span class="wimg vstrip" style="background-image:url('${esc(ROOT + it.img)}');--n:${it.fr}" role="img" aria-label="Video clip"></span>` : `<img class="wimg" src="${esc(ROOT + it.img)}" alt="The item" loading="lazy">`) : ''}${it.x ? `<p class="wx">${esc(it.x)}</p>` : ''}
-        <div class="wo">${w.o.map((o, k) => `<button type="button" class="btn sm" data-o="${k}">${esc(o)}</button>`).join('')}</div><ul class="wr4" hidden></ul><button type="button" class="btn sm wn" hidden>Next item</button>`;
-      el.querySelector('.wo').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; const me = +b.dataset.o;
+  const sec = ms => (ms / 1000).toFixed(ms < 10000 ? 2 : 1) + ' s';
+  WD.forEach(w => { const el = document.createElement('div'); el.className = 'wid'; cols[w.side].append(el); let i = 0, played = false, t0 = 0, raf = 0;
+    const show = () => { const it = w.items[i % w.items.length], race = (it.ms || []).some(x => x);
+      el.innerHTML = `<p class="wt">${esc(w.title)}</p>${race ? '<p class="wrace">Race the models: answer before they do.</p>' : ''}${it.img ? (it.fr ? `<span class="wimg vstrip" style="background-image:url('${esc(ROOT + it.img)}');--n:${it.fr}" role="img" aria-label="Video clip"></span>` : `<img class="wimg" src="${esc(ROOT + it.img)}" alt="The item" loading="lazy">`) : ''}${it.x ? `<p class="wx">${esc(it.x)}</p>` : ''}
+        <div class="wo">${w.o.map((o, k) => `<button type="button" class="btn sm" data-o="${k}">${esc(o)}</button>`).join('')}</div>${race ? '<ul class="wclock" aria-live="off"></ul>' : ''}<ul class="wr4" hidden></ul><p class="wverd" hidden></p><button type="button" class="btn sm wn" hidden>Next item</button>`;
+      const clock = el.querySelector('.wclock');
+      cancelAnimationFrame(raf); t0 = 0;
+      if (clock) {
+        clock.innerHTML = `<li class="you"><b>You</b><span class="tm">0.00 s</span></li>` + KN.map((kn, m) => it.ms[m] ? `<li data-m="${m}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span class="tm">thinking</span></li>` : '').join('');
+        clock.querySelectorAll('canvas').forEach(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+        const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !t0) { t0 = performance.now(); tick(); io.disconnect(); } }); io.observe(el);
+        const tick = () => { const t = performance.now() - t0; clock.querySelector('.you .tm').textContent = sec(t);
+          clock.querySelectorAll('li[data-m]').forEach(li => { const ms = it.ms[+li.dataset.m]; if (t >= ms && !li.classList.contains('done')) { li.classList.add('done'); li.querySelector('.tm').textContent = 'answered in ' + sec(ms); } });
+          raf = requestAnimationFrame(tick); };
+      }
+      el.querySelector('.wo').onclick = e => { const b = e.target.closest('[data-o]'); if (!b || el.dataset.done === String(i)) return; const me = +b.dataset.o; el.dataset.done = String(i);
+        const you = t0 ? performance.now() - t0 : 0; cancelAnimationFrame(raf);
         if (!played) { played = true; track('widget_play', {widget: w.id}); }
         el.querySelectorAll('.wo button').forEach((x, k) => { x.setAttribute('aria-pressed', k === me); if (k === it.t) x.classList.add('ok'); });
+        if (clock) clock.hidden = true;
         const ul = el.querySelector('.wr4'); ul.innerHTML = KN.map((kn, m) => { const d = it.a[m];
           if (!Array.isArray(d)) return `<li><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${d === 'cant' ? "can't see this file" : 'no answer'}</span></li>`;
-          const p = d.indexOf(Math.max(...d)); return `<li class="${p === it.t ? 'ag' : 'no'}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${esc(w.o[p])} ${d[p].toFixed(2)}</span><i>${p === it.t ? 'agrees' : 'misses'}</i></li>`; }).join('') +
-          `<li class="you"><b>You</b><span>${esc(w.o[me])}</span><i>${me === it.t ? 'agrees' : 'misses'}</i></li>`;
-        ul.hidden = false; el.querySelectorAll('.wr4 canvas').forEach(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+          const p = d.indexOf(Math.max(...d)); return `<li class="${p === it.t ? 'ag' : 'no'}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${esc(w.o[p])} ${d[p].toFixed(2)}${it.ms && it.ms[m] ? ' · ' + sec(it.ms[m]) : ''}</span><i>${p === it.t ? 'right' : 'wrong'}</i></li>`; }).join('') +
+          `<li class="you"><b>You</b><span>${esc(w.o[me])}${you ? ' · ' + sec(you) : ''}</span><i>${me === it.t ? 'right' : 'wrong'}</i></li>`;
+        ul.hidden = false; ul.querySelectorAll('canvas').forEach(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
+        const right = KN.map((kn, m) => ({kn, m, ms: it.ms && it.ms[m], ok: Array.isArray(it.a[m]) && it.a[m].indexOf(Math.max(...it.a[m])) === it.t})).filter(r => r.ms && r.ok).sort((x, y) => x.ms - y.ms);
+        const v = el.querySelector('.wverd');
+        if (you && right.length) { const f = right[0], beat = you < f.ms && me === it.t;
+          v.textContent = beat ? `You beat ${f.kn.short} by ${sec(f.ms - you)}.` : `${f.kn.short} got it right in ${sec(f.ms)}${you > f.ms ? `, ${(you / f.ms).toFixed(1)}x faster than you` : ''}.`;
+          v.hidden = false; }
         const n = el.querySelector('.wn'); n.hidden = false; n.onclick = () => { i++; show(); }; };
-    }; show(); });
+    }; setTimeout(show, 0); /* KN is declared later in this script */ });
 })();
 /* ===== hero: one button, the agent switcher under it ===== */
 (() => {
@@ -1128,7 +1149,7 @@ const KN = [
   {id:'subq-snap-1.3', short:'Snap', full:'SubQ Snap 1.3', co:'SubQ', a:'sn', d:'sd', trait:'Fastest: darts in', look:'small orange bot, lightning antenna, snapping pincers'},
   {id:'typesafe/jev-1.14', short:'Jev', full:'TypeSafe Jev 1.14', co:'TypeSafe', a:'jv', d:'jd', trait:'Type-checked answers', look:'boxy steel shield with a { } visor'},
   {id:'google/gemini-decision-1', short:'Gemini', full:'Gemini Decision 1', co:'Google', a:'gm', d:'gd', trait:'Sees images, audio, video, PDF', look:'round blue bot, twin sparkles, camera-lens eye'},
-  {id:'openai/gpt-6-luna-decisions', short:'Luna', full:'GPT-6 Luna Decisions', co:'OpenAI', a:'lu', d:'ld', trait:'Calm and slow, long memory', look:'crescent-moon head, black and white, floats'}
+  {id:'openai/gpt-6-luna-decisions', short:'OpenAI', full:'GPT-6 Luna Decisions', co:'OpenAI', a:'lu', d:'ld', trait:'Calm and slow, long memory', look:'crescent-moon head, black and white, floats'}
 ];
 /* motion per character: how progress p (0 to 1) maps to the move, the idle offset, and the voice */
 const MOVE = [p => Math.min(1, p * 1.8),                       // Snap darts
