@@ -85,6 +85,13 @@ async function handleEvent(event, payload, { env = process.env, fetchImpl = fetc
   if (event === 'pull_request' && PR_ACTIONS.has(payload.action) && !payload.pull_request.draft) {
     const pr = payload.pull_request;
     jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private });
+  } else if (event === 'issue_comment' && payload.action === 'created' && payload.issue && payload.issue.pull_request
+    && /^\s*(\/yolo|@yolo-merge-check)\b/i.test(payload.comment.body || '') && payload.comment.user.type !== 'Bot') {
+    // On-demand run: "/yolo" (or a mention) as a PR comment reviews the PR's current head.
+    const token = await installationToken(env, inst, fetchImpl);
+    const call = gh(token, fetchImpl);
+    const pr = await call('GET', `/repos/${payload.repository.full_name}/pulls/${payload.issue.number}`);
+    jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private, token });
   } else if ((event === 'installation' && payload.action === 'created') || (event === 'installation_repositories' && payload.action === 'added')) {
     const repos = payload.repositories || payload.repositories_added || [];
     const token = await installationToken(env, inst, fetchImpl);

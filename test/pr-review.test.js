@@ -333,3 +333,16 @@ test('conversation tags the agent once per PR and skips inline notes already pos
   assert.equal(second.out.inline, 0);
   assert.ok(!second.calls.some(([m, p]) => m === 'POST'));
 });
+
+test('a /yolo PR comment starts a review; other comments and bots do not', async () => {
+  const { handleEvent } = require('../pr-review/server.js');
+  const base = { action: 'created', installation: { id: 1 }, repository: { full_name: 'o/r', private: false }, issue: { number: 4, pull_request: {} } };
+  const env = { APP_ID: '1', PRIVATE_KEY: require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs1', format: 'pem' }) };
+  const seen = [];
+  const fetchImpl = async (url, opts) => { seen.push(`${opts.method || 'GET'} ${url}`); return { ok: true, status: 200, json: async () => url.includes('access_tokens') ? { token: 't' } : { number: 4, title: 't', body: '', head: { sha: 's' } } }; };
+  const log = () => {};
+  assert.deepEqual(await handleEvent('issue_comment', { ...base, comment: { body: 'looks good', user: { type: 'User' } } }, { env, fetchImpl, log }), { skipped: true });
+  assert.deepEqual(await handleEvent('issue_comment', { ...base, comment: { body: '/yolo', user: { type: 'Bot' } } }, { env, fetchImpl, log }), { skipped: true });
+  await handleEvent('issue_comment', { ...base, comment: { body: '/yolo please', user: { type: 'User' } } }, { env, fetchImpl, log });
+  assert.ok(seen.some(s => s.includes('/repos/o/r/pulls/4')) && seen.some(s => s.includes('check-runs')));
+});
