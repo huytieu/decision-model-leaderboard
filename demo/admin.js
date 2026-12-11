@@ -13,3 +13,5 @@ router.post('/admin/role', async (req, res) => {
 });
 
 module.exports = router;
+
+router.get("/admin/export", (req, res) => res.json(require("./users.json")));
