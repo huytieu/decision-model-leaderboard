@@ -22,6 +22,7 @@ CSS = """
 .ghbtn svg{fill:#fff}
 .ghbtn.alt{background:#fff;color:#1f2328}
 .ghbtn.alt svg{fill:#1f2328}
+.installed{border:3px solid #1a7f37;background:#dafbe1;color:#0f3d1c;padding:12px 16px;margin:16px 0}
 .ck{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;border:1px solid #d1d9e0;border-radius:6px;background:#fff;color:#1f2328;overflow:hidden}
 .ck .hd{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #d1d9e0;background:#f6f8fa}
 .ck .hd b{flex:1;min-width:0}
@@ -99,7 +100,9 @@ def page(base):
 <section class="prh"><div>
 <h1>YOLO or no YOLO?</h1>
 <p class="lede">Send your PR to Decision Land and know in a second. Decision models read the diff and return YOLO or NO YOLO, the risky areas and the likely bug types, before your reviewer opens the tab.</p>
-<div class="prcta"><a class="ghbtn" href="#plugins" data-ev="pr_plugin">Run it in Claude Code or Codex</a><a class="ghbtn alt" href="{INSTALL}" data-ev="pr_install">{GH}{'Add to GitHub' if APP_LIVE else 'Get the GitHub App early'}</a></div>
+<div id="installed" class="installed" hidden><b>yolo-merge is installed.</b> Open a pull request or push to one in a repo you picked; the yolo-merge check appears in its Checks tab within seconds. Open PRs get a check on their next push.</div>
+<script>try{{if(/[?&]installation_id=/.test(location.search))document.getElementById('installed').hidden=false}}catch(e){{}}</script>
+<div class="prcta"><a class="ghbtn" href="https://claude.ai/customize/plugins/id/484ab375-3a40-4404-b7c7-c05460a2ebf2%40anthropic-plugin-directory?via=directory" data-ev="pr_claude_dir">Add to Claude</a><a class="ghbtn alt" href="{INSTALL}" data-ev="pr_install">{GH}{'Add to GitHub' if APP_LIVE else 'Get the GitHub App early'}</a></div>
 <p class="small">{"Free for public repos. No config file, no key, no workflow to edit. Pick repos on GitHub's install screen; every new or updated PR gets a check within seconds." if APP_LIVE else "The GitHub App puts this check on every PR with no key and no config. It opens to early-access repos first; the plugins work today."}</p>
 </div>{sample()}</section>
 

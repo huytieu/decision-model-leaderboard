@@ -26,7 +26,7 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const go = GO[r.verdict.label];
   const L = [];
   const head = ` yolo-merge · decision.land  ${dim(`${repo}${number ? '#' + number : ''}`)}`;
-  const meta = dim(`${(r.latency_ms / 1000).toFixed(1)} s · ${r.hunks_scanned ?? ''} hunks · $${(r.cost_usd || 0).toFixed(5)} · ${r.model || ''}`);
+  const meta = dim(`${(r.latency_ms / 1000).toFixed(1)} s · ${r.hunks_scanned ?? 0} ${r.hunks_scanned === 1 ? 'hunk' : 'hunks'} · $${(r.cost_usd || 0).toFixed(5)} · ${r.model || ''}`);
   L.push(dim('╭─') + head);
   if (title) L.push(dim('│ ') + title.slice(0, W - 4));
   L.push(dim('│'));

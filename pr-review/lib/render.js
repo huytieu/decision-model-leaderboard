@@ -51,7 +51,7 @@ function render(result, { repo, number } = {}) {
   L.push('|' + order.map(() => '---').join('|') + '|');
   L.push('| ' + order.map(k => { const v = pct(verdict.dist[k] || 0); return k === verdict.label ? `**${v}**` : v; }).join(' | ') + ' |');
   L.push('');
-  L.push(`Answered in ${(result.latency_ms / 1000).toFixed(1)}s · ${result.hunks_scanned ?? 0} hunks · $${(result.cost_usd || 0).toFixed(5)} · ${result.model}`);
+  L.push(`Answered in ${(result.latency_ms / 1000).toFixed(1)}s · ${result.hunks_scanned ?? 0} ${result.hunks_scanned === 1 ? 'hunk' : 'hunks'} · $${(result.cost_usd || 0).toFixed(5)} · ${result.model}`);
   L.push('');
 
   const risky = areas.filter(a => a.p >= AREA_MIN_P);
@@ -78,7 +78,7 @@ function render(result, { repo, number } = {}) {
   }
 
   L.push('### Tests');
-  L.push(tests_needed >= 0.5 ? `Likely needed (${pct(tests_needed)}).` : `Probably covered (${pct(tests_needed)} needed).`);
+  L.push(tests_needed >= 0.5 ? `Likely needed (${pct(tests_needed)}).` : `Not flagged (${pct(tests_needed)} likely needed).`);
   L.push('');
 
   L.push('### Agent handoff');
