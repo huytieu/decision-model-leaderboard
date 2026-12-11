@@ -1,12 +1,14 @@
 {
   "name": "decision-models",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Pick and call the right decision model for classify, route, gate, score, rank and moderate jobs.",
   "contextFileName": "GEMINI.md",
   "mcpServers": {
     "decision-models": {
       "command": "node",
-      "args": ["${extensionPath}${/}bin${/}mcp.js"],
+      "args": [
+        "${extensionPath}${/}bin${/}mcp.js"
+      ],
       "cwd": "${extensionPath}"
     }
   }

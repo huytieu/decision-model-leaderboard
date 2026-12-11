@@ -274,10 +274,19 @@ test('experimental rules are off by default and tests/scripts skip production ru
   assert.ok(appliesTo(secret, 'tests/db.test.ts')); // a leaked key in a test is still leaked
 });
 
-test('plugins/decision-land matches the root skills, command and manifests (run scripts/sync_plugin.py)', () => {
+test('plugins/yolo-merge matches the root skill and command, with no MCP server (run scripts/sync_plugin.py)', () => {
   const fs = require('fs'), path = require('path');
-  const R = path.join(__dirname, '..'), P = path.join(R, 'plugins', 'decision-land');
-  for (const f of ['skills/yolo-merge/SKILL.md', 'skills/decision-models/SKILL.md', 'commands/yolo.md', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json'])
+  const R = path.join(__dirname, '..'), P = path.join(R, 'plugins', 'yolo-merge');
+  for (const f of ['skills/yolo-merge/SKILL.md', 'commands/yolo.md'])
     assert.strictEqual(fs.readFileSync(path.join(P, f), 'utf8'), fs.readFileSync(path.join(R, f), 'utf8'), f);
-  assert.ok(!fs.existsSync(path.join(P, '.mcp.json')), 'directory plugin must not ship a local MCP server');
+  assert.ok(!fs.existsSync(path.join(P, '.mcp.json')));
+  assert.ok(!fs.existsSync(path.join(P, 'skills', 'decision-models')));
+  const all = fs.readdirSync(path.join(P, 'skills', 'yolo-merge')).map(f => fs.readFileSync(path.join(P, 'skills', 'yolo-merge', f), 'utf8')).join('') + fs.readFileSync(path.join(P, 'commands', 'yolo.md'), 'utf8');
+  assert.ok(!/mcp add|GitHub App|free for/i.test(all), 'no undeclared MCP server or service promotion in plugin text');
+});
+
+test('public PR with only an OpenRouter key routes to OpenRouter', () => {
+  const { routeModel } = require('../pr-review/lib/review.js');
+  assert.strictEqual(routeModel({ private: false }, { OPENROUTER_API_KEY: 'x' }).via, 'openrouter');
+  assert.strictEqual(routeModel({ private: false }, { SUBQ_API_KEY: 'y', OPENROUTER_API_KEY: 'x' }).via, 'subq');
 });

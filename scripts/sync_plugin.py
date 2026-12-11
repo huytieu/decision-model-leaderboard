@@ -1,31 +1,64 @@
-"""Build plugins/decision-land/: the small folder the Claude and Codex directories scan.
+"""Build plugins/yolo-merge/: the small folder the Claude and Codex directories scan.
 
-The repo is too large for the directory's validator, so the plugin ships from this subfolder.
-Skills, commands and manifests are copied from the repo root; run this after editing them (a test checks they match).
+The directory version carries only the yolo-merge skill and the /yolo command: no MCP server
+(the Claude directory takes local MCP servers only from Verified organizations) and no service promotion.
+Skill and command are copied from the repo root; a test checks they match.
 """
 import json, os, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, 'plugins', 'decision-land')
+OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
+DESC = ("YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, "
+        "risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. A skill and a /yolo command.")
+LINKS = {
+    'homepage': 'https://decision.land/pr/',
+    'repository': 'https://github.com/huytieu/decision-model-leaderboard',
+    'privacyPolicyUrl': 'https://decision.land/privacy/',
+    'termsOfServiceUrl': 'https://decision.land/terms/',
+    'supportUrl': 'https://github.com/huytieu/decision-model-leaderboard/issues',
+    'documentationUrl': 'https://github.com/huytieu/decision-model-leaderboard/tree/main/plugins/yolo-merge',
+}
+
+def dump(path, d):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        json.dump(d, f, indent=2); f.write('\n')
 
 def sync():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
-    for d in ['skills', 'commands', 'assets', '.claude-plugin', '.codex-plugin']:
-        shutil.copytree(os.path.join(ROOT, d), os.path.join(OUT, d))
-    os.remove(os.path.join(OUT, '.claude-plugin', 'marketplace.json'))
-    # No .mcp.json: the Claude directory accepts local MCP servers only from Verified organizations.
-    # The MCP server stays available with `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp`.
-    for f in ['LICENSE']:
-        shutil.copy(os.path.join(ROOT, f), os.path.join(OUT, f))
-    v = json.load(open(os.path.join(ROOT, 'package.json')))['version']
-    open(os.path.join(OUT, 'README.md'), 'w').write(f"""# Decision Land plugin (v{v})
+    shutil.copytree(os.path.join(ROOT, 'skills', 'yolo-merge'), os.path.join(OUT, 'skills', 'yolo-merge'))
+    shutil.copytree(os.path.join(ROOT, 'commands'), os.path.join(OUT, 'commands'))
+    shutil.copytree(os.path.join(ROOT, 'assets'), os.path.join(OUT, 'assets'))
+    shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OUT, 'LICENSE'))
+    v = json.load(open(os.path.join(ROOT, 'packages', 'yolo-merge', 'package.json')))['version']
+    author = {'name': 'Huy Tieu', 'url': 'https://github.com/huytieu'}
+    kw = ['code-review', 'pull-request', 'merge', 'risk', 'yolo', 'decision-model']
+    dump(os.path.join(OUT, '.claude-plugin', 'plugin.json'), {
+        'name': 'yolo-merge', 'displayName': 'yolo-merge', 'version': v, 'description': DESC,
+        'author': author, 'license': 'MIT', 'keywords': kw, **LINKS})
+    codex = json.load(open(os.path.join(ROOT, '.codex-plugin', 'plugin.json')))
+    codex.update({'name': 'yolo-merge', 'version': v, 'description': DESC, 'keywords': kw, 'homepage': LINKS['homepage']})
+    i = codex['interface']
+    i['displayName'] = 'yolo-merge'
+    i['longDescription'] = i['longDescription'].split('\n\nLocal diffs')[0] + "\n\nLocal diffs go to a decision model on OpenRouter with your own OPENROUTER_API_KEY. Nothing goes to decision.land."
+    i['defaultPrompt'] = ['Can I yolo merge this branch?', 'Run yolo-merge on owner/repo#123 and tell me where to look first.']
+    dump(os.path.join(OUT, '.codex-plugin', 'plugin.json'), codex)
+    open(os.path.join(OUT, 'README.md'), 'w').write(f"""# yolo-merge (v{v})
 
-YOLO or no YOLO? The `/yolo` command and the `yolo-merge` skill run decision models on your branch's diff in about a second. They print the verdict (YOLO or NO YOLO), risk by area, likely bug types with file and line, and the skill to run on each hotspot. The `decision-models` skill and MCP server pick and call the right decision model for classify, route, gate, score and moderate jobs.
+YOLO or no YOLO? The `/yolo` command and the `yolo-merge` skill run decision models on your branch's diff in about a second. They print the verdict (YOLO or NO YOLO), risk by area, likely bug types with file and line, and the skill to run on each hotspot. Your agent then reads those lines first.
 
-The command runs `npx -y decision-model-leaderboard yolo`. Local diffs go from your machine to a decision model on OpenRouter with your own `OPENROUTER_API_KEY`; decision.land receives nothing. The MCP server is not part of this plugin; add it with `claude mcp add decision-models -- npx -y decision-model-leaderboard mcp`.
+The command runs `npx -y yolo-merge` (npm package `yolo-merge`, MIT). It needs `OPENROUTER_API_KEY`; get one at https://openrouter.ai/keys .
 
-Benchmark on 350 public PRs, method and data: https://decision.land/pr/ . Source: https://github.com/huytieu/decision-model-leaderboard . Privacy: https://decision.land/privacy/ . License: MIT.
+## Data
+
+Your diff goes from your machine to a decision model on OpenRouter (Gemini Decision by default) under your own key. decision.land receives nothing and keeps nothing.
+
+## Attribution in results
+
+The panel header reads `yolo-merge · decision.land`, and the `--markdown` output ends with a link to https://decision.land/pr/ . decision.land is the open project that builds this check and publishes its benchmark on 350 public PRs. The results carry no ads, affiliate links or offers.
+
+Source: https://github.com/huytieu/decision-model-leaderboard . Privacy: https://decision.land/privacy/ . License: MIT.
 """)
 
 if __name__ == '__main__':

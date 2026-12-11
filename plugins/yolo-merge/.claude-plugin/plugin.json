@@ -1,0 +1,25 @@
+{
+  "name": "yolo-merge",
+  "displayName": "yolo-merge",
+  "version": "0.1.0",
+  "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. A skill and a /yolo command.",
+  "author": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "merge",
+    "risk",
+    "yolo",
+    "decision-model"
+  ],
+  "homepage": "https://decision.land/pr/",
+  "repository": "https://github.com/huytieu/decision-model-leaderboard",
+  "privacyPolicyUrl": "https://decision.land/privacy/",
+  "termsOfServiceUrl": "https://decision.land/terms/",
+  "supportUrl": "https://github.com/huytieu/decision-model-leaderboard/issues",
+  "documentationUrl": "https://github.com/huytieu/decision-model-leaderboard/tree/main/plugins/yolo-merge"
+}

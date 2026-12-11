@@ -1,0 +1,37 @@
+{
+  "name": "yolo-merge",
+  "version": "0.1.0",
+  "description": "YOLO or no YOLO? Decision models read your diff in about a second: verdict, risk by area, likely bug types per file and line, and the skill to run on each hotspot.",
+  "bin": {
+    "yolo-merge": "index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "decision-model-leaderboard": "^0.4.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "merge",
+    "risk",
+    "yolo",
+    "decision-model",
+    "claude-code",
+    "codex"
+  ],
+  "homepage": "https://decision.land/pr/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huytieu/decision-model-leaderboard.git",
+    "directory": "packages/yolo-merge"
+  },
+  "author": "Huy Tieu",
+  "license": "MIT"
+}

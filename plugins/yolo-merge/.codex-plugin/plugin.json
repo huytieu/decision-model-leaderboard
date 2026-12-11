@@ -1,0 +1,39 @@
+{
+  "name": "yolo-merge",
+  "version": "0.1.0",
+  "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. A skill and a /yolo command.",
+  "author": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
+  "homepage": "https://decision.land/pr/",
+  "repository": "https://github.com/huytieu/decision-model-leaderboard",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "merge",
+    "risk",
+    "yolo",
+    "decision-model"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "yolo-merge",
+    "shortDescription": "YOLO or no YOLO?",
+    "longDescription": "Decision models read your diff and answer fixed reviewer questions with probabilities, in about a second.\n\nYou get:\n\n\u2022 YOLO or NO YOLO: merge it, merge after a skim, read it line by line, or do not merge.\n\n\u2022 Risk by area: auth, payments, data and migrations, API contract, concurrency, infra, dependencies, UI.\n\n\u2022 Hotspots: likely bug types pinned to file and line, with the skill to run on each.\n\n\u2022 Tests needed.\n\nStart with: Can I yolo merge this branch?\n\nLocal diffs go to a decision model on OpenRouter with your own OPENROUTER_API_KEY. Nothing goes to decision.land.",
+    "developerName": "Huy Tieu",
+    "category": "Coding",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Can I yolo merge this branch?",
+      "Run yolo-merge on owner/repo#123 and tell me where to look first."
+    ],
+    "websiteURL": "https://decision.land/pr/",
+    "supportURL": "https://github.com/huytieu/decision-model-leaderboard/issues",
+    "privacyPolicyURL": "https://decision.land/privacy/",
+    "termsOfServiceURL": "https://decision.land/terms/",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/logo.png"
+  }
+}

@@ -2,7 +2,7 @@
 // Terminal panel for a reviewPR result: verdict, risk bars by area, hotspots with the skill to run, tests.
 // Colour only on a TTY and without NO_COLOR. Width follows the terminal, capped at 100.
 
-const tty = process.stdout.isTTY && !process.env.NO_COLOR;
+const tty = (process.stdout.isTTY || process.env.FORCE_COLOR === '1') && !process.env.NO_COLOR;
 const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
 const red = s => c('31', s), green = s => c('32', s), yellow = s => c('33', s), dim = s => c('2', s), bold = s => c('1', s);
 

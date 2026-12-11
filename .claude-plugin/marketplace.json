@@ -7,15 +7,16 @@
   },
   "plugins": [
     {
-      "name": "decision-models",
-      "source": "./plugins/decision-land",
-      "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also helps your agent pick and call the right decision model for classify, route, gate, score and moderate jobs. Two skills and a /yolo command.",
+      "name": "yolo-merge",
+      "source": "./plugins/yolo-merge",
+      "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. A skill and a /yolo command.",
       "category": "development",
       "tags": [
         "code-review",
         "pull-request",
-        "decision-model",
-        "mcp"
+        "merge",
+        "risk",
+        "decision-model"
       ]
     }
   ]

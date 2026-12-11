@@ -17,17 +17,17 @@ Decision models read the diff and answer fixed reviewer questions with probabili
 Current branch against its base (working tree included):
 
 ```bash
-npx -y decision-model-leaderboard yolo           # base = merge-base with origin/HEAD or main
-npx -y decision-model-leaderboard yolo main --json
+npx -y yolo-merge           # base = merge-base with origin/HEAD or main
+npx -y yolo-merge main --json
 ```
 
 A public GitHub PR (needs `gh`):
 
 ```bash
-npx -y decision-model-leaderboard yolo owner/repo#123
+npx -y yolo-merge owner/repo#123
 ```
 
-Local diffs go to a decision model on OpenRouter with the user's own `OPENROUTER_API_KEY`. If the key is missing, tell the user to set it, or to install the GitHub App at https://decision.land/pr/ (free for public repos, no key).
+Local diffs go to a decision model on OpenRouter with the user's own `OPENROUTER_API_KEY`. If the key is missing, tell the user to create one at https://openrouter.ai/keys and set `OPENROUTER_API_KEY`.
 
 ## Show the result
 

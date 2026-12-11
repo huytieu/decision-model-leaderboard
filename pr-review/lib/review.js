@@ -62,6 +62,8 @@ function routeModel({ private: isPrivate } = {}, env = process.env) {
   // Public code may also go to an OpenRouter decision model (benchmarks, A/B).
   const pub = String(env.PR_REVIEW_PUBLIC_MODEL || '').toLowerCase();
   if (PRIVATE_MODELS[pub]) return { id: PRIVATE_MODELS[pub], via: 'openrouter', url: 'https://openrouter.ai/api/alpha/decisions', keyEnv: 'OPENROUTER_API_KEY' };
+  // Snap only when a SubQ key is set; users with just an OpenRouter key get Gemini Decision.
+  if (!env.SUBQ_API_KEY && env.OPENROUTER_API_KEY) return { id: PRIVATE_MODELS.gemini, via: 'openrouter', url: 'https://openrouter.ai/api/alpha/decisions', keyEnv: 'OPENROUTER_API_KEY' };
   return { id: 'subq-snap-1.3', via: 'subq', url: 'https://api.subq.ai/v1/systemone', keyEnv: 'SUBQ_API_KEY' };
 }
 
