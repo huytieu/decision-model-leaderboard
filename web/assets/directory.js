@@ -15,19 +15,24 @@
   var licOf = function (e) { var l = String(e.license || '').trim().toLowerCase(); if (!l || l.indexOf('unknown') === 0 || l === 'n/a' || l === 'service' || l === 'per model') return ''; return l.indexOf('proprietary') >= 0 ? 'Proprietary' : 'Open'; };
   var VF = {Verified: ['v-verified', '&#10003;&#10003;'], Checked: ['v-checked', '&#10003;'], Listed: ['v-listed', '&#9675;'], Weakened: ['v-weak', '&#9650;']};
   var shortStars = function (n) { return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n); };
+  var badge = function (n) { return '<span class="ghb" title="' + n.toLocaleString('en-US') + ' GitHub stars"><span class="l"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Stars</span><span class="r">' + shortStars(n) + '</span></span>'; };
   var ago = function (d) {
     var t = Date.parse(d); if (isNaN(t)) return ''; var n = Math.floor((Date.now() - t) / 864e5);
     if (n <= 0) return 'today'; if (n < 30) return n + ' day' + (n === 1 ? '' : 's') + ' ago';
     if (n < 365) { var m = Math.floor(n / 30); return m + ' month' + (m === 1 ? '' : 's') + ' ago'; }
     var y = Math.floor(n / 365); return y + ' year' + (y === 1 ? '' : 's') + ' ago';
   };
+  function avatar(e) {
+    var letter = esc((String(e.org || e.name || '?').trim().charAt(0) || '?').toUpperCase()), m = /^https?:\/\/github\.com\/([A-Za-z0-9-]+)/.exec(e.url || '');
+    return '<span class="dav" aria-hidden="true">' + letter + (m ? '<img src="https://github.com/' + esc(m[1]) + '.png?size=80" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</span>';
+  }
   function card(e) {
     var v = VF[e.verify] || VF.Listed, a = e.area || 'Other', meta = ['<a class="chip" href="' + root + 'area/' + slug(a) + '/">' + esc(a) + '</a>'];
-    if (e.stars) meta.push('<span title="GitHub stars">&#9733; ' + shortStars(e.stars) + '</span>');
+    if (e.stars) meta.push(badge(e.stars));
     if (licOf(e)) meta.push('<span title="' + esc(e.license) + '">' + licOf(e) + '</span>');
     if (e.pushed_at) meta.push('<time datetime="' + esc(e.pushed_at) + '" data-ago="' + esc(e.pushed_at) + '">Updated ' + ago(e.pushed_at) + '</time>');
     return '<li class="dcard"><div class="dtop"><span class="kind">' + esc(kindOf(e)) + '</span><span class="vf ' + v[0] + '" title="Verification: ' + esc(e.verify || 'Listed') + '">' + v[1] + ' ' + esc(e.verify || 'Listed') + '</span></div>' +
-      '<h3><a class="dname" href="' + root + 'models/' + slug(e.name) + '/">' + esc(e.name) + '</a></h3><p class="org">' + esc(e.org || '') + '</p><p class="what">' + esc(e.what || '') + '</p><div class="dmeta">' + meta.join('') + '</div></li>';
+      '<div class="dchead">' + avatar(e) + '<div class="dtitle"><h3><a class="dname" href="' + root + 'models/' + slug(e.name) + '/">' + esc(e.name) + '</a></h3><p class="org">' + esc(e.org || '') + '</p></div></div><p class="what">' + esc(e.what || '') + '</p><div class="dmeta">' + meta.join('') + '</div></li>';
   }
   function refreshAgo() { [].forEach.call(document.querySelectorAll('#directory time[data-ago]'), function (t) { var s = ago(t.getAttribute('data-ago')); if (s) t.textContent = 'Updated ' + s; }); }
 

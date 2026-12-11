@@ -1221,6 +1221,7 @@ let ENTRIES = [], BYNAME = new Map(), SHOW = {}, LANDS = {}, catalogArea = () =>
 const LANDCOL = ['Y', 'g', 'S', 'w', 'L', 'O', 'T', 'P'];
 const ghRepo = u => { const m = /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)/i.exec(u || ''); return m ? [m[1], m[2].replace(/\.git$/, '')] : null; };
 const stars = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+const starBadge = n => `<span class="ghb" title="${n.toLocaleString('en-US')} GitHub stars"><span class="l"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Stars</span><span class="r">${stars(n)}</span></span>`;
 const landOf = e => LANDS[e.area] || {name: e.area || 'Unknown land', color: PAL.L};
 function pixelTile(seed, color) {
   const key = 'tile' + seed + color; if (cache.has(key)) return cache.get(key);
@@ -1247,14 +1248,14 @@ function openEntry(e) {
   $('dr-bar').style.background = L.color;
   $('dr-h').textContent = e.name;
   const pics = img.all.length ? img.all : [img.src];
-  const facts = [['Land', L.name + ' (' + (e.area || '') + ')'], ['Org', e.org], ['Kind', e.kind], ['License', e.license], ['Pricing', e.pricing], ['Stars', e.stars != null ? stars(e.stars) : ''], ['Checked', e.verify === 'Listed' ? 'from a community list, not opened' : e.verify]].filter(x => x[1]);
+  const facts = [['Land', L.name + ' (' + (e.area || '') + ')'], ['Org', e.org], ['Kind', e.kind], ['License', e.license], ['Pricing', e.pricing], ['Stars', e.stars != null ? {html: starBadge(e.stars)} : ''], ['Checked', e.verify === 'Listed' ? 'from a community list, not opened' : e.verify]].filter(x => x[1]);
   const slug = String(e.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
   $('dr-body').innerHTML = `<div class="carousel">${pics.map(p => `<img src="${esc(p)}" alt="${esc(e.name)} preview" loading="lazy"${img.px ? ' style="image-rendering:pixelated"' : ''}>`).join('')}</div>
     <p>${esc(e.what)}</p>
     ${sc && sc.use_case ? `<h3>Use case</h3><p>${esc(sc.use_case)}</p>` : ''}
     ${sc && sc.decision_shape ? `<p class="note">Decision shape: ${esc(typeof sc.decision_shape === 'string' ? sc.decision_shape : JSON.stringify(sc.decision_shape))}</p>` : ''}
     ${e.best_for ? `<p class="note">Best for: ${esc(e.best_for)}</p>` : ''}
-    <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v && v.html ? v.html : esc(v)}</dd>`).join('')}</dl>
     ${sc && sc.quickstart ? `<h3>Quickstart</h3>${codeBlock(String(sc.quickstart))}` : ''}
     ${sc && sc.agent_snippet ? `<h3>For your agent</h3>${codeBlock(String(sc.agent_snippet))}` : ''}
     <div class="dlinks"><a class="btn sm" href="${esc(safeUrl(e.url))}" rel="nofollow noopener" target="_blank">Official page</a>
@@ -1293,7 +1294,7 @@ function gallery() {
     .map(a => by(a).find(e => !seen.has(keyOf(e)))).filter(Boolean).sort((x, y) => (y.stars || 0) - (x.stars || 0));
   for (const e of rest) { if (out.length >= 24) break; add(e); }
   $('cards').innerHTML = out.map((e, i) => { const L = landOf(e), im = imageFor(e);
-    return `<button type="button" class="card" data-i="${i}"><span class="bar" style="background:${esc(L.color)}"><span>${esc(L.name)}</span><span>${e.stars ? esc(stars(e.stars)) + ' stars' : esc((e.kind || '').split(' ')[0])}</span></span>
+    return `<button type="button" class="card" data-i="${i}"><span class="bar" style="background:${esc(L.color)}"><span>${esc(L.name)}</span><span>${e.stars ? starBadge(e.stars) : esc((e.kind || '').split(' ')[0])}</span></span>
       <span class="img"><img src="${esc(im.src)}" alt="" loading="lazy" class="${im.px ? 'px' : ''}" data-fb="${esc(pixelTile(e.name, L.color))}"></span>
       <span class="body"><span class="nm">${esc(e.name)}</span><span class="what">${esc(e.what)}</span></span></button>`; }).join('');
   $('cards').querySelectorAll('img[data-fb]').forEach(im => im.addEventListener('error', () => { im.className = 'px'; im.src = im.dataset.fb; }, {once: true}));
@@ -1828,7 +1829,7 @@ function catalog(list) {
     const shown = rws.slice(0, limit);
     $('ccount').textContent = `${rws.length} of ${list.length} entries${rws.length > shown.length ? `, showing the top ${shown.length} by GitHub stars` : ''}`;
     $('ctable').innerHTML = '<thead><tr><th>Name</th><th>Org</th><th>Area</th><th>Stars</th><th>What it does</th></tr></thead><tbody>' +
-      shown.map(e => { const vi = VENDORS.findIndex(v => v.url === e.url); return `<tr><td data-l="Name">${vi >= 0 ? vlogo(vi) : ''}<a href="${esc(safeUrl(e.url))}" rel="nofollow noopener"${vi >= 0 ? ` data-vendor="${esc(KN[vi].full)}"` : ''}>${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? esc(stars(e.stars)) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`; }).join('') + '</tbody>';
+      shown.map(e => { const vi = VENDORS.findIndex(v => v.url === e.url); return `<tr><td data-l="Name">${vi >= 0 ? vlogo(vi) : ''}<a href="${esc(safeUrl(e.url))}" rel="nofollow noopener"${vi >= 0 ? ` data-vendor="${esc(KN[vi].full)}"` : ''}>${esc(e.name)}</a></td><td data-l="Org">${esc(e.org)}</td><td data-l="Area">${esc(areaOf(e))}</td><td class="n" data-l="Stars">${e.stars != null ? starBadge(e.stars) : ''}</td><td data-l="What">${esc(e.what)}${e.verify === 'Weakened' ? ' <span class="note">(one field unconfirmed)</span>' : ''}${e.verify === 'Listed' ? ' <span class="note">(from a community list)</span>' : ''}</td></tr>`; }).join('') + '</tbody>';
     more.hidden = rws.length <= shown.length;
   };
   const setArea = a => { area = counts[a] ? a : 'all'; limit = 100; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === area)); render(); };

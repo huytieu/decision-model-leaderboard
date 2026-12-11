@@ -13,7 +13,7 @@ NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quality import stats as quality_stats
-import shop, layout, listing
+import shop, layout, listing, directory
 import urllib.parse
 Q = quality_stats()
 QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
@@ -193,7 +193,7 @@ def main():
     for e in entries:
         s, path = slug(e['name']), f"models/{slug(e['name'])}/"
         peers = sorted([p for p in by_cat.get(e.get('area') or e.get('category'), []) if p is not e], key=lambda p: -(p.get('stars') or 0))[:8]
-        facts = ''.join(f"<tr><th>{esc(k.replace('_', ' '))}</th><td>{esc(e.get(k))}</td></tr>"
+        facts = ''.join(f"<tr><th>{esc(k.replace('_', ' '))}</th><td>{directory.star_badge(e[k]) if k == 'stars' else esc(e.get(k))}</td></tr>"
                         for k in ('org', 'kind', 'category', 'area', 'license', 'pricing', 'limits', 'best_for', 'stars', 'verify') if e.get(k))
         uses = ''.join(f'<li>{esc(u)}</li>' for u in e.get('use_cases') or [])
         body = (f"<h1>{esc(e['name'])}</h1><p class=lede>{esc(e.get('what'))}</p><table>{facts}</table>"

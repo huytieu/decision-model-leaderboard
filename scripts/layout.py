@@ -38,6 +38,16 @@ SETTINGS_BTN = ('<button type="button" class="btn sm icon" id="setbtn" aria-hasp
                 '<svg width="18" height="18" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 3h1v3H1zM2 2h1v5H2zM3 3h1v3H3zM5 2h1v1H5zM6 3h1v3H6zM5 6h1v1H5zM7 1h1v1H7zM8 2h1v5H8zM7 7h1v1H7z"/></svg></button>')
 
 
+def site_css_v():
+    """Short content hash so a changed site.css is fetched again instead of served from cache."""
+    import hashlib
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'assets', 'site.css')
+    try:
+        return hashlib.sha1(open(p, 'rb').read()).hexdigest()[:8]
+    except OSError:
+        return '0'
+
+
 def title(t):
     """One brand string in every title: strip any old suffix, add ' | decision.land'."""
     t = re.sub(r'\s*\|\s*(Decision Model Leaderboard|decision\.land)\s*$', '', str(t)).strip()
@@ -111,7 +121,7 @@ def doc_page(ttl, desc, path, body, ld=None, og='home.png', extra_head='', body_
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             + head_tags(title(ttl), desc, path, og, md_alt, kind, base)
             + f'<link rel="icon" href="{ICON}"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="{FONTS}">'
-            f'<link rel="stylesheet" href="{base}assets/shop.css"><link rel="stylesheet" href="{base}assets/site.css">{extra_head}{ldj}'
+            f'<link rel="stylesheet" href="{base}assets/shop.css"><link rel="stylesheet" href="{base}assets/site.css?v={site_css_v()}">{extra_head}{ldj}'
             f'<script src="{base}assets/track.js" defer></script></head><body>{header(base, active)}<main class="wrap">{body}</main>{footer(base)}{body_end}</body></html>')
 
 
@@ -140,7 +150,7 @@ def apply_shell(src, base=BASE, site=SITE):
         name = f'app.{hashlib.sha1(css.encode()).hexdigest()[:8]}.css'
         open(os.path.join(site, 'assets', name), 'w').write(css)
         src = src.replace(f'<style>{st}</style>', '\x00SPLIT', 1)
-        links = f'<link rel="stylesheet" href="{base}assets/{name}"><link rel="stylesheet" href="{base}assets/site.css">'
+        links = f'<link rel="stylesheet" href="{base}assets/{name}"><link rel="stylesheet" href="{base}assets/site.css?v={site_css_v()}">'
     sc = max(re.findall(r'<script>(.*?)</script>', src, re.S), key=len, default='')
     if len(sc) > 5000:
         name = f'app.{hashlib.sha1(sc.encode()).hexdigest()[:8]}.js'

@@ -24,3 +24,9 @@ main.wrap{padding-top:20px}
 /* entry profile: claim or edit */
 .claim{border-top:2px solid var(--L,#c9cde0);margin-top:24px;padding-top:12px;font-size:14px}
 .claim h2{margin:0 0 6px;font-size:13px}
+
+/* GitHub-style star badge, used everywhere a star count shows */
+.ghb{display:inline-flex;align-items:stretch;font:600 11px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;border:1px solid #d1d9e0;border-radius:3px;overflow:hidden;white-space:nowrap;vertical-align:middle;color:#1f2328;text-decoration:none}
+.ghb>span{display:inline-flex;align-items:center;gap:4px;padding:3px 6px}
+.ghb .l{background:linear-gradient(#fcfcfc,#eee)}
+.ghb .r{background:#fff;border-left:1px solid #d1d9e0}

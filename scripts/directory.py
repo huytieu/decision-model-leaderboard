@@ -56,6 +56,26 @@ def ago(date, today):
     return f'{y} year{"s" if y != 1 else ""} ago'
 
 
+GH_OWNER = re.compile(r'^https?://github\.com/([A-Za-z0-9-]+)')
+
+
+def avatar(e):
+    """Owner avatar from GitHub, over a letter badge that shows when there is no GitHub link or the image fails."""
+    letter = esc(((e.get('org') or e.get('name') or '?').strip()[:1] or '?').upper())
+    m = GH_OWNER.match(e.get('url') or '')
+    img = (f'<img src="https://github.com/{esc(m.group(1))}.png?size=80" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">'
+           if m else '')
+    return f'<span class="dav" aria-hidden="true">{letter}{img}</span>'
+
+
+GH_MARK = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
+
+
+def star_badge(n):
+    """GitHub-style two-part star badge: [mark Stars | 188.4k]."""
+    return f'<span class="ghb" title="{n:,} GitHub stars"><span class="l">{GH_MARK}Stars</span><span class="r">{short_stars(n)}</span></span>'
+
+
 def card(e, today, sponsored=False):
     k = kind_label(e)
     vcls, vico = VERIFY.get(e.get('verify'), VERIFY['Listed'])
@@ -64,14 +84,14 @@ def card(e, today, sponsored=False):
     area = e.get('area') or 'Other'
     meta = [f'<a class="chip" href="area/{slug(area)}/">{esc(area)}</a>']
     if e.get('stars'):
-        meta.append(f'<span title="GitHub stars">&#9733; {short_stars(e["stars"])}</span>')
+        meta.append(star_badge(e["stars"]))
     if lic_label(e):
         meta.append(f'<span title="{esc(e.get("license"))}">{lic_label(e)}</span>')
     if e.get('pushed_at'):
         meta.append(f'<time datetime="{esc(e["pushed_at"])}" data-ago="{esc(e["pushed_at"])}">Updated {ago(e["pushed_at"], today)}</time>')
     flag = '<span class="spon">Sponsored</span>' if sponsored else f'<span class="vf {vcls}" title="Verification: {esc(e.get("verify") or "Listed")}">{vico} {esc(e.get("verify") or "Listed")}</span>'
     return (f'<li class="dcard{" is-spon" if sponsored else ""}"><div class="dtop"><span class="kind">{esc(k)}</span>{flag}</div>'
-            f'<h3><a class="dname" href="{esc(href)}"{ext}>{esc(e["name"])}</a></h3><p class="org">{esc(e.get("org") or "")}</p>'
+            f'<div class="dchead">{avatar(e)}<div class="dtitle"><h3><a class="dname" href="{esc(href)}"{ext}>{esc(e["name"])}</a></h3><p class="org">{esc(e.get("org") or "")}</p></div></div>'
             f'<p class="what">{esc(e.get("what") or "")}</p><div class="dmeta">{"".join(meta)}</div></li>')
 
 
@@ -123,8 +143,8 @@ def section(entries, areas, today=None, version=''):
     if fresh:
         nrow = f'<ul class="dgrid dsmall">{"".join(card(e, today) for e in fresh)}</ul>'
     else:
-        nrow = (f'<p class="dnone">No new listings this week. A free listing is reviewed within 7 days; <a href="list/#fast">Fast-track (${FASTTRACK_PRICE})</a> '
-                f'goes live within 48 hours with a slot here.</p>')
+        nrow = ('<p class="dnone">No new listings this week. Add yours: open a pull request that adds one entry to '
+                '<code>data/entries.json</code>. <a href="list/">How to add a project</a></p>')
     kinds = {k: 0 for k in KIND_ORDER}
     for e in entries:
         kinds[kind_label(e)] += 1
