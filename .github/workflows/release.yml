@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths: ['package.json', 'packages/*/package.json']
   workflow_dispatch:
+    inputs:
+      provenance: { description: 'Attach provenance (turn off if the Sigstore log is down)', type: boolean, default: true }
 permissions:
   contents: read
   id-token: write
@@ -18,6 +20,7 @@ jobs:
         with: { node-version: '22', registry-url: 'https://registry.npmjs.org' }
       - run: npm install -g npm@11.6.2
       - name: Publish new versions
+        env: { PROVENANCE: "${{ github.event_name != 'workflow_dispatch' || inputs.provenance }}" }
         run: |
           set -e
           for dir in . packages/yolo-merge; do
@@ -25,5 +28,5 @@ jobs:
             ver=$(node -p "require('./$dir/package.json').version")
             if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver already on npm"; continue; fi
             echo "publishing $name@$ver"
-            (cd "$dir" && npm publish --provenance --access public)
+            (cd "$dir" && npm publish --provenance=${PROVENANCE:-true} --access public)
           done
