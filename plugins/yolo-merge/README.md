@@ -1,4 +1,4 @@
-# yolo-merge (v0.2.3)
+# yolo-merge (v0.3.0)
 
 YOLO or no YOLO? Run /yolo on a branch. Claude reads the diff and answers a fixed set of reviewer questions with probabilities. It prints one panel with the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it reads those lines first.
 

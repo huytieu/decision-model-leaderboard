@@ -5,6 +5,8 @@ const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 const { loadRepoConfig } = require('./lib/rules.js');
+const { parseLearned, applyLearned, LEARNED_FILE } = require('./lib/learned.js');
+const { postConversation } = require('./lib/comment.js');
 
 const CHECK_NAME = 'yolo-merge';
 const PR_ACTIONS = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review']);
@@ -60,11 +62,16 @@ async function reviewAndReport(call, { repo, number, title, body, sha, isPrivate
       return f && f.content ? Buffer.from(f.content, f.encoding || 'base64').toString('utf8') : null;
     });
     if (error) console.log(`config ignored ${repo}#${number}: ${error}`);
-    const result = await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl });
+    const getText = async n => { const f = await call('GET', `/repos/${repo}/contents/${n}?ref=${sha}`); return f && f.content ? Buffer.from(f.content, f.encoding || 'base64').toString('utf8') : null; };
+    const learned = parseLearned(await getText(LEARNED_FILE).catch(() => null));
+    const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl }), files, learned);
     const out = render(result, { repo, number });
     const annotations = out.annotations;
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: out.conclusion, completed_at: new Date().toISOString(), output: { title: out.title, summary: out.summary, annotations: annotations.slice(0, 50) } });
-    return { repo, number, conclusion: out.conclusion };
+    // Conversation output is best effort: installs without pull_requests: write still get the check.
+    const convo = await postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff: learned.handoff })
+      .catch(e => ({ error: String(e.message).slice(0, 120) }));
+    return { repo, number, conclusion: out.conclusion, convo };
   } catch (e) {
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The decision model call failed. Push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
     throw e;

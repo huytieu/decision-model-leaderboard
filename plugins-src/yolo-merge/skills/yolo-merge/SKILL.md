@@ -11,6 +11,20 @@ You act as a strict merge gate. Answer fixed reviewer questions about the diff w
 
 Use git to find the merge base of this branch with its default base branch (main or master), unless the user named another base. Read the list of changed files, then the full diff against that merge base, with uncommitted changes included. Where a hunk is unclear, read the few lines around it.
 
+## 1b. Load this repo's rules
+
+If `.yolo-merge.md` exists at the repo root, read it. It holds rules this repo learned from its own history, one per line:
+
+```
+handoff: claude
+- deep: src/billing/**      # reverted twice: a1b2c3d, e4f5a6b
+- block: db/migrations/**
+- skim: docs/**
+- ignore: injection in test/**    # false alarm, 2026-12-11
+```
+
+A path rule sets the lowest verdict when the diff touches that path. It never lowers a verdict. An ignore rule drops that bug type in that path. If the file does not exist, go to step 5 after the panel and offer to create it.
+
 ## 2. Answer the questions
 
 Give each answer as a probability from 0 to 1. Score only what the added and changed lines show. Ignore renames, moves and formatting.
@@ -68,3 +82,13 @@ Verdict lines: `✓ YOLO · merge it`, `~ YOLO after a skim`, `✗ NO YOLO · re
 4. **Tests needed at 0.6 or higher** and no test file in the diff: propose the missing test.
 
 A probability tells you where to look. Read the code before you call something a bug.
+
+## 5. Learn this repo
+
+The rules file makes the next verdict fit this repo. Keep it short: 40 rules at most, each with its evidence after `#`.
+
+1. **No rules file yet:** read the last 500 commits of the default branch with git. Find reverts and fix commits ("revert", "fix", "hotfix", "regression"). For each, note the paths the original change touched. A path seen in two or more reverts or fixes becomes a `deep` rule; one with data loss or an outage in the message becomes `block`. Cite the commit hashes.
+2. **After step 4:** a hotspot you confirmed as a real bug strengthens its path rule. A hotspot you ruled out, twice for the same bug type and path, becomes an `ignore` rule.
+3. **Rules that no change matched in 90 days of history:** propose removing them.
+
+Show the proposed changes to `.yolo-merge.md` as a diff and write them only when the user agrees. The team commits the file, so everyone, and the yolo-merge GitHub check, reads the same rules.

@@ -290,3 +290,26 @@ test('public PR with only an OpenRouter key routes to OpenRouter', () => {
   assert.strictEqual(routeModel({ private: false }, { OPENROUTER_API_KEY: 'x' }).via, 'openrouter');
   assert.strictEqual(routeModel({ private: false }, { SUBQ_API_KEY: 'y', OPENROUTER_API_KEY: 'x' }).via, 'subq');
 });
+
+test('learned rules raise the verdict floor and drop ignored hotspots', () => {
+  const { parseLearned, applyLearned } = require('../pr-review/lib/learned.js');
+  const L = parseLearned('handoff: claude\n- deep: src/billing/**  # reverted a1b2\n- ignore: injection in test/**\nprose line ignored');
+  assert.equal(L.handoff, 'claude');
+  const r = applyLearned({ verdict: { label: 'light_review', p: 0.6, dist: { deep_review: 0.2 } }, hotspots: [{ file: 'test/a.js', bug_type: 'injection' }, { file: 'src/x.js', bug_type: 'injection' }] },
+    [{ filename: 'src/billing/pay.ts' }], L);
+  assert.equal(r.verdict.label, 'deep_review');
+  assert.equal(r.hotspots.length, 1);
+  const lower = applyLearned({ verdict: { label: 'block', p: 0.9, dist: {} }, hotspots: [] }, [{ filename: 'docs/a.md' }], parseLearned('- skim: docs/**'));
+  assert.equal(lower.verdict.label, 'block');
+});
+
+test('summary comment carries marker, agent prompt and optional handoff tag; inline only on touched lines', () => {
+  const { summaryComment, inlineComments, MARKER } = require('../pr-review/lib/comment.js');
+  const result = { verdict: { label: 'block', p: 0.9, dist: { block: 0.9 } }, areas: [{ area: 'auth/permissions', p: 0.95, file: 'a.js' }], hotspots: [{ file: 'a.js', start: 2, end: 9, bug_type: 'missing_authz_check', p: 0.8, skill: '/security-review' }], tests_needed: 0.7, latency_ms: 400, model: 'm' };
+  const plain = summaryComment(result, { repo: 'o/r', number: 4 });
+  assert.ok(plain.startsWith(MARKER) && plain.includes('Prompt for a coding agent') && !plain.includes('@claude'));
+  assert.ok(summaryComment(result, { repo: 'o/r', number: 4, handoff: 'claude' }).includes('\n@claude yolo-merge flagged PR #4'));
+  const inl = inlineComments(result, [{ filename: 'a.js', patch: '@@ -1,2 +1,4 @@\n ctx\n+add2\n+add3\n ctx4' }]);
+  assert.deepEqual(inl.map(c => c.line), [3]);
+  assert.equal(inlineComments(result, [{ filename: 'b.js', patch: '@@ -1 +1 @@\n+x' }]).length, 0);
+});

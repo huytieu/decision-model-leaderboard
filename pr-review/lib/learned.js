@@ -1,0 +1,65 @@
+'use strict';
+// Per-repo learned rules: .yolo-merge.md at the repo root, written by the yolo-merge skill and edited by the team.
+//
+//   handoff: claude                       # claude | codex | none (who to tag on NO YOLO)
+//   - deep: src/billing/**                # reverted twice: a1b2c3d, e4f5a6b
+//   - block: db/migrations/**             # verdict floor when these paths change
+//   - skim: docs/**
+//   - ignore: injection in test/**        # false alarm, confirmed 2026-12-11
+//
+// Only lines that match these shapes count; everything else is prose for humans.
+const LEVELS = ['yolo_merge', 'light_review', 'deep_review', 'block'];
+const ALIAS = { yolo: 'yolo_merge', skim: 'light_review', light: 'light_review', deep: 'deep_review', block: 'block' };
+const LEARNED_FILE = '.yolo-merge.md';
+const MAX_RULES = 40;
+
+function globRe(glob) {
+  const g = String(glob).trim().replace(/^\.?\//, '');
+  let re = '';
+  for (let i = 0; i < g.length; i++) {
+    const c = g[i];
+    if (c === '*' && g[i + 1] === '*') { re += '.*'; i++; if (g[i + 1] === '/') i++; }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp('^' + re + (g.endsWith('/') ? '.*' : '(/.*)?') + '$');
+}
+
+function parseLearned(text) {
+  const out = { handoff: null, floors: [], ignores: [] };
+  if (!text) return out;
+  for (const raw of String(text).split('\n')) {
+    const line = raw.replace(/\s+#.*$/, '').trim();
+    let m = line.match(/^handoff:\s*([a-z-]+)$/i);
+    if (m) { const h = m[1].toLowerCase(); out.handoff = ['claude', 'codex'].includes(h) ? h : null; continue; }
+    m = line.match(/^[-*]\s*(yolo|skim|light|deep|block):\s*(\S+)$/i);
+    if (m && out.floors.length + out.ignores.length < MAX_RULES) { out.floors.push({ level: ALIAS[m[1].toLowerCase()], glob: m[2], re: globRe(m[2]), note: (raw.match(/#\s*(.*)$/) || [])[1] || '' }); continue; }
+    m = line.match(/^[-*]\s*ignore:\s*([a-z_ ]+?)\s+in\s+(\S+)$/i);
+    if (m && out.floors.length + out.ignores.length < MAX_RULES) out.ignores.push({ bug: m[1].trim().toLowerCase().replace(/\s+/g, '_'), glob: m[2], re: globRe(m[2]) });
+  }
+  return out;
+}
+
+// Raise the verdict to a path floor and drop hotspots the team marked as false alarms. Never lowers a verdict.
+function applyLearned(result, files, learned) {
+  if (!learned || (!learned.floors.length && !learned.ignores.length)) return result;
+  const names = (files || []).map(f => f.filename);
+  const applied = [];
+  let label = result.verdict.label;
+  for (const r of learned.floors) {
+    const hit = names.find(n => r.re.test(n));
+    if (!hit) continue;
+    if (LEVELS.indexOf(r.level) > LEVELS.indexOf(label)) label = r.level;
+    applied.push(`${r.level.replace('_', ' ')} for ${r.glob} (${hit})${r.note ? ': ' + r.note : ''}`);
+  }
+  const hotspots = (result.hotspots || []).filter(h => {
+    const ig = learned.ignores.find(r => r.bug === h.bug_type && r.re.test(h.file));
+    if (ig) applied.push(`ignored ${h.bug_type} in ${h.file} (${ig.glob})`);
+    return !ig;
+  });
+  const verdict = label === result.verdict.label ? result.verdict : { ...result.verdict, label, p: Math.max(result.verdict.p, (result.verdict.dist || {})[label] || 0), floor: true };
+  return { ...result, verdict, hotspots, learned: applied };
+}
+
+module.exports = { parseLearned, applyLearned, globRe, LEARNED_FILE };
