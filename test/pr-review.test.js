@@ -67,10 +67,11 @@ test('conclusion mapping', () => {
 
 const base = { latency_ms: 2100, cost_usd: 0.00004, model: 'subq-snap-1.3', hunks_scanned: 2, areas: [{ area: 'auth/permissions', p: 0.9, file: 'src/auth/login.js' }, { area: 'UI', p: 0.05, file: null }], tests_needed: 0.7 };
 
-test('render NO-GO', () => {
+test('render NO YOLO', () => {
   const out = render({ ...base, verdict: { label: 'deep_review', p: 0.78, dist: { yolo_merge: 0.02, light_review: 0.1, deep_review: 0.78, block: 0.1 } }, hotspots: [{ file: 'src/auth/login.js', lines: '1-6', start: 1, end: 6, bug_type: 'injection', p: 0.8, skill: '/security-review' }] }, { repo: 'a/b', number: 7 });
   assert.strictEqual(out.conclusion, 'failure');
-  assert.strictEqual(out.title, 'NO YOLO · read it line by line');
+  assert.strictEqual(out.title, 'NO YOLO · read it line by line · auth/permissions 90%, 1 hotspot, no tests');
+  assert.match(out.summary, /### Why NO YOLO\n- auth\/permissions risk 90% in src\/auth\/login.js\n- injection at src\/auth\/login.js:1 \(80%\)\n- tests likely needed \(70%\)/);
   assert.match(out.summary, /skill: \/security-review {2}files: src\/auth\/login.js:L1-L6/);
   assert.match(out.summary, /```json/);
   assert.match(out.summary, /Investigate PR #7 in a\/b/);
@@ -82,7 +83,7 @@ test('render NO-GO', () => {
   assert.strictEqual(json.hotspots[0].skill, '/security-review');
 });
 
-test('render GO', () => {
+test('render YOLO', () => {
   const out = render({ ...base, areas: [], tests_needed: 0.1, verdict: { label: 'yolo_merge', p: 0.9, dist: { yolo_merge: 0.9, light_review: 0.1, deep_review: 0, block: 0 } }, hotspots: [] });
   assert.strictEqual(out.conclusion, 'success');
   assert.strictEqual(out.title, 'YOLO · merge it');

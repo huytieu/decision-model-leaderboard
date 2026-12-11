@@ -14,10 +14,34 @@ const bar = p => { const n = Math.max(0, Math.min(10, Math.round(p * 10))); retu
 const pct = p => Math.round(p * 100) + '%';
 const BUG_LABEL = s => s.replace(/_/g, ' ');
 
+// Why the verdict: top risky areas, top hotspots, missing tests. Shared by the check title, the summary and the terminal panel.
+function reasons(result) {
+  const { verdict, areas = [], hotspots = [], tests_needed = 0 } = result;
+  const no = verdict.label === 'deep_review' || verdict.label === 'block';
+  const risky = areas.filter(a => a.p >= 0.5).slice(0, 3);
+  const spots = hotspots.slice(0, 3);
+  const why = [];
+  for (const a of risky) why.push(`${a.area} risk ${pct(a.p)}${a.file ? ' in ' + a.file : ''}`);
+  for (const h of spots) why.push(`${BUG_LABEL(h.bug_type)} at ${h.file}:${h.start} (${pct(h.p)})`);
+  if (tests_needed >= 0.6) why.push(`tests likely needed (${pct(tests_needed)})`);
+  // Check title: every risky area with its score, then the hotspot count and missing tests.
+  const parts = risky.map(a => `${a.area} ${pct(a.p)}`);
+  if (spots.length) parts.push(`${hotspots.length} hotspot${hotspots.length > 1 ? 's' : ''}`);
+  if (tests_needed >= 0.6) parts.push('no tests');
+  const short = no ? parts.join(', ') : (verdict.label === 'light_review' && risky[0] && risky[0].file ? `skim ${risky[0].file}` : '');
+  return { no, why, short };
+}
+
 function render(result, { repo, number } = {}) {
   const { verdict, areas, hotspots, tests_needed } = result;
   const c = conclusionFor(verdict.label);
+  const R = reasons(result);
   const L = [];
+  if (R.why.length) {
+    L.push(R.no ? '### Why NO YOLO' : '### Worth a look');
+    for (const w of R.why) L.push(`- ${w}`);
+    L.push('');
+  }
   const order = ['yolo_merge', 'light_review', 'deep_review', 'block'];
   L.push('| ' + order.map(k => k.replace('_', ' ')).join(' | ') + ' |');
   L.push('|' + order.map(() => '---').join('|') + '|');
@@ -64,7 +88,7 @@ function render(result, { repo, number } = {}) {
   L.push(`Investigate ${where}. Start with ${start}. Check each spot for the named defect, confirm or rule it out, and report file:line evidence.${tests_needed >= 0.5 ? ' Add tests for the changed behavior.' : ''}`);
   L.push('```');
   L.push('');
-  L.push(`[decision.land / pr-review](${FOOTER})`);
+  L.push(`[yolo-merge by decision.land](${FOOTER})`);
 
   const annotations = hotspots.slice(0, 50).map(h => ({
     path: h.file, start_line: h.start, end_line: Math.max(h.start, h.end),
@@ -72,7 +96,7 @@ function render(result, { repo, number } = {}) {
     title: `${BUG_LABEL(h.bug_type)} · ${pct(h.p)}`,
     message: `A decision model rates ${BUG_LABEL(h.bug_type)} as the likeliest defect in these lines (${pct(h.p)}). Suggested skill: ${h.skill}.`,
   }));
-  return { title: c.title, summary: L.join('\n'), conclusion: c.conclusion, annotations };
+  return { title: R.short ? `${c.title} · ${R.short}`.slice(0, 200) : c.title, summary: L.join('\n'), conclusion: c.conclusion, annotations };
 }
 
-module.exports = { render, conclusionFor, bar, FOOTER };
+module.exports = { render, reasons, conclusionFor, bar, FOOTER };

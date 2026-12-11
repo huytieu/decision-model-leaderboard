@@ -33,7 +33,6 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const v = `${HEAD[r.verdict.label]}  ${(r.verdict.p * 100).toFixed(0)}%`;
   L.push(dim('│ ') + bold(go ? green(v) : red(v)));
   const dist = r.verdict.dist || {};
-  L.push(dim('│ ') + Object.keys(LABEL).map(k => `${k === r.verdict.label ? bold(LABEL[k]) : dim(LABEL[k])} ${(dist[k] || 0).toFixed(2)}`).join(dim('  ·  ')));
   L.push(dim('│'));
 
   const areas = (r.areas || []).filter(a => a.p >= areaMin);
@@ -57,6 +56,8 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
     L.push(dim('│'));
     L.push(dim('│ ') + bold('Next') + `  run ${h.skill} on ${h.file}:${h.lines}`);
   }
+  L.push(dim('│'));
+  L.push(dim('│ ') + dim(Object.keys(LABEL).map(k => `${LABEL[k]} ${(dist[k] || 0).toFixed(2)}`).join('  ·  ')));
   L.push(dim('╰─ ') + meta);
   return L.join('\n');
 }
