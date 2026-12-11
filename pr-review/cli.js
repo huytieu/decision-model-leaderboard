@@ -15,7 +15,7 @@ const flagVal = n => { const i = args.indexOf('--' + n); return i < 0 ? null : a
 const packsFlag = flagVal('packs');
 const packs = packsFlag ? packsFlag.split(',').map(s => s.trim()).filter(Boolean) : undefined;
 const pos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--packs');
-const sh = (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64e6 }).trim();
+const sh = (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 // Split a unified diff into [{filename, patch}].
 function splitDiff(diff) {

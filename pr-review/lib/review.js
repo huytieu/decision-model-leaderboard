@@ -189,11 +189,14 @@ function choiceDist(a, labels) {
 const argmax = dist => Object.entries(dist).sort((a, b) => b[1] - a[1])[0] || ['', 0];
 
 function topFileFor(areaKey, files) {
+  // Point at production code: tests, scripts and docs only when nothing else matches.
+  const { NON_PROD } = require('./rules.js');
+  const size = f => (f.additions || 0) + (f.deletions || 0) || (f.patch ? f.patch.split('\n').length : 0);
+  const all = [...(files || [])].sort((a, b) => size(b) - size(a));
+  const prod = all.filter(f => !NON_PROD.test(f.filename));
   const re = AREAS[areaKey].re;
-  const hit = (files || []).filter(f => re.test(f.filename)).sort((a, b) => ((b.additions || 0) + (b.deletions || 0)) - ((a.additions || 0) + (a.deletions || 0)))[0];
-  if (hit) return hit.filename;
-  const big = [...(files || [])].sort((a, b) => ((b.additions || 0) + (b.deletions || 0)) - ((a.additions || 0) + (a.deletions || 0)))[0];
-  return big ? big.filename : null;
+  const pick = prod.find(f => re.test(f.filename)) || prod[0] || all.find(f => re.test(f.filename)) || all[0];
+  return pick ? pick.filename : null;
 }
 
 async function runLimited(tasks, limit) {
