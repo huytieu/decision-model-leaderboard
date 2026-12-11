@@ -10,6 +10,26 @@ const { tui } = require('./lib/tui.js');
 const { loadRepoConfig } = require('./lib/rules.js');
 
 const args = process.argv.slice(2);
+if (args.includes('--help') || args.includes('-h')) {
+  console.log(`yolo-merge: YOLO or no YOLO? A decision model reads your diff and returns the verdict,
+risk by area and likely bug types, with the file and line to read first.
+
+  npx -y yolo-merge                  this branch vs its base (uncommitted changes included)
+  npx -y yolo-merge main             this branch vs main
+  npx -y yolo-merge owner/repo#123   a public GitHub PR (needs gh)
+  --json | --markdown                machine output
+
+Needs OPENROUTER_API_KEY (create one at https://openrouter.ai/keys). Your diff goes to
+OpenRouter under your key; nothing goes to decision.land. About $0.0002 per PR.
+No key? In Claude Code, add yolo-merge from the Claude plugin directory and type /yolo.
+GitHub check on every PR: https://decision.land/pr/`);
+  process.exit(0);
+}
+const KEY_HELP = `yolo-merge needs an OpenRouter key (about $0.0002 per PR):
+  1. Create one at https://openrouter.ai/keys
+  2. export OPENROUTER_API_KEY=<your key>
+  3. npx -y yolo-merge
+No key? In Claude Code, add yolo-merge from the Claude plugin directory and type /yolo.`;
 const json = args.includes('--json');
 const flagVal = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1] || null; };
 const packsFlag = flagVal('packs');
@@ -38,7 +58,12 @@ async function local(base) {
   const files = splitDiff(sh('git', ['diff', '--unified=3', base])).slice(0, 300);
   if (!files.length) throw new Error('no changes against ' + base.slice(0, 12));
   let title = '';
-  try { title = sh('git', ['log', '-1', '--format=%s']); } catch { /* none */ }
+  // Title: branch commits since base, else the branch name (never the base's last commit).
+  let branch = '';
+  try { branch = sh('git', ['rev-parse', '--abbrev-ref', 'HEAD']); } catch { /* detached */ }
+  try { title = sh('git', ['log', '--format=%s', `${base}..HEAD`]).split('\n').filter(Boolean).pop() || ''; } catch { /* none */ }
+  const dirty = (() => { try { return !!sh('git', ['status', '--porcelain']); } catch { return false; } })();
+  if (!title) title = `${branch || 'working tree'}${dirty ? ' (uncommitted changes)' : ''}`;
   const repo = path.basename(process.cwd());
   // Local code is treated as private: it goes only to an OpenRouter decision model on the caller's own key.
   let top = process.cwd();
@@ -71,4 +96,4 @@ async function remote(spec) {
     return console.log(`${out.title}\n\n${out.summary}`);
   }
   console.log(tui(r.result, { repo: r.repo, number: r.number, title: r.title }));
-})().catch(e => { console.error('failed: ' + String(e.message).replace(/Bearer \S+/g, 'Bearer ***').slice(0, 300)); process.exit(1); });
+})().catch(e => { if (/OPENROUTER_API_KEY is not set/.test(e.message)) { console.error(KEY_HELP); process.exit(2); } console.error('failed: ' + String(e.message).replace(/Bearer \S+/g, 'Bearer ***').slice(0, 300)); process.exit(1); });
