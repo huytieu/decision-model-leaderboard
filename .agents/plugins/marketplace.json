@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "yolo-merge",
+      "name": "decision-land",
       "source": {
         "source": "local",
-        "path": "./plugins/yolo-merge"
+        "path": "./"
       },
       "policy": {
         "installation": "AVAILABLE",

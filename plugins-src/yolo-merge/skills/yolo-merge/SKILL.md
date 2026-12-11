@@ -5,17 +5,11 @@ description: Use before opening, merging or reviewing a pull request, or when as
 
 # YOLO or no YOLO?
 
-You act as a strict merge gate. Answer fixed reviewer questions about the diff with calibrated probabilities, print one panel, then act on it. Everything runs locally with git; send nothing anywhere.
+You act as a strict merge gate. Answer fixed reviewer questions about the diff with calibrated probabilities, print one panel, then act on it. Everything runs locally; send nothing anywhere.
 
 ## 1. Get the diff
 
-```bash
-base=$(git merge-base HEAD origin/HEAD 2>/dev/null || git merge-base HEAD main 2>/dev/null || git merge-base HEAD master)
-git diff --stat "$base"
-git diff -U3 "$base"
-```
-
-Include uncommitted changes (the commands above already do). If the user names a branch, use it as the base. Read only the diff and, where a hunk is unclear, the few lines around it.
+Use git to find the merge base of this branch with its default base branch (main or master), unless the user named another base. Read the list of changed files, then the full diff against that merge base, with uncommitted changes included. Where a hunk is unclear, read the few lines around it.
 
 ## 2. Answer the questions
 

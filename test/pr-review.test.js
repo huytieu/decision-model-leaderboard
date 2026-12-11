@@ -282,7 +282,7 @@ test('plugins/yolo-merge matches the root skill and command, with no MCP server 
   assert.ok(!fs.existsSync(path.join(P, '.mcp.json')));
   assert.ok(!fs.existsSync(path.join(P, 'skills', 'decision-models')));
   const all = fs.readdirSync(path.join(P, 'skills', 'yolo-merge')).map(f => fs.readFileSync(path.join(P, 'skills', 'yolo-merge', f), 'utf8')).join('') + fs.readFileSync(path.join(P, 'commands', 'yolo.md'), 'utf8');
-  assert.ok(!/mcp add|GitHub App|free for|npx|curl |https?:\/\/(?!decision\.land\/(pr|privacy)|github\.com)/i.test(all), 'directory plugin: no package, network call or promotion in plugin text');
+  assert.ok(!/mcp add|GitHub App|free for|npx|npm|curl |https?:\/\/|www\.|\.(com|land|ai)\b|\$[A-Z_]{3,}|```bash/i.test(all + fs.readFileSync(path.join(P, 'README.md'), 'utf8')), 'directory plugin: no commands, variables or web addresses in plugin text');
 });
 
 test('public PR with only an OpenRouter key routes to OpenRouter', () => {
