@@ -56,7 +56,7 @@ The command runs `npx -y yolo-merge` (npm package `yolo-merge`, MIT). It needs `
 
 grafana/grafana#134997 ("Authz: Honor existing alerting config permissions") was merged on 2026-10-16 and reverted in grafana/grafana#135224. yolo-merge returns NO YOLO, with auth/permissions at 1.00, in about half a second, for $0.0002.
 
-Replay on 200 merged public PRs from 25 large repos (100 later reverted or fixed, 100 clean), default model Gemini Decision 1:
+Replay on 200 merged public PRs from 17 large open-source repos (100 later reverted or fixed, 100 clean), default model Gemini Decision 1:
 
 | | Reverted PRs | Clean PRs |
 |---|---|---|
