@@ -273,3 +273,10 @@ test('experimental rules are off by default and tests/scripts skip production ru
   assert.ok(!appliesTo(cfg, 'scripts/release.py'));
   assert.ok(appliesTo(secret, 'tests/db.test.ts')); // a leaked key in a test is still leaked
 });
+
+test('plugins/decision-land matches the root skills, command and manifests (run scripts/sync_plugin.py)', () => {
+  const fs = require('fs'), path = require('path');
+  const R = path.join(__dirname, '..'), P = path.join(R, 'plugins', 'decision-land');
+  for (const f of ['skills/yolo-merge/SKILL.md', 'skills/decision-models/SKILL.md', 'commands/yolo.md', '.claude-plugin/plugin.json', '.codex-plugin/plugin.json', '.mcp.json'])
+    assert.strictEqual(fs.readFileSync(path.join(P, f), 'utf8'), fs.readFileSync(path.join(R, f), 'utf8'), f);
+});
