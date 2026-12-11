@@ -132,7 +132,7 @@ function hunkQuestions(hunks) {
 
 // Rule pack questions: one yes/no (noul) question per (hunk, rule), batched into several parallel requests.
 function ruleQuestion(rule, h, i) {
-  return { type: 'noul', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}) and only at its changed lines (those starting with + or -). ${rule.question} Answer yes only if the changed lines show it.` };
+  return { type: 'noul', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}) and only at the lines it adds (those starting with +). Ignore lines that only rename, move or reformat existing code. ${rule.question} Answer yes only if the added lines clearly show it and a senior reviewer would leave a comment about it.` };
 }
 function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env)) {
   const pairs = [];
@@ -211,7 +211,7 @@ async function reviewPR(pr, opts = {}) {
   const files = pr.files || [];
   const hunks = parseHunks(files).sort((a, b) => b.size - a.size).slice(0, MAX_HUNKS);
 
-  const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs });
+  const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
   const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
   const calls = [callModel(route, prState(pr), prQuestions(), { fetchImpl, env })];
   if (hunks.length) calls.push(callModel(route, hunkState(hunks), hunkQuestions(hunks), { fetchImpl, env }));

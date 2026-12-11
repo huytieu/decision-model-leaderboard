@@ -24,7 +24,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/config",
-      "skill": "read it from env or config"
+      "skill": "read it from env or config",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-unpinned-version",
@@ -34,7 +36,9 @@
       "severity": "medium",
       "applies_to": "(package\\.json|requirements[\\w.-]*\\.txt|pyproject\\.toml|Pipfile|Gemfile|go\\.mod|Cargo\\.toml|pom\\.xml|build\\.gradle(\\.kts)?)$",
       "source": "https://12factor.net/dependencies",
-      "skill": "pin the exact version and commit the lockfile"
+      "skill": "pin the exact version and commit the lockfile",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-undeclared-dependency",
@@ -44,7 +48,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/dependencies",
-      "skill": "add it to the manifest with a pinned version"
+      "skill": "add it to the manifest with a pinned version",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-backing-service-literal",
@@ -54,7 +60,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/backing-services",
-      "skill": "take the connection URL from config"
+      "skill": "take the connection URL from config",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-local-state",
@@ -64,7 +72,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/processes",
-      "skill": "move the state to a backing service such as a database or cache"
+      "skill": "move the state to a backing service such as a database or cache",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-log-to-file",
@@ -74,7 +84,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/logs",
-      "skill": "log to stdout and let the platform collect it"
+      "skill": "log to stdout and let the platform collect it",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-no-timeout-shutdown",
@@ -84,7 +96,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/disposability",
-      "skill": "add a timeout and handle SIGTERM or cancellation"
+      "skill": "add a timeout and handle SIGTERM or cancellation",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-env-branching",
@@ -94,7 +108,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/dev-prod-parity",
-      "skill": "replace the branch with a config value"
+      "skill": "replace the branch with a config value",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "tf-admin-in-request",
@@ -104,7 +120,10 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://12factor.net/admin-processes",
-      "skill": "move it to a separate one-off command or release step"
+      "skill": "move it to a separate one-off command or release step",
+      "skip_non_prod": true,
+      "status": "experimental"
     }
-  ]
+  ],
+  "natural_check": "2026-12-11: 42 flags on 150 real public PRs judged by a fresh reviewer; rules without status passed, experimental rules were mostly wrong on real code (see bench/rules-natural)."
 }

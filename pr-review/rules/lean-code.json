@@ -25,7 +25,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://martinfowler.com/books/refactoring.html",
-      "skill": "delete it and check with the linter for unused symbols"
+      "skill": "delete it and check with the linter for unused symbols",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "lc-duplicated-logic",
@@ -45,7 +47,8 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://martinfowler.com/bliki/Yagni.html",
-      "skill": "remove it until a second use exists (YAGNI)"
+      "skill": "remove it until a second use exists (YAGNI)",
+      "status": "experimental"
     },
     {
       "id": "lc-magic-literal",
@@ -55,7 +58,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://martinfowler.com/books/refactoring.html",
-      "skill": "name the constant"
+      "skill": "name the constant",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "lc-long-or-nested",
@@ -75,7 +80,8 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://martinfowler.com/bliki/BeckDesignRules.html",
-      "skill": "handle, log or rethrow the error"
+      "skill": "handle, log or rethrow the error",
+      "status": "experimental"
     },
     {
       "id": "lc-needless-dependency",
@@ -86,5 +92,6 @@
       "source": "https://martinfowler.com/bliki/BeckDesignRules.html",
       "skill": "replace with a few lines of local code"
     }
-  ]
+  ],
+  "natural_check": "2026-12-11: 42 flags on 150 real public PRs judged by a fresh reviewer; rules without status passed, experimental rules were mostly wrong on real code (see bench/rules-natural)."
 }

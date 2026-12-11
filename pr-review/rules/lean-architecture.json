@@ -15,7 +15,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
-      "skill": "inline it until a second implementation exists"
+      "skill": "inline it until a second implementation exists",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-cross-module-internals",
@@ -25,7 +27,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://martinfowler.com/bliki/MonolithFirst.html",
-      "skill": "import through the module public API"
+      "skill": "import through the module public API",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-handler-data-access",
@@ -35,7 +39,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
-      "skill": "move the query into the data or service layer"
+      "skill": "move the query into the data or service layer",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-needless-moving-part",
@@ -44,7 +50,9 @@
       "question": "Does this hunk add a new network service, message queue, background worker or cache layer for work that a plain in-process function call could do?",
       "severity": "medium",
       "source": "https://martinfowler.com/bliki/MonolithFirst.html",
-      "skill": "call the function in process until load proves otherwise"
+      "skill": "call the function in process until load proves otherwise",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-duplicated-config-schema",
@@ -54,7 +62,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
-      "skill": "define it once and import it"
+      "skill": "define it once and import it",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-circular-import",
@@ -64,7 +74,9 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
-      "skill": "invert the dependency or extract the shared part"
+      "skill": "invert the dependency or extract the shared part",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-passthrough-layer",
@@ -74,7 +86,9 @@
       "severity": "low",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
-      "skill": "call the target directly"
+      "skill": "call the target directly",
+      "skip_non_prod": true,
+      "status": "experimental"
     },
     {
       "id": "la-core-imports-framework",
@@ -84,7 +98,10 @@
       "severity": "medium",
       "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
       "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
-      "skill": "depend on a plain interface and inject the adapter"
+      "skill": "depend on a plain interface and inject the adapter",
+      "skip_non_prod": true,
+      "status": "experimental"
     }
-  ]
+  ],
+  "natural_check": "2026-12-11: 42 flags on 150 real public PRs judged by a fresh reviewer; rules without status passed, experimental rules were mostly wrong on real code (see bench/rules-natural)."
 }

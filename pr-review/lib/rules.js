@@ -141,13 +141,15 @@ function isIgnored(file, ignore = []) {
 }
 
 // Resolve the rule list for a review: packs (cli override wins over config) plus custom rules.
-function resolveRules({ config, packs } = {}) {
+function resolveRules({ config, packs, experimental } = {}) {
   const cfg = config || { packs: [], rules: [], ignore: [] };
   const names = packs && packs.length ? packs : cfg.packs || [];
   const rules = [];
   const seen = new Set();
   const add = r => { if (!seen.has(r.id)) { seen.add(r.id); rules.push(r); } };
-  for (const n of names) for (const r of loadPack(n).rules) add(r);
+  // Experimental rules were mostly wrong on real code; they run only when the team opts in.
+  const withExp = experimental || (cfg && cfg.experimental === true) || process.env.PR_REVIEW_EXPERIMENTAL === '1';
+  for (const n of names) for (const r of loadPack(n).rules) if (withExp || r.status !== 'experimental') add(r);
   for (const r of cfg.rules || []) add(r);
   return { rules, ignore: cfg.ignore || [], packs: names };
 }
@@ -162,6 +164,8 @@ async function loadRepoConfig(getText) {
   return { config: null };
 }
 
-const appliesTo = (rule, file) => !rule.applies_to || new RegExp(rule.applies_to, 'i').test(file);
+// Tests, scripts, examples and tooling break production rules on purpose (fixtures, local URLs, one-off scripts).
+const NON_PROD = /(^|\/)(tests?|__tests__|spec|specs|testing|testdata|fixtures?|e2e|scripts?|tools?|tooling|examples?|benches|benchmarks?|docs?|\.github|ci)\/|[._-](test|spec)\.[a-z]+$|_test\.(go|py|rs)$|(^|\/)test_[^/]+\.py$|conftest\.py$/i;
+const appliesTo = (rule, file) => (!rule.skip_non_prod || !NON_PROD.test(file)) && (!rule.applies_to || new RegExp(rule.applies_to, 'i').test(file));
 
-module.exports = { loadPack, listPacks, validateRule, parseYaml, parseConfig, resolveRules, loadRepoConfig, isIgnored, appliesTo, CONFIG_NAMES, SEVERITIES };
+module.exports = { NON_PROD, loadPack, listPacks, validateRule, parseYaml, parseConfig, resolveRules, loadRepoConfig, isIgnored, appliesTo, CONFIG_NAMES, SEVERITIES };

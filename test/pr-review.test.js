@@ -182,7 +182,7 @@ test('no packs by default: identical two calls, no violations', async () => {
 test('applies_to filter and batching', async () => {
   const calls = [];
   const env = { OPENROUTER_API_KEY: 'or', PR_REVIEW_RULE_BATCH: '5' };
-  const r = await reviewPR({ repo: 'a/b', number: 1, title: 't', files: ruleFiles, private: true, packs: ['twelve-factor'] }, { fetchImpl: ruleFetch(calls, () => 0.1), env });
+  const r = await reviewPR({ repo: 'a/b', number: 1, title: 't', files: ruleFiles, private: true, packs: ['twelve-factor'] }, { fetchImpl: ruleFetch(calls, () => 0.1), env, experimental: true });
   const ruleCalls = calls.filter(c => Object.keys(c.questions).some(k => k.startsWith('rule_')));
   const pack = rules.loadPack('twelve-factor').rules;
   const man = pack.filter(x => x.applies_to && new RegExp(x.applies_to, 'i').test('package.json')).length;
@@ -203,7 +203,7 @@ test('violations, verdict bump on high rule, experimental never bumps', async ()
   const secretIdx = pack.findIndex(r => r.id === 'tf-secret-in-code');
   const env = { OPENROUTER_API_KEY: 'or' };
   const hot = (hi, ri, instr) => (instr.includes('src/db.ts') && ri === secretIdx ? 0.93 : instr.includes('src/db.ts') && ri === secretIdx + 1 ? 0.7 : 0.1);
-  const r = await reviewPR({ repo: 'a/b', number: 1, title: 't', files: ruleFiles, private: true, packs: ['twelve-factor'] }, { fetchImpl: ruleFetch(calls, hot), env });
+  const r = await reviewPR({ repo: 'a/b', number: 1, title: 't', files: ruleFiles, private: true, packs: ['twelve-factor'] }, { fetchImpl: ruleFetch(calls, hot), env, experimental: true });
   assert.strictEqual(r.violations.length, 2);
   assert.deepStrictEqual(r.violations.map(v => v.rule), ['tf-secret-in-code', 'tf-config-in-code']);
   assert.strictEqual(r.violations[0].file, 'src/db.ts');
@@ -259,4 +259,17 @@ test('render and tui show violations', () => {
   assert.match(t, /dead code \(lean-code\) \[experimental\]/);
   // no packs and no violations: no Rules section
   assert.ok(!render({ ...base, verdict: res.verdict, hotspots: [] }).summary.includes('### Rules'));
+});
+
+test('experimental rules are off by default and tests/scripts skip production rules', () => {
+  const { resolveRules, appliesTo, loadPack } = require('../pr-review/lib/rules.js');
+  const all = loadPack('twelve-factor').rules;
+  const on = resolveRules({ packs: ['twelve-factor'] }).rules;
+  assert.ok(on.length < all.length && on.every(r => r.status !== 'experimental'));
+  assert.strictEqual(resolveRules({ packs: ['twelve-factor'], experimental: true }).rules.length, all.length);
+  const cfg = all.find(r => r.id === 'tf-config-in-code'), secret = all.find(r => r.id === 'tf-secret-in-code');
+  assert.ok(appliesTo(cfg, 'src/db.ts'));
+  assert.ok(!appliesTo(cfg, 'tests/db.test.ts'));
+  assert.ok(!appliesTo(cfg, 'scripts/release.py'));
+  assert.ok(appliesTo(secret, 'tests/db.test.ts')); // a leaked key in a test is still leaked
 });
