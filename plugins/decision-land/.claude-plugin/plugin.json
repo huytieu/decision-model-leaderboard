@@ -1,23 +1,27 @@
 {
   "name": "decision-models",
-  "displayName": "Decision Models",
+  "displayName": "Decision Land",
   "version": "0.4.0",
-  "description": "YOLO or no YOLO? Decision models read your diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also picks and calls the right decision model for classify, route, gate, score and moderate jobs. Skills, a /yolo command and an MCP server.",
+  "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also helps your agent pick and call the right decision model for classify, route, gate, score and moderate jobs. Two skills and a /yolo command.",
   "author": {
     "name": "Huy Tieu",
     "url": "https://github.com/huytieu"
   },
-  "homepage": "https://decision.land/",
+  "homepage": "https://decision.land/pr/",
   "repository": "https://github.com/huytieu/decision-model-leaderboard",
   "license": "MIT",
   "keywords": [
     "code-review",
     "pull-request",
     "risk",
+    "yolo",
     "decision-model",
     "llm-as-a-judge",
     "routing",
-    "moderation",
-    "mcp"
-  ]
+    "moderation"
+  ],
+  "privacyPolicyUrl": "https://decision.land/privacy/",
+  "termsOfServiceUrl": "https://decision.land/terms/",
+  "supportUrl": "https://github.com/huytieu/decision-model-leaderboard/issues",
+  "documentationUrl": "https://github.com/huytieu/decision-model-leaderboard/tree/main/plugins/decision-land"
 }
