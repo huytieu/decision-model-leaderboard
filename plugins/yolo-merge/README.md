@@ -1,8 +1,8 @@
-# yolo-merge (v0.2.0)
+# yolo-merge (v0.2.1)
 
 YOLO or no YOLO? Run `/yolo` on a branch. Claude reads the diff with git and answers a fixed set of reviewer questions with probabilities. It prints one panel: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it reads those lines first.
 
-![yolo-merge panel](assets/yolo-demo.gif)
+![yolo-merge panel](https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/main/assets/yolo-demo.gif)
 
 ## What it checks
 
@@ -13,7 +13,7 @@ YOLO or no YOLO? Run `/yolo` on a branch. Claude reads the diff with git and ans
 
 ## Results
 
-![Replay results on 200 merged public PRs](assets/yolo-results.gif)
+![Replay results on 200 merged public PRs](https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/main/assets/yolo-results.gif)
 
 The same questions, answered by a decision model on 200 merged public PRs from 17 open-source repos (100 later reverted, 100 clean): NO YOLO on 59% of reverted PRs and 34% of clean ones; YOLO on 1% of reverted ones. The demo above is grafana/grafana#134997, merged and then reverted in #135224. Method and data: https://decision.land/pr/ .
 

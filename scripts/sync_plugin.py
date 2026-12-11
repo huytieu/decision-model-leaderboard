@@ -7,7 +7,7 @@ Skill and command are copied from the repo root; a test checks they match.
 import json, os, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
-PLUGIN_VERSION = '0.2.0'  # bump for every directory resubmission
+PLUGIN_VERSION = '0.2.1'  # bump for every directory resubmission
 DESC = ("YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, "
         "risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Runs locally with git. A skill and a /yolo command.")
 LINKS = {
@@ -32,7 +32,9 @@ def sync():
     SRC = os.path.join(ROOT, 'plugins-src', 'yolo-merge')
     shutil.copytree(os.path.join(SRC, 'skills'), os.path.join(OUT, 'skills'))
     shutil.copytree(os.path.join(SRC, 'commands'), os.path.join(OUT, 'commands'))
-    shutil.copytree(os.path.join(ROOT, 'assets'), os.path.join(OUT, 'assets'))
+    # Only the logo: the directory refuses images it cannot check (GIFs); the README links to them in the repo.
+    os.makedirs(os.path.join(OUT, 'assets'))
+    shutil.copy(os.path.join(ROOT, 'assets', 'logo.png'), os.path.join(OUT, 'assets', 'logo.png'))
     shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OUT, 'LICENSE'))
     v = PLUGIN_VERSION
     author = {'name': 'Huy Tieu', 'url': 'https://github.com/huytieu'}
@@ -51,7 +53,7 @@ def sync():
 
 YOLO or no YOLO? Run `/yolo` on a branch. Claude reads the diff with git and answers a fixed set of reviewer questions with probabilities. It prints one panel: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it reads those lines first.
 
-![yolo-merge panel](assets/yolo-demo.gif)
+![yolo-merge panel](https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/main/assets/yolo-demo.gif)
 
 ## What it checks
 
@@ -62,7 +64,7 @@ YOLO or no YOLO? Run `/yolo` on a branch. Claude reads the diff with git and ans
 
 ## Results
 
-![Replay results on 200 merged public PRs](assets/yolo-results.gif)
+![Replay results on 200 merged public PRs](https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/main/assets/yolo-results.gif)
 
 The same questions, answered by a decision model on 200 merged public PRs from 17 open-source repos (100 later reverted, 100 clean): NO YOLO on 59% of reverted PRs and 34% of clean ones; YOLO on 1% of reverted ones. The demo above is grafana/grafana#134997, merged and then reverted in #135224. Method and data: https://decision.land/pr/ .
 
