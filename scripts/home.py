@@ -114,7 +114,8 @@ def hero(F):
                  f'<p class="try">{vlink(m, "Try it")}</p></div></li>' for m in MODELS)
     proof = (f'${fc["judge_cost_per_1m"]:,} is GPT-4 at list price for one million MT-bench verdicts. Jev 1.14 gave the same verdict on {jev["agreement"]:.0f}% of {fc["cases"]} of them, billed at ${jev["cost_per_1m"]:.2f} per million.')
     lk = lambda t: f'<a class="src" href="{SRC}" title="{esc(proof)}" rel="noopener">{t}</a>'
-    h1 = (f'<h1 id="h1">Pay {lk("$" + format(jev["cost_per_1m"], ".0f"))}, not {lk("$" + format(fc["judge_cost_per_1m"], ","))}, for a million AI judgments</h1>'
+    x = int(fc["judge_cost_per_1m"] / jev["cost_per_1m"])
+    h1 = (f'<h1 id="h1">Save {lk(f"{x:,}x")} on AI judgments by switching to a decision model</h1>'
           '<p class="lede">A decision model is a small AI that only picks from options you give it, and tells you how sure it is.</p>')
     return h1, f'<ul class="mcards" aria-label="The four decision models we measured">{li}</ul>'
 
