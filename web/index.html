@@ -439,8 +439,8 @@ a.more{font-weight:600}
   .wrace{margin:0 0 6px;font-size:12px;color:var(--mute)}
 .wclock{list-style:none;margin:8px 0 0;padding:0;font-size:13px}.wclock li{display:flex;gap:6px;align-items:center;padding:2px 0}.wclock .tm{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}.wclock li.done .tm{color:#2f7d32}.wclock .you .tm{color:var(--ink);font-weight:700}
 .wverd{margin:6px 0 0;font-size:13px;font-weight:700}
-.wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 3.5em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
-  .wr4 li.you{grid-template-columns:3.5em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
+.wr4{list-style:none;padding:0;margin:6px 0;display:grid;gap:2px}.wr4 li{display:grid;grid-template-columns:16px 4.4em 1fr auto;gap:4px;align-items:center}.wr4 canvas{width:16px;height:16px;image-rendering:pixelated}
+  .wr4 li.you{grid-template-columns:4.4em 1fr auto;padding-left:20px}.wr4 i{font-style:normal;font-size:11px;white-space:nowrap}.wr4 .ag i,.wr4 li.you i{color:#2f9e44}.wr4 .no i,.wr4 li.you.no i{color:var(--M)}.wid .wn{min-height:28px;font-size:11px}}
 
 .cmdbox{display:flex;align-items:stretch;max-width:min(760px,100%);border:2px solid var(--ink);background:var(--K);color:var(--W)}
 .then{margin:6px 0 0;font-size:13px;max-width:min(760px,100%)}.then .cpy2{border:2px solid var(--ink);background:var(--paper);color:var(--ink);padding:2px 6px;cursor:pointer;vertical-align:middle;min-width:32px;min-height:28px}.then .cpy2.ok{background:var(--P);color:var(--K)}.then code{background:var(--S);padding:1px 4px;overflow-wrap:anywhere}
@@ -939,8 +939,8 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-vend
         if (clock) clock.hidden = true;
         const ul = el.querySelector('.wr4'); ul.innerHTML = KN.map((kn, m) => { const d = it.a[m];
           if (!Array.isArray(d)) return `<li><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${d === 'cant' ? "can't see this file" : 'no answer'}</span></li>`;
-          const p = d.indexOf(Math.max(...d)); return `<li class="${p === it.t ? 'ag' : 'no'}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${esc(w.o[p])} ${d[p].toFixed(2)}${it.ms && it.ms[m] ? ' · ' + sec(it.ms[m]) : ''}</span><i>${p === it.t ? 'right' : 'wrong'}</i></li>`; }).join('') +
-          `<li class="you"><b>You</b><span>${esc(w.o[me])}${you ? ' · ' + sec(you) : ''}</span><i>${me === it.t ? 'right' : 'wrong'}</i></li>`;
+          const p = d.indexOf(Math.max(...d)); return `<li class="${p === it.t ? 'ag' : 'no'}"><canvas width="16" height="16" data-k="${m}"></canvas><b>${esc(kn.short)}</b><span>${esc(w.o[p])} ${d[p].toFixed(2)}</span><i>${it.ms && it.ms[m] ? sec(it.ms[m]) + ' ' : ''}${p === it.t ? '&#10003;' : '&#10007;'}</i></li>`; }).join('') +
+          `<li class="you${me === it.t ? '' : ' no'}"><b>You</b><span>${esc(w.o[me])}</span><i>${you ? sec(you) + ' ' : ''}${me === it.t ? '&#10003;' : '&#10007;'}</i></li>`;
         ul.hidden = false; ul.querySelectorAll('canvas').forEach(c => { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(SHEET, +c.dataset.k * 16, 16, 16, 16, 0, 0, 16, 16); });
         const right = KN.map((kn, m) => ({kn, m, ms: it.ms && it.ms[m], ok: Array.isArray(it.a[m]) && it.a[m].indexOf(Math.max(...it.a[m])) === it.t})).filter(r => r.ms && r.ok).sort((x, y) => x.ms - y.ms);
         const v = el.querySelector('.wverd');
