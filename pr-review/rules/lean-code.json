@@ -1,0 +1,90 @@
+{
+  "pack": "lean-code",
+  "description": "Code smells and YAGNI checks a single hunk can show.",
+  "sources": [
+    "https://martinfowler.com/books/refactoring.html",
+    "https://martinfowler.com/bliki/Yagni.html",
+    "https://martinfowler.com/bliki/BeckDesignRules.html"
+  ],
+  "rules": [
+    {
+      "id": "lc-commented-out-code",
+      "pack": "lean-code",
+      "title": "commented-out code",
+      "question": "Does this hunk add lines of source code that are commented out instead of deleted?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/books/refactoring.html",
+      "skill": "delete the commented code; git keeps history"
+    },
+    {
+      "id": "lc-dead-code",
+      "pack": "lean-code",
+      "title": "dead code",
+      "question": "Does this hunk add code that can never run (after a return or throw, behind a constant false condition) or a new local variable, parameter or import that the hunk never uses?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/books/refactoring.html",
+      "skill": "delete it and check with the linter for unused symbols"
+    },
+    {
+      "id": "lc-duplicated-logic",
+      "pack": "lean-code",
+      "title": "duplicated logic",
+      "question": "Does this hunk contain two or more blocks of nearly identical logic (same shape with different names or constants) that could be one function?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/books/refactoring.html",
+      "skill": "extract the shared block into one function"
+    },
+    {
+      "id": "lc-speculative-generality",
+      "pack": "lean-code",
+      "title": "speculative generality",
+      "question": "Does this hunk add a parameter, option, hook, abstract class or extension point that nothing in this hunk uses or varies, apparently for future needs?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/bliki/Yagni.html",
+      "skill": "remove it until a second use exists (YAGNI)"
+    },
+    {
+      "id": "lc-magic-literal",
+      "pack": "lean-code",
+      "title": "magic number or string",
+      "question": "Does this hunk use an unexplained numeric or string literal (other than 0, 1, -1, empty string) in a condition, calculation or comparison where a named constant would explain it?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/books/refactoring.html",
+      "skill": "name the constant"
+    },
+    {
+      "id": "lc-long-or-nested",
+      "pack": "lean-code",
+      "title": "long or deeply nested function",
+      "question": "Does this hunk contain a function longer than about 50 lines, or code nested more than 3 levels of if, for, while or try deep?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/books/refactoring.html",
+      "skill": "split into smaller functions or return early"
+    },
+    {
+      "id": "lc-swallowed-error",
+      "pack": "lean-code",
+      "title": "swallowed error",
+      "question": "Does this hunk catch an error or exception and ignore it (empty catch or except, pass, or return a default) without logging or rethrowing?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/bliki/BeckDesignRules.html",
+      "skill": "handle, log or rethrow the error"
+    },
+    {
+      "id": "lc-needless-dependency",
+      "pack": "lean-code",
+      "title": "dependency for a few lines",
+      "question": "Does this hunk add a new third-party dependency, or import a large library, to do something that takes a few lines of plain code?",
+      "severity": "low",
+      "source": "https://martinfowler.com/bliki/BeckDesignRules.html",
+      "skill": "replace with a few lines of local code"
+    }
+  ]
+}

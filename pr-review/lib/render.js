@@ -13,20 +13,23 @@ const conclusionFor = label => CONCLUSION[label] || { conclusion: 'neutral', tit
 const bar = p => { const n = Math.max(0, Math.min(10, Math.round(p * 10))); return '█'.repeat(n) + '░'.repeat(10 - n); };
 const pct = p => Math.round(p * 100) + '%';
 const BUG_LABEL = s => s.replace(/_/g, ' ');
+const ruleName = v => `${v.title}${v.status === 'experimental' ? ' (experimental)' : ''}`;
 
 // Why the verdict: top risky areas, top hotspots, missing tests. Shared by the check title, the summary and the terminal panel.
 function reasons(result) {
-  const { verdict, areas = [], hotspots = [], tests_needed = 0 } = result;
+  const { verdict, areas = [], hotspots = [], tests_needed = 0, violations = [] } = result;
   const no = verdict.label === 'deep_review' || verdict.label === 'block';
   const risky = areas.filter(a => a.p >= 0.5).slice(0, 3);
   const spots = hotspots.slice(0, 3);
   const why = [];
   for (const a of risky) why.push(`${a.area} risk ${pct(a.p)}${a.file ? ' in ' + a.file : ''}`);
   for (const h of spots) why.push(`${BUG_LABEL(h.bug_type)} at ${h.file}:${h.start} (${pct(h.p)})`);
+  for (const v of violations.slice(0, 3)) why.push(`breaks ${ruleName(v)} (${v.pack}): ${v.file}:${v.start} (${pct(v.p)})`);
   if (tests_needed >= 0.6) why.push(`tests likely needed (${pct(tests_needed)})`);
   // Check title: every risky area with its score, then the hotspot count and missing tests.
   const parts = risky.map(a => `${a.area} ${pct(a.p)}`);
   if (spots.length) parts.push(`${hotspots.length} hotspot${hotspots.length > 1 ? 's' : ''}`);
+  if (violations.length) parts.push(`${violations.length} rule violation${violations.length > 1 ? 's' : ''}`);
   if (tests_needed >= 0.6) parts.push('no tests');
   const short = no ? parts.join(', ') : (verdict.label === 'light_review' && risky[0] && risky[0].file ? `skim ${risky[0].file}` : '');
   return { no, why, short };
@@ -34,6 +37,7 @@ function reasons(result) {
 
 function render(result, { repo, number } = {}) {
   const { verdict, areas, hotspots, tests_needed } = result;
+  const violations = result.violations || [];
   const c = conclusionFor(verdict.label);
   const R = reasons(result);
   const L = [];
@@ -66,12 +70,20 @@ function render(result, { repo, number } = {}) {
   } else L.push('None above 30%.');
   L.push('');
 
+  if (violations.length || (result.rules && result.rules.packs && result.rules.packs.length) || (result.rules && result.rules.rules)) {
+    L.push('### Rules');
+    if (violations.length) for (const v of violations.slice(0, 15)) L.push(`- breaks ${ruleName(v)} (${v.pack}) · \`${v.file}:${v.lines}\` · ${pct(v.p)} · ${v.severity} · fix: ${v.skill}`);
+    else L.push(`No rule broken (${result.rules.rules} rules from ${(result.rules.packs || []).join(', ') || 'config'}).`);
+    L.push('');
+  }
+
   L.push('### Tests');
   L.push(tests_needed >= 0.5 ? `Likely needed (${pct(tests_needed)}).` : `Probably covered (${pct(tests_needed)} needed).`);
   L.push('');
 
   L.push('### Agent handoff');
   const spot = hotspots.slice(0, 10);
+  const vio = violations.slice(0, 10);
   if (spot.length) { L.push('```'); for (const h of spot) L.push(`skill: ${h.skill}  files: ${h.file}:L${h.start}-L${h.end}`); L.push('```'); }
   const payload = {
     verdict: verdict.label, p: +verdict.p.toFixed(3),
@@ -79,23 +91,31 @@ function render(result, { repo, number } = {}) {
     hotspots: spot.map(h => ({ file: h.file, lines: h.lines, bug_type: h.bug_type, p: h.p, skill: h.skill })),
     tests_needed: +tests_needed.toFixed(3),
   };
+  if (violations.length) payload.violations = vio.map(v => ({ rule: v.rule, pack: v.pack, title: v.title, severity: v.severity, file: v.file, lines: v.lines, p: v.p, skill: v.skill, ...(v.status ? { status: v.status } : {}) }));
   L.push('```json'); L.push(JSON.stringify(payload, null, 2)); L.push('```');
   L.push('');
   const where = repo && number ? `PR #${number} in ${repo}` : 'this PR';
   const start = spot.length ? spot.map(h => `${h.file} lines ${h.lines} (${BUG_LABEL(h.bug_type)}, ${pct(h.p)}, ${h.skill})`).join('; ') : (risky[0] && risky[0].file ? `${risky[0].file} (${risky[0].area})` : 'the largest changed file');
   L.push('Prompt for a coding agent:');
   L.push('```text');
-  L.push(`Investigate ${where}. Start with ${start}. Check each spot for the named defect, confirm or rule it out, and report file:line evidence.${tests_needed >= 0.5 ? ' Add tests for the changed behavior.' : ''}`);
+  const rulesText = vio.length ? ` Also fix or justify these broken rules: ${vio.map(v => `${v.title} (${v.pack}) at ${v.file}:${v.start}, ${v.skill}`).join('; ')}.` : '';
+  L.push(`Investigate ${where}. Start with ${start}. Check each spot for the named defect, confirm or rule it out, and report file:line evidence.${rulesText}${tests_needed >= 0.5 ? ' Add tests for the changed behavior.' : ''}`);
   L.push('```');
   L.push('');
   L.push(`[yolo-merge by decision.land](${FOOTER})`);
 
-  const annotations = hotspots.slice(0, 50).map(h => ({
+  const ruleNotes = violations.slice(0, 25).map(v => ({
+    path: v.file, start_line: v.start, end_line: Math.max(v.start, v.end),
+    annotation_level: v.severity === 'high' && v.status !== 'experimental' ? 'failure' : 'warning',
+    title: `breaks ${ruleName(v)} · ${pct(v.p)}`,
+    message: `Rule ${v.rule} (${v.pack}, ${v.severity}) looks broken in these lines (${pct(v.p)}). Fix: ${v.skill}.`,
+  }));
+  const annotations = [...ruleNotes, ...hotspots.slice(0, 50 - ruleNotes.length).map(h => ({
     path: h.file, start_line: h.start, end_line: Math.max(h.start, h.end),
     annotation_level: h.p >= 0.6 ? 'failure' : 'warning',
     title: `${BUG_LABEL(h.bug_type)} · ${pct(h.p)}`,
     message: `A decision model rates ${BUG_LABEL(h.bug_type)} as the likeliest defect in these lines (${pct(h.p)}). Suggested skill: ${h.skill}.`,
-  }));
+  }))];
   return { title: R.short ? `${c.title} · ${R.short}`.slice(0, 200) : c.title, summary: L.join('\n'), conclusion: c.conclusion, annotations };
 }
 

@@ -4,6 +4,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
+const { loadRepoConfig } = require('./lib/rules.js');
 
 const CHECK_NAME = 'yolo-merge';
 const PR_ACTIONS = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review']);
@@ -53,7 +54,13 @@ async function reviewAndReport(call, { repo, number, title, body, sha, isPrivate
   const check = await call('POST', `/repos/${repo}/check-runs`, { name: CHECK_NAME, head_sha: sha, status: 'in_progress', started_at: new Date().toISOString(), output: { title: 'Reviewing', summary: 'A decision model is reading the diff.' } });
   try {
     const files = await prFiles(call, repo, number);
-    const result = await reviewPR({ repo, number, title, body, files, private: isPrivate }, { env, fetchImpl });
+    // Team rules: .decision-land.yaml at the PR head, read through the contents API. Absent file means no packs.
+    const { config, error } = await loadRepoConfig(async n => {
+      const f = await call('GET', `/repos/${repo}/contents/${n}?ref=${sha}`);
+      return f && f.content ? Buffer.from(f.content, f.encoding || 'base64').toString('utf8') : null;
+    });
+    if (error) console.log(`config ignored ${repo}#${number}: ${error}`);
+    const result = await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl });
     const out = render(result, { repo, number });
     const annotations = out.annotations;
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: out.conclusion, completed_at: new Date().toISOString(), output: { title: out.title, summary: out.summary, annotations: annotations.slice(0, 50) } });

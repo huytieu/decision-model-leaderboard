@@ -1,0 +1,90 @@
+{
+  "pack": "lean-architecture",
+  "description": "Lean waste and dependency-rule checks a single hunk can show.",
+  "sources": [
+    "https://pragprog.com/titles/mppln/lean-software-development/",
+    "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+    "https://martinfowler.com/bliki/MonolithFirst.html"
+  ],
+  "rules": [
+    {
+      "id": "la-single-impl-abstraction",
+      "pack": "lean-architecture",
+      "title": "abstraction with one implementation",
+      "question": "Does this hunk add an interface, abstract base class, factory or service wrapper that has exactly one implementation and one caller visible in this diff?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
+      "skill": "inline it until a second implementation exists"
+    },
+    {
+      "id": "la-cross-module-internals",
+      "pack": "lean-architecture",
+      "title": "reaches into another module internals",
+      "question": "Does this hunk import from another module's internal path (a deep path such as other_module/internal/..., a private or underscore-prefixed file) instead of that module's public entry point?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "skill": "import through the module public API"
+    },
+    {
+      "id": "la-handler-data-access",
+      "pack": "lean-architecture",
+      "title": "handler talks to the database",
+      "question": "Does this hunk make a UI component, route handler or controller run database queries or call a data driver directly?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+      "skill": "move the query into the data or service layer"
+    },
+    {
+      "id": "la-needless-moving-part",
+      "pack": "lean-architecture",
+      "title": "new service, queue or cache without need",
+      "question": "Does this hunk add a new network service, message queue, background worker or cache layer for work that a plain in-process function call could do?",
+      "severity": "medium",
+      "source": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "skill": "call the function in process until load proves otherwise"
+    },
+    {
+      "id": "la-duplicated-config-schema",
+      "pack": "lean-architecture",
+      "title": "config or schema duplicated",
+      "question": "Does this hunk copy a configuration value, constant table or data schema definition that appears to be defined in another module of the same repository?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
+      "skill": "define it once and import it"
+    },
+    {
+      "id": "la-circular-import",
+      "pack": "lean-architecture",
+      "title": "circular import",
+      "question": "Does this hunk add an import in a module that the imported module already imports back, creating a circular dependency?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+      "skill": "invert the dependency or extract the shared part"
+    },
+    {
+      "id": "la-passthrough-layer",
+      "pack": "lean-architecture",
+      "title": "pass-through layer",
+      "question": "Does this hunk add a function or class whose body only forwards its arguments to one other function with no added logic?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://pragprog.com/titles/mppln/lean-software-development/ (eliminate waste)",
+      "skill": "call the target directly"
+    },
+    {
+      "id": "la-core-imports-framework",
+      "pack": "lean-architecture",
+      "title": "core logic imports framework or driver",
+      "question": "Does this hunk make domain or business-logic code import a web framework, ORM, HTTP client or UI library?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html",
+      "skill": "depend on a plain interface and inject the adapter"
+    }
+  ]
+}

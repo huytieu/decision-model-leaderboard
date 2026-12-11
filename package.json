@@ -40,6 +40,7 @@
   "files": [
     "bin/",
     "pr-review/lib/",
+    "pr-review/rules/",
     "pr-review/cli.js",
     "commands/",
     ".codex-plugin/",

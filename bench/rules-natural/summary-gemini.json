@@ -1,0 +1,30 @@
+{
+  "model": "gemini",
+  "n_prs": 150,
+  "errors": 0,
+  "prs_with_violation": 56,
+  "violations_per_pr": 0.72,
+  "by_rule": {
+    "lc-dead-code": 35,
+    "la-cross-module-internals": 14,
+    "lc-speculative-generality": 9,
+    "la-passthrough-layer": 9,
+    "tf-no-timeout-shutdown": 6,
+    "tf-undeclared-dependency": 5,
+    "lc-swallowed-error": 5,
+    "tf-config-in-code": 4,
+    "lc-long-or-nested": 3,
+    "la-circular-import": 3,
+    "lc-duplicated-logic": 3,
+    "la-core-imports-framework": 2,
+    "la-duplicated-config-schema": 2,
+    "lc-needless-dependency": 2,
+    "lc-commented-out-code": 1,
+    "tf-local-state": 1,
+    "tf-unpinned-version": 1,
+    "tf-backing-service-literal": 1,
+    "tf-log-to-file": 1,
+    "la-single-impl-abstraction": 1
+  },
+  "cost_usd": 0.39
+}

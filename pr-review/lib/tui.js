@@ -42,6 +42,19 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   for (const a of areas) L.push(dim('│ ') + `${a.area.padEnd(nameW)}  ${bar(a.p, 16)}  ${a.p.toFixed(2)}  ${dim(a.file || '')}`);
   L.push(dim('│'));
 
+  const vs = r.violations || [];
+  const packs = (r.rules && r.rules.packs) || [];
+  if (vs.length || packs.length) {
+    L.push(dim('│ ') + bold('Rules'));
+    if (!vs.length) L.push(dim('│ ') + dim(`no rule broken (${r.rules.rules} rules from ${packs.join(', ') || 'config'})`));
+    for (const v of vs) {
+      const p = v.severity === 'high' && v.p >= 0.7 ? red(v.p.toFixed(2)) : yellow(v.p.toFixed(2));
+      const name = `${v.title} (${v.pack})${v.status === 'experimental' ? ' [experimental]' : ''}`;
+      L.push(dim('│ ') + `${p}  ${name}  ${v.file}:${v.start}  ${dim('→')} fix: ${v.skill}`);
+    }
+    L.push(dim('│'));
+  }
+
   L.push(dim('│ ') + bold('Hotspots'));
   if (!(r.hotspots || []).length) L.push(dim('│ ') + dim('none flagged'));
   for (const h of r.hotspots || []) {

@@ -1,15 +1,20 @@
 #!/usr/bin/env node
 'use strict';
+// Rule packs: --packs twelve-factor,lean-code (overrides .decision-land.yaml). Available: see pr-review/rules/.
 // Usage: pr-review owner/repo#123  (gh for the diff)  |  pr-review --local [base] [--json]  (your working tree vs base)
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 const { tui } = require('./lib/tui.js');
+const { loadRepoConfig } = require('./lib/rules.js');
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
-const pos = args.filter(a => !a.startsWith('--'));
+const flagVal = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1] || null; };
+const packsFlag = flagVal('packs');
+const packs = packsFlag ? packsFlag.split(',').map(s => s.trim()).filter(Boolean) : undefined;
+const pos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--packs');
 const sh = (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64e6 }).trim();
 
 // Split a unified diff into [{filename, patch}].
@@ -36,7 +41,11 @@ async function local(base) {
   try { title = sh('git', ['log', '-1', '--format=%s']); } catch { /* none */ }
   const repo = path.basename(process.cwd());
   // Local code is treated as private: it goes only to an OpenRouter decision model on the caller's own key.
-  const result = await reviewPR({ repo, number: 0, title, body: '', files, private: true });
+  let top = process.cwd();
+  try { top = sh('git', ['rev-parse', '--show-toplevel']); } catch { /* cwd */ }
+  const { config, error } = await loadRepoConfig(async n => { try { return fs.readFileSync(path.join(top, n), 'utf8'); } catch { return null; } });
+  if (error) console.error('config ignored: ' + error);
+  const result = await reviewPR({ repo, number: 0, title, body: '', files, private: true, config, packs });
   return { result, repo, number: 0, title, url: '' };
 }
 
@@ -48,7 +57,9 @@ async function remote(spec) {
   const meta = JSON.parse(sh('gh', ['api', `repos/${repo}/pulls/${number}`]));
   const repoMeta = JSON.parse(sh('gh', ['api', `repos/${repo}`]));
   const files = gh(`repos/${repo}/pulls/${number}/files?per_page=100`).flat().slice(0, 300).map(f => ({ filename: f.filename, patch: f.patch, additions: f.additions, deletions: f.deletions }));
-  const result = await reviewPR({ repo, number: +number, title: meta.title, body: meta.body, files, private: !!repoMeta.private });
+  const { config, error } = await loadRepoConfig(async n => { try { return sh('gh', ['api', '-H', 'Accept: application/vnd.github.raw+json', `repos/${repo}/contents/${n}?ref=${meta.head.sha}`]); } catch { return null; } });
+  if (error) console.error('config ignored: ' + error);
+  const result = await reviewPR({ repo, number: +number, title: meta.title, body: meta.body, files, private: !!repoMeta.private, config, packs });
   return { result, repo, number: +number, title: meta.title, url: meta.html_url };
 }
 

@@ -1,0 +1,27 @@
+{
+  "model": "snap",
+  "n_prs": 150,
+  "errors": 0,
+  "prs_with_violation": 39,
+  "violations_per_pr": 0.41,
+  "by_rule": {
+    "lc-magic-literal": 14,
+    "tf-unpinned-version": 8,
+    "lc-swallowed-error": 6,
+    "tf-config-in-code": 6,
+    "la-passthrough-layer": 5,
+    "lc-duplicated-logic": 5,
+    "tf-no-timeout-shutdown": 3,
+    "lc-dead-code": 3,
+    "lc-long-or-nested": 2,
+    "lc-commented-out-code": 2,
+    "la-cross-module-internals": 2,
+    "la-duplicated-config-schema": 1,
+    "tf-local-state": 1,
+    "tf-backing-service-literal": 1,
+    "tf-log-to-file": 1,
+    "lc-needless-dependency": 1,
+    "la-core-imports-framework": 1
+  },
+  "cost_usd": 0.1368
+}

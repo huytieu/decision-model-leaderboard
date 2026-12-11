@@ -1,0 +1,30 @@
+{
+  "model": "jev",
+  "n_prs": 150,
+  "errors": 0,
+  "prs_with_violation": 77,
+  "violations_per_pr": 1.11,
+  "by_rule": {
+    "lc-duplicated-logic": 43,
+    "tf-undeclared-dependency": 19,
+    "lc-needless-dependency": 13,
+    "lc-magic-literal": 11,
+    "tf-config-in-code": 11,
+    "lc-swallowed-error": 8,
+    "la-duplicated-config-schema": 8,
+    "tf-no-timeout-shutdown": 7,
+    "lc-dead-code": 7,
+    "la-passthrough-layer": 6,
+    "la-core-imports-framework": 6,
+    "la-cross-module-internals": 6,
+    "lc-commented-out-code": 5,
+    "tf-local-state": 5,
+    "tf-unpinned-version": 4,
+    "tf-backing-service-literal": 2,
+    "la-single-impl-abstraction": 2,
+    "tf-log-to-file": 1,
+    "lc-speculative-generality": 1,
+    "lc-long-or-nested": 1
+  },
+  "cost_usd": 0.1386
+}

@@ -1,6 +1,7 @@
 'use strict';
 // PR review core. Two typed decision calls per PR, both parallel. No model writes text.
 const path = require('path');
+const { resolveRules, isIgnored, appliesTo } = require('./rules.js');
 
 const MAX_DIFF_CHARS = 12000;
 const MAX_HUNKS = 20;
@@ -8,6 +9,9 @@ const HUNK_CHARS = 1200;
 const BUG_MIN_P = 0.3;
 const AREA_MIN_P = 0.25;
 
+const RULE_MIN_P = env => Number(env.PR_REVIEW_RULE_MIN_P || 0.6);
+const RULE_BUMP_P = 0.8;
+const RULE_BATCH = env => Math.max(1, Number(env.PR_REVIEW_RULE_BATCH || 100));
 const YOLO_MIN_P = Number(process.env.PR_REVIEW_YOLO_MIN_P || 0.6);
 
 const VERDICTS = {
@@ -116,13 +120,35 @@ function prQuestions() {
   return qs;
 }
 
-function hunkState(hunks) {
-  return hunks.map((h, i) => `### H${i} ${h.file} lines ${h.start}-${h.end}\n${h.text.slice(0, HUNK_CHARS)}`).join('\n\n');
+function hunkState(hunks, idxs) {
+  const ids = idxs || hunks.map((_, i) => i);
+  return ids.map(i => { const h = hunks[i]; return `### H${i} ${h.file} lines ${h.start}-${h.end}\n${h.text.slice(0, HUNK_CHARS)}`; }).join('\n\n');
 }
 function hunkQuestions(hunks) {
   const qs = {};
   hunks.forEach((h, i) => { qs['bug_' + i] = { type: 'choice', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}). Which defect is most likely in the changed lines of this hunk?`, criteria: BUG_TYPES }; });
   return qs;
+}
+
+// Rule pack questions: one yes/no (noul) question per (hunk, rule), batched into several parallel requests.
+function ruleQuestion(rule, h, i) {
+  return { type: 'noul', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}) and only at its changed lines (those starting with + or -). ${rule.question} Answer yes only if the changed lines show it.` };
+}
+function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env)) {
+  const pairs = [];
+  hunks.forEach((h, i) => {
+    if (isIgnored(h.file, ignore)) return;
+    rules.forEach((r, j) => { if (appliesTo(r, h.file)) pairs.push({ i, j }); });
+  });
+  const calls = [];
+  for (let k = 0; k < pairs.length; k += batch) {
+    const part = pairs.slice(k, k + batch);
+    const idxs = [...new Set(part.map(p => p.i))];
+    const questions = {};
+    for (const p of part) questions[`rule_${p.i}_${p.j}`] = ruleQuestion(rules[p.j], hunks[p.i], p.i);
+    calls.push({ state: hunkState(hunks, idxs), questions, n: part.length });
+  }
+  return { calls, pairs: pairs.length };
 }
 
 let pricing = null;
@@ -170,6 +196,12 @@ function topFileFor(areaKey, files) {
   return big ? big.filename : null;
 }
 
+async function runLimited(tasks, limit) {
+  const res = new Array(tasks.length); let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, async () => { while (next < tasks.length) { const k = next++; res[k] = await tasks[k](); } }));
+  return res;
+}
+
 async function reviewPR(pr, opts = {}) {
   const fetchImpl = opts.fetchImpl || globalThis.fetch;
   const env = opts.env || process.env;
@@ -179,9 +211,16 @@ async function reviewPR(pr, opts = {}) {
   const files = pr.files || [];
   const hunks = parseHunks(files).sort((a, b) => b.size - a.size).slice(0, MAX_HUNKS);
 
+  const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs });
+  const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
   const calls = [callModel(route, prState(pr), prQuestions(), { fetchImpl, env })];
   if (hunks.length) calls.push(callModel(route, hunkState(hunks), hunkQuestions(hunks), { fetchImpl, env }));
-  const [prOut, hunkOut] = await Promise.all(calls);
+  // Rule calls never fail the review: a failed batch is counted and skipped.
+  const tRules = Date.now();
+  const ruleP = runLimited(plan.calls.map(c => async () => {
+    try { const out = await callModel(route, c.state, c.questions, { fetchImpl, env }); return { out, ms: Date.now() - tRules }; } catch (e) { return { error: String(e.message).slice(0, 120) }; }
+  }), 6);
+  const [[prOut, hunkOut], ruleOuts] = await Promise.all([Promise.all(calls), ruleP]);
 
   const pa = (prOut && prOut.answers) || {};
   const dist = choiceDist(pa.verdict, Object.keys(VERDICTS));
@@ -201,15 +240,38 @@ async function reviewPR(pr, opts = {}) {
   });
   hotspots.sort((a, b) => b.p - a.p);
 
+  const violations = [];
+  const minP = RULE_MIN_P(env);
+  for (const ro of ruleOuts) {
+    const ans = (ro.out && ro.out.answers) || {};
+    for (const [qk, a] of Object.entries(ans)) {
+      const m = /^rule_(\d+)_(\d+)$/.exec(qk);
+      if (!m) continue;
+      const p = noulP(a), h = hunks[+m[1]], r = rules[+m[2]];
+      if (!h || !r || p < minP) continue;
+      const v = { rule: r.id, pack: r.pack, title: r.title, severity: r.severity, file: h.file, lines: `${h.start}-${h.end}`, start: h.start, end: h.end, p: +p.toFixed(3), skill: r.skill || '/code-review' };
+      if (r.status) v.status = r.status;
+      violations.push(v);
+    }
+  }
+  violations.sort((a, b) => b.p - a.p);
+  // A confident high-severity violation of a proven rule means a human should read the PR.
+  const bump = violations.find(v => v.severity === 'high' && v.p >= RULE_BUMP_P && v.status !== 'experimental');
+  let bumped_by = null;
+  if (bump && (label === 'yolo_merge' || label === 'light_review')) { label = 'deep_review'; p = Math.max(dist.deep_review || 0, bump.p); bumped_by = bump.rule; }
+  const ruleDone = ruleOuts.filter(r => r.out);
+
   return {
-    verdict: { label, p, dist },
+    verdict: { label, p, dist, ...(bumped_by ? { bumped_by } : {}) },
     areas, hotspots,
+    violations,
+    rules: { packs, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
     hunks_scanned: hunks.length,
     latency_ms: Date.now() - t0,
-    cost_usd: +(usageCost(prOut, route.id) + usageCost(hunkOut, route.id)).toFixed(6),
+    cost_usd: +(usageCost(prOut, route.id) + usageCost(hunkOut, route.id) + ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0)).toFixed(6),
     model: route.id,
   };
 }
 
-module.exports = { reviewPR, routeModel, parseHunks, truncateDiff, skillFor, prQuestions, hunkQuestions, AREAS, BUG_TYPES, VERDICTS, AREA_MIN_P, BUG_MIN_P };
+module.exports = { reviewPR, callModel, usageCost, routeModel, parseHunks, truncateDiff, skillFor, prQuestions, hunkQuestions, planRuleCalls, AREAS, BUG_TYPES, VERDICTS, AREA_MIN_P, BUG_MIN_P };

@@ -1,0 +1,110 @@
+{
+  "pack": "twelve-factor",
+  "description": "The Twelve-Factor App as diff-visible yes/no questions.",
+  "sources": [
+    "https://12factor.net",
+    "https://github.com/dwarvesf/playbook/blob/master/engineering/12-factor-app.md"
+  ],
+  "rules": [
+    {
+      "id": "tf-secret-in-code",
+      "pack": "twelve-factor",
+      "title": "secret in code",
+      "question": "Does this hunk add a password, API key, access token or private key written as a literal string in the changed lines?",
+      "severity": "high",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/config",
+      "skill": "move it to an environment variable or secret store and rotate the key"
+    },
+    {
+      "id": "tf-config-in-code",
+      "pack": "twelve-factor",
+      "title": "config in code",
+      "question": "Does this hunk hardcode a URL, hostname, port or other environment-specific value in the changed lines instead of reading it from configuration or an environment variable?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/config",
+      "skill": "read it from env or config"
+    },
+    {
+      "id": "tf-unpinned-version",
+      "pack": "twelve-factor",
+      "title": "unpinned dependency",
+      "question": "Does this hunk add or change a dependency so its version is latest, *, a git branch or an open-ended range instead of a pinned version?",
+      "severity": "medium",
+      "applies_to": "(package\\.json|requirements[\\w.-]*\\.txt|pyproject\\.toml|Pipfile|Gemfile|go\\.mod|Cargo\\.toml|pom\\.xml|build\\.gradle(\\.kts)?)$",
+      "source": "https://12factor.net/dependencies",
+      "skill": "pin the exact version and commit the lockfile"
+    },
+    {
+      "id": "tf-undeclared-dependency",
+      "pack": "twelve-factor",
+      "title": "undeclared dependency",
+      "question": "Does this hunk import a third-party package (not the language standard library, not a path inside this repo) that no manifest line in this diff declares?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/dependencies",
+      "skill": "add it to the manifest with a pinned version"
+    },
+    {
+      "id": "tf-backing-service-literal",
+      "pack": "twelve-factor",
+      "title": "service by literal address",
+      "question": "Does this hunk connect to a database, cache, queue or other backing service using a literal address such as localhost, an IP or a fixed hostname instead of a configured URL?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/backing-services",
+      "skill": "take the connection URL from config"
+    },
+    {
+      "id": "tf-local-state",
+      "pack": "twelve-factor",
+      "title": "state kept in process or local disk",
+      "question": "Does this hunk keep data that must survive a restart or be shared between instances in process memory or on local disk, for example a module-level dict or cache of user data, an in-memory session, or a file written under /tmp or the working directory?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/processes",
+      "skill": "move the state to a backing service such as a database or cache"
+    },
+    {
+      "id": "tf-log-to-file",
+      "pack": "twelve-factor",
+      "title": "logs written to a file",
+      "question": "Does this hunk write log output to a file or manage log files and rotation itself instead of writing to stdout or stderr?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/logs",
+      "skill": "log to stdout and let the platform collect it"
+    },
+    {
+      "id": "tf-no-timeout-shutdown",
+      "pack": "twelve-factor",
+      "title": "no timeout or shutdown handling",
+      "question": "Does this hunk make a network call, start a server, worker or subprocess, or open a long-lived connection with no timeout and no cancellation or shutdown handling in the changed lines?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/disposability",
+      "skill": "add a timeout and handle SIGTERM or cancellation"
+    },
+    {
+      "id": "tf-env-branching",
+      "pack": "twelve-factor",
+      "title": "branches on environment name",
+      "question": "Does this hunk branch behavior on an environment name such as dev, staging, production or NODE_ENV instead of using configuration values?",
+      "severity": "medium",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/dev-prod-parity",
+      "skill": "replace the branch with a config value"
+    },
+    {
+      "id": "tf-admin-in-request",
+      "pack": "twelve-factor",
+      "title": "admin task in request path",
+      "question": "Does this hunk run a one-off admin task (schema migration, seed data, data repair, index build) inside a request handler or on every application startup?",
+      "severity": "low",
+      "applies_to": "\\.(js|jsx|ts|tsx|mjs|cjs|py|go|rb|java|kt|rs|php|cs|swift|scala)$",
+      "source": "https://12factor.net/admin-processes",
+      "skill": "move it to a separate one-off command or release step"
+    }
+  ]
+}

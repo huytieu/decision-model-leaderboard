@@ -1,0 +1,90 @@
+{
+  "model": "gemini",
+  "n": 6,
+  "median": {
+    "hunks": 14,
+    "questions": 325,
+    "requests": 4,
+    "base_ms": 1123,
+    "with_ms": 1384,
+    "added_ms": 261,
+    "base_usd": 0.001061,
+    "with_usd": 0.005222
+  },
+  "max_with_ms": 1807,
+  "max_with_usd": 0.005524,
+  "rows": [
+    {
+      "pr": "vuejs/core#15631",
+      "hunks": 13,
+      "questions": 325,
+      "requests": 4,
+      "base_ms": 1123,
+      "with_ms": 1738,
+      "base_usd": 0.001155,
+      "with_usd": 0.005524,
+      "violations": 3,
+      "verdict_changed": false
+    },
+    {
+      "pr": "pydantic/pydantic#12550",
+      "hunks": 13,
+      "questions": 325,
+      "requests": 4,
+      "base_ms": 1446,
+      "with_ms": 1807,
+      "base_usd": 0.00103,
+      "with_usd": 0.005371,
+      "violations": 3,
+      "verdict_changed": false
+    },
+    {
+      "pr": "prometheus/prometheus#15722",
+      "hunks": 14,
+      "questions": 327,
+      "requests": 4,
+      "base_ms": 613,
+      "with_ms": 1238,
+      "base_usd": 0.001022,
+      "with_usd": 0.005222,
+      "violations": 0,
+      "verdict_changed": false
+    },
+    {
+      "pr": "tauri-apps/tauri#14128",
+      "hunks": 12,
+      "questions": 93,
+      "requests": 1,
+      "base_ms": 657,
+      "with_ms": 618,
+      "base_usd": 0.001061,
+      "with_usd": 0.002519,
+      "violations": 1,
+      "verdict_changed": false
+    },
+    {
+      "pr": "pandas-dev/pandas#57684",
+      "hunks": 14,
+      "questions": 304,
+      "requests": 4,
+      "base_ms": 702,
+      "with_ms": 1337,
+      "base_usd": 0.001118,
+      "with_usd": 0.005165,
+      "violations": 0,
+      "verdict_changed": false
+    },
+    {
+      "pr": "rust-lang/rust#131645",
+      "hunks": 16,
+      "questions": 34,
+      "requests": 1,
+      "base_ms": 1748,
+      "with_ms": 1384,
+      "base_usd": 0.000993,
+      "with_usd": 0.001598,
+      "violations": 0,
+      "verdict_changed": false
+    }
+  ]
+}
