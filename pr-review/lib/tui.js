@@ -7,6 +7,7 @@ const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
 const red = s => c('31', s), green = s => c('32', s), yellow = s => c('33', s), dim = s => c('2', s), bold = s => c('1', s);
 
 const LABEL = { yolo_merge: 'yolo merge', light_review: 'light review', deep_review: 'deep review', block: 'block' };
+const HEAD = { yolo_merge: '✓ YOLO · merge it', light_review: '✓ YOLO after a skim', deep_review: '✗ NO YOLO · read it line by line', block: '✗ NO YOLO · do not merge' };
 const GO = { yolo_merge: true, light_review: true, deep_review: false, block: false };
 const BUG = {
   missing_authz: 'missing authz check', injection: 'injection', race_condition: 'race condition', null_handling: 'null handling',
@@ -24,12 +25,12 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const W = Math.min(process.stdout.columns || 90, 100);
   const go = GO[r.verdict.label];
   const L = [];
-  const head = ` decision.land · pr-review  ${dim(`${repo}${number ? '#' + number : ''}`)}`;
+  const head = ` yolo-merge · decision.land  ${dim(`${repo}${number ? '#' + number : ''}`)}`;
   const meta = dim(`${(r.latency_ms / 1000).toFixed(1)} s · ${r.hunks_scanned ?? ''} hunks · $${(r.cost_usd || 0).toFixed(5)} · ${r.model || ''}`);
   L.push(dim('╭─') + head);
   if (title) L.push(dim('│ ') + title.slice(0, W - 4));
   L.push(dim('│'));
-  const v = `${go ? '✓ GO' : '✗ NO-GO'} · ${LABEL[r.verdict.label]}  ${(r.verdict.p * 100).toFixed(0)}%`;
+  const v = `${HEAD[r.verdict.label]}  ${(r.verdict.p * 100).toFixed(0)}%`;
   L.push(dim('│ ') + bold(go ? green(v) : red(v)));
   const dist = r.verdict.dist || {};
   L.push(dim('│ ') + Object.keys(LABEL).map(k => `${k === r.verdict.label ? bold(LABEL[k]) : dim(LABEL[k])} ${(dist[k] || 0).toFixed(2)}`).join(dim('  ·  ')));

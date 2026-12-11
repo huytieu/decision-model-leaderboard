@@ -18,8 +18,8 @@ const help = `decision-model-leaderboard (alias: dml)
   usecases [team]          example requests by team (marketing, sales, seo, support, product, dev,
                            testing, ops, data, safety, finance, hr, legal, agents)
   ask "<statement>" [--state "<text>"] [--model m]   probability a statement is true (OpenRouter decisions)
-  pr --local [base] [--json]  de-risk your branch: go/no-go, risky areas, likely bug types (needs OPENROUTER_API_KEY)
-  pr owner/repo#123        same for a public GitHub PR (uses gh)
+  yolo [base] [--json]     can you yolo merge your branch? verdict, risky areas, likely bug types (needs OPENROUTER_API_KEY)
+  yolo owner/repo#123      same for a public GitHub PR (uses gh)
   mcp                      start the MCP server on stdio (tools: pick_model, find_use_cases, search_catalog,
                            benchmark, build_request, replay_check, ask)
   compare "<statement>" [--state "<text>"]           same question across every OpenRouter decision model
@@ -29,8 +29,9 @@ Site: ${SITE}`;
 async function main() {
   if (cmd === 'mcp') {
     require('./mcp.js');
-  } else if (cmd === 'pr') {
-    process.argv = [process.argv[0], 'pr-review', ...rest];
+  } else if (cmd === 'yolo' || cmd === 'pr') {
+    const remote = rest.some(a => /^[\w.-]+\/[\w.-]+#\d+$/.test(a));
+    process.argv = [process.argv[0], 'pr-review', ...(remote || rest.includes('--local') ? [] : ['--local']), ...rest];
     require('../pr-review/cli.js');
   } else if (cmd === 'pick') {
     const json = rest.includes('--json'); const q = rest.filter(x => x !== '--json').join(' ');

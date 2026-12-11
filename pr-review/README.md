@@ -1,6 +1,6 @@
 # decision.land PR review
 
-A GitHub App that posts a check run, `decision.land / pr-review`, on every pull request within seconds. A decision model reads the diff and picks from typed options. It writes no text; every word in the check is a template.
+A GitHub App that posts a check run, `yolo-merge`, on every pull request within seconds. A decision model reads the diff and picks from typed options. It writes no text; every word in the check is a template.
 
 ## Install
 
@@ -8,7 +8,7 @@ Install the app on a repo or an org. One click. On install it reviews every open
 
 ## What the check shows
 
-- GO or NO-GO: yolo merge, light review, deep review, block, with the probability of each.
+- YOLO or NO YOLO: merge it, merge after a skim, read it line by line, do not merge, with the probability of each.
 - Risk by area, only for areas the PR touches, with the top file.
 - Likely bug types with file and line range (p at or above 0.3).
 - Whether tests are needed.

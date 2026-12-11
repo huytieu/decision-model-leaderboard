@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 
-const CHECK_NAME = 'decision.land / pr-review';
+const CHECK_NAME = 'yolo-merge';
 const PR_ACTIONS = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review']);
 const API = 'https://api.github.com';
 

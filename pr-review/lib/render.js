@@ -3,12 +3,12 @@ const { AREA_MIN_P } = require('./review.js');
 
 const FOOTER = 'https://decision.land/pr/';
 const CONCLUSION = {
-  yolo_merge: { conclusion: 'success', title: 'GO · yolo merge' },
-  light_review: { conclusion: 'neutral', title: 'GO · light review' },
-  deep_review: { conclusion: 'failure', title: 'NO-GO · deep review' },
-  block: { conclusion: 'failure', title: 'NO-GO · block' },
+  yolo_merge: { conclusion: 'success', title: 'YOLO · merge it' },
+  light_review: { conclusion: 'neutral', title: 'YOLO after a skim' },
+  deep_review: { conclusion: 'failure', title: 'NO YOLO · read it line by line' },
+  block: { conclusion: 'failure', title: 'NO YOLO · do not merge' },
 };
-const conclusionFor = label => CONCLUSION[label] || { conclusion: 'neutral', title: 'GO · light review' };
+const conclusionFor = label => CONCLUSION[label] || { conclusion: 'neutral', title: 'YOLO after a skim' };
 
 const bar = p => { const n = Math.max(0, Math.min(10, Math.round(p * 10))); return '█'.repeat(n) + '░'.repeat(10 - n); };
 const pct = p => Math.round(p * 100) + '%';

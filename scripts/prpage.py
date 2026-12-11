@@ -56,7 +56,7 @@ def sample():
     ar = ''.join(f'<tr><td>{esc(a)}</td><td>{bar(p)}</td><td class="p">{p:.2f}</td><td class="f"><code>{esc(f)}</code></td></tr>' for a, p, f in areas)
     br = ''.join(f'<tr><td>{esc(a)}</td><td class="p">{p:.2f}</td><td><code>{esc(f)}</code></td></tr>' for a, p, f in bugs)
     return f"""<div class="ck" aria-label="Sample check run">
-<div class="hd"><b>decision.land / pr-review</b><span class="st no">NO-GO · deep review</span></div>
+<div class="hd"><b>yolo-merge</b><span class="st no">NO YOLO · read it line by line</span></div>
 <div class="bd">
 <div>yolo 0.03 · light 0.12 · <b>deep 0.71</b> · block 0.14<br><span style="color:#59636e">Answered in 0.8 s · 23 hunks · $0.0002</span></div>
 <div><h4>Risk by area</h4><table>{ar}</table></div>
@@ -72,8 +72,8 @@ def replay():
         return '<p>The replay on public PRs is running. Numbers appear here when it finishes.</p>'
     s = json.load(open(p))
     pct = lambda v: f'{v * 100:.0f}%' if isinstance(v, (int, float)) and v <= 1 else f'{v}%'
-    rows = [('Reverted or later-fixed PRs flagged NO-GO', pct(s.get('catch_rate', 0)), s.get('n_bad', '')),
-            ('Clean PRs flagged NO-GO (false alarm)', pct(s.get('false_alarm_rate', 0)), s.get('n_clean', '')),
+    rows = [('Reverted or later-fixed PRs flagged NO YOLO', pct(s.get('catch_rate', 0)), s.get('n_bad', '')),
+            ('Clean PRs flagged NO YOLO (false alarm)', pct(s.get('false_alarm_rate', 0)), s.get('n_clean', '')),
             ('Reverted PRs marked yolo merge', pct(s.get('yolo_on_bad_rate', 0)), s.get('n_bad', '')),
             ('Median time to answer', f"{s.get('median_latency_ms', 0) / 1000:.1f} s", ''),
             ('Cost for the whole replay', f"${s.get('total_cost_usd', 0):.4f}", '')]
@@ -85,15 +85,15 @@ def replay():
 def page(base):
     body = f"""<style>{CSS}</style>
 <section class="prh"><div>
-<h1>De-risk your PR in seconds</h1>
-<p class="lede">Send your PR to Decision Land. Decision models read the diff and return go or no-go, the risky areas and the likely bug types, before your reviewer opens the tab.</p>
+<h1>Can you yolo merge it?</h1>
+<p class="lede">Send your PR to Decision Land and know in a second. Decision models read the diff and return YOLO or NO YOLO, the risky areas and the likely bug types, before your reviewer opens the tab.</p>
 <div class="prcta"><a class="ghbtn" href="#plugins" data-ev="pr_plugin">Run it in Claude Code or Codex</a><a class="ghbtn alt" href="{INSTALL}" data-ev="pr_install">{GH}{'Add to GitHub' if APP_LIVE else 'Get the GitHub App early'}</a></div>
 <p class="small">{"Free for public repos. No config file, no key, no workflow to edit. Pick repos on GitHub's install screen and your open PRs get a check within seconds." if APP_LIVE else "The GitHub App puts this check on every PR with no key and no config. It opens to early-access repos first; the plugins work today."}</p>
 </div>{sample()}</section>
 
 <h2>What the check answers</h2>
 <div class="prq">
-<div><b>Go or no-go</b>Yolo merge, light review, deep review or block, each with a probability. GO passes the check; NO-GO fails it, so you can make it required.</div>
+<div><b>YOLO or NO YOLO</b>Merge it, merge after a skim, read it line by line, or do not merge, each with a probability. YOLO passes the check and NO YOLO fails it, so you can make it required.</div>
 <div><b>Risky areas</b>Auth, payments, data and migrations, API contract, concurrency, infra and dependencies, scored for the areas the diff touches.</div>
 <div><b>Likely bug types</b>Missing authz, injection, race, null handling, unsafe migration and more, pinned to file and line ranges.</div>
 <div><b>Agent handoff</b>A JSON block and a prompt in the check, with the skill to run on each hotspot. Claude Code, Codex or Copilot can start there.</div>
@@ -103,17 +103,17 @@ def page(base):
 <p>Claude Code:</p>
 <pre><code>/plugin marketplace add huytieu/decision-model-leaderboard
 /plugin install decision-models@decision-model-leaderboard
-/derisk</code></pre>
+/yolo</code></pre>
 <p>Codex:</p>
 <pre><code>codex plugin marketplace add huytieu/decision-model-leaderboard
 codex plugin add decision-land@decision-land</code></pre>
 <p>Any terminal, on your current branch:</p>
-<pre><code>OPENROUTER_API_KEY=... npx -y decision-model-leaderboard pr --local</code></pre>
+<pre><code>OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo</code></pre>
 <p>The agent prints the panel below, then runs the right skill on each hotspot.</p>
-<pre><code>╭─ decision.land · pr-review  api#214
+<pre><code>╭─ yolo-merge · decision.land  api#214
 │ Add session refresh endpoint
 │
-│ ✗ NO-GO · deep review  71%
+│ ✗ NO YOLO · read it line by line  71%
 │ yolo merge 0.03  ·  light review 0.12  ·  deep review 0.71  ·  block 0.14
 │
 │ Risk by area
@@ -142,7 +142,7 @@ codex plugin add decision-land@decision-land</code></pre>
 <p>Public repos: free. Private repos: {PRICE} after a 14-day trial. Results stay the same on both plans.</p>
 
 <h2>With CodeRabbit or a human reviewer</h2>
-<p>Run this check first. GO PRs can merge on a light look; send NO-GO PRs to the slow review with the hotspots already marked.</p>
+<p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the hotspots already marked.</p>
 """
-    return layout.doc_page('De-risk your PR in seconds', 'A GitHub App that returns go or no-go, risky areas and likely bug types for every PR in under a second. Free for public repos.',
+    return layout.doc_page('Can you yolo merge it?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
                            'pr/', body, base=base)

@@ -59,9 +59,9 @@ test('parseHunks reads new-file line ranges', () => {
 });
 
 test('conclusion mapping', () => {
-  assert.deepStrictEqual(conclusionFor('yolo_merge'), { conclusion: 'success', title: 'GO · yolo merge' });
+  assert.deepStrictEqual(conclusionFor('yolo_merge'), { conclusion: 'success', title: 'YOLO · merge it' });
   assert.strictEqual(conclusionFor('light_review').conclusion, 'neutral');
-  assert.strictEqual(conclusionFor('deep_review').title, 'NO-GO · deep review');
+  assert.strictEqual(conclusionFor('deep_review').title, 'NO YOLO · read it line by line');
   assert.strictEqual(conclusionFor('block').conclusion, 'failure');
 });
 
@@ -70,7 +70,7 @@ const base = { latency_ms: 2100, cost_usd: 0.00004, model: 'subq-snap-1.3', hunk
 test('render NO-GO', () => {
   const out = render({ ...base, verdict: { label: 'deep_review', p: 0.78, dist: { yolo_merge: 0.02, light_review: 0.1, deep_review: 0.78, block: 0.1 } }, hotspots: [{ file: 'src/auth/login.js', lines: '1-6', start: 1, end: 6, bug_type: 'injection', p: 0.8, skill: '/security-review' }] }, { repo: 'a/b', number: 7 });
   assert.strictEqual(out.conclusion, 'failure');
-  assert.strictEqual(out.title, 'NO-GO · deep review');
+  assert.strictEqual(out.title, 'NO YOLO · read it line by line');
   assert.match(out.summary, /skill: \/security-review {2}files: src\/auth\/login.js:L1-L6/);
   assert.match(out.summary, /```json/);
   assert.match(out.summary, /Investigate PR #7 in a\/b/);
@@ -85,7 +85,7 @@ test('render NO-GO', () => {
 test('render GO', () => {
   const out = render({ ...base, areas: [], tests_needed: 0.1, verdict: { label: 'yolo_merge', p: 0.9, dist: { yolo_merge: 0.9, light_review: 0.1, deep_review: 0, block: 0 } }, hotspots: [] });
   assert.strictEqual(out.conclusion, 'success');
-  assert.strictEqual(out.title, 'GO · yolo merge');
+  assert.strictEqual(out.title, 'YOLO · merge it');
   assert.match(out.summary, /No area stands out/);
   assert.deepStrictEqual(out.annotations, []);
 });
