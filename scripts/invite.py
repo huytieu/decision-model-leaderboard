@@ -107,7 +107,6 @@ def curate():
 
 def compose(t, total):
     badge = f"[![Listed on decision.land](https://img.shields.io/badge/decision.land-listed-ff4f7b?style=flat-square)]({t['listing']})"
-    peers = f" next to {' and '.join(t['peers'])}" if t['peers'] else ''
     others = f" ({', '.join(t['others'])} too)" if t['others'] else ''
     subject = f"{t['name']} is listed on decision.land"
     text = f"""Hi {t['org']} team,
@@ -115,7 +114,7 @@ def compose(t, total):
 {t['name']} is listed in the decision.land directory{others}:
 {t['listing']}
 
-It sits under {t['area'] or 'its area'}{peers}. The directory lists {total:,} open projects for AI judgment calls: decision models, classifiers, routers and evals. Builders use it to pick a model for a yes/no, scoring or routing call.
+It sits under {t['area'] or 'its area'}. The directory lists {total:,} projects for AI judgment calls, from TypeSafe Jev, SubQ Snap and Gemini Decision to the routers, classifiers and evals around them. Builders use it to pick a model for a yes/no, scoring or routing call.
 
 Three things you can do, all free:
 1. Check the entry. Reply with a correction, or reply to claim it.
@@ -135,7 +134,7 @@ decision.land
 
 def queue_items():
     done = sent_orgs()
-    return [t for t in json.load(open(QUEUE)) if t['org_key'] not in done]
+    return [t for t in json.load(open(QUEUE)) if t.get('approved') and t['org_key'] not in done]
 
 
 def total_entries():
