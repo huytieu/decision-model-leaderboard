@@ -19,6 +19,10 @@ Next step: replay 50 real tickets through both versions and switch at 95% agreem
 
 ## YOLO or no YOLO?
 
+![yolo-merge demo](assets/yolo-demo.gif)
+
+![Replay results](assets/yolo-results.gif)
+
 The `/yolo` command (Claude Code) and the Decision Land plugin (Codex) run decision models on your branch's diff in about a second and print YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot.
 
 ```bash

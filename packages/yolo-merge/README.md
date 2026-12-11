@@ -1,5 +1,7 @@
 # yolo-merge
 
+![yolo-merge demo](https://raw.githubusercontent.com/huytieu/decision-model-leaderboard/main/assets/yolo-demo.gif)
+
 YOLO or no YOLO? Decision models read your branch's diff in about a second and print the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot.
 
 ```bash
