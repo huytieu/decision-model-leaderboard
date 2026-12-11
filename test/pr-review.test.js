@@ -278,11 +278,11 @@ test('plugins/yolo-merge matches the root skill and command, with no MCP server 
   const fs = require('fs'), path = require('path');
   const R = path.join(__dirname, '..'), P = path.join(R, 'plugins', 'yolo-merge');
   for (const f of ['skills/yolo-merge/SKILL.md', 'commands/yolo.md'])
-    assert.strictEqual(fs.readFileSync(path.join(P, f), 'utf8'), fs.readFileSync(path.join(R, f), 'utf8'), f);
+    assert.strictEqual(fs.readFileSync(path.join(P, f), 'utf8'), fs.readFileSync(path.join(R, 'plugins-src', 'yolo-merge', f), 'utf8'), f);
   assert.ok(!fs.existsSync(path.join(P, '.mcp.json')));
   assert.ok(!fs.existsSync(path.join(P, 'skills', 'decision-models')));
   const all = fs.readdirSync(path.join(P, 'skills', 'yolo-merge')).map(f => fs.readFileSync(path.join(P, 'skills', 'yolo-merge', f), 'utf8')).join('') + fs.readFileSync(path.join(P, 'commands', 'yolo.md'), 'utf8');
-  assert.ok(!/mcp add|GitHub App|free for/i.test(all), 'no undeclared MCP server or service promotion in plugin text');
+  assert.ok(!/mcp add|GitHub App|free for|npx|curl |https?:\/\/(?!decision\.land\/(pr|privacy)|github\.com)/i.test(all), 'directory plugin: no package, network call or promotion in plugin text');
 });
 
 test('public PR with only an OpenRouter key routes to OpenRouter', () => {

@@ -1,11 +1,8 @@
 ---
-description: YOLO or no YOLO? Verdict, risk by area and hotspots with the skill to run, in about a second
-argument-hint: "[base-branch | owner/repo#123]"
+description: YOLO or no YOLO? Verdict, risk by area and hotspots with the skill to run, for the current branch
+argument-hint: "[base-branch]"
 ---
 
-Run the yolo-merge check and act on it, following the `yolo-merge` skill.
+Follow the `yolo-merge` skill on the current branch. If an argument is given, use it as the base branch: $ARGUMENTS
 
-- With no argument: `npx -y yolo-merge`
-- With a branch name or `owner/repo#123`: `npx -y yolo-merge $ARGUMENTS`
-
-Show the printed panel to the user in a code block, then follow "Act on it" in the skill.
+Print the panel in a code block, then follow "Act on it" in the skill.
