@@ -1,6 +1,6 @@
 {
   "name": "yolo-merge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "YOLO or no YOLO? Decision models read your diff in about a second: verdict, risk by area, likely bug types per file and line, and the skill to run on each hotspot.",
   "bin": {
     "yolo-merge": "index.js"
@@ -11,7 +11,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "decision-model-leaderboard": "^0.4.1"
+    "decision-model-leaderboard": "^0.4.2"
   },
   "engines": {
     "node": ">=18"
