@@ -1,6 +1,6 @@
 {
   "name": "yolo-merge",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Runs locally with git. A skill and a /yolo command.",
   "author": {
     "name": "Huy Tieu",
@@ -32,8 +32,6 @@
     "websiteURL": "https://decision.land/pr/",
     "supportURL": "https://github.com/huytieu/decision-model-leaderboard/issues",
     "privacyPolicyURL": "https://decision.land/privacy/",
-    "termsOfServiceURL": "https://decision.land/terms/",
-    "logo": "./assets/logo.png",
-    "composerIcon": "./assets/logo.png"
+    "termsOfServiceURL": "https://decision.land/terms/"
   }
 }
