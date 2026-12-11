@@ -1,5 +1,5 @@
 ---
-description: Can you yolo merge it? Verdict, risk by area and hotspots with the skill to run, in about a second
+description: YOLO or no YOLO? Verdict, risk by area and hotspots with the skill to run, in about a second
 argument-hint: "[base-branch | owner/repo#123]"
 ---
 

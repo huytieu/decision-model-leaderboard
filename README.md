@@ -17,7 +17,7 @@ Whole repo: about $90 a month. Only triage is worth it for cost; dedupe is worth
 Next step: replay 50 real tickets through both versions and switch at 95% agreement or better (tool: replay_check).
 ```
 
-## Can you yolo merge it?
+## YOLO or no YOLO?
 
 The `/yolo` command (Claude Code) and the Decision Land plugin (Codex) run decision models on your branch's diff in about a second and print YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot.
 

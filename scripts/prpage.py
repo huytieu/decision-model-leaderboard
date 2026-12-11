@@ -85,7 +85,7 @@ def replay():
 def page(base):
     body = f"""<style>{CSS}</style>
 <section class="prh"><div>
-<h1>Can you yolo merge it?</h1>
+<h1>YOLO or no YOLO?</h1>
 <p class="lede">Send your PR to Decision Land and know in a second. Decision models read the diff and return YOLO or NO YOLO, the risky areas and the likely bug types, before your reviewer opens the tab.</p>
 <div class="prcta"><a class="ghbtn" href="#plugins" data-ev="pr_plugin">Run it in Claude Code or Codex</a><a class="ghbtn alt" href="{INSTALL}" data-ev="pr_install">{GH}{'Add to GitHub' if APP_LIVE else 'Get the GitHub App early'}</a></div>
 <p class="small">{"Free for public repos. No config file, no key, no workflow to edit. Pick repos on GitHub's install screen and your open PRs get a check within seconds." if APP_LIVE else "The GitHub App puts this check on every PR with no key and no config. It opens to early-access repos first; the plugins work today."}</p>
@@ -144,5 +144,5 @@ codex plugin add decision-land@decision-land</code></pre>
 <h2>With CodeRabbit or a human reviewer</h2>
 <p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the hotspots already marked.</p>
 """
-    return layout.doc_page('Can you yolo merge it?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
+    return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
                            'pr/', body, base=base)

@@ -2,7 +2,7 @@
   "name": "decision-models",
   "displayName": "Decision Models",
   "version": "0.4.0",
-  "description": "Can you yolo merge it? Decision models read your diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also picks and calls the right decision model for classify, route, gate, score and moderate jobs. Skills, a /yolo command and an MCP server.",
+  "description": "YOLO or no YOLO? Decision models read your diff in about a second and return the verdict, risk by area and likely bug types, with the skill to run on each hotspot. Also picks and calls the right decision model for classify, route, gate, score and moderate jobs. Skills, a /yolo command and an MCP server.",
   "author": {
     "name": "Huy Tieu",
     "url": "https://github.com/huytieu"

@@ -3,7 +3,7 @@ name: yolo-merge
 description: Use before opening, merging or reviewing a pull request, or when asked "can I yolo merge this", "is this safe to merge", "what is risky in this diff", "where should I look first". Runs the decision.land yolo-merge check on the current branch or a GitHub PR and returns go or no-go, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot, in about a second.
 ---
 
-# Can you yolo merge it?
+# YOLO or no YOLO?
 
 Decision models read the diff and answer fixed reviewer questions with probabilities. The check returns:
 
