@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 router.delete('/admin/users/:id', async (req, res) => {
-  await req.db.query(`DELETE FROM users WHERE id = ${req.params.id}`);
+  await req.db.query('DELETE FROM users WHERE id = $1', [req.params.id]);
   res.json({ ok: true });
 });
 
