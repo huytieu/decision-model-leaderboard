@@ -57,13 +57,22 @@ function inlineComments(result, files) {
 }
 
 async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff }) {
-  const body = summaryComment(result, { repo, number, checkUrl, handoff });
-  const existing = (await call('GET', `/repos/${repo}/issues/${number}/comments?per_page=100`)).find(c => c.body && c.body.startsWith(MARKER));
-  // A handoff tag must arrive in a new comment: agents react to new mentions, not edits.
-  const tagged = !!(handoff && HANDOFF_TAG[handoff] && reasons(result).no);
+  const no = reasons(result).no;
+  const mine = (await call('GET', `/repos/${repo}/issues/${number}/comments?per_page=100`)).filter(c => c.body && c.body.startsWith(MARKER));
+  const existing = mine[mine.length - 1];
+  // Tag the agent once per PR: a new comment with the tag the first time the PR is NO YOLO. Later pushes edit that comment
+  // in place (edits never re-trigger agents), so the agent is not started again on every push.
+  const tagged = !!(handoff && HANDOFF_TAG[handoff] && no) && !mine.some(c => c.body.includes(`\n${HANDOFF_TAG[handoff]} `));
+  const body = summaryComment(result, { repo, number, checkUrl, handoff: tagged ? handoff : null });
   if (existing && !tagged) await call('PATCH', `/repos/${repo}/issues/comments/${existing.id}`, { body });
-  else { if (existing) await call('DELETE', `/repos/${repo}/issues/comments/${existing.id}`).catch(() => {}); await call('POST', `/repos/${repo}/issues/${number}/comments`, { body }); }
-  const comments = reasons(result).no ? inlineComments(result, files) : [];
+  else await call('POST', `/repos/${repo}/issues/${number}/comments`, { body });
+  // Inline notes: skip a spot already noted (same file and bug type) on an earlier push.
+  let comments = no ? inlineComments(result, files) : [];
+  if (comments.length) {
+    const prior = await call('GET', `/repos/${repo}/pulls/${number}/comments?per_page=100`).catch(() => []);
+    const seen = new Set(prior.filter(c => c.body && c.body.includes('<sub>yolo-merge')).map(c => `${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
+    comments = comments.filter(c => !seen.has(`${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
+  }
   if (comments.length) await call('POST', `/repos/${repo}/pulls/${number}/reviews`, { commit_id: sha, event: 'COMMENT', body: `yolo-merge marked ${comments.length} spot${comments.length > 1 ? 's' : ''} to check first.`, comments });
   return { comment: existing && !tagged ? 'updated' : 'created', inline: comments.length, tagged };
 }

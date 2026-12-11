@@ -313,3 +313,23 @@ test('summary comment carries marker, agent prompt and optional handoff tag; inl
   assert.deepEqual(inl.map(c => c.line), [3]);
   assert.equal(inlineComments(result, [{ filename: 'b.js', patch: '@@ -1 +1 @@\n+x' }]).length, 0);
 });
+
+test('conversation tags the agent once per PR and skips inline notes already posted', async () => {
+  const { postConversation, MARKER } = require('../pr-review/lib/comment.js');
+  const result = { verdict: { label: 'block', p: 0.9, dist: { block: 0.9 } }, areas: [{ area: 'auth/permissions', p: 0.95, file: 'a.js' }], hotspots: [{ file: 'a.js', start: 2, end: 3, bug_type: 'missing_authz_check', p: 0.8, skill: '/security-review' }], tests_needed: 0.2, latency_ms: 400, model: 'm' };
+  const files = [{ filename: 'a.js', patch: '@@ -1,2 +1,4 @@\n ctx\n+add2\n+add3\n ctx4' }];
+  const run = async (issueComments, reviewComments) => {
+    const calls = [];
+    const call = async (m, p, b) => { calls.push([m, p, b]); if (m === 'GET' && p.includes('/issues/')) return issueComments; if (m === 'GET') return reviewComments; return {}; };
+    const out = await postConversation(call, { repo: 'o/r', number: 4, sha: 's', result, files, handoff: 'claude' });
+    return { out, calls };
+  };
+  const first = await run([], []);
+  assert.equal(first.out.tagged, true);
+  assert.ok(first.calls.some(([m, p, b]) => m === 'POST' && p.endsWith('/comments') && b.body.includes('\n@claude ')));
+  const second = await run([{ id: 9, body: MARKER + '\n...\n@claude yolo-merge flagged' }], [{ path: 'a.js', body: '**Possible missing authz check** (80%) ...\n\n<sub>yolo-merge · x</sub>' }]);
+  assert.equal(second.out.tagged, false);
+  assert.equal(second.out.comment, 'updated');
+  assert.equal(second.out.inline, 0);
+  assert.ok(!second.calls.some(([m, p]) => m === 'POST'));
+});
