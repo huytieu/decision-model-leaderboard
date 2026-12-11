@@ -109,7 +109,7 @@ def compose(t, total):
     badge = f"[![Listed on decision.land](https://img.shields.io/badge/decision.land-listed-ff4f7b?style=flat-square)]({t['listing']})"
     others = f" ({', '.join(t['others'])} too)" if t['others'] else ''
     subject = f"{t['name']} is listed on decision.land"
-    text = f"""Hi {t['org']} team,
+    text = f"""Hi {t['name'].split(' (')[0]} team,
 
 {t['name']} is listed in the decision.land directory{others}:
 {t['listing']}
