@@ -1,11 +1,23 @@
 {
   "name": "decision-models",
   "displayName": "Decision Models",
-  "version": "0.3.0",
-  "description": "Pick and call the right decision model (typed yes/no, choice and score answers with calibrated probabilities) for classify, route, gate, score, rank and moderate jobs. Skill plus MCP server.",
-  "author": { "name": "Huy Tieu", "url": "https://github.com/huytieu" },
+  "version": "0.4.0",
+  "description": "De-risk your PR in seconds: go or no-go, risk by area and likely bug types from decision models, with the skill to run on each hotspot. Also picks and calls the right decision model for classify, route, gate, score and moderate jobs. Skills, a /derisk command and an MCP server.",
+  "author": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
   "homepage": "https://decision.land/",
   "repository": "https://github.com/huytieu/decision-model-leaderboard",
   "license": "MIT",
-  "keywords": ["decision-model", "llm-as-a-judge", "routing", "moderation", "classification", "mcp"]
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "risk",
+    "decision-model",
+    "llm-as-a-judge",
+    "routing",
+    "moderation",
+    "mcp"
+  ]
 }

@@ -1,14 +1,22 @@
 {
   "name": "decision-model-leaderboard",
   "description": "Decision model picker for coding agents",
-  "owner": { "name": "Huy Tieu", "url": "https://github.com/huytieu" },
+  "owner": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
   "plugins": [
     {
       "name": "decision-models",
       "source": "./",
-      "description": "Skill and MCP server that pick and call the right decision model for a classify, route, gate, score, rank or moderate job.",
+      "description": "De-risk your PR in seconds: go or no-go, risk by area and likely bug types from decision models, with the skill to run on each hotspot. Also picks and calls the right decision model for classify, route, gate, score and moderate jobs. Skills, a /derisk command and an MCP server.",
       "category": "development",
-      "tags": ["decision-model", "routing", "moderation", "mcp"]
+      "tags": [
+        "code-review",
+        "pull-request",
+        "decision-model",
+        "mcp"
+      ]
     }
   ]
 }

@@ -1,0 +1,17 @@
+name: decision.land PR review
+url: https://decision.land/pr/
+hook_attributes:
+  url: https://REPLACE-ME.up.railway.app/webhook
+  active: true
+redirect_url: https://decision.land/pr/installed
+description: A decision model reads each pull request and posts a go or no-go check in seconds, with risk by area, likely bug types, and an agent handoff.
+public: true
+default_permissions:
+  checks: write
+  pull_requests: read
+  contents: read
+  metadata: read
+default_events:
+  - pull_request
+  - installation
+  - installation_repositories

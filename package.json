@@ -1,6 +1,6 @@
 {
   "name": "decision-model-leaderboard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The list you give your coding agent so it picks the right decision model for a job. MCP server, agent skill, CLI and a benchmarked catalog of typed, calibrated decision models.",
   "keywords": [
     "decision-model",
@@ -39,6 +39,12 @@
   },
   "files": [
     "bin/",
+    "pr-review/lib/",
+    "pr-review/cli.js",
+    "commands/",
+    ".codex-plugin/",
+    ".agents/",
+    "assets/",
     "index.js",
     "skills/",
     ".claude-plugin/",

@@ -17,6 +17,34 @@ Whole repo: about $90 a month. Only triage is worth it for cost; dedupe is worth
 Next step: replay 50 real tickets through both versions and switch at 95% agreement or better (tool: replay_check).
 ```
 
+## De-risk your PR in seconds
+
+The `/derisk` command (Claude Code) and the Decision Land plugin (Codex) run decision models on your branch's diff and print go or no-go, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot.
+
+```bash
+/plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code
+/plugin install decision-models@decision-model-leaderboard
+/derisk
+
+codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex
+codex plugin add decision-land@decision-land
+
+OPENROUTER_API_KEY=... npx -y decision-model-leaderboard pr --local   # any terminal
+```
+
+```text
+╭─ decision.land · pr-review  api#214
+│ ✗ NO-GO · deep review  71%
+│ Risk by area
+│ auth/permissions  ██████████████░░  0.88  src/auth/session.ts
+│ Hotspots
+│ 0.81  missing authz check  src/auth/session.ts:118-140  → /security-review
+│ Tests needed  0.93
+╰─ 0.8 s · 23 hunks · $0.00020 · google/gemini-decision-1
+```
+
+Your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
+
 Site, benchmark and every job with its request: [decision.land](https://decision.land/) . Scan prompt: [decision.land/scan.md](https://decision.land/scan.md)
 
 [![The Decision Office: one floor per team, Main Street beside the tower](web/assets/office-shot.png)](https://decision.land/)
