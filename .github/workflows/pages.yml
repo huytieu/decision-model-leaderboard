@@ -22,7 +22,7 @@ jobs:
       - run: RUN_DATE=$(date -u +%F) python3 scripts/build.py
       - name: Links and sources rule (unlinked model names, leaked tokens)
         run: python3 scripts/check_links.py
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: { path: site }
   deploy:
     needs: build
