@@ -6,12 +6,12 @@
     "url": "https://github.com/huytieu/decision-model-leaderboard",
     "source": "github"
   },
-  "version": "0.3.0",
+  "version": "0.4.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "decision-model-leaderboard",
-      "version": "0.3.0",
+      "version": "0.4.3",
       "runtimeHint": "npx",
       "packageArguments": [
         {
