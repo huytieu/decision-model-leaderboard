@@ -51,6 +51,10 @@ OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal
 
 Your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
 
+[![decision-model-leaderboard MCP server](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard/badges/score.svg)](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard)
+
+Listed on [Glama](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard): browse the tools, check the quality score, and try the server in [MCP Inspector](https://glama.ai/mcp/inspector).
+
 Site, benchmark and every job with its request: [decision.land](https://decision.land/) . Scan prompt: [decision.land/scan.md](https://decision.land/scan.md)
 
 [![The Decision Office: one floor per team, Main Street beside the tower](web/assets/office-shot.png)](https://decision.land/)
