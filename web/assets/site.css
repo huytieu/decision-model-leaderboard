@@ -30,3 +30,5 @@ main.wrap{padding-top:20px}
 .ghb>span{display:inline-flex;align-items:center;gap:4px;padding:3px 6px}
 .ghb .l{background:linear-gradient(#fcfcfc,#eee)}
 .ghb .r{background:#fff;border-left:1px solid #d1d9e0}
+
+.nav .ghstar{display:flex;align-items:center;flex:none}.nav .ghstar img{display:block}@media(max-width:560px){.nav .ghstar{display:none}}

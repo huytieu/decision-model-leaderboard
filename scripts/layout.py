@@ -64,7 +64,13 @@ def nav_for(path):
 def header(base=BASE, active=None, settings=False, brand_text=BRAND):
     links = ''.join(f'<a href="{base}{u}" data-k="{k}"' + (' aria-current="page"' if k == active else '') + f'>{lab}</a>' for k, lab, u, _ in NAV)
     return (f'<nav class="nav" aria-label="Main"><a class="brand" href="{base}">{BRAND_SVG}<span>{brand_text}</span></a>'
-            f'<div class="links">{links}</div>{SETTINGS_BTN if settings else ""}</nav>')
+            f'<div class="links">{links}</div>{STAR_LINK}{SETTINGS_BTN if settings else ""}</nav>')
+
+
+STAR_LINK = ('<a class="ghstar" href="https://github.com/huytieu/decision-model-leaderboard" data-ev="nav_github_star" '
+             'aria-label="Star Decision Land on GitHub">'
+             '<img src="https://img.shields.io/github/stars/huytieu/decision-model-leaderboard?style=social&amp;label=Star" '
+             'height="20" alt="Star on GitHub"></a>')
 
 
 _areas = None
