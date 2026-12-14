@@ -1,6 +1,6 @@
 # Related lists & discussions
 
-Awesome lists, articles, threads and talks. 134 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Awesome lists, articles, threads and talks. 136 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [yibie/awesome-jev](https://github.com/yibie/awesome-jev), High-signal field guide organized by decision domain. [![Code](https://img.shields.io/github/stars/yibie/awesome-jev?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/yibie/awesome-jev)
 - [awesome-decision-models](https://github.com/AnotiaWang/awesome-decision-models), Community curated list of decision models: hosted APIs, open weights, runtimes, SDKs, applications, benchmarks and papers. [![Code](https://img.shields.io/github/stars/AnotiaWang/awesome-decision-models?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/AnotiaWang/awesome-decision-models)
@@ -46,6 +46,7 @@ Awesome lists, articles, threads and talks. 134 entries, sorted by GitHub stars.
 - [Ask Jev anything, it will judge](https://x.com/waynesutton/status/2100487878992388279), X: public Convex-backed demo inviting one million judged questions instead of generated answers.
 - [Auto-optimizing Jev: half the errors, 1/7 the cost](https://kiln.tech/blog/auto_optimizing_jev_with_autoresearch), Asks Jev a `Choice` over the readings of a Chinese polyphonic character while the model stays fixed and only the harness around it is optimised, ending at half the errors for a seventh of the cost.
 - [Awesome Jev by 0xLogicrw](https://x.com/0xLogicrw/status/2100478725393686556), X (Chinese): a hand-checked list of Jev projects that has since grown into a navigation site indexing 287 of them, published one day after launch.
+- [awesome-typesafe](https://github.com/AbdelStark/awesome-typesafe), Community field guide to TypeSafe System One with SDKs, demos, agent tools and independent evaluations. Not affiliated with TypeSafe.
 - [awesomejev.com](https://awesomejev.com), Daily-refreshed community directory of Jev projects.
 - [Build your own decision model](https://nishtahir.com/build-your-own-decision-model), Explains that a System One model answers every allowed option with a calibrated probability in a single pass.
 - [Can we have Jev in Devin?](https://reddit.com/r/DevinAI/comments/1wjtmwi/can_we_have_jev_in_devin), Users of another coding agent ask for a Jev decision layer inside their tool, a signal that typed decisions are becoming an expected feature.
@@ -56,6 +57,7 @@ Awesome lists, articles, threads and talks. 134 entries, sorted by GitHub stars.
 - [Every: Mini-Vibe Check](https://every.to/also-true-for-humans/mini-vibe-check-typesafe-s-jev-judged-everything-i-ve-written-in-0-7-seconds), Caught six of seven planted defects, Fable seven. [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://every.to/also-true-for-humans/mini-vibe-check-typesafe-s-jev-judged-everything-i-ve-written-in-0-7-seconds)
 - [Five open Jev replicas worth trying](https://x.com/xiaomovps/status/2100923960493818177), X (Chinese): rounds up Laya 421M, Decider-2B, NanoJev 0.6B, Reflex, and System-One 4B as the most promising open decision models, two of which are Mac-friendly.
 - [Full Jev tutorial](https://x.com/moritzkremb/status/2100715237267660873), X: a walkthrough covering the API, then three demos, voice-controlled browsing, AI memory, and YouTube preprocessing.
+- [Glean: the return of the zero-shot classifier](https://glean.com/blog/jev-zero-shot-classifier), Glean blog post testing a typed decision model on query classification, model routing, reranking and citation checks. It finds it useful for bounded routing but not a replacement for a tuned reranker.
 - [Halv cut AI agent cost by 57.1% using Jev](https://halv.ai/blog/halv-swe-rebench-astra-42-pairs), Reports a measured cost reduction from putting Jev in the agent loop, on the SWE-rebench Astra pair set.
 - [Has anyone tried Jev as a relevance filter for RAG?](https://reddit.com/r/AI_Agents/comments/1wjpgbx/has_anyone_tried_jev_as_a_relevance), Builders ask whether Jev works as a retrieval relevance filter and reranker, probing the boundary the reported negative reranking result already hinted.
 - [How does Jev work? RLCD and parallel inference](https://explainx.ai/blog/how-does-jev-work-rlcd-system-one-model-explained-2026), Explainer reconstructing the RLCD objective and the parallel sampler from public statements. [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://www.explainx.ai/blog/how-does-jev-work-rlcd-system-one-model-explained-2026)

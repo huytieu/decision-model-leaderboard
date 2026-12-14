@@ -1,6 +1,6 @@
 # Evaluation & benchmarks
 
-Benchmarks, leaderboards, harnesses and datasets. 216 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Benchmarks, leaderboards, harnesses and datasets. 217 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [promptfoo](https://github.com/promptfoo/promptfoo), Declarative prompt, agent and RAG testing plus red teaming with CI integration. [![Code](https://img.shields.io/github/stars/promptfoo/promptfoo?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/promptfoo/promptfoo) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://promptfoo.dev)
 - [DeepEval](https://github.com/confident-ai/deepeval), LLM evaluation framework with LLM-as-judge metrics. [![Code](https://img.shields.io/github/stars/confident-ai/deepeval?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/confident-ai/deepeval) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://deepeval.com)
@@ -212,6 +212,7 @@ Benchmarks, leaderboards, harnesses and datasets. 216 entries, sorted by GitHub 
 - [ToxicChat](https://arxiv.org/abs/2310.17389), Toxicity-detection dataset of 10,166 real user prompts from the LMSYS demo, 7.10% toxic.
 - [TypedBench](https://arxiv.org/abs/2610.11392), Benchmark for typed decision models: seven policy-labelled generators and nine suites measuring paraphrase robustness, calibration against a finite-sample noise floor, selective prediction and cost under asymmetric cost matrices. Hosted model wording-sensitive and underconfident; decoders slow as options grow and least accurate on policy questions.
 - [TypeSafe Jev evals dashboard](https://evals.typesafe.ai), TypeSafe's own dashboard that shows Jev results on four workflow evaluations. [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://evals.typesafe.ai/)
+- [typesafe-ai-benchmark](https://github.com/iammrduncan/typesafe-ai-benchmark), Harness that benchmarks model, version and engine combinations on structured decision suites. The repo also holds a gateway that mimics the typed output shape.
 - [Vals AI's independent evaluation of Jev](https://x.com/ValsAI/status/2107559370208997711), Yet ranks last on a 12-task LegalBench slice.
 - [Vals AI: An Independent Evaluation of TypeSafe's Jev](https://vals.ai/blogs/independent-evaluation-of-jev), SEC 10-K claim verification and a preregistered LegalBench slice: Jev ties GPT-6 Astra/Sol/Luna on claims at ~1/500th of Astra's cost but finishes last of 12 on LegalBench.
 - [VisualJevBench](https://arxiv.org/abs/2611.25435), 800 images and 3,200 questions across four visual attack surfaces, including universal attacks that transfer to unseen images.
