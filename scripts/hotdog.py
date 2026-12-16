@@ -69,8 +69,8 @@ var img=$('hd-img'),strip=$('hd-strip');
 D.forEach(function(d,n){var b=document.createElement('button');b.type='button';b.style.backgroundImage='url('+BASE+'assets/hotdog/'+d[0]+'.webp)';
   b.setAttribute('aria-label','Photo '+(n+1)+', label '+d[1]);if(d[7])b.className='dis';b.onclick=function(){stop();show(n)};strip.appendChild(b)});
 function stamp(el,p){el.textContent=p>=.5?'HOT DOG':'NOT HOT DOG';el.className='hd-stamp '+(p>=.5?'yes':'no')}
-function count(el,p){var t0=performance.now(),from=0;if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=Math.round(p*100)+'%%';return}
-  (function f(t){var k=Math.min(1,(t-t0)/700);el.textContent=Math.round((from+(p-from)*k)*100)+'%%';if(k<1)requestAnimationFrame(f)})(t0)}
+function count(el,p){var t0=Date.now();clearInterval(el._t);if(matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=Math.round(p*100)+'%%';return}
+  el._t=setInterval(function(){var k=Math.min(1,(Date.now()-t0)/700);el.textContent=Math.round(p*k*100)+'%%';if(k>=1)clearInterval(el._t)},33)}
 function show(n){i=(n+D.length)%%D.length;var d=D[i];
   ['a','b'].forEach(function(k){$('hd-f'+k).style.width='0';$('hd-s'+k).textContent='...';$('hd-s'+k).className='hd-stamp';$('hd-p'+k).textContent=''});
   $('hd-lab').textContent='';$('hd-flag').hidden=true;
