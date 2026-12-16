@@ -1,5 +1,7 @@
 # Decision Model Leaderboard
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-huytieu-decision-model-leaderboard-c8b15919/badge.svg)](https://www.tensorblock.co/mcp/servers/github-huytieu-decision-model-leaderboard-c8b15919)
+
 [![GitHub stars](https://img.shields.io/github/stars/huytieu/decision-model-leaderboard?style=social)](https://github.com/huytieu/decision-model-leaderboard/stargazers)
 
 Your coding agent's list of decision models: it finds the LLM calls in your repo that only pick from a fixed set of answers and tells you which cheaper model can take them over, with the request, threshold, measured accuracy, cost and latency.
