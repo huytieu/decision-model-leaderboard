@@ -532,7 +532,7 @@ a.more{font-weight:600}
   </div>
 </div>
 <div class="wrap"><h3 style="margin-top:28px">Images and audio</h3>
-  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>.</p>
+  <p>All four models read images. Only Gemini Decision 1 accepted audio, video and PDF in a live probe. On 40 Food-101 dessert photos Gemini and Snap tied at 0.925 (Jev 0.923, Luna 0.842), and all four scored 1.000 on cat or dog. On 30 spoken command words Gemini scored 0.967. Gemini was the slowest on media (median 2.1 to 2.6 s). Luna returned an intermittent moderation error on 23 of 80 first-pass image calls. <a href="https://github.com/huytieu/decision-model-leaderboard/blob/main/bench/media/results.md">Full media results</a>. Gemini Decision 2, released 2026-12-15, ran on the same items on 2026-12-16: 0.975 on the dessert photos, 1.000 on cat or dog and 1.000 on the spoken words. Both Gemini versions on 60 more photos: <a href="https://decision.land/hotdog/">Hot dog or not</a>.</p>
 </div></section><section class="band alt" id="what" data-on="learn"><div class="wrap two">
   <div>
     <h2>What a decision model is</h2>
@@ -745,7 +745,7 @@ OPENROUTER_API_KEY=... npx decision-model-leaderboard compare \
 
 
 <footer class="band"><div class="wrap"><nav class="flinks" aria-label="More"><a href="catalog/">Catalog</a><a href="benchmark/">Benchmark</a><a href="use-cases/">Use cases</a><a href="projects/">Projects</a><a href="quests/">Quests</a><a href="realm/">Play mode</a><a href="learn/">What a decision model is</a><a href="advertise/">Advertise</a><a href="about/">About</a><a href="https://github.com/huytieu/decision-model-leaderboard">GitHub</a></nav><p><!-- quality:start -->
-<strong>Quality, 2026-12-10:</strong> 2,129 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,987 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
+<strong>Quality, 2026-12-16:</strong> 2,130 entries. 99% of links opened when checked on 2026-12-16; dead ones were dropped. 1,988 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end --></p>Data captured 2026-12-10. Vendor numbers are marked as vendor numbers in the full write-up. Made by Huy Tieu; corrections welcome as GitHub issues. The realm runs on LittleJS with Kenney's CC0 tiles; see the credits. <button type="button" class="btn sm" id="aboutbtn">About the game</button></div></footer>
 
 <dialog id="drawer" aria-labelledby="dr-h"><div class="dh" id="dr-bar"><h2 id="dr-h"></h2><button type="button" class="btn sm" data-close>Close</button></div><div class="db" id="dr-body"></div></dialog>
@@ -1232,7 +1232,7 @@ function bench(b) {
     $('btable').innerHTML = `<thead><tr><th>Model</th><th>Accuracy</th>${t === 'ordinal' ? '<th>MAE</th>' : ''}<th>Brier</th><th>ECE</th><th>p50 s</th><th>Answered</th></tr></thead><tbody>` +
       rws.map((c, i) => `<tr class="${i === 0 ? 'best' : ''}"><td data-l="Model">${esc(c.model)}</td><td class="n" data-l="Accuracy">${f(c.accuracy)}</td>${t === 'ordinal' ? `<td class="n" data-l="MAE">${f(c.mae)}</td>` : ''}<td class="n" data-l="Brier">${f(c.brier)}</td><td class="n" data-l="ECE">${f(c.ece10)}</td><td class="n" data-l="p50 s">${f(c.p50_s, 2)}</td><td class="n" data-l="Answered">${num(c.n_answered)}/${num(c.n_items)}</td></tr>`).join('') + '</tbody>';
     const q = b.questions[t];
-    $('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions}`;
+    $('bq').textContent = `Dataset: ${b.datasets[t]}. Question (${q.type}): ${q.instructions} Gemini Decision 2 ran on 2026-12-16, the other rows on 2026-12-10; time per call varies by day.`;
   };
   tabs.onclick = e => { const t = e.target.closest('button'); if (t) show(t.dataset.t); };
   show('sentiment');

@@ -38,7 +38,7 @@ def _count(out, usage):
     return out
 
 
-def ask(state, questions, model='google/gemini-decision-1'):
+def ask(state, questions, model='google/gemini-decision-2'):
     if not isinstance(state, (str, list)):
         state = json.dumps(state, ensure_ascii=False)
     return _count(_post('https://openrouter.ai/api/alpha/decisions', 'OPENROUTER_API_KEY',

@@ -1,0 +1,1486 @@
+{
+ "run": "2026-12-16",
+ "questions": {
+  "hotdog": {
+   "type": "noul",
+   "instructions": "Is there a hot dog (a sausage in a bun) in the photo?"
+  },
+  "subject": {
+   "type": "choice",
+   "instructions": "What is the main subject of the photo?",
+   "criteria": {
+    "hot_dog": "a hot dog: a sausage in a bun",
+    "sandwich": "a sandwich or burger",
+    "pizza": "pizza",
+    "donut": "a donut",
+    "produce": "fruit or vegetables",
+    "dog": "a dog, the animal",
+    "other": "something else"
+   }
+  }
+ },
+ "models": {
+  "google/gemini-decision-1": {
+   "answered": 60,
+   "hotdog_accuracy": 0.8833,
+   "hotdog_brier": 0.0982,
+   "false_hot_dogs": 0,
+   "missed_hot_dogs": 7,
+   "subject_accuracy": 0.8667,
+   "p50_s": 1.41,
+   "cost_usd": 0.00767
+  },
+  "google/gemini-decision-2": {
+   "answered": 60,
+   "hotdog_accuracy": 0.8833,
+   "hotdog_brier": 0.0944,
+   "false_hot_dogs": 0,
+   "missed_hot_dogs": 7,
+   "subject_accuracy": 0.8333,
+   "p50_s": 1.3,
+   "cost_usd": 0.00758
+  }
+ },
+ "items": [
+  {
+   "id": "coco-118367",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.678,
+     "subject": "sandwich",
+     "ps": 0.658,
+     "lat": 1.815
+    },
+    {
+     "p": 0.93,
+     "subject": "hot_dog",
+     "ps": 0.666,
+     "lat": 1.753
+    }
+   ]
+  },
+  {
+   "id": "coco-28809",
+   "cls": "banana",
+   "w": 478,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.207,
+     "subject": "produce",
+     "ps": 0.989,
+     "lat": 1.048
+    },
+    {
+     "p": 0.008,
+     "subject": "produce",
+     "ps": 0.972,
+     "lat": 1.02
+    }
+   ]
+  },
+  {
+   "id": "coco-571718",
+   "cls": "banana",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.203,
+     "subject": "produce",
+     "ps": 0.949,
+     "lat": 1.706
+    },
+    {
+     "p": 0.006,
+     "subject": "produce",
+     "ps": 0.922,
+     "lat": 1.426
+    }
+   ]
+  },
+  {
+   "id": "coco-346707",
+   "cls": "banana",
+   "w": 320,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.17,
+     "subject": "produce",
+     "ps": 0.935,
+     "lat": 3.066
+    },
+    {
+     "p": 0.007,
+     "subject": "produce",
+     "ps": 0.906,
+     "lat": 1.454
+    }
+   ]
+  },
+  {
+   "id": "coco-399296",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.268,
+     "subject": "hot_dog",
+     "ps": 0.781,
+     "lat": 1.548
+    },
+    {
+     "p": 0.142,
+     "subject": "hot_dog",
+     "ps": 0.843,
+     "lat": 1.807
+    }
+   ]
+  },
+  {
+   "id": "coco-24567",
+   "cls": "hot dog",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.905,
+     "subject": "hot_dog",
+     "ps": 0.947,
+     "lat": 2.009
+    },
+    {
+     "p": 0.988,
+     "subject": "hot_dog",
+     "ps": 0.913,
+     "lat": 1.321
+    }
+   ]
+  },
+  {
+   "id": "coco-451571",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.154,
+     "subject": "pizza",
+     "ps": 0.671,
+     "lat": 2.133
+    },
+    {
+     "p": 0.006,
+     "subject": "pizza",
+     "ps": 0.54,
+     "lat": 1.509
+    }
+   ]
+  },
+  {
+   "id": "coco-565597",
+   "cls": "pizza",
+   "w": 358,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.187,
+     "subject": "pizza",
+     "ps": 0.977,
+     "lat": 1.141
+    },
+    {
+     "p": 0.007,
+     "subject": "pizza",
+     "ps": 0.957,
+     "lat": 1.292
+    }
+   ]
+  },
+  {
+   "id": "coco-293044",
+   "cls": "sandwich",
+   "w": 288,
+   "h": 160,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.186,
+     "subject": "sandwich",
+     "ps": 0.567,
+     "lat": 1.34
+    },
+    {
+     "p": 0.006,
+     "subject": "sandwich",
+     "ps": 0.476,
+     "lat": 1.282
+    }
+   ]
+  },
+  {
+   "id": "coco-530975",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.888,
+     "subject": "hot_dog",
+     "ps": 0.968,
+     "lat": 2.086
+    },
+    {
+     "p": 0.986,
+     "subject": "hot_dog",
+     "ps": 0.925,
+     "lat": 1.106
+    }
+   ]
+  },
+  {
+   "id": "coco-84431",
+   "cls": "pizza",
+   "w": 271,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.174,
+     "subject": "pizza",
+     "ps": 0.974,
+     "lat": 1.857
+    },
+    {
+     "p": 0.006,
+     "subject": "pizza",
+     "ps": 0.967,
+     "lat": 1.041
+    }
+   ]
+  },
+  {
+   "id": "coco-393014",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.196,
+     "subject": "sandwich",
+     "ps": 0.964,
+     "lat": 1.213
+    },
+    {
+     "p": 0.028,
+     "subject": "sandwich",
+     "ps": 0.898,
+     "lat": 1.806
+    }
+   ]
+  },
+  {
+   "id": "coco-197004",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.387,
+     "subject": "sandwich",
+     "ps": 0.932,
+     "lat": 1.577
+    },
+    {
+     "p": 0.209,
+     "subject": "sandwich",
+     "ps": 0.857,
+     "lat": 1.611
+    }
+   ]
+  },
+  {
+   "id": "coco-289702",
+   "cls": "dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.167,
+     "subject": "dog",
+     "ps": 0.96,
+     "lat": 1.516
+    },
+    {
+     "p": 0.008,
+     "subject": "dog",
+     "ps": 0.972,
+     "lat": 1.619
+    }
+   ]
+  },
+  {
+   "id": "coco-138241",
+   "cls": "hot dog",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.336,
+     "subject": "hot_dog",
+     "ps": 0.571,
+     "lat": 1.585
+    },
+    {
+     "p": 0.081,
+     "subject": "other",
+     "ps": 0.429,
+     "lat": 1.562
+    }
+   ]
+  },
+  {
+   "id": "coco-498286",
+   "cls": "dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.167,
+     "subject": "dog",
+     "ps": 0.994,
+     "lat": 2.254
+    },
+    {
+     "p": 0.012,
+     "subject": "dog",
+     "ps": 0.988,
+     "lat": 1.153
+    }
+   ]
+  },
+  {
+   "id": "coco-407574",
+   "cls": "banana",
+   "w": 358,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.149,
+     "subject": "produce",
+     "ps": 0.974,
+     "lat": 1.373
+    },
+    {
+     "p": 0.007,
+     "subject": "produce",
+     "ps": 0.968,
+     "lat": 1.063
+    }
+   ]
+  },
+  {
+   "id": "coco-530052",
+   "cls": "carrot",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.154,
+     "subject": "produce",
+     "ps": 0.983,
+     "lat": 1.563
+    },
+    {
+     "p": 0.005,
+     "subject": "produce",
+     "ps": 0.979,
+     "lat": 1.73
+    }
+   ]
+  },
+  {
+   "id": "coco-29675",
+   "cls": "hot dog",
+   "w": 358,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.879,
+     "subject": "hot_dog",
+     "ps": 0.978,
+     "lat": 1.543
+    },
+    {
+     "p": 0.992,
+     "subject": "hot_dog",
+     "ps": 0.974,
+     "lat": 2.731
+    }
+   ]
+  },
+  {
+   "id": "coco-320664",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.875,
+     "subject": "hot_dog",
+     "ps": 0.803,
+     "lat": 1.569
+    },
+    {
+     "p": 0.991,
+     "subject": "hot_dog",
+     "ps": 0.794,
+     "lat": 1.382
+    }
+   ]
+  },
+  {
+   "id": "coco-52891",
+   "cls": "dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.233,
+     "subject": "dog",
+     "ps": 0.984,
+     "lat": 1.446
+    },
+    {
+     "p": 0.007,
+     "subject": "dog",
+     "ps": 0.982,
+     "lat": 1.688
+    }
+   ]
+  },
+  {
+   "id": "coco-289415",
+   "cls": "pizza",
+   "w": 480,
+   "h": 321,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.171,
+     "subject": "pizza",
+     "ps": 0.989,
+     "lat": 1.665
+    },
+    {
+     "p": 0.005,
+     "subject": "pizza",
+     "ps": 0.95,
+     "lat": 1.188
+    }
+   ]
+  },
+  {
+   "id": "coco-499109",
+   "cls": "sandwich",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.173,
+     "subject": "sandwich",
+     "ps": 0.948,
+     "lat": 1.41
+    },
+    {
+     "p": 0.007,
+     "subject": "sandwich",
+     "ps": 0.853,
+     "lat": 1.28
+    }
+   ]
+  },
+  {
+   "id": "coco-9914",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.146,
+     "subject": "sandwich",
+     "ps": 0.945,
+     "lat": 1.067
+    },
+    {
+     "p": 0.009,
+     "subject": "sandwich",
+     "ps": 0.808,
+     "lat": 1.337
+    }
+   ]
+  },
+  {
+   "id": "coco-562561",
+   "cls": "dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.166,
+     "subject": "dog",
+     "ps": 0.952,
+     "lat": 1.081
+    },
+    {
+     "p": 0.009,
+     "subject": "dog",
+     "ps": 0.987,
+     "lat": 1.148
+    }
+   ]
+  },
+  {
+   "id": "coco-1425",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 384,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.267,
+     "subject": "sandwich",
+     "ps": 0.942,
+     "lat": 1.579
+    },
+    {
+     "p": 0.067,
+     "subject": "sandwich",
+     "ps": 0.95,
+     "lat": 0.959
+    }
+   ]
+  },
+  {
+   "id": "coco-538236",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 321,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.448,
+     "subject": "hot_dog",
+     "ps": 0.566,
+     "lat": 1.768
+    },
+    {
+     "p": 0.47,
+     "subject": "other",
+     "ps": 0.601,
+     "lat": 1.469
+    }
+   ]
+  },
+  {
+   "id": "coco-262938",
+   "cls": "dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.167,
+     "subject": "dog",
+     "ps": 0.815,
+     "lat": 1.304
+    },
+    {
+     "p": 0.012,
+     "subject": "other",
+     "ps": 0.605,
+     "lat": 1.434
+    }
+   ]
+  },
+  {
+   "id": "coco-227765",
+   "cls": "carrot",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.208,
+     "subject": "other",
+     "ps": 0.557,
+     "lat": 1.314
+    },
+    {
+     "p": 0.006,
+     "subject": "other",
+     "ps": 0.608,
+     "lat": 1.567
+    }
+   ]
+  },
+  {
+   "id": "coco-449190",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 269,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.125,
+     "subject": "sandwich",
+     "ps": 0.843,
+     "lat": 1.233
+    },
+    {
+     "p": 0.007,
+     "subject": "sandwich",
+     "ps": 0.778,
+     "lat": 1.114
+    }
+   ]
+  },
+  {
+   "id": "coco-179392",
+   "cls": "dog",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.2,
+     "subject": "other",
+     "ps": 0.97,
+     "lat": 1.225
+    },
+    {
+     "p": 0.009,
+     "subject": "other",
+     "ps": 0.986,
+     "lat": 1.304
+    }
+   ]
+  },
+  {
+   "id": "coco-537241",
+   "cls": "donut",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.198,
+     "subject": "donut",
+     "ps": 0.901,
+     "lat": 1.42
+    },
+    {
+     "p": 0.006,
+     "subject": "donut",
+     "ps": 0.95,
+     "lat": 1.837
+    }
+   ]
+  },
+  {
+   "id": "coco-6012",
+   "cls": "banana",
+   "w": 480,
+   "h": 398,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.23,
+     "subject": "produce",
+     "ps": 0.954,
+     "lat": 1.251
+    },
+    {
+     "p": 0.009,
+     "subject": "produce",
+     "ps": 0.942,
+     "lat": 1.156
+    }
+   ]
+  },
+  {
+   "id": "coco-322211",
+   "cls": "donut",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.186,
+     "subject": "donut",
+     "ps": 0.954,
+     "lat": 1.291
+    },
+    {
+     "p": 0.005,
+     "subject": "donut",
+     "ps": 0.979,
+     "lat": 1.258
+    }
+   ]
+  },
+  {
+   "id": "coco-170893",
+   "cls": "dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.244,
+     "subject": "dog",
+     "ps": 0.986,
+     "lat": 1.051
+    },
+    {
+     "p": 0.009,
+     "subject": "dog",
+     "ps": 0.96,
+     "lat": 0.803
+    }
+   ]
+  },
+  {
+   "id": "coco-548555",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.848,
+     "subject": "hot_dog",
+     "ps": 0.986,
+     "lat": 1.362
+    },
+    {
+     "p": 0.993,
+     "subject": "hot_dog",
+     "ps": 0.969,
+     "lat": 1.858
+    }
+   ]
+  },
+  {
+   "id": "coco-331075",
+   "cls": "dog",
+   "w": 480,
+   "h": 455,
+   "gold": {
+    "hotdog": false,
+    "subject": "dog"
+   },
+   "m": [
+    {
+     "p": 0.177,
+     "subject": "dog",
+     "ps": 0.991,
+     "lat": 1.414
+    },
+    {
+     "p": 0.012,
+     "subject": "dog",
+     "ps": 0.995,
+     "lat": 0.822
+    }
+   ]
+  },
+  {
+   "id": "coco-148957",
+   "cls": "donut",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.217,
+     "subject": "donut",
+     "ps": 0.985,
+     "lat": 1.287
+    },
+    {
+     "p": 0.005,
+     "subject": "donut",
+     "ps": 0.98,
+     "lat": 1.455
+    }
+   ]
+  },
+  {
+   "id": "coco-163611",
+   "cls": "pizza",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.154,
+     "subject": "pizza",
+     "ps": 0.997,
+     "lat": 1.345
+    },
+    {
+     "p": 0.005,
+     "subject": "pizza",
+     "ps": 0.978,
+     "lat": 0.99
+    }
+   ]
+  },
+  {
+   "id": "coco-397681",
+   "cls": "carrot",
+   "w": 480,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.165,
+     "subject": "produce",
+     "ps": 0.96,
+     "lat": 1.633
+    },
+    {
+     "p": 0.005,
+     "subject": "produce",
+     "ps": 0.89,
+     "lat": 1.63
+    }
+   ]
+  },
+  {
+   "id": "coco-377814",
+   "cls": "donut",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.174,
+     "subject": "donut",
+     "ps": 0.973,
+     "lat": 1.162
+    },
+    {
+     "p": 0.004,
+     "subject": "donut",
+     "ps": 0.976,
+     "lat": 1.185
+    }
+   ]
+  },
+  {
+   "id": "coco-283113",
+   "cls": "hot dog",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.913,
+     "subject": "hot_dog",
+     "ps": 0.966,
+     "lat": 1.288
+    },
+    {
+     "p": 0.993,
+     "subject": "hot_dog",
+     "ps": 0.97,
+     "lat": 1.186
+    }
+   ]
+  },
+  {
+   "id": "coco-430056",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.151,
+     "subject": "sandwich",
+     "ps": 0.989,
+     "lat": 1.017
+    },
+    {
+     "p": 0.013,
+     "subject": "sandwich",
+     "ps": 0.952,
+     "lat": 1.307
+    }
+   ]
+  },
+  {
+   "id": "coco-7991",
+   "cls": "carrot",
+   "w": 480,
+   "h": 269,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.207,
+     "subject": "produce",
+     "ps": 0.967,
+     "lat": 1.893
+    },
+    {
+     "p": 0.008,
+     "subject": "produce",
+     "ps": 0.955,
+     "lat": 1.657
+    }
+   ]
+  },
+  {
+   "id": "coco-319617",
+   "cls": "hot dog",
+   "w": 320,
+   "h": 240,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.881,
+     "subject": "hot_dog",
+     "ps": 0.977,
+     "lat": 1.205
+    },
+    {
+     "p": 0.994,
+     "subject": "hot_dog",
+     "ps": 0.962,
+     "lat": 0.913
+    }
+   ]
+  },
+  {
+   "id": "coco-167572",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 319,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.182,
+     "subject": "sandwich",
+     "ps": 0.942,
+     "lat": 1.771
+    },
+    {
+     "p": 0.009,
+     "subject": "sandwich",
+     "ps": 0.813,
+     "lat": 1.009
+    }
+   ]
+  },
+  {
+   "id": "coco-256916",
+   "cls": "pizza",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.224,
+     "subject": "pizza",
+     "ps": 0.993,
+     "lat": 1.551
+    },
+    {
+     "p": 0.005,
+     "subject": "pizza",
+     "ps": 0.968,
+     "lat": 2.152
+    }
+   ]
+  },
+  {
+   "id": "coco-339442",
+   "cls": "sandwich",
+   "w": 392,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.185,
+     "subject": "sandwich",
+     "ps": 0.914,
+     "lat": 1.255
+    },
+    {
+     "p": 0.012,
+     "subject": "sandwich",
+     "ps": 0.847,
+     "lat": 1.461
+    }
+   ]
+  },
+  {
+   "id": "coco-438226",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 218,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.178,
+     "subject": "sandwich",
+     "ps": 0.917,
+     "lat": 0.888
+    },
+    {
+     "p": 0.046,
+     "subject": "sandwich",
+     "ps": 0.849,
+     "lat": 1.22
+    }
+   ]
+  },
+  {
+   "id": "coco-465430",
+   "cls": "sandwich",
+   "w": 480,
+   "h": 385,
+   "gold": {
+    "hotdog": false,
+    "subject": "sandwich"
+   },
+   "m": [
+    {
+     "p": 0.166,
+     "subject": "sandwich",
+     "ps": 0.969,
+     "lat": 0.964
+    },
+    {
+     "p": 0.009,
+     "subject": "sandwich",
+     "ps": 0.96,
+     "lat": 1.491
+    }
+   ]
+  },
+  {
+   "id": "coco-83531",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 264,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.189,
+     "subject": "hot_dog",
+     "ps": 0.726,
+     "lat": 1.678
+    },
+    {
+     "p": 0.057,
+     "subject": "hot_dog",
+     "ps": 0.578,
+     "lat": 1.244
+    }
+   ]
+  },
+  {
+   "id": "coco-165351",
+   "cls": "banana",
+   "w": 480,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "produce"
+   },
+   "m": [
+    {
+     "p": 0.225,
+     "subject": "other",
+     "ps": 0.651,
+     "lat": 1.259
+    },
+    {
+     "p": 0.01,
+     "subject": "other",
+     "ps": 0.708,
+     "lat": 1.423
+    }
+   ]
+  },
+  {
+   "id": "coco-523807",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.834,
+     "subject": "hot_dog",
+     "ps": 0.979,
+     "lat": 1.597
+    },
+    {
+     "p": 0.989,
+     "subject": "hot_dog",
+     "ps": 0.957,
+     "lat": 2.149
+    }
+   ]
+  },
+  {
+   "id": "coco-283268",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.829,
+     "subject": "hot_dog",
+     "ps": 0.928,
+     "lat": 1.568
+    },
+    {
+     "p": 0.87,
+     "subject": "hot_dog",
+     "ps": 0.904,
+     "lat": 1.292
+    }
+   ]
+  },
+  {
+   "id": "coco-2587",
+   "cls": "donut",
+   "w": 480,
+   "h": 360,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.248,
+     "subject": "donut",
+     "ps": 0.484,
+     "lat": 0.887
+    },
+    {
+     "p": 0.009,
+     "subject": "donut",
+     "ps": 0.537,
+     "lat": 1.149
+    }
+   ]
+  },
+  {
+   "id": "coco-20992",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.806,
+     "subject": "hot_dog",
+     "ps": 0.911,
+     "lat": 1.474
+    },
+    {
+     "p": 0.971,
+     "subject": "hot_dog",
+     "ps": 0.769,
+     "lat": 1.158
+    }
+   ]
+  },
+  {
+   "id": "coco-75456",
+   "cls": "pizza",
+   "w": 480,
+   "h": 320,
+   "gold": {
+    "hotdog": false,
+    "subject": "pizza"
+   },
+   "m": [
+    {
+     "p": 0.204,
+     "subject": "pizza",
+     "ps": 0.998,
+     "lat": 1.396
+    },
+    {
+     "p": 0.006,
+     "subject": "pizza",
+     "ps": 0.978,
+     "lat": 1.085
+    }
+   ]
+  },
+  {
+   "id": "coco-422886",
+   "cls": "hot dog",
+   "w": 480,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.858,
+     "subject": "hot_dog",
+     "ps": 0.884,
+     "lat": 0.936
+    },
+    {
+     "p": 0.984,
+     "subject": "hot_dog",
+     "ps": 0.86,
+     "lat": 1.163
+    }
+   ]
+  },
+  {
+   "id": "coco-581206",
+   "cls": "hot dog",
+   "w": 359,
+   "h": 480,
+   "gold": {
+    "hotdog": true,
+    "subject": "hot_dog"
+   },
+   "m": [
+    {
+     "p": 0.85,
+     "subject": "hot_dog",
+     "ps": 0.955,
+     "lat": 1.618
+    },
+    {
+     "p": 0.992,
+     "subject": "hot_dog",
+     "ps": 0.953,
+     "lat": 1.179
+    }
+   ]
+  },
+  {
+   "id": "coco-345469",
+   "cls": "donut",
+   "w": 360,
+   "h": 480,
+   "gold": {
+    "hotdog": false,
+    "subject": "donut"
+   },
+   "m": [
+    {
+     "p": 0.156,
+     "subject": "donut",
+     "ps": 0.96,
+     "lat": 1.3
+    },
+    {
+     "p": 0.005,
+     "subject": "donut",
+     "ps": 0.962,
+     "lat": 0.956
+    }
+   ]
+  }
+ ]
+}

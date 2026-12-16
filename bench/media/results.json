@@ -1,6 +1,6 @@
 {
  "seed": 42,
- "run_date": "2026-12-10",
+ "run_date": "2026-12-16",
  "items_per_task": {
   "food": 40,
   "dog": 40,
@@ -69,6 +69,12 @@
    "audio": false,
    "pdf": false,
    "video": false
+  },
+  "google/gemini-decision-2": {
+   "image": true,
+   "audio": true,
+   "pdf": true,
+   "video": true
   }
  },
  "probe_errors": {
@@ -87,7 +93,8 @@
    "audio": "unsupported-by-docs SubQ /v1/systemone documents image input only",
    "pdf": "unsupported-by-docs SubQ /v1/systemone documents image input only",
    "video": "unsupported-by-docs SubQ /v1/systemone documents image input only"
-  }
+  },
+  "google/gemini-decision-2": {}
  },
  "cells": [
   {
@@ -140,6 +147,57 @@
    "p95_s": 7.343743276596062,
    "input_tokens": 7170,
    "cost_usd": 0.0007169999999999998
+  },
+  {
+   "model": "google/gemini-decision-2",
+   "task": "food",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 0.975,
+   "brier": 0.035600591288126225,
+   "ece10": 0.054881091091782325,
+   "p50_s": 1.8751944303512573,
+   "p95_s": 3.815498065948486,
+   "input_tokens": 48150,
+   "cost_usd": 0.004814999999999999
+  },
+  {
+   "model": "google/gemini-decision-2",
+   "task": "dog",
+   "n_items": 40,
+   "n_answered": 40,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 1.0,
+   "brier": 5.2413490025075314e-05,
+   "ece10": 0.0062840627178781805,
+   "p50_s": 1.876557469367981,
+   "p95_s": 2.8788929939270003,
+   "input_tokens": 46392,
+   "cost_usd": 0.004639200000000001
+  },
+  {
+   "model": "google/gemini-decision-2",
+   "task": "speech",
+   "n_items": 30,
+   "n_answered": 30,
+   "refusals": 0,
+   "errors": {},
+   "first_pass_errors": {},
+   "error_messages": {},
+   "accuracy": 1.0,
+   "brier": 0.005690364292002884,
+   "ece10": 0.03614062559531253,
+   "p50_s": 1.3924064636230469,
+   "p95_s": 1.8284451961517332,
+   "input_tokens": 6960,
+   "cost_usd": 0.0006960000000000003
   },
   {
    "model": "typesafe/jev-1.14",
@@ -197,24 +255,22 @@
    "model": "openai/gpt-6-luna-decisions",
    "task": "food",
    "n_items": 40,
-   "n_answered": 38,
+   "n_answered": 40,
    "refusals": 0,
-   "errors": {
-    "400": 2
-   },
+   "errors": {},
    "first_pass_errors": {
     "400": 10
    },
    "error_messages": {
     "requires moderation": 10
    },
-   "accuracy": 0.8421052631578947,
-   "brier": 0.2803,
-   "ece10": 0.13763157894736844,
-   "p50_s": 1.2394769191741943,
-   "p95_s": 2.3516871333122253,
-   "input_tokens": 14288,
-   "cost_usd": 0.0014287999999999994
+   "accuracy": 0.85,
+   "brier": 0.266305,
+   "ece10": 0.13025000000000012,
+   "p50_s": 1.2329919338226318,
+   "p95_s": 2.3412857651710506,
+   "input_tokens": 15040,
+   "cost_usd": 0.001503999999999999
   },
   {
    "model": "openai/gpt-6-luna-decisions",

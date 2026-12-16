@@ -12,4 +12,6 @@ Each file is a small WebP (at most 160 px on the long side) of an item in `data/
 | `accounting-firm/coco-*` | COCO 2017 validation | As for `trust-and-safety/` |
 | `marketing-studio/` | UCF101 action clips (Soomro et al., 2012), via `sayakpaul/ucf101-subset` | Apache-2.0 on the Hugging Face card |
 
+The `/hotdog/` page uses 60 more COCO 2017 validation photos in `web/assets/hotdog/` (480 px WebP), under the same terms as `trust-and-safety/`.
+
 Food-101 photos were not used: the dataset card lists the licence as unknown.

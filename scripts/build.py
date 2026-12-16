@@ -13,7 +13,7 @@ NAME = 'Decision Model Leaderboard'
 import datetime, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quality import stats as quality_stats
-import shop, layout, listing, directory, prpage, legal
+import shop, layout, listing, directory, prpage, legal, hotdog
 import urllib.parse
 Q = quality_stats()
 QUALITY = (f"{Q['entries']:,} entries; {Q['links_pct']}% of links checked on {Q['date']}; {Q['source_n']:,} checked against their source; "
@@ -217,6 +217,10 @@ def main():
     urls += shop_urls
     write('list/index.html', listing.page(BASE, layout.areas()))
     write('pr/index.html', prpage.page(BASE))
+    hd = hotdog.page(BASE)
+    if hd:
+        write('hotdog/index.html', hd)
+        urls.append(BASE + 'hotdog/')
     for k, v in legal.pages(BASE).items():
         write(k, v)
     urls.append(BASE + 'list/')

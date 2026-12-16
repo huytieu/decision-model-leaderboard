@@ -69,10 +69,10 @@ async function main() {
     console.log(JSON.stringify(bench.summary || bench, null, 2));
   } else if (cmd === 'ask' || cmd === 'compare') {
     const state = flag('state', '');
-    const model = flag('model', 'google/gemini-decision-1');
+    const model = flag('model', 'google/gemini-decision-2');
     const statement = rest.join(' ');
     const models = cmd === 'compare'
-      ? ['google/gemini-decision-1', 'typesafe/jev-1.14', 'openai/gpt-6-luna-decisions']
+      ? ['google/gemini-decision-2', 'google/gemini-decision-1', 'typesafe/jev-1.14', 'openai/gpt-6-luna-decisions']
       : [model];
     for (const model of models) {
       const t0 = Date.now();

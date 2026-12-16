@@ -17,6 +17,7 @@ HEADERS = {'HTTP-Referer': 'https://github.com/huytieu/decision-model-leaderboar
            'User-Agent': 'decision-model-leaderboard/0.1'}
 MODELS = {
     'google/gemini-decision-1': 'openrouter',
+    'google/gemini-decision-2': 'openrouter',
     'typesafe/jev-1.14': 'openrouter',
     'openai/gpt-6-luna-decisions': 'openrouter',
     'subq-snap-1.3': 'subq',

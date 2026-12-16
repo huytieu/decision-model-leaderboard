@@ -18,7 +18,8 @@ const MODELS = {
   snap: { id: 'subq-snap-1.3', via: 'subq' },
   subq: { id: 'subq-snap-1.3', via: 'subq' },
   jev: { id: 'typesafe/jev-1.14', via: 'openrouter' },
-  gemini: { id: 'google/gemini-decision-1', via: 'openrouter' },
+  'gemini-1': { id: 'google/gemini-decision-1', via: 'openrouter' },
+  gemini: { id: 'google/gemini-decision-2', via: 'openrouter' },
   luna: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
   openai: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
   chatgpt: { id: 'openai/gpt-6-luna-decisions', via: 'openrouter' },
@@ -105,7 +106,7 @@ const tools = [
   {
     name: 'build_request',
     description: 'Build a ready request body and endpoint for a decision model. No network call. Give state and questions, or a use_case_id from find_use_cases. Questions are an object: noul {type,instructions}; choice {type,instructions,criteria:{label:description}}; score {type,instructions,criteria:[ordered labels]}.',
-    inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'snap, jev, gemini, openai (GPT-6 Luna Decisions), or a full OpenRouter id such as google/gemini-decision-1 (default gemini)' }, state: { description: 'Text, or an array of parts for images and audio' }, questions: { type: 'object' }, use_case_id: { type: 'string' } } },
+    inputSchema: { type: 'object', properties: { model: { type: 'string', description: 'snap, jev, gemini (Gemini Decision 2), gemini-1, openai (GPT-6 Luna Decisions), or a full OpenRouter id such as google/gemini-decision-2 (default gemini)' }, state: { description: 'Text, or an array of parts for images and audio' }, questions: { type: 'object' }, use_case_id: { type: 'string' } } },
     run: ({ model, state, questions, use_case_id }) => {
       if (use_case_id) {
         const u = usecases.find(x => x.id === use_case_id);

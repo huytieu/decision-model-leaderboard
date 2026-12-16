@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4 (2026-12-16)
+
+- Gemini Decision 2 (`google/gemini-decision-2`, released 2026-12-15) is the default OpenRouter model for `ask`, `compare`, `decide()` and the MCP `gemini` alias. `gemini-1` keeps Gemini Decision 1.
+- Benchmark: Decision 2 ran on the same text, photo and audio items as the 2026-12-10 run. Text accuracy is about equal to Decision 1; photos 0.975 against 0.925 and spoken words 1.000 against 0.967 (`bench/results.md`, `bench/media/results.md`).
+- New `bench/hotdog`: both Gemini versions on 60 COCO photos, one yes/no question and one choice question per call. Page: https://decision.land/hotdog/
+- Catalog entry and `data/pricing.json` row for Gemini Decision 2 ($0.10 per 1M input tokens, output free).
+
 ## 0.3.0 (2026-12-10)
 
 - `pick_model` takes free-text jobs ("refund emails", "which alerts should page on-call"). It matches against the task catalog, the use cases and the office room items, returns the top 3 with `match_confidence`, and returns `matched: false` with "no measured match" below 0.45.

@@ -32,7 +32,7 @@ function find(name) {
   return entries.find(e => e.name.toLowerCase() === n) || entries.find(e => e.name.toLowerCase().includes(n));
 }
 
-async function decide({ state, questions, model = 'google/gemini-decision-1', apiKey = process.env.OPENROUTER_API_KEY }) {
+async function decide({ state, questions, model = 'google/gemini-decision-2', apiKey = process.env.OPENROUTER_API_KEY }) {
   if (!apiKey) throw new Error('Set OPENROUTER_API_KEY');
   const r = await fetch('https://openrouter.ai/api/alpha/decisions', {
     method: 'POST',

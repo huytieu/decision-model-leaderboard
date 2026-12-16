@@ -100,7 +100,7 @@ def footer(base=BASE, shell=False, fine=''):
     cols = (col('Directory', [a('catalog/', 'All entries'), a('list/', 'List your project'), a('advertise/', 'Advertise'),
                               f'<details><summary>Areas ({len(A)})</summary><div class="areas">{area_links}</div></details>'])
             + col('Jobs', [a('use-cases/', 'All jobs'), a('benchmark/', 'Benchmark'), a('install/', 'Install'), a('scan.md', 'scan.md')])
-            + col('Play', [a('office/', 'Office'), a('arena/', 'Arena'), a('realm/', 'Realm')])
+            + col('Play', [a('office/', 'Office'), a('arena/', 'Arena'), a('realm/', 'Realm'), a('hotdog/', 'Hot dog or not')])
             + col('About', [a('learn/', 'Learn'), a('about/', 'About'), a('pricing/', 'Pricing'), a('teams/', 'For teams and vendors'), a('requests/', 'Requests and bounties'),
                             a(f'https://github.com/{REPO}', 'GitHub', ' data-track="star_click"'), a('llms.txt', 'llms.txt'), a('.well-known/offers.json', 'offers.json')]))
     tail = (f'<p class="fine">Results are published win or lose. Money never changes rank, picks, items or wording: '

@@ -48,6 +48,27 @@
   "area_by": "two decision models"
  },
  {
+  "name": "Gemini Decision 2 (Gemini Decisions API)",
+  "org": "Google",
+  "kind": "hosted-api",
+  "category": "decision-api",
+  "what": "Google's second decision model on the Gemini Decisions API, announced 2026-12-15. It answers yes/no, choice and rubric questions over text, image, audio, video or PDF in one pass and returns no text. On OpenRouter the id is google/gemini-decision-2.",
+  "license": "proprietary",
+  "pricing": "$0.10 per 1M input tokens, no output charge (same as Decision 1); free to prototype in AI Studio",
+  "best_for": "Photo, audio, video and PDF decisions with many questions per call; vendor claims 120-170 ms and +13 points on the AA Decision Index over Decision 1; our 2026-12-16 rerun: photos 0.975 vs 0.925, spoken words 1.000 vs 0.967, text about equal",
+  "use_cases": [
+   "multimodal moderation",
+   "bulk rubric scoring",
+   "media triage"
+  ],
+  "url": "https://aistudio.google.com/docs/models/gemini-decision-2",
+  "verify": "Verified",
+  "added": "2026-12-16",
+  "area": "Hosted decision APIs",
+  "link_status": "unknown",
+  "checked": "2026-12-16"
+ },
+ {
   "name": "Gemini Decision 1 (Gemini Decisions API)",
   "org": "Google",
   "kind": "hosted-api",

@@ -143,5 +143,51 @@
    "detail": "SubQ /v1/systemone documents image input only",
    "answer": null
   }
+ },
+ "google/gemini-decision-2": {
+  "image": {
+   "accepted": true,
+   "latency": 2.71,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.8123401528190811,
+    "confidence": 0.8123401528190811
+   }
+  },
+  "audio": {
+   "accepted": true,
+   "latency": 2.13,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.6068543617113763,
+    "confidence": 0.6068543617113763
+   }
+  },
+  "pdf": {
+   "accepted": true,
+   "latency": 1.58,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.9206710630743318,
+    "confidence": 0.9206710630743318
+   }
+  },
+  "video": {
+   "accepted": true,
+   "latency": 1.41,
+   "error": null,
+   "detail": null,
+   "answer": {
+    "type": "noul",
+    "noul": 0.6957427814260935,
+    "confidence": 0.6957427814260935
+   }
+  }
  }
 }
