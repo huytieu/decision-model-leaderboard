@@ -29,8 +29,28 @@ A bug counts as confirmed only with all of these: steps to reproduce, expected a
 - **Rerun a failure once** when it involves timing, a browser, a network or a service. A deterministic unit failure needs no rerun. If a rerun passes, mark it unstable.
 - **Sort every failure** into one class: product defect (the change is wrong), test defect (the test or its assertion is wrong), or environment (setup, data, network, missing service). Only a product defect counts against the merge.
 - **Grade from evidence.** Judge each result from the saved evidence. If you wrote the change in this session, report the evidence, leave the verdict as it is, and ask for a fresh agent or a person to grade it.
+- **Say what was real.** Every result carries one line on what ran for real and what was mocked or stubbed. A pass on mocked data proves only that the UI handles that data.
 - **Name what you could not test.** A scenario that needs a service, a secret or data you do not have is "not tested", with the reason. It never counts as a pass.
 - **Redact secrets.** Replace any key, token or password in evidence with its first four characters and "…".
+
+## Step 0: route the change and pick the environment
+
+Route the change with `references/routing.md`: path rules first, your own typed answers only for files the rules cannot settle, and the wider route whenever the two disagree. Then load the matching playbook:
+
+| Route | Playbook |
+|---|---|
+| Frontend only | `references/playbook-frontend.md`: states, worst-case mock data, layout shift, a UI critique |
+| Backend, contract or data only | `references/playbook-backend.md`: callers, contract diff, old clients, migrations, deploy order |
+| Frontend plus backend | `references/playbook-full-flow.md`: both playbooks, then the seam and journey checks in that file |
+| Config only | `references/playbook-backend.md` for the services the config reaches, plus every default and flag state |
+| Test only | Run the new tests and prove each one can fail |
+| Docs only | No test run. Say so in the QE panel, with the reason |
+
+The verdict still sets the depth inside the playbook (Step 2). For "YOLO · merge it", run only the existing and new tests that cover the changed files.
+
+Write the route and its reason into the plan file (`route`, `route_reason`) and print them first, so a reviewer can correct them before anything runs. When a scenario needs a running build, pick where it runs with `references/environment.md`. This machine is the default.
+
+Before you call a difference a defect, read the history of those lines (blame, the pull request that added them, linked issues). Behavior that a past change chose on purpose is "needs confirmation" until the author answers.
 
 ## Step 1: map changes to behaviors
 
@@ -99,6 +119,8 @@ Write the scenarios to `.yolo-merge/runs/<short commit>/plan.json`. Every runner
 ```json
 {
   "id": "S3",
+  "route": "full flow",
+  "route_reason": "frontend 1, backend 1, data 1",
   "behavior": "Admin users page refuses viewers",
   "area": "auth/permissions",
   "hotspot": "missing authz check",
@@ -116,7 +138,7 @@ Write the scenarios to `.yolo-merge/runs/<short commit>/plan.json`. Every runner
 }
 ```
 
-`level` is unit, integration, api or e2e. `status` is planned, passed, failed, unstable or not tested. `class` is product defect, test defect, environment or needs confirmation when the status is failed. `source` says where the expected result comes from. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
+`level` is unit, integration, api or e2e. `status` is planned, passed, failed, unstable, blocked (the environment was not ready) or not tested. `class` is product defect, test defect, environment or needs confirmation when the status is failed. `source` says where the expected result comes from. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
 
 ## Running the plan
 

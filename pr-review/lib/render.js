@@ -81,6 +81,13 @@ function render(result, { repo, number } = {}) {
   L.push(tests_needed >= 0.5 ? `Likely needed (${pct(tests_needed)}).` : `Not flagged (${pct(tests_needed)} likely needed).`);
   L.push('');
 
+  const qr = result.qe_route;
+  if (qr && qr.label) {
+    L.push('### QE route');
+    L.push(`${qr.label} (${qr.reason}): ${qr.does}.${qr.playbook ? ` Run the yolo-merge QE pass with \`${qr.playbook}\`.` : ''}`);
+    L.push('');
+  }
+
   L.push('### Agent handoff');
   const spot = hotspots.slice(0, 10);
   const vio = violations.slice(0, 10);
@@ -90,6 +97,7 @@ function render(result, { repo, number } = {}) {
     areas: risky.map(a => ({ area: a.area, p: a.p, file: a.file })),
     hotspots: spot.map(h => ({ file: h.file, lines: h.lines, bug_type: h.bug_type, p: h.p, skill: h.skill })),
     tests_needed: +tests_needed.toFixed(3),
+    ...(qr ? { qe_route: { route: qr.route, playbook: qr.playbook, reason: qr.reason } } : {}),
   };
   if (violations.length) payload.violations = vio.map(v => ({ rule: v.rule, pack: v.pack, title: v.title, severity: v.severity, file: v.file, lines: v.lines, p: v.p, skill: v.skill, ...(v.status ? { status: v.status } : {}) }));
   L.push('```json'); L.push(JSON.stringify(payload, null, 2)); L.push('```');
@@ -99,7 +107,7 @@ function render(result, { repo, number } = {}) {
   L.push('Prompt for a coding agent:');
   L.push('```text');
   const rulesText = vio.length ? ` Also fix or justify these broken rules: ${vio.map(v => `${v.title} (${v.pack}) at ${v.file}:${v.start}, ${v.skill}`).join('; ')}.` : '';
-  L.push(`Investigate ${where}. Start with ${start}. Check each spot for the named defect, confirm or rule it out, and report file:line evidence.${rulesText}${tests_needed >= 0.5 ? ' Add tests for the changed behavior.' : ''}`);
+  L.push(`Investigate ${where}. Start with ${start}. Check each spot for the named defect, confirm or rule it out, and report file:line evidence.${rulesText}${tests_needed >= 0.5 ? ' Add tests for the changed behavior.' : ''}${qr && qr.playbook && qr.label ? ` Then test it with the yolo-merge ${qr.label.toLowerCase()} playbook (${qr.playbook}).` : ''}`);
   L.push('```');
   L.push('');
   L.push(`[yolo-merge by decision.land](${FOOTER})`);

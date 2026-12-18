@@ -2,6 +2,7 @@
 // PR review core. Two typed decision calls per PR, both parallel. No model writes text.
 const path = require('path');
 const { resolveRules, isIgnored, appliesTo } = require('./rules.js');
+const { qeRoute } = require('./qe-route.js');
 
 const MAX_DIFF_CHARS = 12000;
 const MAX_HUNKS = 20;
@@ -272,6 +273,7 @@ async function reviewPR(pr, opts = {}) {
     violations,
     rules: { packs, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
+    qe_route: qeRoute(files),
     hunks_scanned: hunks.length,
     latency_ms: Date.now() - t0,
     cost_usd: +(usageCost(prOut, route.id) + usageCost(hunkOut, route.id) + ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0)).toFixed(6),

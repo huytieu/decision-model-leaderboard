@@ -1,7 +1,7 @@
 {
   "name": "yolo-merge",
   "displayName": "yolo-merge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan through your test runner CLI or its own browser and reports bugs and coverage with proof. Runs locally with git. A skill and a /yolo command.",
   "author": {
     "name": "Huy Tieu"

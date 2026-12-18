@@ -281,8 +281,9 @@ test('plugins/yolo-merge matches the root skill and command, with no MCP server 
     assert.strictEqual(fs.readFileSync(path.join(P, f), 'utf8'), fs.readFileSync(path.join(R, 'plugins-src', 'yolo-merge', f), 'utf8'), f);
   assert.ok(!fs.existsSync(path.join(P, '.mcp.json')));
   assert.ok(!fs.existsSync(path.join(P, 'skills', 'decision-models')));
-  const all = fs.readdirSync(path.join(P, 'skills', 'yolo-merge')).map(f => fs.readFileSync(path.join(P, 'skills', 'yolo-merge', f), 'utf8')).join('') + fs.readFileSync(path.join(P, 'commands', 'yolo.md'), 'utf8');
-  assert.ok(!/mcp add|GitHub App|free for|npx|npm|curl |https?:\/\/|www\.|\.(com|land|ai)\b|\$[A-Z_]{3,}|```bash/i.test(all + fs.readFileSync(path.join(P, 'README.md'), 'utf8')), 'directory plugin: no commands, variables or web addresses in plugin text');
+  const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [fs.readFileSync(path.join(d, e.name), 'utf8')]);
+  const all = walk(path.join(P, 'skills', 'yolo-merge')).join('') + fs.readFileSync(path.join(P, 'commands', 'yolo.md'), 'utf8');
+  assert.ok(!/mcp add|GitHub App|free for|npx|npm|curl |https?:\/\/|www\.|\.(com|land|ai|dev|io)\b|\$[A-Z_]{3,}|```bash/i.test(all + fs.readFileSync(path.join(P, 'README.md'), 'utf8')), 'directory plugin: no commands, variables or web addresses in plugin text');
 });
 
 test('public PR with only an OpenRouter key routes to OpenRouter', () => {
@@ -345,4 +346,22 @@ test('a /yolo PR comment starts a review; other comments and bots do not', async
   assert.deepEqual(await handleEvent('issue_comment', { ...base, comment: { body: '/yolo', user: { type: 'Bot' } } }, { env, fetchImpl, log }), { skipped: true });
   await handleEvent('issue_comment', { ...base, comment: { body: '/yolo please', user: { type: 'User' } } }, { env, fetchImpl, log });
   assert.ok(seen.some(s => s.includes('/repos/o/r/pulls/4')) && seen.some(s => s.includes('check-runs')));
+});
+
+test('QE route picks the playbook from file paths, wider route when unsure', () => {
+  const { qeRoute } = require('../pr-review/lib/qe-route.js');
+  assert.strictEqual(qeRoute(['web/src/components/Card.tsx', 'web/src/card.css']).route, 'frontend');
+  assert.strictEqual(qeRoute(['src/service/orders.java', 'db/changelog/001.sql']).route, 'backend');
+  assert.strictEqual(qeRoute(['web/src/Card.tsx', 'api/openapi.yaml']).route, 'full');
+  assert.strictEqual(qeRoute(['web/src/Card.tsx', 'lib/unknown.rb']).route, 'full'); // unplaced file counts as backend
+  assert.strictEqual(qeRoute(['tests/orders.test.js']).route, 'test');
+  assert.strictEqual(qeRoute(['README.md', '.github/ISSUE_TEMPLATE/bug.yml']).route, 'docs');
+  assert.strictEqual(qeRoute(['package-lock.json']).route, 'backend');
+  // review findings: type beats folder, folder rules only for scripts
+  assert.strictEqual(qeRoute(['src/main/java/acme/web/OrderController.java']).route, 'backend');
+  assert.strictEqual(qeRoute(['requirements.txt', 'docs/openapi.yaml']).route, 'backend');
+  assert.strictEqual(qeRoute(['web/src/vite-env.d.ts', 'frontend/src/schemas/form.ts', 'web/components/SwaggerViewer.tsx']).route, 'frontend');
+  assert.strictEqual(qeRoute(['frontend/locales/en.yml', 'frontend/src/pages/MigrationWizard.tsx']).route, 'frontend');
+  assert.strictEqual(qeRoute(['.github/workflows/ui.yml']).route, 'backend');
+  assert.strictEqual(qeRoute([{ filename: 'src/App.vue' }]).route, 'frontend');
 });
