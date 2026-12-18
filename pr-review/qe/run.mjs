@@ -1,0 +1,303 @@
+#!/usr/bin/env node
+// yolo-merge QE run: closes the loop on one pull request.
+//   detect  route the change and save the diff            (path rules, no model)
+//   plan    a QE agent writes plan.json and a test file    (Claude Code, headless, yolo-merge skill)
+//   env     start a cloud sandbox with the PR head built   (boat; any sandbox with exec and copy works)
+//   run     run the plan's tests in the sandbox, video and trace on
+//   collect copy results and evidence back
+//   grade   a QE agent sorts every failure from its evidence
+//   report  push evidence to a branch and post a "yolo-merge QE" check run with the app
+//   cleanup delete the sandbox
+// Usage: node pr-review/qe/run.mjs <stage|all> --repo owner/name --pr N --dir <worktree at PR head>
+'use strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { qeRoute } = require('../lib/qe-route.js');
+
+const args = Object.fromEntries(process.argv.slice(3).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]]] : a), []));
+const STAGE = process.argv[2] || 'all';
+const REPO = args.repo, PR = args.pr, DIR = args.dir && path.resolve(args.dir.replace(/^~/, os.homedir()));
+if (!REPO || !PR || !DIR) { console.error('usage: run.mjs <stage|all> --repo owner/name --pr N --dir <worktree>'); process.exit(2); }
+// .yolo-merge/env.yml in the repo under test: flat `key: value` lines (setup, build, check, start, port, secrets).
+// Flags on the command line win, so a first run works before the file exists.
+const ENV_FILE = path.join(DIR, '.yolo-merge', 'env.yml');
+if (fs.existsSync(ENV_FILE)) for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
+  const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
+  if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+}
+// Viewports come from the runbook (env.yml "viewports:"), which cites what the product supports.
+// The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it.
+const DEVICE = { phone: "devices['Pixel 7']", tablet: "devices['iPad Mini']", laptop: "devices['Desktop Chrome']" };
+function extraProjects() {
+  const want = String(args.viewports || '').split(/[,\s]+/).filter(v => DEVICE[v]);
+  const have = String(args.covered || 'phone,laptop').split(',');
+  return want.filter(v => !have.includes(v)).map(v => `, { name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join('');
+}
+const SKILL = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../plugins-src/yolo-merge/skills/yolo-merge');
+const sh = (cmd, a, o = {}) => execFileSync(cmd, a, { encoding: 'utf8', maxBuffer: 1 << 28, ...o });
+const SHA = sh('git', ['-C', DIR, 'rev-parse', 'HEAD']).trim();
+const RUN = path.join(DIR, '.yolo-merge', 'runs', SHA.slice(0, 7));
+fs.mkdirSync(path.join(RUN, 'evidence'), { recursive: true });
+const STATE = path.join(RUN, 'state.json');
+const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { repo: REPO, pr: +PR, sha: SHA, stages: {} };
+const save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
+const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${stage}] ${msg}`); };
+
+// ---- sandbox adapter (boat). Every call is JSON in, text out.
+const boat = (...a) => sh('boat', [...a, '--json']);
+function bexec(id, script, timeout = 590) {
+  const out = spawnSync('boat', ['exec', id, '--timeout', String(timeout), '--json', '--', 'bash', '-lc', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  let j = {}; try { j = JSON.parse(out.stdout); } catch { j = { stdout: out.stdout, stderr: out.stderr, exitCode: out.status }; }
+  return { code: j.exitCode ?? j.exit_code ?? out.status, out: (j.stdout || '') + (j.stderr || '') };
+}
+
+const stages = {
+  detect() {
+    const pr = JSON.parse(sh('gh', ['pr', 'view', PR, '--repo', REPO, '--json', 'title,body,baseRefName,headRefName,headRefOid,files,url']));
+    if (pr.headRefOid !== SHA) throw new Error(`worktree is at ${SHA.slice(0, 7)}, PR head is ${pr.headRefOid.slice(0, 7)}`);
+    const base = sh('git', ['-C', DIR, 'merge-base', 'HEAD', `origin/${pr.baseRefName}`]).trim();
+    fs.writeFileSync(path.join(RUN, 'diff.patch'), sh('git', ['-C', DIR, 'diff', base, 'HEAD']));
+    const route = qeRoute(pr.files.map(f => f.path));
+    fs.writeFileSync(path.join(RUN, 'pr.json'), JSON.stringify({ ...pr, base }, null, 2));
+    Object.assign(state, { title: pr.title, url: pr.url, base, route: { route: route.route, label: route.label, reason: route.reason, playbook: route.playbook } });
+    log('detect', `${route.label} (${route.reason}) · base ${base.slice(0, 7)}`);
+  },
+
+  plan() {
+    const prompt = `You are the QE for ${REPO} pull request #${PR} ("${state.title}"), head ${SHA.slice(0, 7)}, base ${state.base.slice(0, 7)}.
+The route is ${state.route.label} (${state.route.reason}).
+Follow the yolo-merge skill in ${SKILL}: read references/qe-playbook.md, references/routing.md and references/${state.route.playbook}.md (for full flow also playbook-frontend.md and playbook-backend.md).
+The diff is ${RUN}/diff.patch. Read the changed code, its tests and the history of the lines you suspect.
+
+Write two files and nothing else:
+1. ${RUN}/plan.json: {"route","route_reason","behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, behavior, area, hotspot, technique, level, steps, check, source and status "planned". Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
+2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.
+Do not edit any other file. Do not run anything that changes shared state.`;
+    log('plan', 'QE agent planning');
+    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
+    fs.writeFileSync(path.join(RUN, 'plan-agent.json'), r.stdout || r.stderr || '');
+    const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
+    if (!fs.existsSync(path.join(DIR, 'e2e', 'yolo-merge-qe.spec.ts'))) throw new Error('plan agent wrote no spec');
+    log('plan', `${plan.scenarios.length} scenarios over ${plan.behaviors.length} behaviors`);
+  },
+
+  env() {
+    const t0 = Date.now();
+    // `boat new --json` prints JSON lines; the sandbox id is on one of them. --sandbox reuses one this run started.
+    const id = args.sandbox || boat('new', '--name', `yolo-merge-qe-${REPO.split('/')[1]}-${PR}`, '--ttl', '5400', '--no-env', '--no-snapshots')
+      .split('\n').map(l => { try { return JSON.parse(l); } catch { return {}; } }).map(j => j.id || (j.sandbox && j.sandbox.id)).filter(Boolean).pop();
+    if (!id) throw new Error('no sandbox id from boat new');
+    state.sandbox = { id, started: new Date().toISOString() }; save();
+    log('env', `sandbox ${id}`);
+    const tar = path.join(os.tmpdir(), `qe-${SHA.slice(0, 7)}.tgz`);
+    sh('tar', ['-czf', tar, '--exclude=node_modules', '--exclude=.git', '--exclude=.yolo-merge', '--exclude=test-results', '-C', DIR, '.']);
+    sh('boat', ['scp', tar, `${id}:/home/user/app.tgz`]);
+    const setup = bexec(id, 'mkdir -p /home/user/app && cd /home/user/app && tar -xzf ../app.tgz && npm ci --no-audit --no-fund 2>&1 | tail -3 && npx playwright install chromium 2>&1 | tail -1');
+    fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), setup.out);
+    if (setup.code !== 0) throw new Error('setup failed, see evidence/env-setup.log');
+    // The repo's own build for the app under test (qadots: the client bundle), then a pre-test check.
+    if (args.build) {
+      const b = bexec(id, `cd /home/user/app && ${args.build} 2>&1 | tail -5`);
+      fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- build\n' + b.out);
+      if (b.code !== 0) throw new Error('build failed, see evidence/env-setup.log');
+    }
+    if (args.check) {
+      const c = bexec(id, `cd /home/user/app && ${args.check}`);
+      fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- pre-test check\n' + c.out);
+      if (c.code !== 0) throw new Error('pre-test check failed: every scenario would be blocked, see evidence/env-setup.log');
+      log('env', 'pre-test check passed');
+    }
+    state.sandbox.setup_s = Math.round((Date.now() - t0) / 1000); save();
+    log('env', `built in ${state.sandbox.setup_s}s`);
+  },
+
+  run() {
+    const id = state.sandbox.id;
+    const cfg = `import base from './playwright.config';\nimport { devices } from '@playwright/test';
+export default { ...base, testMatch: ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
+  reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
+  use: { ...base.use, video: 'on', trace: 'on', screenshot: 'on' },
+  // Phone, tablet and laptop, as in Google Cloud's visual QA pattern: layout bugs often live at one width only.
+  projects: [...base.projects${extraProjects()}] };\n`;
+    fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), cfg);
+    sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
+    for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) if (fs.existsSync(path.join(DIR, 'e2e', f))) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
+    log('run', 'running the plan');
+    const r = bexec(id, 'cd /home/user/app && rm -rf test-results && npx playwright test -c playwright.qe.config.ts 2>&1 | tail -40');
+    fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
+    log('run', `exit ${r.code}`);
+  },
+
+  collect() {
+    const id = state.sandbox.id;
+    bexec(id, 'cd /home/user/app && tar -czf /home/user/results.tgz test-results');
+    const tgz = path.join(RUN, 'results.tgz');
+    sh('boat', ['scp', `${id}:/home/user/results.tgz`, tgz]);
+    fs.rmSync(path.join(RUN, 'evidence', 'test-results'), { recursive: true, force: true });
+    sh('tar', ['-xzf', tgz, '-C', path.join(RUN, 'evidence')]);
+    fs.rmSync(tgz);
+    log('collect', 'results copied');
+  },
+
+  grade() {
+    const report = JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8'));
+    const results = [];
+    const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const r of t.results) results.push({ title: sp.title, project: t.projectName, status: r.status, ms: r.duration, error: r.error && (r.error.message || '').replace(/\u001b\[[0-9;]*m/g, '').slice(0, 1500), attachments: (r.attachments || []).filter(a => a.path).map(a => ({ name: a.name, type: a.contentType, path: a.path.replace(/^.*?test-results\//, 'test-results/') })) }); for (const c of s.suites || []) walk(c); };
+    for (const s of report.suites) walk(s);
+    fs.writeFileSync(path.join(RUN, 'results.json'), JSON.stringify(results, null, 2));
+    const failed = results.filter(r => r.status !== 'passed' && r.status !== 'skipped');
+    log('grade', `${results.length} results, ${failed.length} not passed`);
+    if (!failed.length) { fs.writeFileSync(path.join(RUN, 'grades.json'), '[]'); return; }
+    const prompt = `Grade the failed QE results for ${REPO}#${PR} from evidence only. Results: ${RUN}/results.json (failures have error text and screenshot paths under ${RUN}/evidence/). Plan: ${RUN}/plan.json. Code: this checkout.
+For each failed scenario id, decide one class: "product defect" (the change is wrong against the scenario's source), "test defect" (the test or its assertion is wrong), "environment", or "needs confirmation" (no source for the expectation). Look at the screenshot and read the code before you decide. Read git history of the lines: behavior chosen on purpose is needs confirmation.
+Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actual","source","file","line","fix"}]. file and line point at the code that causes a product defect. Write nothing else.`;
+    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
+    fs.writeFileSync(path.join(RUN, 'grade-agent.json'), r.stdout || r.stderr || '');
+    log('grade', `${JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')).length} graded`);
+  },
+
+  runbook() {
+    // Use the repo's own runbook when it has one. Otherwise the agent drafts one from what the repo already says,
+    // the env stage proves it, and the report proposes it as its own pull request.
+    const have = ['env.yml', 'QE.md'].filter(f => fs.existsSync(path.join(DIR, '.yolo-merge', f)));
+    if (have.length === 2) { state.runbook = { source: 'repo' }; log('runbook', 'using the repo runbook'); return; }
+    const out = path.join(RUN, 'runbook');
+    fs.mkdirSync(out, { recursive: true });
+    const prompt = `This repository has no yolo-merge QE runbook yet. Draft one from what the repo already says: its README, AGENTS.md, CONTRIBUTING.md, package scripts, Dockerfile, compose file, CI workflows and e2e config. Follow ${SKILL}/references/environment.md for the env.yml keys.
+Write two files and nothing else:
+1. ${out}/env.yml: flat "key: value" lines: setup (install command), build (what e2e needs built, such as the client bundle), check (a shell command that exits 0 only when the app is ready to test, such as the built page existing or a health URL answering), start, port, secrets (names only, never values), viewports (the sizes the product supports: any of phone, tablet, laptop, with the source after # such as a docs line, CSS breakpoints or the repo's own Playwright projects; a desktop-only product lists laptop only), covered (which of those the repo's Playwright projects already run). One line per key, a comment after # where useful.
+2. ${out}/QE.md: a short runbook for testing a pull request in this repo: how the app runs for tests (demo mode, data, mocks), the route for each top folder (frontend, backend, contract, data, config), the critical paths every run covers, known traps, and where evidence goes (.yolo-merge/runs/, ignored by git). Under 80 lines. Plain words.
+Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
+    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_200_000 });
+    fs.writeFileSync(path.join(RUN, 'runbook-agent.json'), r.stdout || r.stderr || '');
+    for (const line of fs.readFileSync(path.join(out, 'env.yml'), 'utf8').split('\n')) {
+      const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
+      if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    }
+    state.runbook = { source: 'drafted', dir: out }; save();
+    log('runbook', `drafted env.yml and QE.md (build: ${args.build || 'none'})`);
+  },
+
+  failfirst() {
+    // The same tests on the base commit. A scenario about new behavior that also passes on base proves nothing.
+    const id = state.sandbox.id;
+    const tar = path.join(os.tmpdir(), `qe-base-${state.base.slice(0, 7)}.tgz`);
+    sh('bash', ['-c', `git -C "${DIR}" archive --format=tar.gz -o "${tar}" ${state.base}`]);
+    sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
+    const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && ${args.build || 'true'} >/dev/null 2>&1; cp ../app/playwright.qe.config.ts . && cp ../app/e2e/yolo-merge-qe.spec.ts e2e/ && ${args.check || 'true'}`);
+    if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = { skipped: prep.out.slice(-300) }; return; }
+    const r = bexec(id, 'cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts --reporter=json 2>/dev/null > /home/user/base-report.json; echo done');
+    sh('boat', ['scp', `${id}:/home/user/base-report.json`, path.join(RUN, 'base-report.json')]);
+    const rep = JSON.parse(fs.readFileSync(path.join(RUN, 'base-report.json'), 'utf8'));
+    const onBase = {};
+    const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const x of t.results) { const id = (/^(S\d+)/.exec(sp.title) || [])[1]; if (id) (onBase[id] = onBase[id] || []).push(x.status); } for (const c of s.suites || []) walk(c); };
+    for (const s of rep.suites || []) walk(s);
+    if (!Object.keys(onBase).length && (rep.errors || []).length) {
+      // The spec does not even load on base (it imports code the PR adds): the base has none of the behavior.
+      const why = rep.errors[0].message.split('\n')[0].slice(0, 200);
+      for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) onBase[sc.id] = ['load error'];
+      state.failfirst_note = `the tests cannot load on base: ${why}`;
+    }
+    state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
+    const weak = Object.entries(state.failfirst).filter(([, v]) => v === 'passes on base').map(([k]) => k);
+    log('failfirst', `${Object.keys(onBase).length} scenarios on base; also pass on base: ${weak.join(', ') || 'none'}`);
+  },
+
+  async look() {
+    // One reviewer per viewport, in parallel. Each sees its screenshots and frames cut from its videos,
+    // so motion bugs (layout shift, blocks jumping as they stream in) are visible to a model that reads images.
+    const root = path.join(RUN, 'evidence', 'test-results', 'qe');
+    const dirs = fs.readdirSync(root);
+    const vps = ['mobile', 'tablet', 'desktop'].filter(v => dirs.some(d => d.endsWith('-' + v)));
+    const { spawn } = await import('node:child_process');
+    await Promise.all(vps.map(vp => new Promise(done => {
+      const frames = path.join(RUN, 'frames', vp);
+      fs.mkdirSync(frames, { recursive: true });
+      for (const d of dirs.filter(x => x.endsWith('-' + vp))) {
+        const v = fs.readdirSync(path.join(root, d)).find(f => f.endsWith('.webm'));
+        if (v) try { sh('ffmpeg', ['-loglevel', 'error', '-y', '-i', path.join(root, d, v), '-vf', 'fps=2,scale=640:-1', path.join(frames, `${d.slice(26, 60)}-%03d.png`)]); } catch {}
+      }
+      const prompt = `You review the ${vp} viewport of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Open with the Read tool every screenshot in ${root}/*-${vp}/attachments/ and the video frames in ${frames}/ (2 per second, in order per test; compare neighbours to see motion). Judge against ${SKILL}/references/playbook-frontend.md steps 6 and 7. Report only what a user at this width would notice: clipped or overlapping text, content that jumps, unreadable contrast, controls out of reach, numbers that disagree, wrong states. Each issue names the file you saw it in.
+Write ${RUN}/look-${vp}.json and nothing else: {"viewport":"${vp}","issues":[{"id","screenshot","element","what","grade":"broken|ugly|fragile","cause","suspect_file"}]}`;
+      const c = spawn('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write', '--output-format', 'json'], { cwd: DIR });
+      let out = ''; c.stdout.on('data', b => out += b);
+      c.on('close', () => { fs.writeFileSync(path.join(RUN, `look-${vp}-agent.json`), out); done(); });
+    })));
+    const n = vps.map(v => { try { return `${v} ${JSON.parse(fs.readFileSync(path.join(RUN, `look-${v}.json`), 'utf8')).issues.length}`; } catch { return `${v} none`; } });
+    log('look', `issues by viewport: ${n.join(', ')}`);
+  },
+
+  critique() {
+    // A fresh agent looks at every screenshot, as the frontend playbook says. It may add scenarios for what it suspects.
+    const prompt = `You are a QE reviewing the evidence of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Round 1 passed every scenario in ${RUN}/plan.json, so look harder.
+1. You are the coordinator. Read the viewport reports ${RUN}/look-*.json. Keep an issue only if two viewports report it, or you open its screenshot and confirm it yourself; drop the rest as false positives and count them. Also open any screenshot a scenario relies on that no report mentions. Judge each against ${SKILL}/references/playbook-frontend.md step 6 (critique) and step 7 (what counts). Note where a screenshot does not show what its scenario claims to check.
+2. Read ${RUN}/plan.json, the fail-first result ${JSON.stringify(state.failfirst || {})} (a scenario that passes on base proves nothing about the change) and the diff ${RUN}/diff.patch.
+3. Hunt for real bugs the plan missed: worst-case data from the break-ui catalog, layout shift while blocks stream in, numbers that disagree between tile, sentence and table, keyboard and screen reader paths, a narrow phone at 320 px, stored answers from older versions.
+Write two files and nothing else:
+- ${RUN}/critique.json: {"dropped_false_positives":0,"ux":[{"id":"U1","screenshot","element","heuristic","grade":"broken|ugly|fragile","cause","fix"}],"weak":[{"id":"S5","why"}],"suspects":[{"id":"Q1","behavior","why","file","line"}]}
+- ${DIR}/e2e/yolo-merge-qe-round2.spec.ts: one Playwright test per suspect, titled "Q<n>: <behavior>", in the style of e2e/yolo-merge-qe.spec.ts (reuse its helpers by copying them, do not import that file). Each asserts the correct behavior from a source (docs, spec, the PR's own tests or plain user expectation stated in the test), takes element screenshots with locator.screenshot() of the exact thing under test, and attaches them. A suspect is worth a test only if a user would notice it.`;
+    log('critique', 'QE agent reviewing every screenshot');
+    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 2_400_000 });
+    fs.writeFileSync(path.join(RUN, 'critique-agent.json'), r.stdout || r.stderr || '');
+    const c = JSON.parse(fs.readFileSync(path.join(RUN, 'critique.json'), 'utf8'));
+    log('critique', `${c.ux.length} UX issues, ${c.weak.length} weak checks, ${c.suspects.length} suspects`);
+  },
+
+  confirm() {
+    // No model grades its own work. Claude wrote the tests and graded them, so each product defect goes blind to a
+    // reviewer from another family (the cross-review script: Gemini through agy, or Codex). It gets evidence paths and
+    // the code, never Claude's verdict. A bug is posted only when both families agree.
+    const gpath = path.join(RUN, 'grades.json');
+    const grades = JSON.parse(fs.readFileSync(gpath, 'utf8'));
+    // Any command that takes <prompt-file> <out-file> and asks a model from another family. Exit 2 means none answered.
+    const xr = args.crossreview || process.env.YOLO_MERGE_CROSS_REVIEW;
+    if (!xr) { log('confirm', 'no cross-review command set (--crossreview or YOLO_MERGE_CROSS_REVIEW): bugs stay single-family'); return; }
+    let changed = 0;
+    for (const g of grades.filter(x => x.class === 'product defect')) {
+      const shots = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'))
+        .filter(r => r.title.startsWith(g.id + ':')).flatMap(r => r.attachments.filter(a => a.type === 'image/png').map(a => path.join(RUN, 'evidence', a.path)));
+      const pf = path.join(RUN, `confirm-${g.id}.md`), of = path.join(RUN, `confirm-${g.id}.out.md`);
+      fs.writeFileSync(pf, `Blind check of one test failure in ${DIR} (read only). Do not trust any earlier verdict; there is none here.
+Test: scenario ${g.id} in ${DIR}/e2e/ (search for "${g.id}:"). Its failing run left these screenshots: ${shots.slice(0, 6).join(', ')}.
+The code under test is around ${g.file}:${g.line}. The plan entry is in ${RUN}/plan.json.
+Question: is this a real defect in the application, or is the test or its expectation wrong? Read the test, the code and its git history, and look at the screenshots.
+Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test defect" or "VERDICT: unsure", then at most five lines of reasons with file:line.`);
+      const r = spawnSync('bash', [xr, pf, of], { encoding: 'utf8', timeout: 1_500_000 });
+      const out = fs.existsSync(of) ? fs.readFileSync(of, 'utf8') : '';
+      const v = (/VERDICT:\s*(product defect|test defect|unsure)/i.exec(out) || [])[1] || (r.status === 2 ? 'no reviewer' : 'unsure');
+      g.second_opinion = { reviewer: (/^REVIEWER:\s*(.+)$/m.exec(out) || [])[1] || 'none', verdict: v.toLowerCase() };
+      if (g.second_opinion.verdict !== 'product defect') { g.class = 'needs confirmation'; g.actual = `${g.actual} (second reviewer: ${g.second_opinion.verdict})`; changed++; }
+      log('confirm', `${g.id}: ${g.second_opinion.reviewer} says ${g.second_opinion.verdict}`);
+    }
+    fs.writeFileSync(gpath, JSON.stringify(grades, null, 2));
+    log('confirm', `${changed} defect(s) moved to needs confirmation`);
+  },
+
+  async report() {
+    const { postReport } = await import('./report.mjs');
+    const out = await postReport({ RUN, DIR, state, sh, log });
+    state.report = out; save();
+  },
+
+  cleanup() {
+    if (!state.sandbox || state.sandbox.deleted) return;
+    let usage = ''; try { usage = boat('usage', state.sandbox.id); } catch {}
+    sh('boat', ['delete', state.sandbox.id, '--yes', '--json']);
+    Object.assign(state.sandbox, { deleted: new Date().toISOString(), usage: usage.slice(0, 400) });
+    log('cleanup', `deleted ${state.sandbox.id}`);
+  },
+};
+
+const order = ['detect', 'runbook', 'plan', 'env', 'run', 'collect', 'failfirst', 'look', 'critique', 'grade', 'confirm', 'report', 'cleanup'];
+const todo = STAGE === 'all' ? order : STAGE.split(',');
+try {
+  for (const s of todo) { await stages[s](); state.stages[s] = new Date().toISOString(); save(); }
+} catch (e) {
+  log('error', String(e.message).slice(0, 400)); save();
+  if (state.sandbox && !state.sandbox.deleted && STAGE === 'all') stages.cleanup();
+  process.exit(1);
+}
