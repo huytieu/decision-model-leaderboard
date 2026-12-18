@@ -15,6 +15,8 @@ A result without proof does not count. Every scenario, pass or fail, has both:
 
 Before you trust a pass, prove the check can fail: run it on the base snapshot, or against a known-bad value, and see it fail. A check that cannot fail proves nothing.
 
+The expected result must come from a source: the spec or docs of the behavior, the base snapshot, a reference implementation, the pull request description, or an existing test. Write the source in the scenario. A failure against an expectation with no source is "needs confirmation", never a product defect. The test must run the real code. A test that copies the code under test proves nothing about it.
+
 A bug counts as confirmed only with all of these: steps to reproduce, expected and actual result, the snapshot it failed on, the evidence file (video, trace or log) that shows the failing step, and a second run that fails the same way.
 
 ## Rules for every level
@@ -105,6 +107,7 @@ Write the scenarios to `.yolo-merge/runs/<short commit>/plan.json`. Every runner
   "level": "e2e",
   "steps": ["Sign in as a viewer", "Open the admin users page"],
   "check": "Response is 403 and the page shows no user rows",
+  "source": "Admin pages are admin-only, per the roles doc",
   "executor": "runner cli",
   "status": "planned",
   "class": null,
@@ -113,7 +116,7 @@ Write the scenarios to `.yolo-merge/runs/<short commit>/plan.json`. Every runner
 }
 ```
 
-`level` is unit, integration, api or e2e. `status` is planned, passed, failed, unstable or not tested. `class` is product defect, test defect or environment when the status is failed. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
+`level` is unit, integration, api or e2e. `status` is planned, passed, failed, unstable or not tested. `class` is product defect, test defect, environment or needs confirmation when the status is failed. `source` says where the expected result comes from. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
 
 ## Running the plan
 
