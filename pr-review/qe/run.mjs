@@ -504,7 +504,12 @@ for (const x of todo) {
   catch (e) {
     log(x.id, `failed: ${String(e.message).slice(0, 400)}`); save();
     if ((x.on_fail || 'stop') === 'continue') continue;
-    stopped = stopped || x.id;
+    if (!stopped) { stopped = x.id; state.stopReason = String(e.message).slice(0, 400); }
   }
+}
+// A stop before the report stage still tells the PR what was planned and why nothing ran.
+if (stopped && stopped !== 'report' && STAGE === 'all') {
+  try { const { postBlocked } = await import('./report.mjs'); await postBlocked({ RUN, state, stage: stopped, reason: state.stopReason, log }); }
+  catch (e) { log('report', `blocked report failed: ${e.message}`); }
 }
 if (stopped) { log('factory', `stopped at ${stopped}`); process.exit(1); }

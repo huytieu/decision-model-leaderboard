@@ -236,3 +236,46 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   fs.rmSync(ev, { recursive: true, force: true });
   return { check_run: cr.html_url, evidence: url(''), conclusion, title };
 }
+
+// A run that stops before any test ran still reports: the stage it stopped at, why, and each planned scenario as not run.
+// Outcome names follow CodeRabbit Verify's: "Testing blocked" when setup failed, "Scenarios planned, not run" otherwise.
+const clip = (t, n) => { t = String(t).replace(/\s+/g, ' '); return t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n - 3) > n / 2 ? t.lastIndexOf(' ', n - 3) : n - 3) + '...'; };
+export async function postBlocked({ RUN, state, stage, reason, log }) {
+  let plan = {};
+  try { plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
+  const scenarios = plan.scenarios || [];
+  const sha7 = (state.sha || '').slice(0, 7);
+  const outcome = ['runbook', 'env', 'run', 'collect'].includes(stage) ? 'Testing blocked' : 'Stopped';
+  const why = String(reason || 'unknown').replace(/\s+/g, ' ').slice(0, 300);
+  const title = `${outcome} at ${stage} · ${scenarios.length} scenario${scenarios.length === 1 ? '' : 's'} planned, not run`;
+  const w = Math.max(60, ...scenarios.map(s => 8 + Math.min(70, (s.behavior || '').length)));
+  const P = [`yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}${state.route ? `  route: ${state.route.label}` : ''}`, '='.repeat(w + 14),
+    `VERDICT  ${outcome.toUpperCase()}: no test ran`, `STOPPED  ${stage}: ${why}`, ''];
+  if (scenarios.length) {
+    P.push(`PLANNED (not run)${' '.repeat(Math.max(1, w - 17))}LEVEL`);
+    for (const s of scenarios) P.push(`  ${String(s.id).padEnd(5)} ${clip(s.behavior || '', w - 10).padEnd(w - 8)}${s.level || ''}`);
+    P.push('');
+  }
+  for (const n of plan.not_tested || []) P.push(`NOT TESTED  ${clip(typeof n === 'string' ? n : (n.what || n.scenario || JSON.stringify(n)), 120)}`);
+  const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route && state.route.label, verdict: title, outcome: outcome === 'Testing blocked' ? 'blocked' : 'stopped', stopped: { stage, reason: why },
+    checks: scenarios.map(s => ({ id: s.id, behavior: s.behavior, level: s.level, verdict: 'not run' })) };
+  const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
+  const summary = ['```text', ...P, '```', '', `Fix the cause, then rerun. The log for this stage is \`evidence/${stage === 'env' ? 'env-setup.log' : 'run.log'}\` in the run folder.`, '', machineBlock].join('\n').slice(0, 64000);
+  const writes = new Set(process.env.QE_PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
+  if (!writes.has('check_run') || !state.sha) {
+    const out = path.join(RUN, 'check-run.md');
+    fs.writeFileSync(out, `# ${title}\n\n${summary}\n`);
+    log('report', `blocked report written to ${out}, nothing posted`);
+    return { preview: out, conclusion: 'neutral', title };
+  }
+  const token = await appToken(state.repo);
+  const res = await fetch(`${API}/repos/${state.repo}/check-runs`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'yolo-merge-qe' },
+    body: JSON.stringify({ name: 'yolo-merge QE', head_sha: state.sha, status: 'completed', conclusion: 'neutral', output: { title, summary } }),
+  });
+  const cr = await res.json();
+  if (!res.ok) throw new Error(`check run ${res.status}: ${JSON.stringify(cr).slice(0, 300)}`);
+  log('report', `blocked check run ${cr.html_url}`);
+  return { check_run: cr.html_url, conclusion: 'neutral', title };
+}
