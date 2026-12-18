@@ -45,10 +45,29 @@ fs.mkdirSync(path.join(RUN, 'evidence'), { recursive: true });
 const STATE = path.join(RUN, 'state.json');
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { repo: REPO, pr: +PR, sha: SHA, stages: {} };
 const save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
-const saveSpecs = () => { fs.mkdirSync(path.join(RUN, 'specs'), { recursive: true }); for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) if (fs.existsSync(path.join(DIR, 'e2e', f))) fs.copyFileSync(path.join(DIR, 'e2e', f), path.join(RUN, 'specs', f)); };
+const readPlan = () => { try { return JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch { return {}; } };
+const saveSpecs = () => { fs.mkdirSync(path.join(RUN, 'specs'), { recursive: true }); for (const f of readPlan().test_files || []) if (fs.existsSync(path.join(DIR, f))) fs.cpSync(path.join(DIR, f), path.join(RUN, 'specs', 'files', f)); for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) if (fs.existsSync(path.join(DIR, 'e2e', f))) fs.copyFileSync(path.join(DIR, 'e2e', f), path.join(RUN, 'specs', f)); };
 const QE_SPECS = () => (fs.existsSync(path.join(DIR, 'e2e')) ? fs.readdirSync(path.join(DIR, 'e2e')).filter(f => /^yolo-merge-qe.*\.spec\.ts$/.test(f)).sort() : []);
 // A failure's full text without colours, durations and the run folder, for comparing base and head.
 const failureText = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\/home\/user\/(app|base)\//g, '').replace(/\b\d+(\.\d+)?m?s\b/g, 'N').replace(/\s+/g, ' ').trim().slice(0, 1500);
+// JUnit XML from any runner (Vitest, Jest, Surefire) into the same result rows the Playwright report gives.
+const xmlText = t => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
+function parseJUnit(dir) {
+  const rows = [];
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter(f => String(f).endsWith('.xml')) : [];
+  for (const f of files) {
+    const x = fs.readFileSync(path.join(dir, String(f)), 'utf8');
+    for (const m of x.matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      const attr = k => xmlText((new RegExp(`\\b${k}="([^"]*)"`).exec(m[1]) || [])[1]);
+      const name = attr('name'), body = m[3] || '';
+      const at = name.search(/\b[SQ]\d+:/);
+      const fail = /<(failure|error)\b([^>]*)>([\s\S]*?)<\/\1>|<(failure|error)\b([^>]*)\/>/.exec(body);
+      rows.push({ title: at >= 0 ? name.slice(at) : name, project: 'unit', status: /<skipped\b/.test(body) ? 'skipped' : fail ? 'failed' : 'passed', ms: Math.round(parseFloat(attr('time') || '0') * 1000),
+        error: fail ? xmlText(((/message="([^"]*)"/.exec(fail[2] || fail[5] || '') || [])[1] || '') + '\n' + (fail[3] || '')).slice(0, 1500) : undefined, attachments: [] });
+    }
+  }
+  return rows;
+}
 const firstLine = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).find(Boolean) || '';
 const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${stage}] ${msg}`); };
 
@@ -115,13 +134,15 @@ The diff is ${RUN}/diff.patch. Read the changed code, its tests and the history 
 ${args.related ? `This PR is one part of a change that spans other pull requests: ${args.related}. Read them with gh pr view and gh pr diff. Test the contract between this PR and those parts (field names, shapes, states, what happens when the other part is not deployed yet), and say in not_tested what needs the other parts running together.\n` : ''}
 Write two files and nothing else:
 1. ${RUN}/plan.json: {"route","route_reason","behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, behavior, area, hotspot, technique, level, steps, check, source and status "planned". Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
-2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.
+${args.level === 'self-contained' ? `2. Tests in the repo's own test runner that run inside one Linux sandbox holding only this repo. The deployed platform is not there: mock every other service at the network or module boundary. UI: component or unit tests with the runner the repo already uses (Vitest, Jest), rendering the real components with mocked API replies. Java: unit or service tests with JUnit and the repo's existing test setup; use a database only if the repo's tests already start one. Put the tests where the repo keeps its tests, in new files whose names contain "yolo-merge-qe". Name each test exactly "<id>: <behavior>" (the id first; describe blocks may wrap it). Every test asserts something exact.
+Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit; Maven: copy target/surefire-reports/*.xml into test-results/). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.`}
 Do not edit any other file. Do not run anything that changes shared state.`;
     log('plan', 'QE agent planning');
     const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*),Bash(gh pr view:*),Bash(gh pr diff:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
     fs.writeFileSync(path.join(RUN, 'plan-agent.json'), r.stdout || r.stderr || '');
     const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
-    if (!fs.existsSync(path.join(DIR, 'e2e', 'yolo-merge-qe.spec.ts'))) throw new Error('plan agent wrote no spec');
+    if (plan.run_command) { const miss = (plan.test_files || []).filter(f => !fs.existsSync(path.join(DIR, f))); if (!(plan.test_files || []).length || miss.length) throw new Error(`plan agent wrote no test files ${miss.join(', ')}`); }
+    else if (!fs.existsSync(path.join(DIR, 'e2e', 'yolo-merge-qe.spec.ts'))) throw new Error('plan agent wrote no spec');
     saveSpecs();
     log('plan', `${plan.scenarios.length} scenarios over ${plan.behaviors.length} behaviors`);
   },
@@ -140,9 +161,16 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     // Private packages: env.yml "node_dirs: [frontend]" installs them here, where the registry auth lives, for Linux
     // and with scripts off, then ships node_modules. The sandbox rebuilds native parts. No token leaves this machine.
     const nodeDirs = args.node_dirs ? String(args.node_dirs).replace(/^\[|\]$/g, '').split(',').map(x => x.trim()).filter(Boolean) : [];
+    // GitHub Packages token: ~/.config/yolo-merge/gh-packages-token (read:packages, SSO-authorized). It reaches npm only
+    // through the environment, under both names repos use; the userconfig file holds a variable reference, never the value.
+    const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token');
+    const tok = fs.existsSync(tokFile) ? fs.readFileSync(tokFile, 'utf8').trim() : '';
+    const npmrc = path.join(os.tmpdir(), 'yolo-merge-qe-npmrc');
+    fs.writeFileSync(npmrc, '@katalon-studio:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GH_PKG_TOKEN}\n');
+    const npmEnv = { ...process.env, ...(tok ? { GH_PKG_TOKEN: tok, NODE_AUTH_TOKEN: tok } : {}) };
     for (const d of nodeDirs) {
       const t = Date.now();
-      sh('npm', ['ci', '--os=linux', '--cpu=x64', '--libc=glibc', '--ignore-scripts', '--no-audit', '--no-fund', ...(args.legacy_peer_deps ? ['--legacy-peer-deps'] : [])], { cwd: path.join(DIR, d), stdio: ['ignore', 'pipe', 'pipe'] });
+      sh('npm', ['ci', '--userconfig', npmrc, '--os=linux', '--cpu=x64', '--libc=glibc', '--ignore-scripts', '--no-audit', '--no-fund', ...(args.legacy_peer_deps ? ['--legacy-peer-deps'] : [])], { cwd: path.join(DIR, d), env: npmEnv, stdio: ['ignore', 'pipe', 'pipe'] });
       log('env', `installed ${d} here for linux in ${Math.round((Date.now() - t) / 1000)}s`);
     }
     if (nodeDirs.length) {
@@ -174,6 +202,15 @@ Do not edit any other file. Do not run anything that changes shared state.`;
 
   run() {
     const id = state.sandbox.id;
+    const plan = readPlan();
+    if (plan.run_command) {
+      for (const f of plan.test_files) { bexec(id, `mkdir -p "/home/user/app/${path.dirname(f)}"`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
+      log('run', `running ${plan.test_files.length} test files: ${plan.run_command.slice(0, 120)}`);
+      const r = bexec(id, `cd /home/user/app && rm -rf test-results && mkdir -p test-results && (${plan.run_command}) > test-results/run.log 2>&1; echo exit=$?; tail -40 test-results/run.log`, 1800);
+      fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
+      log('run', (r.out.match(/exit=\d+/) || ['exit ?'])[0]);
+      return;
+    }
     const cfg = `import base from './playwright.config';\nimport { devices } from '@playwright/test';
 export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
   reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
@@ -201,10 +238,14 @@ export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify
   },
 
   grade() {
-    const report = JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8'));
     const results = [];
+    if (readPlan().run_command) results.push(...parseJUnit(path.join(RUN, 'evidence', 'test-results')));
+    else {
+    const report = JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8'));
     const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const r of t.results) results.push({ title: sp.title, project: t.projectName, status: r.status, ms: r.duration, error: r.error && (r.error.message || '').replace(/\u001b\[[0-9;]*m/g, '').slice(0, 1500), attachments: (r.attachments || []).filter(a => a.path).map(a => ({ name: a.name, type: a.contentType, path: a.path.replace(/^.*?test-results\//, 'test-results/') })) }); for (const c of s.suites || []) walk(c); };
     for (const s of report.suites) walk(s);
+    }
+    if (!results.length) throw new Error('no test results came back; see evidence/run.log');
     fs.writeFileSync(path.join(RUN, 'results.json'), JSON.stringify(results, null, 2));
     const failed = results.filter(r => r.status !== 'passed' && r.status !== 'skipped');
     log('grade', `${results.length} results, ${failed.length} not passed`);
@@ -261,10 +302,18 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const tar = path.join(os.tmpdir(), `qe-base-${state.base.slice(0, 7)}.tgz`);
     sh('bash', ['-c', `git -C "${DIR}" archive --format=tar.gz -o "${tar}" ${state.base}`]);
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
-    const specs = QE_SPECS();
-    const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && (${args.build || 'true'}) >/dev/null 2>&1 && cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')} && ${args.check || 'true'}`);
+    const plan = readPlan();
+    const specs = plan.run_command ? [] : QE_SPECS();
+    const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && (${args.build || 'true'}) >/dev/null 2>&1 && ${plan.run_command ? plan.test_files.map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${args.check || 'true'}`, 1800);
     if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_error = {}; state.failfirst_note = 'the base commit did not build'; return; }
     const onBase = {}, baseError = {}, notes = [];
+    if (plan.run_command) {
+      bexec(id, `cd /home/user/base && rm -rf test-results && mkdir -p test-results && (${plan.run_command}) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
+      const tgz = path.join(RUN, 'base-results.tgz'), out = path.join(RUN, 'base-results');
+      sh('boat', ['scp', `${id}:/home/user/base-results.tgz`, tgz]); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out); sh('tar', ['-xzf', tgz, '-C', out]);
+      for (const r of parseJUnit(path.join(out, 'test-results'))) { const k = (/^([SQ]\d+)/.exec(r.title) || [])[1]; if (!k || r.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(r.status); if (r.error) baseError[`${k}:${r.project}`] = failureText(r.error); }
+      if (!Object.keys(onBase).length) notes.push('the tests did not run on base (they use code this PR adds), so they count as failing there');
+    }
     for (const f of specs) {
       bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json 2>/dev/null > /home/user/base-${f}.json; echo done`);
       const local = path.join(RUN, `base-${f}.json`);
