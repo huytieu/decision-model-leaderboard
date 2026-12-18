@@ -1,6 +1,6 @@
 ---
 name: yolo-merge
-description: Use before opening, merging or reviewing a pull request, or when asked "can I yolo merge this", "is this safe to merge", "what is risky in this diff", "where should I look first". Reads the current branch's diff and answers a fixed set of reviewer questions with probabilities, then prints YOLO or NO YOLO, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot.
+description: Use before opening, merging or reviewing a pull request, or when asked "can I yolo merge this", "is this safe to merge", "what is risky in this diff", "where should I look first". Reads the current branch's diff and answers a fixed set of reviewer questions with probabilities, then prints YOLO or NO YOLO, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then acts as the QE for the change: decides what to test, runs a test plan through the repo's tests, a test runner CLI or its own browser, and reports bugs and coverage with proof.
 ---
 
 # YOLO or no YOLO?
@@ -23,7 +23,7 @@ handoff: claude
 - ignore: injection in test/**    # false alarm, 2026-12-11
 ```
 
-A path rule sets the lowest verdict when the diff touches that path. It never lowers a verdict. An ignore rule drops that bug type in that path. If the file does not exist, go to step 5 after the panel and offer to create it.
+A path rule sets the lowest verdict when the diff touches that path. It never lowers a verdict. An ignore rule drops that bug type in that path. A `seen` line records one disproof. A `declined` rule stops that kind of QE scenario for that path. If the file does not exist, go to step 5 after the panel and offer to create it.
 
 ## 2. Answer the questions
 
@@ -80,8 +80,9 @@ Verdict lines: `✓ YOLO · merge it`, `~ YOLO after a skim`, `✗ NO YOLO · re
 2. **YOLO after a skim:** read the top area's file once, then continue.
 3. **NO YOLO:** go through the hotspots in order. Run the named skill on those lines: `/security-review` for missing authz, injection and secret leak, `/code-review` for the rest. Report what you confirmed and what was a false alarm.
 4. **Tests needed at 0.6 or higher** and no test file in the diff: propose the missing test.
+5. **Test it:** follow `references/qe-playbook.md`. The verdict sets the depth: existing tests for YOLO, scenarios per hotspot for NO YOLO, and a failing repro test first for do not merge. Map each change to the behaviors it can alter, pick the scenarios, and run it: code scenarios with the repo's own tests, screen scenarios with the user's test runner CLI or your own browser or computer use tools. Every pass and every bug needs a machine check and saved evidence. Print the QE panel with bugs found and coverage by behavior, then say whether the results change the verdict.
 
-A probability tells you where to look. Read the code before you call something a bug.
+A probability tells you where to look. Read the code before you call something a bug, and run it before you call it safe.
 
 ## 5. Learn this repo
 

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "yolo-merge",
+  "version": "0.4.0",
+  "description": "YOLO or no YOLO? Reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan through your test runner CLI or its own browser and reports bugs and coverage with proof. Runs locally with git.",
+  "author": {
+    "name": "Huy Tieu",
+    "url": "https://github.com/huytieu"
+  },
+  "homepage": "https://decision.land/pr/",
+  "repository": "https://github.com/huytieu/decision-model-leaderboard",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "pull-request",
+    "merge",
+    "risk",
+    "qe",
+    "testing"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "yolo-merge",
+        "shortDescription": "YOLO or no YOLO?",
+        "longDescription": "Reads your branch's diff and answers fixed reviewer questions with probabilities, then tests the change.\n\nYou get:\n\n\u2022 YOLO or NO YOLO: merge it, merge after a skim, read it line by line, or do not merge.\n\n\u2022 Risk by area: auth, payments, data and migrations, API contract, concurrency, infra, dependencies, UI.\n\n\u2022 Hotspots: likely bug types pinned to file and line.\n\n\u2022 QE pass: the verdict sets the test depth. It maps each change to the behaviors it can alter and writes a test plan that runs through your test runner CLI or the agent's own browser and computer use. Every pass and every bug comes back with proof: a machine check plus screenshots, video or logs. You get the bugs found and a coverage map.\n\nRuns locally with git. Sends nothing to any other service.",
+        "developerName": "Huy Tieu",
+        "category": "Coding",
+        "capabilities": [],
+        "defaultPrompt": [
+          "Can I yolo merge this branch?",
+          "What should I test before merging this branch?"
+        ],
+        "websiteURL": "https://decision.land/pr/",
+        "supportURL": "https://github.com/huytieu/decision-model-leaderboard/issues",
+        "privacyPolicyURL": "https://decision.land/privacy/",
+        "termsOfServiceURL": "https://decision.land/terms/",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      }
+    }
+  }
+}
