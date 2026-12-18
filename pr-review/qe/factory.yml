@@ -1,0 +1,60 @@
+# yolo-merge QE factory: the stages of one QE run on a pull request, declared as data.
+# run.mjs reads this file, then the repo's .yolo-merge/factory.yml, which may extend it.
+#
+# Format: a small YAML subset. Top-level "key: value" lines and inline lists [a, b].
+# "stages:" holds "- id: x" items with indented "key: value" lines. Comments start with #.
+#
+# Stage keys:
+#   id        unique name of this step
+#   run       the stage function in run.mjs (defaults to id)
+#   does      one line for people
+#   on_fail   stop (default): clean up and exit. continue: log it and go on.
+#   always    true: runs even after a stop (cleanup)
+#   track     stable (default) or experimental. Experimental stages run only when the factory track is experimental.
+#
+# A repo factory may set: extends, track, skip, writes (only fewer, never more), and stage entries
+# with an existing id to change on_fail or track. It cannot add code.
+
+name: yolo-merge-qe
+version: 1
+track: stable
+writes: [check_run, evidence_branch]
+
+stages:
+  - id: detect
+    does: read the diff and route the change
+  - id: runbook
+    does: use the repo runbook, or draft env.yml and QE.md from the repo's own files
+  - id: plan
+    does: write scenarios and their tests from the diff and the route playbooks
+  - id: env
+    does: build the PR head in a cloud sandbox and run the pre-test check
+  - id: run
+    does: run the plan at the sizes the runbook lists
+  - id: collect
+    does: copy results, screenshots, videos and traces back
+  - id: look
+    does: one reviewer per size reads every screenshot and video frame
+    on_fail: continue
+  - id: critique
+    does: a coordinator keeps the issues that hold up and writes tests for suspects
+    on_fail: continue
+  - id: run2
+    run: run
+    does: run the plan again with the suspect tests
+  - id: collect2
+    run: collect
+    does: copy the second round back
+  - id: failfirst
+    does: run every test, both rounds, on the base commit
+    on_fail: continue
+  - id: grade
+    does: sort every failure into product defect, test defect, environment or needs confirmation
+  - id: confirm
+    does: a model from another family checks each product defect blind
+    on_fail: continue
+  - id: report
+    does: push evidence and post the check run
+  - id: cleanup
+    does: delete the sandbox and record its time
+    always: true

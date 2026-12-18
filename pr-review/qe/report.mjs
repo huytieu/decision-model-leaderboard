@@ -59,16 +59,22 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   const remote = `https://github.com/${state.repo}.git`;
   const branch = 'yolo-merge-qe';
+  // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
+  const writes = new Set(process.env.QE_PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
+  let evSha = 'local', url = n => `file://${path.join(dst, n)}`;
+  const img = n => (evSha === "local" ? url(n) : `${url(n)}?raw=true`);
+  if (writes.has('evidence_branch')) {
   sh('git', ['init', '-q', '-b', branch, ev]);
   let hasBranch = false; try { sh('git', ['-C', ev, 'fetch', '-q', '--depth', '1', remote, branch]); hasBranch = true; } catch {}
   if (hasBranch) sh('git', ['-C', ev, 'reset', '-q', '--soft', 'FETCH_HEAD']);
   sh('git', ['-C', ev, 'add', rel]);
   sh('git', ['-C', ev, '-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`]);
   sh('git', ['-C', ev, 'push', '-q', remote, `HEAD:refs/heads/${branch}`]);
-  const evSha = sh('git', ['-C', ev, 'rev-parse', 'HEAD']).trim();
-  const url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
-  const img = n => `${url(n)}?raw=true`;
+  evSha = sh('git', ['-C', ev, 'rev-parse', 'HEAD']).trim();
+  url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
+
   log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
+  }
 
   // 2. Check run text.
   const byId = {};
@@ -86,6 +92,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
 
   const total = plan.scenarios.length + (crit.suspects || []).length;
   const ok = plan.scenarios.filter(x => statusOf(x.id) === 'passed').length + (crit.suspects || []).filter(x => statusOf(x.id) === 'passed').length;
+  const title = preExisting.length && !defects.length ? `No bugs from this PR · ${preExisting.length} already on the base branch · ${ok}/${total} checks passed` : defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} from this PR · ${ok}/${total} checks passed` : `No bugs · ${ok}/${total} checks passed`;
   const L = [];
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s, demo mode with an in-memory database`);
   L.push('');
@@ -120,35 +127,91 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   };
   if (defects.length) { L.push('## Bugs this PR adds'); defects.forEach(bug); }
   if (preExisting.length) { L.push('## Bugs already on the base branch'); L.push('Real bugs in code this PR touches. The same test fails on the base commit, so they do not block this merge.'); L.push(''); preExisting.forEach(bug); }
+  // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.
+  const checks = [
+    ...plan.scenarios.map(x => ({ id: x.id, round: 1, behavior: String(x.behavior) })),
+    ...(crit.suspects || []).map(x => ({ id: x.id, round: 2, behavior: String(x.behavior) })),
+  ];
+  const cell = (id, vp) => { const rs = (byId[id] || []).filter(r => r.project === vp); if (!rs.length) return '-'; if (rs.every(r => r.status === 'skipped')) return 'SKIP'; return rs.every(r => r.status === 'passed' || r.status === 'skipped') ? 'PASS' : 'FAIL'; };
+  const VERDICT = { 'product defect': 'BUG from this PR', 'pre-existing defect': 'bug already on base', 'needs confirmation': 'owner decides', 'test defect': 'test was wrong', environment: 'environment' };
+  for (const c of checks) {
+    c.sizes = Object.fromEntries(viewports.map(vp => [vp, cell(c.id, vp)]));
+    c.base = ff[c.id] ? (ff[c.id] === 'passes on base' ? 'PASS' : 'FAIL') : '-';
+    const g = grades.find(x => x.id === c.id);
+    c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : 'ok');
+    if (g && g.file) c.where = `${g.file}:${g.line}`;
+    const keys = Object.keys(files).filter(k => k.startsWith(c.id + '-') && (files[k].shots.length || files[k].gif));
+    const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
+    if (ek) c.evidence = url(files[ek].gif || files[ek].shots[files[ek].shots.length - 1]);
+  }
+  const pad = (t, n) => (t.length > n ? t.slice(0, n - 2) + '..' : t).padEnd(n);
+  const T = [];
+  const head = `yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}  route: ${state.route.label}`;
+  T.push(head, '='.repeat(Math.max(72, head.length)));
+  T.push(`VERDICT  ${title}`, '');
+  T.push('RESULTS BY SIZE                              PASS  FAIL  SKIP   ALL');
+  for (const vp of viewports) {
+    const v = checks.map(c => c.sizes[vp]).filter(x => x !== '-');
+    const n = k => v.filter(x => x === k).length;
+    const W = 28, bar = k => Math.round((n(k) / Math.max(v.length, 1)) * W);
+    const b = '#'.repeat(bar('PASS')) + 'x'.repeat(bar('FAIL'));
+    T.push(`  ${pad(vp, 9)} [${(b + '.'.repeat(W)).slice(0, W)}]   ${String(n('PASS')).padStart(4)}  ${String(n('FAIL')).padStart(4)}  ${String(n('SKIP')).padStart(4)}  ${String(v.length).padStart(4)}`);
+  }
+  T.push('            # pass   x fail   . skip', '');
+  const failedChecks = checks.filter(c => Object.values(c.sizes).includes('FAIL'));
+  const by = v => failedChecks.filter(c => c.verdict === v);
+  const branches = [['BUG from this PR', 'from this PR'], ['bug already on base', 'already on base'], ['owner decides', 'owner decides'], ['test was wrong', 'tests wrong'], ['environment', 'environment'], ['not graded', 'not graded']]
+    .map(([v, label]) => [label, by(v)]).filter(([label, xs]) => xs.length || label === 'from this PR');
+  T.push('FUNNEL');
+  const lead = `  ${checks.length} checks --> ${failedChecks.length} failed `;
+  branches.forEach(([label, xs], i) => {
+    const joint = branches.length === 1 ? '-->' : i === 0 ? '+->' : i === branches.length - 1 ? '`->' : '|->';
+    T.push(`${i === 0 ? lead : ' '.repeat(lead.length)}${joint} ${String(xs.length).padStart(2)} ${pad(label, 22)} ${xs.map(c => c.id).join(' ')}`);
+  });
+  T.push('');
+  const cols = viewports.map(vp => pad(vp, 8)).join('');
+  T.push(`CHECKS${' '.repeat(40)}${cols}${pad('base', 6)}VERDICT`);
+  for (const c of checks) {
+    if (c.round === 2 && c === checks.find(x => x.round === 2)) T.push('  -- round 2: tests written for what the screenshots and videos showed --');
+    T.push(`  ${pad(c.id, 4)}${pad(c.behavior, 38)}  ${viewports.map(vp => pad(c.sizes[vp], 8)).join('')}${pad(c.base, 6)}${c.verdict}`);
+  }
+  T.push('', '  base: the same test on the base commit. FAIL there for a new behavior is expected.');
   L.push('## Coverage');
-  L.push('| Scenario | Behavior | Check | Result | Evidence |');
-  L.push('|---|---|---|---|---|');
-  for (const s of plan.scenarios) {
-    const st = statusOf(s.id);
-    const g = grades.find(x => x.id === s.id);
-    const ek = Object.keys(files).find(k => k.startsWith(s.id + '-') && files[k].shots.length);
-    const evc = ek ? `[shot](${url(files[ek].shots[files[ek].shots.length - 1])})${files[ek].trace ? ` · [trace](${url(files[ek].trace)})` : ''}` : '';
-    L.push(`| ${s.id} | ${String(s.behavior).replace(/\|/g, '/')} | ${String(s.check).replace(/\|/g, '/').slice(0, 140)} | ${ICON[st] || ''} ${g ? g.class : st} | ${evc} |`);
-  }
-  for (const q of crit.suspects || []) {
-    const st = statusOf(q.id); const g = grades.find(x => x.id === q.id);
-    const ek = Object.keys(files).find(k => k.startsWith(q.id + '-') && files[k].shots.length);
-    const evc = ek ? `[shot](${url(files[ek].shots[files[ek].shots.length - 1])})` : '';
-    L.push(`| ${q.id} | round 2 | ${String(q.behavior).replace(/\|/g, '/').slice(0, 140)} | ${ICON[st] || ''} ${g ? g.class : st} | ${evc} |`);
-  }
+  L.push('```text');
+  L.push(...T);
+  L.push('```');
   L.push('');
+  L.push('<details><summary>Every check with its source and evidence</summary>');
+  L.push('');
+  L.push('| Check | Behavior | Result | Where | Evidence |');
+  L.push('|---|---|---|---|---|');
+  for (const c of checks) L.push(`| ${c.id} | ${c.behavior.replace(/\|/g, '/').slice(0, 160)} | ${c.verdict} | ${c.where ? `\`${c.where}\`` : ''} | ${c.evidence ? `[open](${c.evidence})` : ''} |`);
+  L.push('', '</details>', '');
+  // For agents: the same data as JSON. Hidden on the page, returned by the checks API.
+  const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route.label, verdict: title, sizes: viewports,
+    checks: checks.map(({ id, round, behavior, sizes, base, verdict, where, evidence }) => ({ id, round, behavior, sizes, base, verdict, where, evidence })) };
+  const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/--/g, '- -')}\n-->`;
   if (testDefects.length || confirm.length) {
     L.push('## Not counted against the merge');
     for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}`);
     L.push('');
   }
   L.push(`Every result carries a machine check and saved evidence: [plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')}). UI and API ran for real on demo data; model calls were the repo's mocks.`);
-  const summary = L.join('\n').slice(0, 65000);
+  const summary = (L.join('\n').slice(0, 64000 - machineBlock.length)) + '\n' + machineBlock;
 
-  const title = preExisting.length && !defects.length ? `No bugs from this PR · ${preExisting.length} already on the base branch · ${ok}/${total} checks passed` : defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} found · ${passed.length}/${plan.scenarios.length} scenarios passed` : `No bugs · ${passed.length}/${plan.scenarios.length} scenarios passed`;
   const annotations = [...defects, ...preExisting].filter(d => d.file && d.line).slice(0, 50).map(d => ({ path: d.file, start_line: +d.line, end_line: +d.line, annotation_level: d.class === 'pre-existing defect' ? 'warning' : 'failure', title: `${d.id}: ${d.title}`.slice(0, 255), message: `Expected: ${d.expected}\nActual: ${d.actual}`.slice(0, 64000) }));
   const conclusion = defects.length ? 'failure' : (grades.length ? 'neutral' : 'success');
 
+  if (!writes.has('check_run')) {
+    // Keep the evidence beside the report so the local links work.
+    const out = path.join(RUN, 'check-run.md');
+    fs.writeFileSync(out, `# ${title}\n\n${summary}\n`);
+    fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
+    fs.writeFileSync(out, fs.readFileSync(out, 'utf8').split(`file://${dst}`).join(`file://${path.join(RUN, 'report-evidence')}`));
+    fs.rmSync(ev, { recursive: true, force: true });
+    log('report', `preview written to ${out}, nothing posted`);
+    return { preview: out, conclusion, title };
+  }
   const token = await appToken(state.repo);
   const res = await fetch(`${API}/repos/${state.repo}/check-runs`, {
     method: 'POST',

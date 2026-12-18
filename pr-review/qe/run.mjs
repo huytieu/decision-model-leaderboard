@@ -24,8 +24,8 @@ const REPO = args.repo, PR = args.pr, DIR = args.dir && path.resolve(args.dir.re
 if (!REPO || !PR || !DIR) { console.error('usage: run.mjs <stage|all> --repo owner/name --pr N --dir <worktree>'); process.exit(2); }
 // .yolo-merge/env.yml in the repo under test: flat `key: value` lines (setup, build, check, start, port, secrets).
 // Flags on the command line win, so a first run works before the file exists.
-const ENV_FILE = path.join(DIR, '.yolo-merge', 'env.yml');
-if (fs.existsSync(ENV_FILE)) for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
+const ENV_FILE = [path.join(DIR, '.yolo-merge', 'env.yml'), path.join(DIR, '.yolo-merge', 'runs', execFileSync('git', ['-C', DIR, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim(), 'runbook', 'env.yml')].find(f => fs.existsSync(f));
+if (ENV_FILE) for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
   const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
   if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
 }
@@ -45,6 +45,7 @@ fs.mkdirSync(path.join(RUN, 'evidence'), { recursive: true });
 const STATE = path.join(RUN, 'state.json');
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { repo: REPO, pr: +PR, sha: SHA, stages: {} };
 const save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
+const firstLine = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).find(Boolean) || '';
 const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${stage}] ${msg}`); };
 
 // ---- sandbox adapter (boat). Every call is JSON in, text out.
@@ -157,7 +158,14 @@ For each failed scenario id, decide one class: "product defect" (the change is w
 Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actual","source","file","line","fix"}]. file and line point at the code that causes a product defect. Write nothing else.`;
     const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
     fs.writeFileSync(path.join(RUN, 'grade-agent.json'), r.stdout || r.stderr || '');
-    log('grade', `${JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')).length} graded`);
+    const grades = JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8'));
+    for (const g of grades.filter(x => x.class === 'product defect')) {
+      const head = results.find(r => r.title.startsWith(g.id + ':') && r.error);
+      const base = (state.failfirst_error || {})[g.id];
+      if (head && base && firstLine(head.error) === base) { g.class = 'pre-existing defect'; g.base = `the same test fails on the base commit ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; }
+    }
+    fs.writeFileSync(path.join(RUN, 'grades.json'), JSON.stringify(grades, null, 2));
+    log('grade', `${grades.length} graded, ${grades.filter(x => x.class === 'pre-existing defect').length} already on the base branch`);
   },
 
   runbook() {
@@ -183,28 +191,31 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
   },
 
   failfirst() {
-    // The same tests on the base commit. A scenario about new behavior that also passes on base proves nothing.
+    // The same tests on the base commit, one spec file at a time, so a file that cannot load on base blocks only itself.
+    // A test that fails on base with the same message as on the head shows a bug the base branch already has.
     const id = state.sandbox.id;
     const tar = path.join(os.tmpdir(), `qe-base-${state.base.slice(0, 7)}.tgz`);
     sh('bash', ['-c', `git -C "${DIR}" archive --format=tar.gz -o "${tar}" ${state.base}`]);
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
-    const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && ${args.build || 'true'} >/dev/null 2>&1; cp ../app/playwright.qe.config.ts . && cp ../app/e2e/yolo-merge-qe.spec.ts e2e/ && ${args.check || 'true'}`);
-    if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = { skipped: prep.out.slice(-300) }; return; }
-    const r = bexec(id, 'cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts --reporter=json 2>/dev/null > /home/user/base-report.json; echo done');
-    sh('boat', ['scp', `${id}:/home/user/base-report.json`, path.join(RUN, 'base-report.json')]);
-    const rep = JSON.parse(fs.readFileSync(path.join(RUN, 'base-report.json'), 'utf8'));
-    const onBase = {};
-    const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const x of t.results) { const id = (/^(S\d+)/.exec(sp.title) || [])[1]; if (id) (onBase[id] = onBase[id] || []).push(x.status); } for (const c of s.suites || []) walk(c); };
-    for (const s of rep.suites || []) walk(s);
-    if (!Object.keys(onBase).length && (rep.errors || []).length) {
-      // The spec does not even load on base (it imports code the PR adds): the base has none of the behavior.
-      const why = rep.errors[0].message.split('\n')[0].slice(0, 200);
-      for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) onBase[sc.id] = ['load error'];
-      state.failfirst_note = `the tests cannot load on base: ${why}`;
+    const specs = ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts'].filter(f => fs.existsSync(path.join(DIR, 'e2e', f)));
+    const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && (${args.build || 'true'}) >/dev/null 2>&1; cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')} && ${args.check || 'true'}`);
+    if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_note = 'the base commit did not build'; return; }
+    const onBase = {}, baseError = {}, notes = [];
+    for (const f of specs) {
+      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json 2>/dev/null > /home/user/base-${f}.json; echo done`);
+      const local = path.join(RUN, `base-${f}.json`);
+      sh('boat', ['scp', `${id}:/home/user/base-${f}.json`, local]);
+      const rep = JSON.parse(fs.readFileSync(local, 'utf8'));
+      const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const x of t.results) { const k = (/^([SQ]\d+)/.exec(sp.title) || [])[1]; if (!k || x.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(x.status); if (x.error && !baseError[k]) baseError[k] = firstLine(x.error.message); } for (const c of s.suites || []) walk(c); };
+      for (const s of rep.suites || []) walk(s);
+      if (!(rep.suites || []).length && (rep.errors || []).length) notes.push(`${f} cannot load on base (${firstLine(rep.errors[0].message).slice(0, 160)}), so its tests count as failing there`);
     }
+    for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id]) onBase[sc.id] = ['load error'];
     state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
+    state.failfirst_error = baseError;
+    state.failfirst_note = notes.join('; ');
     const weak = Object.entries(state.failfirst).filter(([, v]) => v === 'passes on base').map(([k]) => k);
-    log('failfirst', `${Object.keys(onBase).length} scenarios on base; also pass on base: ${weak.join(', ') || 'none'}`);
+    log('failfirst', `${Object.keys(onBase).length} tests on base; also pass on base: ${weak.join(', ') || 'none'}`);
   },
 
   async look() {
@@ -292,12 +303,56 @@ Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test 
   },
 };
 
-const order = ['detect', 'runbook', 'plan', 'env', 'run', 'collect', 'failfirst', 'look', 'critique', 'grade', 'confirm', 'report', 'cleanup'];
-const todo = STAGE === 'all' ? order : STAGE.split(',');
-try {
-  for (const s of todo) { await stages[s](); state.stages[s] = new Date().toISOString(); save(); }
-} catch (e) {
-  log('error', String(e.message).slice(0, 400)); save();
-  if (state.sandbox && !state.sandbox.deleted && STAGE === 'all') stages.cleanup();
-  process.exit(1);
+// ---- the factory: stages come from factory.yml next to this file, then the repo's .yolo-merge/factory.yml.
+function readFactory(file) {
+  // A small YAML subset: top-level "key: value", inline lists [a, b], and "stages:" as a list of "- id:" maps.
+  const out = { stages: [] }; let cur = null, inStages = false;
+  const val = v => { v = v.trim(); if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(',').map(x => x.trim()).filter(Boolean); if (v === 'true') return true; if (v === 'false') return false; return v.replace(/^(['"])(.*)\1$/, '$2'); };
+  fs.readFileSync(file, 'utf8').split('\n').forEach((raw, i) => {
+    const line = raw.replace(/\s+#.*$/, '').replace(/^#.*$/, '');
+    if (!line.trim()) return;
+    let m;
+    if ((m = /^([a-z_]+):\s*(.*)$/.exec(line))) { inStages = m[1] === 'stages'; cur = null; if (!inStages) out[m[1]] = val(m[2]); return; }
+    if (inStages && (m = /^\s+-\s+([a-z_]+):\s*(.*)$/.exec(line))) { cur = { [m[1]]: val(m[2]) }; out.stages.push(cur); return; }
+    if (inStages && cur && (m = /^\s+([a-z_]+):\s*(.*)$/.exec(line))) { cur[m[1]] = val(m[2]); return; }
+    throw new Error(`${file}:${i + 1}: not in the factory format: ${raw.trim()}`);
+  });
+  return out;
 }
+function loadFactory() {
+  const base = readFactory(path.join(path.dirname(new URL(import.meta.url).pathname), 'factory.yml'));
+  const repoFile = path.join(DIR, '.yolo-merge', 'factory.yml');
+  const f = { ...base, stages: base.stages.map(x => ({ ...x })), source: 'base' };
+  if (fs.existsSync(repoFile)) {
+    const r = readFactory(repoFile);
+    if (r.extends && r.extends !== base.name) throw new Error(`${repoFile} extends ${r.extends}, but this runner is ${base.name}`);
+    if (r.track) f.track = r.track;
+    if (r.writes) f.writes = f.writes.filter(w => r.writes.includes(w)); // a repo may narrow what a run writes, never widen it
+    for (const sk of r.skip || []) { if (!f.stages.some(x => x.id === sk)) throw new Error(`${repoFile}: skip names no stage: ${sk}`); f.stages = f.stages.filter(x => x.id !== sk); }
+    for (const o of r.stages) { const t = f.stages.find(x => x.id === o.id); if (!t) throw new Error(`${repoFile}: stage ${o.id} is not in ${base.name}; a repo factory cannot add code`); for (const k of ['on_fail', 'track', 'does']) if (k in o) t[k] = o[k]; }
+    f.source = 'base + repo';
+  }
+  if (args.track) f.track = args.track;
+  for (const x of f.stages) { x.run = x.run || x.id; if (!stages[x.run]) throw new Error(`stage ${x.id} runs ${x.run}, which run.mjs does not have`); }
+  return f;
+}
+const factory = loadFactory();
+state.writes = factory.writes;
+const plan = factory.stages.filter(x => (x.track || 'stable') === 'stable' || factory.track === 'experimental');
+const todo = STAGE === 'all' || STAGE === 'show' ? plan : STAGE.split(',').map(id => factory.stages.find(x => x.id === id) || (stages[id] && { id, run: id }) || (() => { throw new Error(`no stage ${id}`); })());
+if (args.dry !== undefined || STAGE === 'show') {
+  console.log(`${factory.name} v${factory.version} (${factory.source}), track ${factory.track}, writes ${factory.writes.join(', ')}`);
+  for (const x of factory.stages) console.log(`${plan.includes(x) ? '  run ' : '  skip'} ${x.id.padEnd(10)} ${x.run !== x.id ? `(${x.run}) ` : ''}on_fail=${x.on_fail || 'stop'}${x.always ? ' always' : ''}${x.track === 'experimental' ? ' experimental' : ''}  ${x.does || ''}`);
+  process.exit(0);
+}
+let stopped = null;
+for (const x of todo) {
+  if (stopped && !x.always) continue;
+  try { await stages[x.run](); state.stages[x.id] = new Date().toISOString(); save(); }
+  catch (e) {
+    log(x.id, `failed: ${String(e.message).slice(0, 400)}`); save();
+    if ((x.on_fail || 'stop') === 'continue') continue;
+    stopped = x.id;
+  }
+}
+if (stopped) { log('factory', `stopped at ${stopped}`); process.exit(1); }
