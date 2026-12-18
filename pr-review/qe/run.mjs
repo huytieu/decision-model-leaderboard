@@ -137,12 +137,28 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     const tar = path.join(os.tmpdir(), `qe-${SHA.slice(0, 7)}.tgz`);
     sh('tar', ['-czf', tar, '--exclude=node_modules', '--exclude=.git', '--exclude=.yolo-merge', '--exclude=test-results', '-C', DIR, '.']);
     sh('boat', ['scp', tar, `${id}:/home/user/app.tgz`]);
-    const setup = bexec(id, 'mkdir -p /home/user/app && cd /home/user/app && tar -xzf ../app.tgz && npm ci --no-audit --no-fund 2>&1 | tail -3 && npx playwright install chromium 2>&1 | tail -1');
+    // Private packages: env.yml "node_dirs: [frontend]" installs them here, where the registry auth lives, for Linux
+    // and with scripts off, then ships node_modules. The sandbox rebuilds native parts. No token leaves this machine.
+    const nodeDirs = args.node_dirs ? String(args.node_dirs).replace(/^\[|\]$/g, '').split(',').map(x => x.trim()).filter(Boolean) : [];
+    for (const d of nodeDirs) {
+      const t = Date.now();
+      sh('npm', ['ci', '--os=linux', '--cpu=x64', '--libc=glibc', '--ignore-scripts', '--no-audit', '--no-fund', ...(args.legacy_peer_deps ? ['--legacy-peer-deps'] : [])], { cwd: path.join(DIR, d), stdio: ['ignore', 'pipe', 'pipe'] });
+      log('env', `installed ${d} here for linux in ${Math.round((Date.now() - t) / 1000)}s`);
+    }
+    if (nodeDirs.length) {
+      const nm = path.join(os.tmpdir(), `qe-nm-${SHA.slice(0, 7)}.tgz`);
+      sh('tar', ['-czf', nm, '-C', DIR, ...nodeDirs.map(d => path.join(d, 'node_modules'))]);
+      log('env', `shipping packages (${Math.round(fs.statSync(nm).size / 1e6)} MB)`);
+      sh('boat', ['scp', nm, `${id}:/home/user/nm.tgz`], { timeout: 1_800_000 });
+    }
+    const unpack = 'set -o pipefail; mkdir -p /home/user/app && cd /home/user/app && tar -xzf ../app.tgz' + (nodeDirs.length ? ` && tar -xzf ../nm.tgz && ${nodeDirs.map(d => `(cd ${d} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
+    const install = args.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3';
+    const setup = bexec(id, `${unpack} && cd /home/user/app && (${install}) && npx playwright install --with-deps chromium 2>&1 | tail -1`, 1800);
     fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), setup.out);
     if (setup.code !== 0) throw new Error('setup failed, see evidence/env-setup.log');
     // The repo's own build for the app under test (qadots: the client bundle), then a pre-test check.
     if (args.build) {
-      const b = bexec(id, `cd /home/user/app && ${args.build} 2>&1 | tail -5`);
+      const b = bexec(id, `set -o pipefail; cd /home/user/app && (${args.build}) 2>&1 | tail -15`, 1800);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- build\n' + b.out);
       if (b.code !== 0) throw new Error('build failed, see evidence/env-setup.log');
     }
