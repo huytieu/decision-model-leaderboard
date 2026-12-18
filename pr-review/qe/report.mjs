@@ -56,8 +56,11 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
       }
     }
   });
+  // Full-app screenshots and their marked-up copies.
+  let markup = []; try { markup = JSON.parse(fs.readFileSync(path.join(RUN, 'markup.json'), 'utf8')); } catch {}
+  for (const a of markup) for (const f of [a.shot, a.overlay]) { const src = path.join(RUN, 'evidence', 'fullapp-out', a.scenario, f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dst, `app-${a.scenario}-${f}`)); }
   if (fs.existsSync(path.join(RUN, 'specs'))) fs.cpSync(path.join(RUN, 'specs'), path.join(dst, 'specs'), { recursive: true });
-  for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   const remote = `https://github.com/${state.repo}.git`;
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
@@ -128,6 +131,22 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   };
   if (defects.length) { L.push('## Bugs this PR adds'); defects.forEach(bug); }
   if (preExisting.length) { L.push('## Bugs already on the base branch'); L.push('Real bugs in code this PR touches. The same test fails on the base commit, so they do not block this merge.'); L.push(''); preExisting.forEach(bug); }
+  const appChecks = Object.keys(state.fullapp || {}).map(scn => { try { return [scn, JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'fullapp-out', scn, 'checks.json'), 'utf8')).checks || []]; } catch { return [scn, []]; } });
+  if (markup.some(a => a.issues.length) || appChecks.some(([, c]) => c.some(x => !x.pass)) || Object.values(state.fullapp || {}).some(v => v.exit !== 0)) {
+    L.push('## In the running app');
+    L.push(`The whole product ran in the sandbox with mocked backends (${Object.entries(state.fullapp || {}).map(([k, v]) => `${k}: ${v.exit === 0 ? 'ran' : 'driver failed'}`).join(', ')}). The driver's own checks are exact; the notes on the screenshots come from a model that reads images and are not graded results.`);
+    L.push('');
+    for (const [scn, c] of appChecks) {
+      const bad = c.filter(x => !x.pass);
+      if (bad.length) L.push(`**${scn} checks that failed:** ${bad.map(x => `\`${x.id}\``).join(', ')}`, '');
+    }
+    for (const a of markup.filter(x => x.issues.length)) {
+      L.push(`**${a.scenario}** · ${a.shot}`);
+      a.issues.forEach((x, i) => L.push(`${i + 1}. **${x.kind}: ${x.title}.** ${x.detail}`));
+      const pic = fs.existsSync(path.join(dst, `app-${a.scenario}-${a.overlay}`)) ? a.overlay : a.shot;
+      L.push('', `![${a.scenario} marked up](${img(`app-${a.scenario}-${pic}`)})`, '');
+    }
+  }
   // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.
   const checks = [
     ...plan.scenarios.map(x => ({ id: x.id, round: 1, behavior: String(x.behavior) })),

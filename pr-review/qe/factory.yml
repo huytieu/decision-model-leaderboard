@@ -59,6 +59,15 @@ stages:
     does: run every test, both rounds, on the base commit
     on_fail: continue
     reuse: full
+  # After failfirst, so the full-app dev servers never meet the base-commit test run.
+  - id: fullapp
+    does: run the whole product with mocked backends and drive the repo's own scenarios
+    on_fail: continue
+    reuse: full
+  - id: markup
+    does: a model that reads images marks up the full-app screenshots on measured elements
+    on_fail: continue
+    reuse: full
   - id: grade
     does: sort every failure into product defect, test defect, environment or needs confirmation
     reuse: full

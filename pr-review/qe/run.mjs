@@ -25,10 +25,21 @@ if (!REPO || !PR || !DIR) { console.error('usage: run.mjs <stage|all> --repo own
 // .yolo-merge/env.yml in the repo under test: flat `key: value` lines (setup, build, check, start, port, secrets).
 // Flags on the command line win, so a first run works before the file exists.
 const ENV_FILE = [path.join(DIR, '.yolo-merge', 'env.yml'), path.join(DIR, '.yolo-merge', 'runs', execFileSync('git', ['-C', DIR, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim(), 'runbook', 'env.yml')].find(f => fs.existsSync(f));
-if (ENV_FILE) for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
-  const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
-  if (m && !(m[1] in args)) args[m[1]] = /^(none|n\/a|-|\[\])$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
+function readEnv(file) {
+  const out = {};
+  if (file && fs.existsSync(file)) for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = /^([a-z_]+):\s*(.+?)\s*(\s#.*)?$/.exec(line);
+    if (m) out[m[1]] = /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return out;
 }
+for (const [k, v] of Object.entries(readEnv(ENV_FILE))) if (!(k in args)) args[k] = v;
+// "[a, b]" or "a, b" from env.yml into a list.
+// macOS tar writes AppleDouble ._ files into every archive unless this is set; on Linux they read as real files.
+process.env.COPYFILE_DISABLE = '1';
+const listOf = v => (v ? String(v).replace(/^\[|\]$/g, '').split(',').map(x => x.trim().replace(/^(['"])(.*)\1$/, '$2')).filter(Boolean) : []);
+// One shell word, single-quoted, for anything from a runbook that goes into a sandbox command.
+const q = v => `'${String(v).replace(/'/g, `'\\''`)}'`;
 // Viewports come from the runbook (env.yml "viewports:"), which cites what the product supports.
 // The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it.
 const DEVICE = { phone: "devices['Pixel 7']", tablet: "devices['iPad Mini']", laptop: "devices['Desktop Chrome']" };
@@ -75,8 +86,55 @@ const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage,
 const boat = (...a) => sh('boat', [...a, '--json']);
 function bexec(id, script, timeout = 590) {
   const out = spawnSync('boat', ['exec', id, '--timeout', String(timeout), '--json', '--', 'bash', '-lc', script], { encoding: 'utf8', maxBuffer: 1 << 28 });
-  let j = {}; try { j = JSON.parse(out.stdout); } catch { j = { stdout: out.stdout, stderr: out.stderr, exitCode: out.status }; }
+  // One JSON object, or, above 600 seconds, a stream of JSON lines: {"type":"stdout","data":...} ... {"type":"exit","exitCode":n}.
+  let j = {}; try { j = JSON.parse(out.stdout); } catch {
+    const lines = String(out.stdout || '').split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+    const exit = lines.find(l => l.type === 'exit');
+    j = lines.length ? { stdout: lines.filter(l => l.type === 'stdout').map(l => l.data).join(''), stderr: lines.filter(l => l.type === 'stderr').map(l => l.data).join('') + (exit && exit.signal ? `\nstopped by ${exit.signal}` : ''), exitCode: exit ? exit.exitCode : 1 } : { stdout: out.stdout, stderr: out.stderr, exitCode: out.status };
+  }
   return { code: j.exitCode ?? j.exit_code ?? out.status, out: (j.stdout || '') + (j.stderr || '') };
+}
+
+// Ship one worktree into the sandbox at dest and set it up: the source without node_modules, then the packages
+// installed here (env.yml "node_dirs"), then the runbook's setup and build. Workspaces keep node_modules per package,
+// so every node_modules folder under a node_dir ships, nested ones included.
+function shipTree(id, dir, dest, cfg, stage) {
+  const tag = `${SHA.slice(0, 7)}-${path.basename(dest)}`;
+  const tar = path.join(os.tmpdir(), `qe-${tag}.tgz`);
+  sh('tar', ['--no-xattrs', '-czf', tar, '--exclude=node_modules', '--exclude=.git', '--exclude=.yolo-merge', '--exclude=test-results', '-C', dir, '.']);
+  bexec(id, `mkdir -p ${q(path.posix.dirname(dest))}`);
+  sh('boat', ['scp', tar, `${id}:${dest}.tgz`]);
+  // Private packages install here, where the registry auth lives, for Linux and with scripts off. The sandbox
+  // rebuilds native parts. GitHub Packages token: ~/.config/yolo-merge/gh-packages-token (read:packages,
+  // SSO-authorized). It reaches npm only through the environment, under both names repos use; the userconfig
+  // file holds a variable reference, never the value. No token leaves this machine.
+  const nodeDirs = listOf(cfg.node_dirs);
+  const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token');
+  const tok = fs.existsSync(tokFile) ? fs.readFileSync(tokFile, 'utf8').trim() : '';
+  const npmrc = path.join(os.tmpdir(), 'yolo-merge-qe-npmrc');
+  fs.writeFileSync(npmrc, '@katalon-studio:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GH_PKG_TOKEN}\n');
+  const npmEnv = { ...process.env, ...(tok ? { GH_PKG_TOKEN: tok, NODE_AUTH_TOKEN: tok } : {}) };
+  for (const d of nodeDirs) {
+    const t = Date.now();
+    sh('npm', ['ci', '--userconfig', npmrc, '--os=linux', '--cpu=x64', '--libc=glibc', '--ignore-scripts', '--no-audit', '--no-fund', ...(cfg.legacy_peer_deps ? ['--legacy-peer-deps'] : [])], { cwd: path.join(dir, d), env: npmEnv, stdio: ['ignore', 'pipe', 'pipe'] });
+    log(stage, `installed ${path.basename(dir)}/${d} here for linux in ${Math.round((Date.now() - t) / 1000)}s`);
+  }
+  const mods = nodeDirs.flatMap(d => sh('find', [d, '-name', 'node_modules', '-type', 'd', '-prune'], { cwd: dir }).split('\n').filter(Boolean));
+  if (mods.length) {
+    const nm = path.join(os.tmpdir(), `qe-nm-${tag}.tgz`);
+    sh('tar', ['--no-xattrs', '-czf', nm, '-C', dir, ...mods]);
+    log(stage, `shipping ${mods.length} node_modules folders (${Math.round(fs.statSync(nm).size / 1e6)} MB)`);
+    sh('boat', ['scp', nm, `${id}:${dest}-nm.tgz`], { timeout: 1_800_000 });
+  }
+  const unpack = `set -o pipefail; rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz` + (mods.length ? ` && tar -xzf ${dest}-nm.tgz && ${nodeDirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
+  const setup = bexec(id, `${unpack} && cd ${dest} && (${cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3'})`, 1800);
+  fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- setup ${dest}\n` + setup.out);
+  if (setup.code !== 0) throw new Error(`setup of ${dest} failed, see evidence/env-setup.log`);
+  if (cfg.build) {
+    const b = bexec(id, `set -o pipefail; cd ${dest} && (${cfg.build}) 2>&1 | tail -15`, 1800);
+    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build ${dest}\n` + b.out);
+    if (b.code !== 0) throw new Error(`build of ${dest} failed, see evidence/env-setup.log`);
+  }
 }
 
 const stages = {
@@ -109,9 +167,9 @@ const stages = {
       let old; try { old = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8')); } catch { continue; }
       if (old.pr !== +PR || old.patch_id !== patchId || !old.stages || !old.stages.grade) continue;
       const level = old.base === base ? 'full' : 'plan';
-      const keep = level === 'full' ? ['plan.json', 'critique.json', 'results.json', 'grades.json', 'specs', 'runbook', 'evidence', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json'] : ['plan.json', 'critique.json', 'specs', 'runbook'];
+      const keep = level === 'full' ? ['plan.json', 'critique.json', 'results.json', 'grades.json', 'specs', 'runbook', 'evidence', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json'] : ['plan.json', 'critique.json', 'specs', 'runbook'];
       for (const f of keep) if (fs.existsSync(path.join(runs, d, f))) fs.cpSync(path.join(runs, d, f), path.join(RUN, f), { recursive: true });
-      if (level === 'full') Object.assign(state, { failfirst: old.failfirst, failfirst_error: old.failfirst_error, failfirst_note: old.failfirst_note, sandbox: old.sandbox && { ...old.sandbox, reused: true } });
+      if (level === 'full') Object.assign(state, { fullapp: old.fullapp, failfirst: old.failfirst, failfirst_error: old.failfirst_error, failfirst_note: old.failfirst_note, sandbox: old.sandbox && { ...old.sandbox, reused: true } });
       if (fs.existsSync(path.join(RUN, 'specs'))) for (const f of fs.readdirSync(path.join(RUN, 'specs'))) fs.copyFileSync(path.join(RUN, 'specs', f), path.join(DIR, 'e2e', f));
       state.reuse = { from: d, level };
       log('detect', `same change as run ${d} (${level === 'full' ? 'same base' : 'new base'}): reusing ${level === 'full' ? 'everything' : 'the plan and tests'}`);
@@ -155,41 +213,11 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (!id) throw new Error('no sandbox id from boat new');
     state.sandbox = { id, started: new Date().toISOString() }; save();
     log('env', `sandbox ${id}`);
-    const tar = path.join(os.tmpdir(), `qe-${SHA.slice(0, 7)}.tgz`);
-    sh('tar', ['-czf', tar, '--exclude=node_modules', '--exclude=.git', '--exclude=.yolo-merge', '--exclude=test-results', '-C', DIR, '.']);
-    sh('boat', ['scp', tar, `${id}:/home/user/app.tgz`]);
-    // Private packages: env.yml "node_dirs: [frontend]" installs them here, where the registry auth lives, for Linux
-    // and with scripts off, then ships node_modules. The sandbox rebuilds native parts. No token leaves this machine.
-    const nodeDirs = args.node_dirs ? String(args.node_dirs).replace(/^\[|\]$/g, '').split(',').map(x => x.trim()).filter(Boolean) : [];
-    // GitHub Packages token: ~/.config/yolo-merge/gh-packages-token (read:packages, SSO-authorized). It reaches npm only
-    // through the environment, under both names repos use; the userconfig file holds a variable reference, never the value.
-    const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token');
-    const tok = fs.existsSync(tokFile) ? fs.readFileSync(tokFile, 'utf8').trim() : '';
-    const npmrc = path.join(os.tmpdir(), 'yolo-merge-qe-npmrc');
-    fs.writeFileSync(npmrc, '@katalon-studio:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GH_PKG_TOKEN}\n');
-    const npmEnv = { ...process.env, ...(tok ? { GH_PKG_TOKEN: tok, NODE_AUTH_TOKEN: tok } : {}) };
-    for (const d of nodeDirs) {
-      const t = Date.now();
-      sh('npm', ['ci', '--userconfig', npmrc, '--os=linux', '--cpu=x64', '--libc=glibc', '--ignore-scripts', '--no-audit', '--no-fund', ...(args.legacy_peer_deps ? ['--legacy-peer-deps'] : [])], { cwd: path.join(DIR, d), env: npmEnv, stdio: ['ignore', 'pipe', 'pipe'] });
-      log('env', `installed ${d} here for linux in ${Math.round((Date.now() - t) / 1000)}s`);
-    }
-    if (nodeDirs.length) {
-      const nm = path.join(os.tmpdir(), `qe-nm-${SHA.slice(0, 7)}.tgz`);
-      sh('tar', ['-czf', nm, '-C', DIR, ...nodeDirs.map(d => path.join(d, 'node_modules'))]);
-      log('env', `shipping packages (${Math.round(fs.statSync(nm).size / 1e6)} MB)`);
-      sh('boat', ['scp', nm, `${id}:/home/user/nm.tgz`], { timeout: 1_800_000 });
-    }
-    const unpack = 'set -o pipefail; mkdir -p /home/user/app && cd /home/user/app && tar -xzf ../app.tgz' + (nodeDirs.length ? ` && tar -xzf ../nm.tgz && ${nodeDirs.map(d => `(cd ${d} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
-    const install = args.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3';
-    const setup = bexec(id, `${unpack} && cd /home/user/app && (${install}) && npx playwright install --with-deps chromium 2>&1 | tail -1`, 1800);
-    fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), setup.out);
-    if (setup.code !== 0) throw new Error('setup failed, see evidence/env-setup.log');
-    // The repo's own build for the app under test (qadots: the client bundle), then a pre-test check.
-    if (args.build) {
-      const b = bexec(id, `set -o pipefail; cd /home/user/app && (${args.build}) 2>&1 | tail -15`, 1800);
-      fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- build\n' + b.out);
-      if (b.code !== 0) throw new Error('build failed, see evidence/env-setup.log');
-    }
+    fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '');
+    shipTree(id, DIR, '/home/user/app', args, 'env');
+    const pw = bexec(id, 'set -o pipefail; cd /home/user/app && npx playwright install --with-deps chromium 2>&1 | tail -1', 1800);
+    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
+    if (pw.code !== 0) throw new Error('playwright install failed, see evidence/env-setup.log');
     if (args.check) {
       const c = bexec(id, `cd /home/user/app && ${args.check}`);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- pre-test check\n' + c.out);
@@ -332,6 +360,167 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     log('failfirst', `${Object.keys(onBase).length} tests on base; also pass on base: ${weak.join(', ') || 'none'}`);
   },
 
+  fullapp() {
+    // The whole product in the sandbox, every backend mocked: the repo's own dev servers, plus the worktrees of the
+    // apps it runs with (env.yml "fullapp_with: [name=../path]", each set up by its own runbook). The repo's driver,
+    // a Playwright script, signs in with a fake session, answers every API call and drives each scenario. It writes
+    // screenshots and marks.json (the element boxes per screenshot) into the folder it is given.
+    if (!args.fullapp_scenarios) { log('fullapp', 'no fullapp_scenarios in the runbook; skipped'); return; }
+    const id = state.sandbox.id;
+    for (const w of listOf(args.fullapp_with)) {
+      const eq = w.indexOf('='), name = w.slice(0, eq), rel = w.slice(eq + 1);
+      if (eq <= 0 || !rel) throw new Error(`fullapp_with ${w}: want name=path to a worktree`);
+      const dir = path.resolve(DIR, String(rel || '').replace(/^~/, os.homedir()));
+      if (!/^[a-z0-9_-]+$/i.test(name || '') || !fs.existsSync(dir)) throw new Error(`fullapp_with ${w}: want name=path to a worktree`);
+      const cfg = readEnv(path.join(dir, '.yolo-merge', 'env.yml'));
+      log('fullapp', `shipping ${name} from ${dir}`);
+      shipTree(id, dir, `/home/user/with/${name}`, cfg, 'fullapp');
+    }
+    const driver = args.fullapp_driver || '.yolo-merge/fullapp.mjs';
+    if (!fs.existsSync(path.join(DIR, driver))) throw new Error(`no driver at ${driver}`);
+    // The app ships without .yolo-merge, so the runbook's fullapp* files go over now. Node resolves
+    // @playwright/test from the script's own folder, so the driver also goes into fullapp_cwd.
+    const cwd = q(`/home/user/app/${args.fullapp_cwd || '.'}`);
+    bexec(id, 'mkdir -p /home/user/app/.yolo-merge');
+    for (const f of fs.readdirSync(path.join(DIR, '.yolo-merge')).filter(f => /^fullapp/.test(f) && fs.statSync(path.join(DIR, '.yolo-merge', f)).isFile())) sh('boat', ['scp', path.join(DIR, '.yolo-merge', f), `${id}:/home/user/app/.yolo-merge/${f}`]);
+    sh('boat', ['scp', path.join(DIR, driver), `${id}:/home/user/app/${args.fullapp_cwd || '.'}/.yolo-merge-fullapp.mjs`]);
+    // fullapp_start runs as a boat background process (exec --detach). Boat keeps it and every child alive after
+    // the call returns, and --kill stops all of them. A shell started with nohup lost its esbuild child mid-run.
+    // Its output, plus any fullapp_logs the runbook names, comes back as evidence.
+    const startLog = path.join(RUN, 'evidence', 'fullapp-start.log');
+    let proc = null;
+    const fetchLog = () => {
+      const files = [...(proc ? [proc.logPath, proc.errLogPath] : []), ...listOf(args.fullapp_logs)].filter(Boolean);
+      const r = bexec(id, files.map(f => `echo "--- ${f.replace(/"/g, '')}"; tail -60 ${q(f)} 2>/dev/null`).join('; ') || 'true');
+      fs.writeFileSync(startLog, r.out);
+    };
+    const stopServers = () => { if (proc) { try { sh('boat', ['exec', id, '--kill', String(proc.pid)]); } catch {} proc = null; } };
+    if (args.fullapp_start) {
+      const out = sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && (${args.fullapp_start}) && exec sleep infinity`]);
+      proc = JSON.parse(out); state.fullapp_pid = proc.pid; save();
+    }
+    try {
+    const wait = Math.max(60, +args.fullapp_wait || 1200);
+    for (const u of listOf(args.fullapp_ready)) {
+      if (!/^https?:$/.test(new URL(u).protocol)) throw new Error(`fullapp_ready ${u}: want an http URL`);
+      const r = bexec(id, `end=$((SECONDS+${wait})); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' ${q(u)}); [ "$c" = 200 ] && echo up && exit 0; sleep 5; done; echo "not up: $c"; exit 1`, wait + 60);
+      if (r.code !== 0) { fetchLog(); throw new Error(`${u} did not answer 200 in ${wait}s, see evidence/fullapp-start.log`); }
+    }
+    log('fullapp', 'servers up');
+    const scenarios = listOf(args.fullapp_scenarios);
+    if (!scenarios.length) throw new Error('fullapp_scenarios is empty');
+    state.fullapp = {};
+    bexec(id, 'rm -rf /home/user/fullapp-out');
+    for (const scn of scenarios) {
+      if (!/^[a-z0-9_-]+$/i.test(scn)) throw new Error(`bad scenario name ${scn}`);
+      const out = `/home/user/fullapp-out/${scn}`;
+      const r = bexec(id, `mkdir -p ${out} && cd ${cwd} && { npx playwright install chromium >/dev/null 2>&1 || true; } && { timeout 600 node .yolo-merge-fullapp.mjs ${scn} ${out} > ${out}/driver.log 2>&1; echo exit=$?; }; echo shots=$(ls ${out} | grep -c '\\.png$')`, 700);
+      const code = +((/exit=(\d+)/.exec(r.out) || [])[1] ?? 1), shots = +((/shots=(\d+)/.exec(r.out) || [])[1] || 0);
+      state.fullapp[scn] = { exit: code, shots };
+      log('fullapp', `${scn}: exit ${code}, ${shots} screenshots`);
+    }
+    fetchLog();
+    } finally { stopServers(); }
+    bexec(id, 'cd /home/user && tar -czf fullapp-out.tgz fullapp-out');
+    const tgz = path.join(RUN, 'fullapp-out.tgz');
+    sh('boat', ['scp', `${id}:/home/user/fullapp-out.tgz`, tgz]);
+    fs.rmSync(path.join(RUN, 'evidence', 'fullapp-out'), { recursive: true, force: true });
+    sh('tar', ['-xzf', tgz, '-C', path.join(RUN, 'evidence')]);
+    fs.rmSync(tgz);
+    save();
+    if (Object.values(state.fullapp).every(x => x.exit !== 0)) throw new Error('every fullapp scenario failed, see evidence/fullapp-out/*/driver.log');
+  },
+
+  markup() {
+    // A model that reads images reviews the screenshots the driver marked, against the diff. Each issue points at an
+    // element the driver measured, so the box on the picture is exact; an issue with no element keeps the model's
+    // own box. These are review notes from a picture, never graded results: the report says so.
+    const root = path.join(RUN, 'evidence', 'fullapp-out');
+    if (!fs.existsSync(root)) { log('markup', 'no fullapp screenshots; skipped'); return; }
+    const cmd = process.env.YOLO_MERGE_MARKUP || 'agy -p {prompt} --model gemini-4-neon-high --dangerously-skip-permissions';
+    const files = (() => { try { return JSON.parse(fs.readFileSync(path.join(RUN, 'pr.json'), 'utf8')).files.map(f => f.path).slice(0, 40).join(', '); } catch { return ''; } })();
+    const all = [];
+    for (const scn of fs.readdirSync(root)) {
+      const dir = path.join(root, scn);
+      let marks = {}; try { marks = JSON.parse(fs.readFileSync(path.join(dir, 'marks.json'), 'utf8')); } catch {}
+      const shots = Object.keys(marks.shots || {}).filter(f => /^[A-Za-z0-9._-]+\.png$/.test(f) && fs.existsSync(path.join(dir, f)));
+      for (const shot of shots) {
+        const m = marks.shots[shot], elements = m.elements || {};
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qe-markup-'));
+        fs.copyFileSync(path.join(dir, shot), path.join(tmp, 'shot.png'));
+        const prompt = `Open the image file shot.png in this folder and look at it carefully. It is a screenshot of ${REPO}, pull request #${PR} "${state.title || ''}", taken in the running app with mocked data. ${m.note || ''}
+Changed files: ${files}
+Review it as a senior product designer for a dense B2B product. Report only what you can see that this change touches: wrong counts or content, copy and capitalization, alignment, spacing, clipping, contrast, focus, target size, affordance, hierarchy. Skip anything caused by mock data, empty fields or development-build watermarks. At most 6 issues.
+Measured elements (name: [x0,y0,x1,y1] in image pixels): ${JSON.stringify(elements)}
+For each issue, set "element" to the measured element it is about when one fits; otherwise give "box" in image pixels.
+Reply with JSON only: {"issues":[{"kind":"bug|copy|design","element":"name or empty","box":[x0,y0,x1,y1],"title":"short label","detail":"one or two sentences"}]}`;
+        const argv = cmd.split(' ').map(x => (x === '{prompt}' ? prompt : x));
+        const r = spawnSync(argv[0], argv.slice(1), { cwd: tmp, encoding: 'utf8', timeout: 360_000, maxBuffer: 1 << 26 });
+        fs.rmSync(tmp, { recursive: true, force: true });
+        const txt = r.stdout || '';
+        let issues = null;
+        for (const cand of [(/```(?:json)?\s*([\s\S]*?)```/.exec(txt) || [])[1], txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)]) { try { const j = JSON.parse(cand); if (Array.isArray(j.issues)) { issues = j.issues; break; } } catch {} }
+        if (!issues) { log('markup', `${scn}/${shot}: no JSON from the reviewer`); continue; }
+        const own = k => typeof k === 'string' && Object.hasOwn(elements, k);
+        issues = issues.filter(x => x && typeof x === 'object').map(x => ({ kind: ['bug', 'copy', 'design'].includes(x.kind) ? x.kind : 'design', title: String(x.title || 'Note'), detail: String(x.detail || ''), element: own(x.element) ? x.element : '', box: own(x.element) ? elements[x.element] : x.box, exact: own(x.element) }))
+          .filter(x => Array.isArray(x.box) && x.box.length === 4 && x.box.every(n => typeof n === 'number' && Number.isFinite(n))).slice(0, 6);
+        if (!issues.length) continue;
+        all.push({ scenario: scn, shot, overlay: shot.replace(/\.png$/, '-markup.png'), issues });
+        log('markup', `${scn}/${shot}: ${issues.length} notes (${issues.filter(x => x.exact).length} on measured elements)`);
+      }
+    }
+    fs.writeFileSync(path.join(RUN, 'markup.json'), JSON.stringify(all, null, 2));
+    if (!all.length) return;
+    // Draw each overlay in the sandbox's browser: the picture, numbered boxes and a legend, one PNG per screenshot.
+    // The renderer gets its own folder and a pinned Playwright: inside the app's folder the image never loaded.
+    const id = state.sandbox.id, html = path.join(os.tmpdir(), `qe-markup-${SHA.slice(0, 7)}`);
+    fs.rmSync(html, { recursive: true, force: true }); fs.mkdirSync(html);
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const COLOR = { bug: '#d1242f', copy: '#d1242f', design: '#b35900' };
+    for (const a of all) {
+      const pic = `${a.scenario}--${a.shot}`;
+      fs.copyFileSync(path.join(root, a.scenario, a.shot), path.join(html, pic));
+      const placed = [];
+      const boxes = a.issues.map((x, i) => {
+        const [x0, y0, x1, y1] = x.box, c = COLOR[x.kind] || COLOR.design;
+        // Two notes on one element would put their badges on the same spot; stack the later one below.
+        let bx = x1 + 10, by = Math.round((y0 + y1) / 2) - 19;
+        while (placed.some(([px, py]) => Math.abs(px - bx) < 42 && Math.abs(py - by) < 42)) by += 44;
+        placed.push([bx, by]);
+        return `<div style="position:absolute;left:${x0 - 5}px;top:${y0 - 5}px;width:${x1 - x0 + 10}px;height:${y1 - y0 + 10}px;border:4px solid ${c};border-radius:8px;box-sizing:border-box"></div><div style="position:absolute;left:${bx}px;top:${by}px;width:38px;height:38px;border-radius:19px;background:${c};color:#fff;font:700 24px/38px Inter,Arial,sans-serif;text-align:center">${i + 1}</div>`;
+      }).join('');
+      const legend = a.issues.map((x, i) => `<div style="display:flex;gap:16px;margin:0 0 18px"><div style="flex:none;width:38px;height:38px;border-radius:19px;background:${COLOR[x.kind] || COLOR.design};color:#fff;font:700 24px/38px Inter,Arial,sans-serif;text-align:center">${i + 1}</div><div style="font:26px/1.45 Inter,Arial,sans-serif;color:#1d2026"><b style="color:${COLOR[x.kind] || COLOR.design}">${esc(x.kind[0].toUpperCase() + x.kind.slice(1))}. ${esc(x.title)}.</b> ${esc(x.detail)}</div></div>`).join('');
+      fs.writeFileSync(path.join(html, `${pic}.html`), `<!doctype html><body style="margin:0;background:#fff"><div style="position:relative;display:inline-block"><img src="${pic}" style="display:block">${boxes}</div><div style="padding:32px 40px 16px;border-top:2px solid #d0d4dc">${legend}</div></body>`);
+    }
+    fs.writeFileSync(path.join(html, 'render.mjs'), `import { chromium } from '@playwright/test';
+import fs from 'node:fs';
+const dir = process.argv[2]; const b = await chromium.launch({ args: ['--disable-dev-shm-usage'] });
+for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html') && !f.startsWith('.'))) {
+  // The page is set inline, with the screenshot as a data URI, so no file:// URL or path rules apply.
+  const pic = f.replace(/\\.html$/, ''), data = 'data:image/png;base64,' + fs.readFileSync(dir + '/' + pic).toString('base64');
+  const p = await b.newPage({ viewport: { width: 1200, height: 800 } });
+  await p.setContent(fs.readFileSync(dir + '/' + f, 'utf8').replace('src="' + pic + '"', 'src="' + data + '"'), { waitUntil: 'load' });
+  // Wait on the image's own load event: waitForFunction polls on animation frames, which stalled here.
+  const w = await p.evaluate(() => { const i = document.querySelector('img'); return i.complete ? i.naturalWidth : new Promise((ok, no) => { i.onload = () => ok(i.naturalWidth); i.onerror = () => no(new Error('image failed to load')); }); });
+  await p.setViewportSize({ width: w, height: 800 });
+  await p.screenshot({ path: dir + '/' + f.replace(/\\.png\\.html$/, '-markup.png'), fullPage: true }); await p.close();
+}
+await b.close();\n`);
+    const tgz = `${html}.tgz`;
+    sh('tar', ['--no-xattrs', '-czf', tgz, '-C', html, '.']);
+    sh('boat', ['scp', tgz, `${id}:/home/user/markup.tgz`]);
+    const r = bexec(id, `set -o pipefail; rm -rf /home/user/markup && mkdir -p /home/user/markup && cd /home/user/markup && tar -xzf ../markup.tgz && mkdir -p /home/user/qe-render && cd /home/user/qe-render && { [ -d node_modules/@playwright/test ] || { npm init -y >/dev/null && npm i @playwright/test@1.49 >/home/user/markup-render.log 2>&1; }; } && npx playwright install --with-deps chromium >>/home/user/markup-render.log 2>&1 && { free -m; df -h /dev/shm; } >> /home/user/markup-render.log 2>&1 && cp /home/user/markup/render.mjs . && node render.mjs /home/user/markup >> /home/user/markup-render.log 2>&1 && cd /home/user/markup && tar -czf ../markup-out.tgz *-markup.png`, 600);
+    if (r.code !== 0) {
+      const lg = path.join(RUN, 'evidence', 'markup-render.log');
+      try { sh('boat', ['scp', `${id}:/home/user/markup-render.log`, lg]); } catch {}
+      throw new Error(`overlay render failed: ${(fs.existsSync(lg) ? fs.readFileSync(lg, 'utf8') : r.out).trim().slice(-400)}`);
+    }
+    sh('boat', ['scp', `${id}:/home/user/markup-out.tgz`, tgz]);
+    const back = `${html}-out`; fs.rmSync(back, { recursive: true, force: true }); fs.mkdirSync(back, { recursive: true }); sh('tar', ['-xzf', tgz, '-C', back]);
+    for (const a of all) { const f = path.join(back, `${a.scenario}--${a.shot.replace(/\.png$/, '')}-markup.png`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(root, a.scenario, a.overlay)); }
+    log('markup', `${all.length} overlays drawn`);
+  },
+
   async look() {
     // One reviewer per viewport, in parallel. Each sees its screenshots and frames cut from its videos,
     // so motion bugs (layout shift, blocks jumping as they stream in) are visible to a model that reads images.
@@ -411,6 +600,8 @@ Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test 
 
   cleanup() {
     if (!state.sandbox || state.sandbox.deleted) return;
+    // For debugging a stage in place: QE_KEEP_SANDBOX=1 leaves the sandbox up. Delete it by id when done.
+    if (process.env.QE_KEEP_SANDBOX === '1') { log('cleanup', `kept ${state.sandbox.id} (QE_KEEP_SANDBOX=1); delete it with boat rm ${state.sandbox.id} --yes`); return; }
     let usage = ''; try { usage = boat('usage', state.sandbox.id); } catch {}
     sh('boat', ['delete', state.sandbox.id, '--yes', '--json']);
     Object.assign(state.sandbox, { deleted: new Date().toISOString(), usage: usage.slice(0, 400) });
