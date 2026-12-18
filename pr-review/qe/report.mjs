@@ -56,6 +56,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
       }
     }
   });
+  if (fs.existsSync(path.join(RUN, 'specs'))) fs.cpSync(path.join(RUN, 'specs'), path.join(dst, 'specs'), { recursive: true });
   for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   const remote = `https://github.com/${state.repo}.git`;
   const branch = 'yolo-merge-qe';
@@ -133,7 +134,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     ...(crit.suspects || []).map(x => ({ id: x.id, round: 2, behavior: String(x.behavior) })),
   ];
   const cell = (id, vp) => { const rs = (byId[id] || []).filter(r => r.project === vp); if (!rs.length) return '-'; if (rs.every(r => r.status === 'skipped')) return 'SKIP'; return rs.every(r => r.status === 'passed' || r.status === 'skipped') ? 'PASS' : 'FAIL'; };
-  const VERDICT = { 'product defect': 'BUG from this PR', 'pre-existing defect': 'bug already on base', 'needs confirmation': 'owner decides', 'test defect': 'test was wrong', environment: 'environment' };
+  const VERDICT = { 'product defect': 'BUG from this PR', 'pre-existing defect': (state.stack || []).length ? 'inherited from below' : 'bug already on base', 'needs confirmation': 'owner decides', 'test defect': 'test was wrong', environment: 'environment' };
   for (const c of checks) {
     c.sizes = Object.fromEntries(viewports.map(vp => [vp, cell(c.id, vp)]));
     c.base = ff[c.id] ? (ff[c.id] === 'passes on base' ? 'PASS' : 'FAIL') : '-';
@@ -149,6 +150,14 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   const head = `yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}  route: ${state.route.label}`;
   T.push(head, '='.repeat(Math.max(72, head.length)));
   T.push(`VERDICT  ${title}`, '');
+  const stack = state.stack || [];
+  if (stack.length) {
+    T.push('STACK (tested against the layer below)');
+    T.push(`  ${state.trunk}`);
+    stack.forEach((x, i) => T.push(`  ${'   '.repeat(i)}\`-- #${pad(String(x.pr), 6)} ${pad(x.title, 50)} ${x.head.slice(0, 7)}`));
+    T.push(`  ${'   '.repeat(stack.length)}\`-- #${pad(String(state.pr), 6)} ${pad(state.title || '', 50)} ${sha7}  <- this PR`, '');
+  }
+  if (state.reuse) T.push(`REUSED   same patch as run ${state.reuse.from}: ${state.reuse.level === 'full' ? 'results reused, nothing re-run' : 'plan and tests reused, run again on the new base'}`, '');
   T.push('RESULTS BY SIZE                              PASS  FAIL  SKIP   ALL');
   for (const vp of viewports) {
     const v = checks.map(c => c.sizes[vp]).filter(x => x !== '-');
@@ -160,7 +169,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   T.push('            # pass   x fail   . skip', '');
   const failedChecks = checks.filter(c => Object.values(c.sizes).includes('FAIL'));
   const by = v => failedChecks.filter(c => c.verdict === v);
-  const branches = [['BUG from this PR', 'from this PR'], ['bug already on base', 'already on base'], ['owner decides', 'owner decides'], ['test was wrong', 'tests wrong'], ['environment', 'environment'], ['not graded', 'not graded']]
+  const branches = [['BUG from this PR', 'from this PR'], ['bug already on base', 'already on base'], ['inherited from below', 'inherited from below'], ['owner decides', 'owner decides'], ['test was wrong', 'tests wrong'], ['environment', 'environment'], ['not graded', 'not graded']]
     .map(([v, label]) => [label, by(v)]).filter(([label, xs]) => xs.length || label === 'from this PR');
   T.push('FUNNEL');
   const lead = `  ${checks.length} checks --> ${failedChecks.length} failed `;
@@ -188,7 +197,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   for (const c of checks) L.push(`| ${c.id} | ${c.behavior.replace(/\|/g, '/').slice(0, 160)} | ${c.verdict} | ${c.where ? `\`${c.where}\`` : ''} | ${c.evidence ? `[open](${c.evidence})` : ''} |`);
   L.push('', '</details>', '');
   // For agents: the same data as JSON. Hidden on the page, returned by the checks API.
-  const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route.label, verdict: title, sizes: viewports,
+  const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route.label, verdict: title, sizes: viewports, stack: (state.stack || []).map(x => ({ pr: x.pr, head: x.head })), reuse: state.reuse || null,
     checks: checks.map(({ id, round, behavior, sizes, base, verdict, where, evidence }) => ({ id, round, behavior, sizes, base, verdict, where, evidence })) };
   const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/--/g, '- -')}\n-->`;
   if (testDefects.length || confirm.length) {

@@ -10,6 +10,8 @@
 #   does      one line for people
 #   on_fail   stop (default): clean up and exit. continue: log it and go on.
 #   always    true: runs even after a stop (cleanup)
+#   reuse     plan: skipped when an earlier run had the same patch (its plan and tests are reused).
+#             full: skipped only when the patch and the base are both the same (its results are reused).
 #   track     stable (default) or experimental. Experimental stages run only when the factory track is experimental.
 #
 # A repo factory may set: extends, track, skip, writes (only fewer, never more), and stage entries
@@ -27,32 +29,43 @@ stages:
     does: use the repo runbook, or draft env.yml and QE.md from the repo's own files
   - id: plan
     does: write scenarios and their tests from the diff and the route playbooks
+    reuse: plan
   - id: env
     does: build the PR head in a cloud sandbox and run the pre-test check
+    reuse: full
   - id: run
     does: run the plan at the sizes the runbook lists
+    reuse: full
   - id: collect
     does: copy results, screenshots, videos and traces back
+    reuse: full
   - id: look
     does: one reviewer per size reads every screenshot and video frame
     on_fail: continue
+    reuse: plan
   - id: critique
     does: a coordinator keeps the issues that hold up and writes tests for suspects
     on_fail: continue
+    reuse: plan
   - id: run2
     run: run
     does: run the plan again with the suspect tests
+    reuse: full
   - id: collect2
     run: collect
     does: copy the second round back
+    reuse: full
   - id: failfirst
     does: run every test, both rounds, on the base commit
     on_fail: continue
+    reuse: full
   - id: grade
     does: sort every failure into product defect, test defect, environment or needs confirmation
+    reuse: full
   - id: confirm
     does: a model from another family checks each product defect blind
     on_fail: continue
+    reuse: full
   - id: report
     does: push evidence and post the check run
   - id: cleanup

@@ -45,6 +45,8 @@ fs.mkdirSync(path.join(RUN, 'evidence'), { recursive: true });
 const STATE = path.join(RUN, 'state.json');
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE, 'utf8')) : { repo: REPO, pr: +PR, sha: SHA, stages: {} };
 const save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 2));
+const saveSpecs = () => { fs.mkdirSync(path.join(RUN, 'specs'), { recursive: true }); for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) if (fs.existsSync(path.join(DIR, 'e2e', f))) fs.copyFileSync(path.join(DIR, 'e2e', f), path.join(RUN, 'specs', f)); };
+const QE_SPECS = () => (fs.existsSync(path.join(DIR, 'e2e')) ? fs.readdirSync(path.join(DIR, 'e2e')).filter(f => /^yolo-merge-qe.*\.spec\.ts$/.test(f)).sort() : []);
 const firstLine = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).find(Boolean) || '';
 const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${stage}] ${msg}`); };
 
@@ -60,12 +62,47 @@ const stages = {
   detect() {
     const pr = JSON.parse(sh('gh', ['pr', 'view', PR, '--repo', REPO, '--json', 'title,body,baseRefName,headRefName,headRefOid,files,url']));
     if (pr.headRefOid !== SHA) throw new Error(`worktree is at ${SHA.slice(0, 7)}, PR head is ${pr.headRefOid.slice(0, 7)}`);
+    // Stacked PRs: walk base branches up to the default branch. Each layer is tested against its parent's head.
+    const trunk = sh('gh', ['repo', 'view', REPO, '--json', 'defaultBranchRef', '--jq', '.defaultBranchRef.name']).trim();
+    const stack = [];
+    for (let b = pr.baseRefName, guard = 0; b !== trunk && guard < 10; guard++) {
+      const up = JSON.parse(sh('gh', ['pr', 'list', '--repo', REPO, '--head', b, '--state', 'open', '--json', 'number,title,headRefOid,baseRefName', '--limit', '1']))[0];
+      if (!up) break;
+      stack.unshift({ pr: up.number, title: up.title, head: up.headRefOid, branch: b });
+      b = up.baseRefName;
+    }
+    try { sh('git', ['-C', DIR, 'fetch', '-q', 'origin', `${pr.baseRefName}:refs/remotes/origin/${pr.baseRefName}`]); } catch {}
     const base = sh('git', ['-C', DIR, 'merge-base', 'HEAD', `origin/${pr.baseRefName}`]).trim();
-    fs.writeFileSync(path.join(RUN, 'diff.patch'), sh('git', ['-C', DIR, 'diff', base, 'HEAD']));
+    const diff = sh('git', ['-C', DIR, 'diff', base, 'HEAD']);
+    fs.writeFileSync(path.join(RUN, 'diff.patch'), diff);
+    const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8' }).stdout || '').split(' ')[0];
     const route = qeRoute(pr.files.map(f => f.path));
     fs.writeFileSync(path.join(RUN, 'pr.json'), JSON.stringify({ ...pr, base }, null, 2));
-    Object.assign(state, { title: pr.title, url: pr.url, base, route: { route: route.route, label: route.label, reason: route.reason, playbook: route.playbook } });
-    log('detect', `${route.label} (${route.reason}) · base ${base.slice(0, 7)}`);
+    Object.assign(state, { title: pr.title, url: pr.url, base, trunk, stack, patch_id: patchId, route: { route: route.route, label: route.label, reason: route.reason, playbook: route.playbook } });
+    log('detect', `${route.label} (${route.reason}) · base ${base.slice(0, 7)}${stack.length ? ` · stacked on ${stack.map(x => '#' + x.pr).join(' <- ')}` : ''}`);
+    // The same change as an earlier run (a re-push or a restack): same patch and same base reuses everything;
+    // same patch on a new base reuses the plan and tests and runs them again.
+    const runs = path.join(DIR, '.yolo-merge', 'runs');
+    for (const d of fs.existsSync(runs) ? fs.readdirSync(runs) : []) {
+      if (d === SHA.slice(0, 7)) continue;
+      let old; try { old = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8')); } catch { continue; }
+      if (old.pr !== +PR || old.patch_id !== patchId || !old.stages || !old.stages.grade) continue;
+      const level = old.base === base ? 'full' : 'plan';
+      const keep = level === 'full' ? ['plan.json', 'critique.json', 'results.json', 'grades.json', 'specs', 'runbook', 'evidence', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json'] : ['plan.json', 'critique.json', 'specs', 'runbook'];
+      for (const f of keep) if (fs.existsSync(path.join(runs, d, f))) fs.cpSync(path.join(runs, d, f), path.join(RUN, f), { recursive: true });
+      if (level === 'full') Object.assign(state, { failfirst: old.failfirst, failfirst_error: old.failfirst_error, failfirst_note: old.failfirst_note, sandbox: old.sandbox && { ...old.sandbox, reused: true } });
+      if (fs.existsSync(path.join(RUN, 'specs'))) for (const f of fs.readdirSync(path.join(RUN, 'specs'))) fs.copyFileSync(path.join(RUN, 'specs', f), path.join(DIR, 'e2e', f));
+      state.reuse = { from: d, level };
+      log('detect', `same change as run ${d} (${level === 'full' ? 'same base' : 'new base'}): reusing ${level === 'full' ? 'everything' : 'the plan and tests'}`);
+      break;
+    }
+    // Parent layers' QE tests, from the evidence branch, run again here as regression.
+    for (const up of stack) {
+      for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) {
+        const r = spawnSync('git', ['-C', DIR, 'show', `origin/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8' });
+        if (r.status === 0) { fs.writeFileSync(path.join(DIR, 'e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`)), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
+      }
+    }
   },
 
   plan() {
@@ -73,16 +110,17 @@ const stages = {
 The route is ${state.route.label} (${state.route.reason}).
 Follow the yolo-merge skill in ${SKILL}: read references/qe-playbook.md, references/routing.md and references/${state.route.playbook}.md (for full flow also playbook-frontend.md and playbook-backend.md).
 The diff is ${RUN}/diff.patch. Read the changed code, its tests and the history of the lines you suspect.
-
+${args.related ? `This PR is one part of a change that spans other pull requests: ${args.related}. Read them with gh pr view and gh pr diff. Test the contract between this PR and those parts (field names, shapes, states, what happens when the other part is not deployed yet), and say in not_tested what needs the other parts running together.\n` : ''}
 Write two files and nothing else:
 1. ${RUN}/plan.json: {"route","route_reason","behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, behavior, area, hotspot, technique, level, steps, check, source and status "planned". Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
 2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.
 Do not edit any other file. Do not run anything that changes shared state.`;
     log('plan', 'QE agent planning');
-    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
+    const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*),Bash(gh pr view:*),Bash(gh pr diff:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 1_800_000 });
     fs.writeFileSync(path.join(RUN, 'plan-agent.json'), r.stdout || r.stderr || '');
     const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
     if (!fs.existsSync(path.join(DIR, 'e2e', 'yolo-merge-qe.spec.ts'))) throw new Error('plan agent wrote no spec');
+    saveSpecs();
     log('plan', `${plan.scenarios.length} scenarios over ${plan.behaviors.length} behaviors`);
   },
 
@@ -119,14 +157,14 @@ Do not edit any other file. Do not run anything that changes shared state.`;
   run() {
     const id = state.sandbox.id;
     const cfg = `import base from './playwright.config';\nimport { devices } from '@playwright/test';
-export default { ...base, testMatch: ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
+export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
   reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
   use: { ...base.use, video: 'on', trace: 'on', screenshot: 'on' },
   // Phone, tablet and laptop, as in Google Cloud's visual QA pattern: layout bugs often live at one width only.
   projects: [...base.projects${extraProjects()}] };\n`;
     fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), cfg);
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
-    for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) if (fs.existsSync(path.join(DIR, 'e2e', f))) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
+    for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
     const r = bexec(id, 'cd /home/user/app && rm -rf test-results && npx playwright test -c playwright.qe.config.ts 2>&1 | tail -40');
     fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
@@ -162,7 +200,7 @@ Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actua
     for (const g of grades.filter(x => x.class === 'product defect')) {
       const head = results.find(r => r.title.startsWith(g.id + ':') && r.error);
       const base = (state.failfirst_error || {})[g.id];
-      if (head && base && firstLine(head.error) === base) { g.class = 'pre-existing defect'; g.base = `the same test fails on the base commit ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; }
+      if (head && base && firstLine(head.error) === base) { g.class = 'pre-existing defect'; const parent = (state.stack || []).slice(-1)[0]; g.base = `the same test fails on ${parent ? `the parent PR #${parent.pr} at` : 'the base commit'} ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; if (parent) g.inherited_from = parent.pr; }
     }
     fs.writeFileSync(path.join(RUN, 'grades.json'), JSON.stringify(grades, null, 2));
     log('grade', `${grades.length} graded, ${grades.filter(x => x.class === 'pre-existing defect').length} already on the base branch`);
@@ -174,6 +212,10 @@ Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actua
     const have = ['env.yml', 'QE.md'].filter(f => fs.existsSync(path.join(DIR, '.yolo-merge', f)));
     if (have.length === 2) { state.runbook = { source: 'repo' }; log('runbook', 'using the repo runbook'); return; }
     const out = path.join(RUN, 'runbook');
+    if (fs.existsSync(path.join(out, 'env.yml')) && fs.existsSync(path.join(out, 'QE.md'))) {
+      for (const line of fs.readFileSync(path.join(out, 'env.yml'), 'utf8').split('\n')) { const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line); if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }
+      state.runbook = { source: 'drafted earlier', dir: out }; log('runbook', 'using the runbook drafted in an earlier run'); return;
+    }
     fs.mkdirSync(out, { recursive: true });
     const prompt = `This repository has no yolo-merge QE runbook yet. Draft one from what the repo already says: its README, AGENTS.md, CONTRIBUTING.md, package scripts, Dockerfile, compose file, CI workflows and e2e config. Follow ${SKILL}/references/environment.md for the env.yml keys.
 Write two files and nothing else:
@@ -197,7 +239,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const tar = path.join(os.tmpdir(), `qe-base-${state.base.slice(0, 7)}.tgz`);
     sh('bash', ['-c', `git -C "${DIR}" archive --format=tar.gz -o "${tar}" ${state.base}`]);
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
-    const specs = ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts'].filter(f => fs.existsSync(path.join(DIR, 'e2e', f)));
+    const specs = QE_SPECS();
     const prep = bexec(id, `rm -rf /home/user/base && mkdir -p /home/user/base && cd /home/user/base && tar -xzf ../base.tgz && cp -r ../app/node_modules . && (${args.build || 'true'}) >/dev/null 2>&1; cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')} && ${args.check || 'true'}`);
     if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_note = 'the base commit did not build'; return; }
     const onBase = {}, baseError = {}, notes = [];
@@ -254,6 +296,7 @@ Write two files and nothing else:
     log('critique', 'QE agent reviewing every screenshot');
     const r = spawnSync('claude', ['-p', prompt, '--model', args.model || 'sonnet', '--permission-mode', 'acceptEdits', '--allowedTools', 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', '--output-format', 'json'], { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout: 2_400_000 });
     fs.writeFileSync(path.join(RUN, 'critique-agent.json'), r.stdout || r.stderr || '');
+    saveSpecs();
     const c = JSON.parse(fs.readFileSync(path.join(RUN, 'critique.json'), 'utf8'));
     log('critique', `${c.ux.length} UX issues, ${c.weak.length} weak checks, ${c.suspects.length} suspects`);
   },
@@ -329,7 +372,7 @@ function loadFactory() {
     if (r.track) f.track = r.track;
     if (r.writes) f.writes = f.writes.filter(w => r.writes.includes(w)); // a repo may narrow what a run writes, never widen it
     for (const sk of r.skip || []) { if (!f.stages.some(x => x.id === sk)) throw new Error(`${repoFile}: skip names no stage: ${sk}`); f.stages = f.stages.filter(x => x.id !== sk); }
-    for (const o of r.stages) { const t = f.stages.find(x => x.id === o.id); if (!t) throw new Error(`${repoFile}: stage ${o.id} is not in ${base.name}; a repo factory cannot add code`); for (const k of ['on_fail', 'track', 'does']) if (k in o) t[k] = o[k]; }
+    for (const o of r.stages) { const t = f.stages.find(x => x.id === o.id); if (!t) throw new Error(`${repoFile}: stage ${o.id} is not in ${base.name}; a repo factory cannot add code`); for (const k of ['on_fail', 'track', 'does', 'reuse']) if (k in o) t[k] = o[k]; }
     f.source = 'base + repo';
   }
   if (args.track) f.track = args.track;
@@ -342,12 +385,13 @@ const plan = factory.stages.filter(x => (x.track || 'stable') === 'stable' || fa
 const todo = STAGE === 'all' || STAGE === 'show' ? plan : STAGE.split(',').map(id => factory.stages.find(x => x.id === id) || (stages[id] && { id, run: id }) || (() => { throw new Error(`no stage ${id}`); })());
 if (args.dry !== undefined || STAGE === 'show') {
   console.log(`${factory.name} v${factory.version} (${factory.source}), track ${factory.track}, writes ${factory.writes.join(', ')}`);
-  for (const x of factory.stages) console.log(`${plan.includes(x) ? '  run ' : '  skip'} ${x.id.padEnd(10)} ${x.run !== x.id ? `(${x.run}) ` : ''}on_fail=${x.on_fail || 'stop'}${x.always ? ' always' : ''}${x.track === 'experimental' ? ' experimental' : ''}  ${x.does || ''}`);
+  for (const x of factory.stages) console.log(`${plan.includes(x) ? '  run ' : '  skip'} ${x.id.padEnd(10)} ${x.run !== x.id ? `(${x.run}) ` : ''}on_fail=${x.on_fail || 'stop'}${x.always ? ' always' : ''}${x.reuse ? ` reuse=${x.reuse}` : ''}${x.track === 'experimental' ? ' experimental' : ''}  ${x.does || ''}`);
   process.exit(0);
 }
 let stopped = null;
 for (const x of todo) {
   if (stopped && !x.always) continue;
+  if (STAGE === 'all' && state.reuse && x.reuse && (state.reuse.level === 'full' || x.reuse === 'plan')) { log(x.id, `skipped: reused from run ${state.reuse.from}`); continue; }
   try { await stages[x.run](); state.stages[x.id] = new Date().toISOString(); save(); }
   catch (e) {
     log(x.id, `failed: ${String(e.message).slice(0, 400)}`); save();
