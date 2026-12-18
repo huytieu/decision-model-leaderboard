@@ -202,9 +202,9 @@ Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actua
     for (const g of grades.filter(x => x.class === 'product defect')) {
       // Already on base only when every size that fails on the head fails on base with the same full message
       // (assertion, locator and received values), so a missing feature and a broken feature never look alike.
-      const heads = results.filter(r => r.title.startsWith(g.id + ':') && r.status === 'failed' && r.error);
+      const heads = results.filter(r => r.title.startsWith(g.id + ':') && r.status !== 'passed' && r.status !== 'skipped');
       const be = state.failfirst_error || {};
-      const same = heads.length > 0 && heads.every(r => be[`${g.id}:${r.project}`] && be[`${g.id}:${r.project}`] === failureText(r.error));
+      const same = heads.length > 0 && heads.every(r => r.error && be[`${g.id}:${r.project}`] && be[`${g.id}:${r.project}`] === failureText(r.error));
       const base = same ? be[`${g.id}:${heads[0].project}`] : null;
       if (same) { g.class = 'pre-existing defect'; const parent = (state.stack || []).slice(-1)[0]; g.base = `the same test fails on ${parent ? `the parent PR #${parent.pr} at` : 'the base commit'} ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; if (parent) g.inherited_from = parent.pr; }
     }
@@ -400,7 +400,7 @@ function loadFactory() {
       const t = f.stages.find(x => x.id === o.id);
       if (!t) throw new Error(`${repoFile}: stage ${o.id} is not in ${base.name}; a repo factory cannot add code`);
       for (const k of Object.keys(o)) if (!['id', 'on_fail', 'track', 'does', 'reuse'].includes(k)) throw new Error(`${repoFile}: stage ${o.id} cannot set ${k}`);
-      if (t.always && ('track' in o || 'on_fail' in o)) throw new Error(`${repoFile}: ${o.id} always runs; its track and on_fail are fixed`);
+      if (t.always && ('track' in o || 'on_fail' in o || 'reuse' in o)) throw new Error(`${repoFile}: ${o.id} always runs; its track, on_fail and reuse are fixed`);
       Object.assign(t, o);
     }
     f.source = 'base + repo';
@@ -433,7 +433,7 @@ for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => {
 });
 for (const x of todo) {
   if (stopped && !x.always) continue;
-  if (STAGE === 'all' && state.reuse && x.reuse && (state.reuse.level === 'full' || x.reuse === 'plan')) { log(x.id, `skipped: reused from run ${state.reuse.from}`); continue; }
+  if (STAGE === 'all' && state.reuse && x.reuse && !x.always && (state.reuse.level === 'full' || x.reuse === 'plan')) { log(x.id, `skipped: reused from run ${state.reuse.from}`); continue; }
   try { await stages[x.run](); state.stages[x.id] = new Date().toISOString(); save(); }
   catch (e) {
     log(x.id, `failed: ${String(e.message).slice(0, 400)}`); save();
