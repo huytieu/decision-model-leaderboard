@@ -145,7 +145,8 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
     if (ek) c.evidence = url(files[ek].gif || files[ek].shots[files[ek].shots.length - 1]);
   }
-  const pad = (t, n) => (t.length > n ? t.slice(0, n - 2) + '..' : t).padEnd(n);
+  const pad = (t, n) => { t = String(t).replace(/\s+/g, ' '); return (t.length > n ? t.slice(0, n - 2) + '..' : t).padEnd(n); };
+  const idW = Math.max(4, ...checks.map(c => c.id.length)) + 2, vpW = Math.max(7, ...viewports.map(v => v.length)) + 2;
   const T = [];
   const head = `yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}  route: ${state.route.label}`;
   T.push(head, '='.repeat(Math.max(72, head.length)));
@@ -158,13 +159,13 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     T.push(`  ${'   '.repeat(stack.length)}\`-- #${pad(String(state.pr), 6)} ${pad(state.title || '', 50)} ${sha7}  <- this PR`, '');
   }
   if (state.reuse) T.push(`REUSED   same patch as run ${state.reuse.from}: ${state.reuse.level === 'full' ? 'results reused, nothing re-run' : 'plan and tests reused, run again on the new base'}`, '');
-  T.push('RESULTS BY SIZE                              PASS  FAIL  SKIP   ALL');
+  T.push(`${pad('RESULTS BY SIZE', 2 + vpW + 30 + 3)}PASS  FAIL  SKIP   ALL`);
   for (const vp of viewports) {
     const v = checks.map(c => c.sizes[vp]).filter(x => x !== '-');
     const n = k => v.filter(x => x === k).length;
     const W = 28, bar = k => Math.round((n(k) / Math.max(v.length, 1)) * W);
     const b = '#'.repeat(bar('PASS')) + 'x'.repeat(bar('FAIL'));
-    T.push(`  ${pad(vp, 9)} [${(b + '.'.repeat(W)).slice(0, W)}]   ${String(n('PASS')).padStart(4)}  ${String(n('FAIL')).padStart(4)}  ${String(n('SKIP')).padStart(4)}  ${String(v.length).padStart(4)}`);
+    T.push(`  ${pad(vp, vpW)}[${(b + '.'.repeat(W)).slice(0, W)}]   ${String(n('PASS')).padStart(4)}  ${String(n('FAIL')).padStart(4)}  ${String(n('SKIP')).padStart(4)}  ${String(v.length).padStart(4)}`);
   }
   T.push('            # pass   x fail   . skip', '');
   const failedChecks = checks.filter(c => Object.values(c.sizes).includes('FAIL'));
@@ -178,11 +179,11 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     T.push(`${i === 0 ? lead : ' '.repeat(lead.length)}${joint} ${String(xs.length).padStart(2)} ${pad(label, 22)} ${xs.map(c => c.id).join(' ')}`);
   });
   T.push('');
-  const cols = viewports.map(vp => pad(vp, 8)).join('');
-  T.push(`CHECKS${' '.repeat(40)}${cols}${pad('base', 6)}VERDICT`);
+  const cols = viewports.map(vp => pad(vp, vpW)).join('');
+  T.push(`${pad('CHECKS', 2 + idW + 40)}${cols}${pad('base', 6)}VERDICT`);
   for (const c of checks) {
     if (c.round === 2 && c === checks.find(x => x.round === 2)) T.push('  -- round 2: tests written for what the screenshots and videos showed --');
-    T.push(`  ${pad(c.id, 4)}${pad(c.behavior, 38)}  ${viewports.map(vp => pad(c.sizes[vp], 8)).join('')}${pad(c.base, 6)}${c.verdict}`);
+    T.push(`  ${pad(c.id, idW)}${pad(c.behavior, 38)}  ${viewports.map(vp => pad(c.sizes[vp], vpW)).join('')}${pad(c.base, 6)}${c.verdict}`);
   }
   T.push('', '  base: the same test on the base commit. FAIL there for a new behavior is expected.');
   L.push('## Coverage');
@@ -199,14 +200,16 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   // For agents: the same data as JSON. Hidden on the page, returned by the checks API.
   const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route.label, verdict: title, sizes: viewports, stack: (state.stack || []).map(x => ({ pr: x.pr, head: x.head })), reuse: state.reuse || null,
     checks: checks.map(({ id, round, behavior, sizes, base, verdict, where, evidence }) => ({ id, round, behavior, sizes, base, verdict, where, evidence })) };
-  const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/--/g, '- -')}\n-->`;
+  // Unicode escapes keep the JSON valid and make '<', '>' and '--' impossible inside the comment.
+  const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
   if (testDefects.length || confirm.length) {
     L.push('## Not counted against the merge');
     for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}`);
     L.push('');
   }
   L.push(`Every result carries a machine check and saved evidence: [plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')}). UI and API ran for real on demo data; model calls were the repo's mocks.`);
-  const summary = (L.join('\n').slice(0, 64000 - machineBlock.length)) + '\n' + machineBlock;
+  const room = 64000 - machineBlock.length;
+  const summary = room > 2000 ? L.join('\n').slice(0, room) + '\n' + machineBlock : L.join('\n').slice(0, 64000);
 
   const annotations = [...defects, ...preExisting].filter(d => d.file && d.line).slice(0, 50).map(d => ({ path: d.file, start_line: +d.line, end_line: +d.line, annotation_level: d.class === 'pre-existing defect' ? 'warning' : 'failure', title: `${d.id}: ${d.title}`.slice(0, 255), message: `Expected: ${d.expected}\nActual: ${d.actual}`.slice(0, 64000) }));
   const conclusion = defects.length ? 'failure' : (grades.length ? 'neutral' : 'success');
