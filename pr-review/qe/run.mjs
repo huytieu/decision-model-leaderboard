@@ -27,7 +27,7 @@ if (!REPO || !PR || !DIR) { console.error('usage: run.mjs <stage|all> --repo own
 const ENV_FILE = [path.join(DIR, '.yolo-merge', 'env.yml'), path.join(DIR, '.yolo-merge', 'runs', execFileSync('git', ['-C', DIR, 'rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8' }).trim(), 'runbook', 'env.yml')].find(f => fs.existsSync(f));
 if (ENV_FILE) for (const line of fs.readFileSync(ENV_FILE, 'utf8').split('\n')) {
   const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
-  if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  if (m && !(m[1] in args) && !/^(none|n\/a|-|\[\])$/i.test(m[2])) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
 }
 // Viewports come from the runbook (env.yml "viewports:"), which cites what the product supports.
 // The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it.
@@ -219,7 +219,7 @@ Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actua
     if (have.length === 2) { state.runbook = { source: 'repo' }; log('runbook', 'using the repo runbook'); return; }
     const out = path.join(RUN, 'runbook');
     if (fs.existsSync(path.join(out, 'env.yml')) && fs.existsSync(path.join(out, 'QE.md'))) {
-      for (const line of fs.readFileSync(path.join(out, 'env.yml'), 'utf8').split('\n')) { const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line); if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }
+      for (const line of fs.readFileSync(path.join(out, 'env.yml'), 'utf8').split('\n')) { const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line); if (m && !(m[1] in args) && !/^(none|n\/a|-|\[\])$/i.test(m[2])) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2'); }
       state.runbook = { source: 'drafted earlier', dir: out }; log('runbook', 'using the runbook drafted in an earlier run'); return;
     }
     fs.mkdirSync(out, { recursive: true });
@@ -232,7 +232,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     fs.writeFileSync(path.join(RUN, 'runbook-agent.json'), r.stdout || r.stderr || '');
     for (const line of fs.readFileSync(path.join(out, 'env.yml'), 'utf8').split('\n')) {
       const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
-      if (m && !(m[1] in args)) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+      if (m && !(m[1] in args) && !/^(none|n\/a|-|\[\])$/i.test(m[2])) args[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
     }
     state.runbook = { source: 'drafted', dir: out }; save();
     log('runbook', `drafted env.yml and QE.md (build: ${args.build || 'none'})`);
