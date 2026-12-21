@@ -7,9 +7,13 @@ const { render } = require('./lib/render.js');
 const { loadRepoConfig } = require('./lib/rules.js');
 const { parseLearned, applyLearned, LEARNED_FILE } = require('./lib/learned.js');
 const { postConversation } = require('./lib/comment.js');
+const { qeDispatch } = require('./lib/qe-dispatch.js');
 
 const CHECK_NAME = 'yolo-merge';
 const PR_ACTIONS = new Set(['opened', 'synchronize', 'reopened', 'ready_for_review']);
+// The end is (?![\w-]) so "/yolo qe-x" and "/yolo qeue" stay plain reviews. isQe keeps the two branches below exclusive.
+const QE_COMMENT = /^\s*\/yolo\s+qe(?![\w-])/i;
+const isQe = body => QE_COMMENT.test(body || '');
 const API = 'https://api.github.com';
 
 function verifySignature(secret, rawBody, header) {
@@ -79,19 +83,23 @@ async function reviewAndReport(call, { repo, number, title, body, sha, isPrivate
 }
 const FOOTER_LINK = '[decision.land / pr-review](https://decision.land/pr/)';
 
-async function handleEvent(event, payload, { env = process.env, fetchImpl = fetch, log = console.log } = {}) {
+async function handleEvent(event, payload, { env = process.env, fetchImpl = fetch, log = console.log, clock = Date.now, qeState } = {}) {
   const jobs = [];
   const inst = payload.installation && payload.installation.id;
   if (event === 'pull_request' && PR_ACTIONS.has(payload.action) && !payload.pull_request.draft) {
     const pr = payload.pull_request;
     jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private });
   } else if (event === 'issue_comment' && payload.action === 'created' && payload.issue && payload.issue.pull_request
-    && /^\s*(\/yolo|@yolo-merge-check)\b/i.test(payload.comment.body || '') && payload.comment.user.type !== 'Bot') {
+    && !isQe(payload.comment.body) && /^\s*(\/yolo|@yolo-merge-check)\b/i.test(payload.comment.body || '') && payload.comment.user.type !== 'Bot') {
     // On-demand run: "/yolo" (or a mention) as a PR comment reviews the PR's current head.
     const token = await installationToken(env, inst, fetchImpl);
     const call = gh(token, fetchImpl);
     const pr = await call('GET', `/repos/${payload.repository.full_name}/pulls/${payload.issue.number}`);
     jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private, token });
+  } else if (event === 'issue_comment' && payload.action === 'created' && payload.issue && payload.issue.pull_request
+    && isQe(payload.comment.body) && payload.comment.user.type !== 'Bot') {
+    // "/yolo qe" hands the PR to the QE factory. Off unless QE_ENABLED=1; the module checks the repo list and the author's permission.
+    return qeDispatch(payload, { env, fetchImpl, log, clock, state: qeState, gh, installationToken });
   } else if ((event === 'installation' && payload.action === 'created') || (event === 'installation_repositories' && payload.action === 'added')) {
     const repos = payload.repositories || payload.repositories_added || [];
     const token = await installationToken(env, inst, fetchImpl);

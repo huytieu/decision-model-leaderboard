@@ -6,6 +6,11 @@ import os from 'node:os';
 import crypto from 'node:crypto';
 
 const API = 'https://api.github.com';
+// QE_UNTRUSTED=1 is for a runner that holds keys and tests a pull request the owner did not write. It never posts or pushes.
+// A preview has no evidence branch to link to. QE_EVIDENCE_URL, such as the CI run's artifact page, stands in for every link.
+const mode = () => { const UNTRUSTED = process.env.QE_UNTRUSTED === '1', PREVIEW = !!(process.env.QE_PREVIEW || UNTRUSTED); return { UNTRUSTED, PREVIEW, EVIDENCE_URL: PREVIEW ? process.env.QE_EVIDENCE_URL || '' : '' }; };
+// Whether p, after symlinks resolve, is inside root. Names in the sandbox's result files are untrusted.
+const inside = (root, p) => { try { const r = fs.realpathSync(root), x = fs.realpathSync(p); return x === r || x.startsWith(r + path.sep); } catch { return false; } };
 const ICON = { passed: '✅', failed: '❌', timedOut: '⏱️', interrupted: '⚠️', skipped: '⏭️', 'not tested': '⏭️' };
 
 function appJwt(appId, pem) {
@@ -24,9 +29,15 @@ async function appToken(repo) {
   return tok.token;
 }
 
+// A name from the sandbox's result files or from an agent's file becomes part of a file name here. Untrusted, "../" in it would
+// write outside the evidence folder, so a name keeps only safe characters, and a write must land inside the folder.
+const safe = t => String(t).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
+const within = (dir, f) => path.resolve(dir, f).startsWith(path.resolve(dir) + path.sep);
 const scenarioId = title => (/^([SQ]\d+)\b/.exec(title) || [])[1];
 
-export async function postReport({ RUN, DIR, state, sh, log }) {
+// verdictDir: where check-run.md and check-run.json go. run.mjs passes a folder outside the checkout for an untrusted run.
+export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN }) {
+  const { UNTRUSTED, PREVIEW, EVIDENCE_URL } = mode();
   const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
   const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'));
   const grades = JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8'));
@@ -40,33 +51,43 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   const files = {};
   results.forEach((r, i) => {
     const id = scenarioId(r.title) || `R${i}`;
-    const key = `${id}-${r.project}`;
+    const key = `${id}-${r.project}`, fkey = safe(key);
     files[key] = { shots: [], gif: null, trace: null };
     for (const a of r.attachments) {
       const src = path.join(RUN, 'evidence', a.path);
-      if (!fs.existsSync(src)) continue;
+      if (!fs.existsSync(src) || (UNTRUSTED && !inside(path.join(RUN, 'evidence'), src))) continue;
       if (a.type === 'image/png') {
-        const n = `${key}-${files[key].shots.length + 1}.png`;
+        const n = `${fkey}-${files[key].shots.length + 1}.png`;
+        if (!within(dst, n)) continue;
         fs.copyFileSync(src, path.join(dst, n)); files[key].shots.push(n);
       } else if (a.type.startsWith('video/') && r.status !== 'passed') {
-        const n = `${key}.gif`;
-        try { sh('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vf', 'fps=6,scale=480:-1:flags=lanczos', '-t', '30', path.join(dst, n)]); files[key].gif = n; } catch {}
+        const n = `${fkey}.gif`;
+        // Untrusted: the file came from the sandbox, so ffmpeg reads it as Matroska or WebM only and opens no network or playlist entry.
+        try { sh('ffmpeg', ['-y', '-loglevel', 'error', ...(UNTRUSTED ? ['-protocol_whitelist', 'file', '-f', 'matroska,webm'] : []), '-i', src, '-vf', 'fps=6,scale=480:-1:flags=lanczos', '-t', '30', path.join(dst, n)]); files[key].gif = n; } catch {}
       } else if (a.name === 'trace') {
-        const n = `${key}-trace.zip`; fs.copyFileSync(src, path.join(dst, n)); files[key].trace = n;
+        const n = `${fkey}-trace.zip`; fs.copyFileSync(src, path.join(dst, n)); files[key].trace = n;
       }
     }
   });
   // Full-app screenshots and their marked-up copies.
+  // Untrusted: any agent can write markup.json, so it counts only when the markup stage ran, and every name in it must be plain.
   let markup = []; try { markup = JSON.parse(fs.readFileSync(path.join(RUN, 'markup.json'), 'utf8')); } catch {}
-  for (const a of markup) for (const f of [a.shot, a.overlay]) { const src = path.join(RUN, 'evidence', 'fullapp-out', a.scenario, f); if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dst, `app-${a.scenario}-${f}`)); }
+  if (UNTRUSTED) {
+    const plain = a => a && [a.scenario, a.shot, a.overlay].every(v => typeof v === 'string') && /^[a-z0-9_-]+$/i.test(a.scenario) && /^[A-Za-z0-9._-]+\.png$/.test(a.shot) && /^[A-Za-z0-9._-]+\.png$/.test(a.overlay) && Array.isArray(a.issues);
+    markup = state.stages && state.stages.markup && Array.isArray(markup) ? markup.filter(plain).map(a => ({ ...a, issues: a.issues.filter(x => x && typeof x === 'object').map(x => ({ kind: String(x.kind), title: String(x.title), detail: String(x.detail) })) })) : [];
+  }
+  const appOut = path.join(RUN, 'evidence', 'fullapp-out');
+  for (const a of markup) for (const f of [a.shot, a.overlay]) { const src = path.join(appOut, a.scenario, f), n = `app-${safe(a.scenario)}-${safe(f)}`; if (fs.existsSync(src) && within(dst, n) && (!UNTRUSTED || inside(appOut, src))) fs.copyFileSync(src, path.join(dst, n)); }
   if (fs.existsSync(path.join(RUN, 'specs'))) fs.cpSync(path.join(RUN, 'specs'), path.join(dst, 'specs'), { recursive: true });
   for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   const remote = `https://github.com/${state.repo}.git`;
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
-  const writes = new Set(process.env.QE_PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
-  let evSha = 'local', url = n => `file://${path.join(dst, n)}`;
+  const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
+  let evSha = 'local', url = EVIDENCE_URL ? () => EVIDENCE_URL : n => `file://${path.join(dst, n)}`;
   const img = n => (evSha === "local" ? url(n) : `${url(n)}?raw=true`);
+  // One address cannot serve a picture, so with QE_EVIDENCE_URL a picture becomes a link.
+  const embed = (alt, n) => (EVIDENCE_URL ? `[${alt}](${EVIDENCE_URL})` : `![${alt}](${img(n)})`);
   if (writes.has('evidence_branch')) {
   sh('git', ['init', '-q', '-b', branch, ev]);
   let hasBranch = false; try { sh('git', ['-C', ev, 'fetch', '-q', '--depth', '1', remote, branch]); hasBranch = true; } catch {}
@@ -105,7 +126,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
   L.push(`| **${defects.length}** | ${preExisting.length} | ${ok}/${total} | ${testDefects.length} | ${confirm.length} | ${plan.scenarios.filter(s => statusOf(s.id) === 'not tested').length} |`);
   L.push('');
   const ff = state.failfirst || {};
-  L.push(`**Sizes:** ${viewports.join(', ')} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''} · **Second opinion:** every bug re-checked blind by a model from another family`);
+  L.push(`**Sizes:** ${viewports.join(', ')} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''}${defects.length ? ` · **Second opinion:** ${defects.every(g => g.second_opinion) ? 'every bug re-checked blind by a model from another family' : 'none, so these bugs come from one model family'}` : ''}`);
   L.push('');
   const bug = d => {
       const f = Object.entries(files).find(([k]) => k.startsWith(d.id + '-') && (files[k].gif || files[k].shots.length));
@@ -121,8 +142,8 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
       if (f) {
         const [, e] = f;
         L.push('');
-        if (e.gif) L.push(`![${d.id} recording](${img(e.gif)})`);
-        else L.push(`![${d.id} screenshot](${img(e.shots[e.shots.length - 1])})`);
+        if (e.gif) L.push(embed(`${d.id} recording`, e.gif));
+        else L.push(embed(`${d.id} screenshot`, e.shots[e.shots.length - 1]));
         L.push(`[All screenshots](${url('')}) · ${e.trace ? `[Trace](${url(e.trace)}) (open with \`npx playwright show-trace\`)` : ''}`);
       }
       if (d.second_opinion) L.push(`**Second opinion:** ${d.second_opinion.reviewer} says ${d.second_opinion.verdict}`);
@@ -143,8 +164,8 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     for (const a of markup.filter(x => x.issues.length)) {
       L.push(`**${a.scenario}** · ${a.shot}`);
       a.issues.forEach((x, i) => L.push(`${i + 1}. **${x.kind}: ${x.title}.** ${x.detail}`));
-      const pic = fs.existsSync(path.join(dst, `app-${a.scenario}-${a.overlay}`)) ? a.overlay : a.shot;
-      L.push('', `![${a.scenario} marked up](${img(`app-${a.scenario}-${pic}`)})`, '');
+      const pic = fs.existsSync(path.join(dst, `app-${safe(a.scenario)}-${safe(a.overlay)}`)) ? a.overlay : a.shot;
+      L.push('', embed(`${a.scenario} marked up`, `app-${safe(a.scenario)}-${safe(pic)}`), '');
     }
   }
   // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.
@@ -226,7 +247,7 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
     for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}`);
     L.push('');
   }
-  L.push(`Every result carries a machine check and saved evidence: [plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')}). UI and API ran for real on demo data; model calls were the repo's mocks.`);
+  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}. UI and API ran for real on demo data; model calls were the repo's mocks.`);
   const room = 64000 - machineBlock.length;
   const summary = room > 2000 ? L.join('\n').slice(0, room) + '\n' + machineBlock : L.join('\n').slice(0, 64000);
 
@@ -235,10 +256,13 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
 
   if (!writes.has('check_run')) {
     // Keep the evidence beside the report so the local links work.
-    const out = path.join(RUN, 'check-run.md');
-    fs.writeFileSync(out, `# ${title}\n\n${summary}\n`);
+    const out = path.join(verdictDir, 'check-run.md');
     fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
-    fs.writeFileSync(out, fs.readFileSync(out, 'utf8').split(`file://${dst}`).join(`file://${path.join(RUN, 'report-evidence')}`));
+    const text = summary.split(`file://${dst}`).join(`file://${path.join(RUN, 'report-evidence')}`);
+    fs.mkdirSync(verdictDir, { recursive: true });
+    fs.writeFileSync(out, `# ${title}\n\n${text}\n`);
+    // The same values the check run would carry, for a job that posts it from somewhere else.
+    fs.writeFileSync(path.join(verdictDir, 'check-run.json'), JSON.stringify({ title, summary: text, conclusion, annotations }));
     fs.rmSync(ev, { recursive: true, force: true });
     log('report', `preview written to ${out}, nothing posted`);
     return { preview: out, conclusion, title };
@@ -259,10 +283,13 @@ export async function postReport({ RUN, DIR, state, sh, log }) {
 // A run that stops before any test ran still reports: the stage it stopped at, why, and each planned scenario as not run.
 // Outcome names follow CodeRabbit Verify's: "Testing blocked" when setup failed, "Scenarios planned, not run" otherwise.
 const clip = (t, n) => { t = String(t).replace(/\s+/g, ' '); return t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n - 3) > n / 2 ? t.lastIndexOf(' ', n - 3) : n - 3) + '...'; };
-export async function postBlocked({ RUN, state, stage, reason, log }) {
+export async function postBlocked({ RUN, state, stage, reason, log, verdictDir = RUN }) {
+  const { PREVIEW } = mode();
   let plan = {};
   try { plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
-  const scenarios = plan.scenarios || [];
+  // plan.json is a file an agent wrote, so a wrong shape must not stop the blocked report.
+  if (!plan || typeof plan !== 'object') plan = {};
+  const scenarios = Array.isArray(plan.scenarios) ? plan.scenarios.filter(s => s && typeof s === 'object') : [];
   const sha7 = (state.sha || '').slice(0, 7);
   const outcome = ['runbook', 'env', 'run', 'collect'].includes(stage) ? 'Testing blocked' : 'Stopped';
   const why = String(reason || 'unknown').replace(/\s+/g, ' ').slice(0, 300);
@@ -275,15 +302,17 @@ export async function postBlocked({ RUN, state, stage, reason, log }) {
     for (const s of scenarios) P.push(`  ${String(s.id).padEnd(5)} ${clip(s.behavior || '', w - 10).padEnd(w - 8)}${s.level || ''}`);
     P.push('');
   }
-  for (const n of plan.not_tested || []) P.push(`NOT TESTED  ${clip(typeof n === 'string' ? n : (n.what || n.scenario || JSON.stringify(n)), 120)}`);
+  for (const n of Array.isArray(plan.not_tested) ? plan.not_tested : []) P.push(`NOT TESTED  ${clip(typeof n === 'string' ? n : (n.what || n.scenario || JSON.stringify(n)), 120)}`);
   const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route && state.route.label, verdict: title, outcome: outcome === 'Testing blocked' ? 'blocked' : 'stopped', stopped: { stage, reason: why },
     checks: scenarios.map(s => ({ id: s.id, behavior: s.behavior, level: s.level, verdict: 'not run' })) };
   const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
   const summary = ['```text', ...P, '```', '', `Fix the cause, then rerun. The log for this stage is \`evidence/${stage === 'env' ? 'env-setup.log' : 'run.log'}\` in the run folder.`, '', machineBlock].join('\n').slice(0, 64000);
-  const writes = new Set(process.env.QE_PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
+  const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
   if (!writes.has('check_run') || !state.sha) {
-    const out = path.join(RUN, 'check-run.md');
+    const out = path.join(verdictDir, 'check-run.md');
+    fs.mkdirSync(verdictDir, { recursive: true });
     fs.writeFileSync(out, `# ${title}\n\n${summary}\n`);
+    fs.writeFileSync(path.join(verdictDir, 'check-run.json'), JSON.stringify({ title, summary, conclusion: 'neutral', annotations: [] }));
     log('report', `blocked report written to ${out}, nothing posted`);
     return { preview: out, conclusion: 'neutral', title };
   }

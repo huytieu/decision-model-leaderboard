@@ -53,7 +53,11 @@ Any `env.yml` key also works as a flag. A flag wins over the file.
 
 | Variable | Effect |
 |---|---|
-| `QE_PREVIEW` | Any non-empty value: push nothing, post nothing, write `check-run.md` in the run folder |
+| `QE_PREVIEW` | Any non-empty value: push nothing, post nothing, write `check-run.md` and `check-run.json` in the run folder. The JSON holds `title`, `summary`, `conclusion` and `annotations`, the values a check run would carry. With `QE_UNTRUSTED` the two files go to `QE_VERDICT_DIR` instead |
+| `QE_UNTRUSTED` | `1` runs the factory on a pull request you do not trust, on a runner that holds keys. It implies `QE_PREVIEW`. Section 5 lists what it changes. Set it in the process environment only |
+| `QE_VERDICT_DIR` | With `QE_UNTRUSTED`: the folder that receives `check-run.md` and `check-run.json`. Default is a folder named `qe-verdict` next to `--dir`. It must be outside `--dir`, and its parent must exist. Ignored without `QE_UNTRUSTED` |
+| `QE_SKIP` | Comma list of stage names to skip, such as `markup,confirm`. It applies after the repo `factory.yml`, so a repo cannot turn a stage back on. `report` and `cleanup` never skip. `show` prints a skipped stage as `skipped by QE_SKIP`. An unknown name stops the run. With `QE_UNTRUSTED`, `markup` and `confirm` skip without it |
+| `QE_EVIDENCE_URL` | With a preview: every evidence link in the report points to this address, and each picture becomes a link. Use it when the evidence lives on one page, such as a CI artifact |
 | `QE_KEEP_SANDBOX` | `1` keeps the sandbox for debugging (section 7) |
 | `YOLO_MERGE_MARKUP` | Command for the markup stage |
 | `YOLO_MERGE_CROSS_REVIEW` | Cross-review script, same as `--crossreview` |
@@ -84,7 +88,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `report` | Pushes evidence to the `yolo-merge-qe` branch and posts the check run |
 | `cleanup` | Deletes the sandbox and records its usage. Always runs |
 
-`fullapp` skips with a log line unless `fullapp_scenarios` is set. `markup` skips when `fullapp` produced nothing. `confirm` does nothing without a cross-review script, so bugs then stay single-family. A repo `.yolo-merge/factory.yml` can skip stages with `skip: [look, critique]`, narrow `writes` and tune `on_fail` or `reuse` for existing stages. It cannot add stages or skip `cleanup`.
+`fullapp` skips with a log line unless `fullapp_scenarios` is set. `markup` skips when `fullapp` produced nothing. `confirm` does nothing without a cross-review script, so bugs then stay single-family. With `QE_UNTRUSTED=1`, `markup` and `confirm` never run, and `show` prints them as `skipped by QE_UNTRUSTED`. A repo `.yolo-merge/factory.yml` can skip stages with `skip: [look, critique]`, narrow `writes` and tune `on_fail` or `reuse` for existing stages. It cannot add stages or skip `cleanup`.
 
 ## 5. The runbook
 
@@ -110,7 +114,22 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 
 The package token never reaches the sandbox. For each folder in `node_dirs`, the factory installs on this machine and ships the installed packages, so private packages arrive as installed code. The sandbox only rebuilds native parts. Without `node_dirs`, `setup` runs in the sandbox with no token, and private packages fail there. The keys `start`, `port` and `secrets` appear in drafted runbooks, but nothing reads them. Use `fullapp_start` for servers.
 
-The runbook comes from the pull request. The factory reads `env.yml` and the `fullapp*` files from the checkout, and it has no allow-list for keys that the repo supplies. Several keys reach this machine. `crossreview` runs a script here. `sandbox` picks the sandbox that `cleanup` deletes. `fullapp_driver`, `fullapp_with` and `node_dirs` read paths here. `npm ci` runs here with your environment and the repo's own `.npmrc`. A `claude` stage that reads the pull request text can also read files here. Run the factory only on pull requests you trust, on a machine or runner whose tokens you can replace.
+The runbook comes from the pull request. By default the factory trusts it, so several keys reach this machine. `crossreview` runs a script here. `sandbox` picks the sandbox that `cleanup` deletes. `fullapp_driver`, `fullapp_with` and `node_dirs` read paths here. `npm ci` runs here with your environment and the repo's own `.npmrc`. A `claude` stage that reads the pull request text can also read files here. Without `QE_UNTRUSTED=1`, run the factory only on pull requests you trust, on a machine or runner whose tokens you can replace.
+
+With `QE_UNTRUSTED=1` the repo cannot widen what the factory does on this machine:
+
+- A repo file may set only `setup`, `build`, `check`, `start`, `port`, `level`, `viewports`, `covered`, `fullapp_scenarios`, `fullapp_start`, `fullapp_ready`, `fullapp_wait`, `fullapp_cwd` and `fullapp_logs`. The factory drops every other key and logs the key name once. A flag on the command line still wins.
+- Every repo path and every path in the plan must resolve, after symlinks, inside `--dir` and outside `.git`. A path that does not stops the stage with a plain error.
+- A tarball from the sandbox is listed before anything is extracted, because the pull request's code wrote it. The listing may hold plain files and folders only. A link, a device, an absolute name or a `..` segment stops the stage. The archive then extracts into an empty folder next to its target. A second step still deletes any link.
+- Every `claude` call runs with `--restricted`, `--strict-mcp-config`, `--setting-sources user` and the CLAUDE.md switch off. The repo's `CLAUDE.md`, hooks, settings and MCP servers do not load. `--bare` is not used, because it cuts the tool set to Bash, Read and Edit.
+- Every `claude` call gets four file tools (`Read`, `Grep`, `Glob`, `Write`) and no `Bash`, not even a git prefix: `git log --output=<path>` writes a file anywhere. Reads stay inside `--dir` and the skill folder. Writes stay inside `--dir`, never touch `.git`, and never touch `state.json`, `results.json`, `timeline.jsonl` or `check-run.*` in the run folder. `/proc` is off limits. Permission mode is `dontAsk`, so anything no rule allows is denied. The agent sees the commit history of the changed files in `history.txt` in the run folder, and cannot read other pull requests named by `--related`.
+- Every `claude` call gets an empty `HOME`, so no stored login is in reach. The model key is its only secret.
+- Every child gets only `PATH`, `HOME`, `TMPDIR` and `LANG`: `claude`, and `tar`, `ffmpeg`, `find` and `git`. `claude` also gets `ANTHROPIC_API_KEY`, `gh` gets its token, and `boat` keeps its own environment. `ffmpeg` reads videos from the sandbox as Matroska or WebM only, with no network or playlist input.
+- No `npm ci` runs on this machine, no earlier run is reused, and an `all` run starts from an empty run folder.
+- `markup` and `confirm` never run, with or without `QE_SKIP`. `markup` starts an image-model command with its permission checks off, and `confirm` starts a script with `bash`. Both read text the pull request controls.
+- A stop before the report still writes `check-run.md` and `check-run.json`. They go to the verdict folder (`QE_VERDICT_DIR`, default `qe-verdict` next to `--dir`), which the agent cannot reach, and not to the run folder. A copy in the run folder is never real: the factory deletes it before the report runs and at exit. A killed run skips that exit step, so the CI job that builds the evidence must take the two files from the verdict folder and drop any copy from the run folder. The report stage and the exit step also delete a verdict the run did not finish writing. A name in `markup.json` counts only when the `markup` stage ran, and every name must be plain.
+- A sandbox name carries the owner and the repo, and `cleanup` deletes only an id made of letters, digits, `_` and `-` that starts with a letter or a digit. An id such as `--all` would read as a flag.
+- A repo `factory.yml` cannot set `track`, for the factory or for a stage.
 
 A small example:
 
@@ -197,7 +216,7 @@ The conclusion is `failure` when any product defect exists, `neutral` when anyth
 
 Read `In the running app` with one rule. Driver checks are exact: a check has `pass` true or false, and the report lists the failed ones by id. Markup notes are suggestions from a model that reads pictures. They carry no pass or fail, and they never count against the merge. A note on a measured element sits on that element's box. A note without one uses the model's own box.
 
-Set `QE_PREVIEW` to read the report first. It writes `check-run.md` and a `report-evidence/` folder in the run folder and posts nothing.
+Set `QE_PREVIEW` to read the report first. It writes `check-run.md`, `check-run.json` and a `report-evidence/` folder in the run folder and posts nothing. With `QE_UNTRUSTED` the two report files go to the verdict folder, and `report-evidence/` stays in the run folder.
 
 ## 7. Debugging
 

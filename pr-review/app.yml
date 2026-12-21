@@ -11,7 +11,12 @@ default_permissions:
   pull_requests: read
   contents: read
   metadata: read
+  issues: read
 default_events:
   - pull_request
   - installation
   - installation_repositories
+  # issue_comment: server.js handles it (the on-demand "/yolo" and "/yolo qe" comments). GitHub lets an app subscribe to
+  # it only with the Issues read permission, so issues: read is above. An app registered earlier must add that
+  # permission and tick the event in its settings.
+  - issue_comment

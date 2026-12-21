@@ -1,0 +1,270 @@
+name: QE factory
+# Runs the yolo-merge QE factory on one pull request and completes its "yolo-merge QE" check run.
+# The PR review server starts it with workflow_dispatch after it checks who asked and which repo it is.
+# Two jobs on purpose. The factory job reads the PR's code and holds a model key and a boat token, never the app key.
+# The report job holds the app key and runs only code from main; the artifact is data to it.
+run-name: "qe ${{ inputs.repo }}#${{ inputs.pr }}"
+on:
+  workflow_dispatch:
+    inputs:
+      repo: { description: 'Target repository, owner/name', required: true, type: string }
+      pr: { description: 'Pull request number', required: true, type: string }
+      sha: { description: 'Head commit of the pull request, 40 hex characters', required: true, type: string }
+      check_run_id: { description: 'Id of the in-progress "yolo-merge QE" check run', required: true, type: string }
+permissions:
+  contents: read
+# One run per pull request. A second request waits instead of cancelling a run that is half done.
+concurrency:
+  group: qe-${{ inputs.repo }}-${{ inputs.pr }}
+  cancel-in-progress: false
+jobs:
+  factory:
+    runs-on: ubuntu-latest
+    # The factory step may run 70 minutes, which leaves the rest for setup, cleanup and the upload.
+    # With the report job's 10 minutes this stays under the server's stale window (QE_STALE_MINUTES, default 105).
+    timeout-minutes: 90
+    env:
+      BOAT_NO_UPDATE: '1'
+      DISABLE_AUTOUPDATER: '1'
+    outputs:
+      artifact_url: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - name: Validate inputs
+        id: validate
+        env:
+          REPO: ${{ inputs.repo }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+          CHECK_RUN_ID: ${{ inputs.check_run_id }}
+          ALLOWED: ${{ vars.QE_ALLOWED_REPOS }}
+        run: |
+          set -eu
+          fail() { echo "::error::$1"; exit 1; }
+          re='^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; [[ $REPO =~ $re ]] || fail 'repo must look like owner/name'
+          re='^[0-9]+$'; [[ $PR =~ $re ]] || fail 'pr must be a number'
+          re='^[0-9a-f]{40}$'; [[ $SHA =~ $re ]] || fail 'sha must be 40 lowercase hex characters'
+          re='^[0-9]+$'; [[ $CHECK_RUN_ID =~ $re ]] || fail 'check_run_id must be a number'
+          # Comma or newline separated, case-insensitive like GitHub names. An empty variable allows nothing.
+          want=$(printf '%s' "$REPO" | tr 'A-Z' 'a-z')
+          ok=0
+          while IFS= read -r r; do if [ -n "$r" ] && [ "$r" = "$want" ]; then ok=1; fi; done < <(printf '%s\n' "$ALLOWED" | tr 'A-Z,' 'a-z\n' | tr -d ' \t\r')
+          [ "$ok" = 1 ] || fail 'repo is not in the QE_ALLOWED_REPOS variable'
+          echo "sha7=${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: '22' }
+
+      - name: Install claude, ffmpeg and boat
+        env:
+          # boat publishes no versioned release, and its own SHA-256 list comes from the same host as the binary.
+          # So both files are pinned here. A new boat release fails this step until a person reviews it and bumps the hashes:
+          #   curl -fsSL https://boat.dev/install | sha256sum
+          #   curl -fsSL 'https://boat.dev/api/boat/cli/download?platform=linux-x64&channel=prod&integrity=sha256' | grep ' boat-linux-x64$'
+          BOAT_INSTALLER_SHA256: 3760d700dc8dc063a25f4f84e0886bd9bf1eb8eecac9a893c5d9b145c1f9e52a
+          BOAT_BIN_SHA256: 880c6b8846f76436f423aa522488a5273a54ed98213d3870c079a5bddc5f4be0
+        run: |
+          set -eu
+          npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.353
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          curl -fsSL --proto '=https' --tlsv1.2 https://boat.dev/install -o "$RUNNER_TEMP/boat-install.sh"
+          echo "$BOAT_INSTALLER_SHA256  $RUNNER_TEMP/boat-install.sh" | sha256sum -c --status - || { echo '::error::the boat installer differs from the pinned copy; review it, then update BOAT_INSTALLER_SHA256'; exit 1; }
+          # The installer ends with an interactive sign-in that cannot work here. The exit code is ignored, the binary is checked,
+          # and the output stays in a file because a sign-in link in a public log is a link anyone can open.
+          timeout 120 sh "$RUNNER_TEMP/boat-install.sh" </dev/null >"$RUNNER_TEMP/boat-install.log" 2>&1 || true
+          if [ ! -x "$HOME/.ascii/bin/boat" ]; then grep -v -E 'https?://' "$RUNNER_TEMP/boat-install.log" | tail -20; echo '::error::boat did not install'; exit 1; fi
+          echo "$BOAT_BIN_SHA256  $HOME/.ascii/bin/boat" | sha256sum -c --status - || { echo '::error::the boat binary differs from the pinned build; review the release, then update BOAT_BIN_SHA256'; exit 1; }
+          echo "$HOME/.ascii/bin" >> "$GITHUB_PATH"
+          claude --version
+          "$HOME/.ascii/bin/boat" --version
+          ffmpeg -version | head -1
+
+      - name: Sign in to boat
+        id: signin
+        env:
+          BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
+        run: |
+          set -eu
+          [ -n "$BOAT_TOKEN" ] || { echo '::error::the BOAT_TOKEN secret is empty'; exit 1; }
+          # Output stays quiet: it can name the account. A listing proves the token works.
+          printf '%s' "$BOAT_TOKEN" | boat login --key-stdin --json >/dev/null 2>&1 || { echo '::error::boat sign-in failed'; exit 1; }
+          boat list --json >/dev/null 2>&1 || { echo '::error::boat accepted the token but a listing failed'; exit 1; }
+          echo 'boat sign-in ok'
+
+      - name: Clone the pull request head
+        env:
+          REPO: ${{ inputs.repo }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          set -eu
+          T="$RUNNER_TEMP/target"
+          # No credentials: the clone is anonymous, so the target must be public.
+          git clone --no-tags --quiet "https://github.com/$REPO" "$T"
+          git -C "$T" fetch --no-tags --quiet origin "refs/pull/$PR/head"
+          git -C "$T" checkout --detach --quiet "$SHA"
+          [ "$(git -C "$T" rev-parse HEAD)" = "$SHA" ] || { echo '::error::checked out a different commit than the one requested'; exit 1; }
+          echo "target at ${SHA:0:7}"
+
+      - name: Run the factory
+        timeout-minutes: 70
+        env:
+          REPO: ${{ inputs.repo }}
+          PR: ${{ inputs.pr }}
+          QE_PREVIEW: '1'
+          QE_UNTRUSTED: '1'
+          QE_SKIP: markup,confirm
+          QE_VERDICT_DIR: ${{ runner.temp }}/qe-verdict
+          QE_EVIDENCE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: node pr-review/qe/run.mjs all --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" --model sonnet --track stable
+
+      - name: Delete the sandbox
+        if: always() && steps.signin.outcome == 'success'
+        env:
+          REPO: ${{ inputs.repo }}
+          PR: ${{ inputs.pr }}
+          QE_PREVIEW: '1'
+          QE_UNTRUSTED: '1'
+          BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
+        run: |
+          set -u
+          printf '%s' "$BOAT_TOKEN" | boat login --key-stdin --json >/dev/null 2>&1 || echo '::warning::boat sign-in failed, trying the stored sign-in'
+          if [ -d "$RUNNER_TEMP/target/.git" ]; then
+            node pr-review/qe/run.mjs cleanup --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" || echo '::warning::the factory cleanup stage failed, looking for the sandbox by name'
+          fi
+          # Second layer: the stage above needs a sandbox id in state.json, which a crash can lose.
+          node - <<'JS'
+          const { execFileSync } = require('node:child_process');
+          const want = `yolo-merge-qe-${process.env.REPO.replace('/', '-')}-${process.env.PR}`;
+          const boat = a => execFileSync('boat', a, { encoding: 'utf8', maxBuffer: 1 << 26 });
+          const rows = [];
+          const out = boat(['list', '--all', '--json']).trim();
+          try { const j = JSON.parse(out); rows.push(...(Array.isArray(j) ? j : Array.isArray(j.sandboxes) ? j.sandboxes : [j])); }
+          catch { for (const l of out.split('\n')) try { rows.push(JSON.parse(l)); } catch {} }
+          const name = r => r && (r.name || (r.sandbox && r.sandbox.name));
+          const id = r => String((r && (r.id || (r.sandbox && r.sandbox.id))) || '');
+          const hits = rows.filter(r => name(r) === want && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id(r)));
+          let failed = false;
+          for (const r of hits) {
+            try { boat(['delete', id(r), '--yes', '--json']); console.log(`deleted leftover sandbox ${id(r)}`); }
+            catch { failed = true; console.log(`::error::could not delete sandbox ${id(r)}`); }
+          }
+          if (!hits.length) console.log(`no sandbox named ${want} is left`);
+          if (failed) process.exit(1);
+          JS
+
+      - name: Scrub the run folder
+        id: scrub
+        if: always() && steps.validate.outcome == 'success'
+        env:
+          SHA: ${{ inputs.sha }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          src="$RUNNER_TEMP/target/.yolo-merge/runs/${SHA:0:7}"
+          dst="$RUNNER_TEMP/qe-evidence"
+          rm -rf "$dst"; mkdir -p "$dst"
+          # The pull request controls everything under target. A link anywhere on this path would copy a folder of the runner
+          # into a public artifact, so the resolved path must equal the plain path.
+          want="$(realpath "$RUNNER_TEMP/target")/.yolo-merge/runs/${SHA:0:7}"
+          got="$(realpath -e "$src" 2>/dev/null || true)"
+          [ -n "$got" ] || { echo 'no run folder, nothing to upload'; exit 0; }
+          { [ "$got" = "$want" ] && [ -d "$got" ]; } || { echo '::warning::the run folder path is a link or not a folder, nothing to upload'; exit 0; }
+          cp -a "$got/." "$dst/"
+          # The verdict comes only from the folder the agents cannot write. A copy inside the run folder is not trusted.
+          rm -f "$dst/check-run.json" "$dst/check-run.md"
+          vd="$RUNNER_TEMP/qe-verdict"
+          if [ -d "$vd" ] && [ ! -L "$vd" ]; then
+            for f in check-run.json check-run.md; do
+              if [ -f "$vd/$f" ] && [ ! -L "$vd/$f" ]; then cp "$vd/$f" "$dst/$f"; fi
+            done
+          fi
+          # Agent transcripts stay out of the artifact. Links and other special files could point anywhere on the runner.
+          find "$dst" -type f -name '*-agent.json' -delete
+          find "$dst" -mindepth 1 ! -type f ! -type d -delete
+          # A failure here fails the step, and the upload below only runs after a good scrub.
+          node - "$dst" <<'JS'
+          const fs = require('node:fs'), path = require('node:path');
+          // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
+          const secrets = ['ANTHROPIC_API_KEY', 'BOAT_TOKEN', 'GH_TOKEN'].map(k => process.env[k] || '').filter(v => v.length >= 8).map(v => Buffer.from(v));
+          let files = 0, hits = 0, dropped = 0;
+          function scrub(p) {
+            // A file this large cannot be scanned in memory, so it is left out.
+            if (fs.statSync(p).size > 2e8) { fs.rmSync(p); dropped++; return; }
+            const buf = fs.readFileSync(p), found = secrets.filter(s => buf.includes(s));
+            files++;
+            if (!found.length) return;
+            // Replacing a value inside a binary file would break the file, so a binary file that holds one is removed.
+            if (buf.subarray(0, 8000).includes(0)) { fs.rmSync(p); dropped++; return; }
+            // latin1 keeps every byte, so the rewrite changes nothing but the values.
+            let t = buf.toString('latin1');
+            for (const s of found) { const v = s.toString('latin1'), parts = t.split(v); hits += parts.length - 1; t = parts.join('***'); }
+            fs.writeFileSync(p, t, 'latin1');
+          }
+          const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.isFile()) scrub(p); } };
+          walk(process.argv[2]);
+          console.log(`scanned ${files} file(s), replaced ${hits} secret value(s), removed ${dropped} file(s)`);
+          if (dropped) console.log('::warning::some files were removed from the evidence: too large, or binary with a secret value in it');
+          JS
+
+      - name: Upload the evidence
+        id: upload
+        if: always() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qe-evidence-${{ inputs.pr }}-${{ steps.validate.outputs.sha7 }}
+          path: ${{ runner.temp }}/qe-evidence
+          retention-days: 14
+          if-no-files-found: ignore
+
+  report:
+    needs: factory
+    if: always()
+    runs-on: ubuntu-latest
+    environment: qe
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: '22' }
+      - name: Name the artifact
+        id: meta
+        env:
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          # An empty name would download every artifact of the run, so the name is set only when both inputs are valid.
+          re_pr='^[0-9]+$'; re_sha='^[0-9a-f]{40}$'
+          if [[ $PR =~ $re_pr && $SHA =~ $re_sha ]]; then echo "name=qe-evidence-${PR}-${SHA:0:7}" >> "$GITHUB_OUTPUT"; fi
+      - name: Download the evidence
+        if: steps.meta.outputs.name != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ steps.meta.outputs.name }}
+          path: ${{ runner.temp }}/qe-evidence
+      - name: Complete the check run
+        env:
+          REPO: ${{ inputs.repo }}
+          PR: ${{ inputs.pr }}
+          SHA: ${{ inputs.sha }}
+          CHECK_RUN_ID: ${{ inputs.check_run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_URL: ${{ needs.factory.outputs.artifact_url }}
+          QE_DIR: ${{ runner.temp }}/qe-evidence
+          FACTORY_RESULT: ${{ needs.factory.result }}
+          QE_ALLOWED_REPOS: ${{ vars.QE_ALLOWED_REPOS }}
+          QE_APP_ID: ${{ secrets.QE_APP_ID }}
+          QE_APP_PRIVATE_KEY: ${{ secrets.QE_APP_PRIVATE_KEY }}
+        run: node pr-review/qe/post-check.mjs
