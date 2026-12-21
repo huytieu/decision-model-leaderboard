@@ -15,7 +15,7 @@ The factory always uses a cloud sandbox. It sends source and test files to that 
 
 ## 2. What it needs
 
-- `node`, `git`, `tar` and `ffmpeg` on this machine, plus `npm` when the runbook sets `node_dirs`, and `bash` for the cross-review script.
+- `node`, `git`, `tar` and `ffmpeg` on this machine, plus the Node package manager when the runbook sets `node_dirs`, and `bash` for the cross-review script.
 - `gh`, signed in, to read the pull request.
 - `boat`, signed in, to create and delete sandboxes.
 - The `claude` command line, for the plan, runbook, look, critique and grade stages.
@@ -114,7 +114,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 
 The package token never reaches the sandbox. For each folder in `node_dirs`, the factory installs on this machine and ships the installed packages, so private packages arrive as installed code. The sandbox only rebuilds native parts. Without `node_dirs`, `setup` runs in the sandbox with no token, and private packages fail there. The keys `start`, `port` and `secrets` appear in drafted runbooks, but nothing reads them. Use `fullapp_start` for servers.
 
-The runbook comes from the pull request. By default the factory trusts it, so several keys reach this machine. `crossreview` runs a script here. `sandbox` picks the sandbox that `cleanup` deletes. `fullapp_driver`, `fullapp_with` and `node_dirs` read paths here. `npm ci` runs here with your environment and the repo's own `.npmrc`. A `claude` stage that reads the pull request text can also read files here. Without `QE_UNTRUSTED=1`, run the factory only on pull requests you trust, on a machine or runner whose tokens you can replace.
+The runbook comes from the pull request. By default the factory trusts it, so several keys reach this machine. `crossreview` runs a script here. `sandbox` picks the sandbox that `cleanup` deletes. `fullapp_driver`, `fullapp_with` and `node_dirs` read paths here. The package install for `node_dirs` runs here with your environment and the repo's own registry settings. A `claude` stage that reads the pull request text can also read files here. Without `QE_UNTRUSTED=1`, run the factory only on pull requests you trust, on a machine or runner whose tokens you can replace.
 
 With `QE_UNTRUSTED=1` the repo cannot widen what the factory does on this machine:
 
@@ -125,7 +125,7 @@ With `QE_UNTRUSTED=1` the repo cannot widen what the factory does on this machin
 - Every `claude` call gets four file tools (`Read`, `Grep`, `Glob`, `Write`) and no `Bash`, not even a git prefix: `git log --output=<path>` writes a file anywhere. Reads stay inside `--dir` and the skill folder. Writes stay inside `--dir`, never touch `.git`, and never touch `state.json`, `results.json`, `timeline.jsonl` or `check-run.*` in the run folder. `/proc` is off limits. Permission mode is `dontAsk`, so anything no rule allows is denied. The agent sees the commit history of the changed files in `history.txt` in the run folder, and cannot read other pull requests named by `--related`.
 - Every `claude` call gets an empty `HOME`, so no stored login is in reach. The model key is its only secret.
 - Every child gets only `PATH`, `HOME`, `TMPDIR` and `LANG`: `claude`, and `tar`, `ffmpeg`, `find` and `git`. `claude` also gets `ANTHROPIC_API_KEY`, `gh` gets its token, and `boat` keeps its own environment. `ffmpeg` reads videos from the sandbox as Matroska or WebM only, with no network or playlist input.
-- No `npm ci` runs on this machine, no earlier run is reused, and an `all` run starts from an empty run folder.
+- No package install runs on this machine, no earlier run is reused, and an `all` run starts from an empty run folder.
 - `markup` and `confirm` never run, with or without `QE_SKIP`. `markup` starts an image-model command with its permission checks off, and `confirm` starts a script with `bash`. Both read text the pull request controls.
 - A stop before the report still writes `check-run.md` and `check-run.json`. They go to the verdict folder (`QE_VERDICT_DIR`, default `qe-verdict` next to `--dir`), which the agent cannot reach, and not to the run folder. A copy in the run folder is never real: the factory deletes it before the report runs and at exit. A killed run skips that exit step, so the CI job that builds the evidence must take the two files from the verdict folder and drop any copy from the run folder. The report stage and the exit step also delete a verdict the run did not finish writing. A name in `markup.json` counts only when the `markup` stage ran, and every name must be plain.
 - A sandbox name carries the owner and the repo, and `cleanup` deletes only an id made of letters, digits, `_` and `-` that starts with a letter or a digit. An id such as `--all` would read as a flag.
@@ -144,7 +144,7 @@ covered: laptop
 fullapp_scenarios: [checkout-total, checkout-empty]
 fullapp_cwd: frontend/shop-web
 fullapp_start: bash .yolo-merge/fullapp-start.sh
-fullapp_ready: [http://127.0.0.1:5173/]
+fullapp_ready: [<full local address of the app, with scheme and port 5173>]
 fullapp_wait: 600
 fullapp_logs: [/home/user/shop-dev.log]
 ```
