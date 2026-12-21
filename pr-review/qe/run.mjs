@@ -5,12 +5,15 @@
 //   env     start a cloud sandbox with the PR head built   (boat; any sandbox with exec and copy works)
 //   run     run the plan's tests in the sandbox, video and trace on
 //   collect copy results and evidence back
+//   runner  an external runner runs the plan's natural-language cases against the app in the sandbox (optional)
 //   grade   a QE agent sorts every failure from its evidence
 //   report  push evidence to a branch and post a "yolo-merge QE" check run with the app
 //   cleanup delete the sandbox
 // Usage: node pr-review/qe/run.mjs <stage|all> --repo owner/name --pr N --dir <worktree at PR head>
 'use strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, spawn } from 'node:child_process';
+import net from 'node:net';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -84,7 +87,7 @@ function agentScope(tools) {
   const allow = [...new Set(names.flatMap(n => (n === 'Write' ? [`Write(${at(root)}/**)`, `Edit(${at(root)}/**)`] : [`Read(${at(root)}/**)`, `Read(${at(skill)}/**)`])))];
   // The run folder holds files this script writes and later believes: its state (the sandbox id that cleanup deletes), the
   // results report.mjs counts and the verdict. The agent never needs to write them, so it cannot forge them.
-  const run = fs.realpathSync(RUN), owned = ['state.json', 'results.json', 'timeline.jsonl', 'check-run.*'].flatMap(f => [`Write(${at(run)}/${f})`, `Edit(${at(run)}/${f})`]);
+  const run = fs.realpathSync(RUN), owned = ['state.json', 'results.json', 'runner-results.json', 'timeline.jsonl', 'check-run.*'].flatMap(f => [`Write(${at(run)}/${f})`, `Edit(${at(run)}/${f})`]);
   return { names: names.join(','), skill, allow, deny: [`Write(${at(root)}/.git/**)`, `Edit(${at(root)}/.git/**)`, ...owned, 'Read(//proc/**)'] };
 }
 const claudeArgv = (prompt, tools) => {
@@ -197,6 +200,73 @@ function parseJUnit(dir) {
 const firstLine = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).find(Boolean) || '';
 const log = (stage, msg) => { const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${stage}] ${msg}`); };
 
+// ---- external runner (stage "runner"). Optional: a command on this machine that takes one natural-language case
+// (--flow <file>) and a new folder (--output <dir>), drives a browser itself and writes run.json there. The factory
+// knows that contract and nothing else about it. Everything comes from this machine's env, never from a repo file:
+//   QE_RUNNER        the command. Unset: the stage is skipped and the plan holds code tests only.
+//   QE_RUNNER_ARGS   extra arguments, split on spaces.
+//   QE_RUNNER_ENV    KEY=VALUE lines that only the runner process gets (its model and reporting settings).
+//   QE_RUNNER_MODEL  "claude-cli": the factory starts model-endpoint/server.mjs for the run and points the runner at it.
+//   QE_RUNNER_MAX    most cases per run (default 6). QE_RUNNER_TIMEOUT: seconds per case (default 600).
+// The app runs in the sandbox with the runbook's start command. Its port is forwarded to this machine, so the runner's
+// browser reads pages the pull request wrote, on a machine that holds the model key. The model key never enters the sandbox.
+const RUNNER = process.env.QE_RUNNER || '';
+const RUNNER_MAX = Math.min(12, Math.max(1, +process.env.QE_RUNNER_MAX || 6));
+const appPort = () => (/^\d{2,5}$/.test(String(args.port || '')) && +args.port > 0 && +args.port < 65536 ? +args.port : 0);
+const runnerOn = () => !!(RUNNER && args.start && appPort() && args.level !== 'self-contained');
+const runnerIds = () => { const seen = new Set(); return (Array.isArray(readPlan().scenarios) ? readPlan().scenarios : []).filter(x => x && x.engine === 'runner' && /^S\d{1,3}$/.test(String(x.id)) && !seen.has(x.id) && seen.add(x.id)); };
+const runnerRows = () => { try { const r = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); return Array.isArray(r) ? r : []; } catch { return []; } };
+// A case file as the plan agent wrote it. The agent read the pull request, so the file is rebuilt from the few fields a
+// case needs: other fields a runner may act on (calls to other files, fixtures, value tokens) never reach it.
+function readFlow(id) {
+  const j = JSON.parse(fs.readFileSync(inRepo(path.relative(DIR, path.join(RUN, 'flows', `${id}.flow.json`))), 'utf8'));
+  const text = (v, what) => { const t = String(v ?? '').replace(/\s+/g, ' ').trim(); if (!t || t.length > 600 || /\{\{|\}\}/.test(t)) throw new Error(`case ${id}: ${what} must be plain text of 1 to 600 characters`); return t; };
+  // Only the path and query of the start address are kept, and only from a plain http address. Anything that could move the
+  // browser to another host, or that a runner could expand as a value token, drops the case.
+  let at = '/';
+  const given = j && j.context && j.context.application_url;
+  if (given !== undefined) {
+    let u; try { u = new URL(String(given)); } catch { throw new Error(`case ${id}: the start address is not a URL`); }
+    at = u.pathname + u.search;
+    if (!/^https?:$/.test(u.protocol) || !at.startsWith('/') || at.startsWith('//') || at.length > 600 || /[{}\\@\s\u0000-\u001f]/.test(at) || new URL(`http://127.0.0.1:1${at}`).host !== '127.0.0.1:1') throw new Error(`case ${id}: the start address must be a plain http path`);
+  }
+  const raw = Array.isArray(j.steps) ? j.steps.slice(0, 12) : [];
+  if (!raw.length) throw new Error(`case ${id}: no steps`);
+  const steps = raw.map((x, i) => ({ id: `step-${i + 1}`, name: text(x && x.name, 'a step'), context: { metadata: { expected_result: text(x && x.context && x.context.metadata && x.context.metadata.expected_result, 'an expected result') } } }));
+  return { at, steps };
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const freePort = () => new Promise((ok, no) => { const s = net.createServer(); s.on('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+// Any HTTP answer counts: the app decides its own status codes.
+async function httpUp(url, seconds) { for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(1000)) { try { await fetch(url, { signal: AbortSignal.timeout(3000), redirect: 'manual' }); return true; } catch {} } return false; }
+// Processes this run started here (the port forward, the model endpoint, a runner). Each has its own process group, and
+// each group is stopped by its id when the stage ends or this process exits.
+const started = new Set();
+const signalGroup = (c, sig) => { try { process.kill(-c.pid, sig); } catch { try { c.kill(sig); } catch {} } };
+// A stopped group stays on the list until it has really ended, so an exit inside the grace period still ends it.
+const stopGroup = c => { if (!c || !c.pid) return; c.once('close', () => started.delete(c)); signalGroup(c, 'SIGTERM'); setTimeout(() => { if (started.has(c)) signalGroup(c, 'SIGKILL'); }, 3000).unref(); };
+// Work a stage must undo even when a signal ends this process: each entry is a function that cannot wait.
+const atExit = new Set();
+process.on('exit', () => { for (const c of [...started]) { started.delete(c); signalGroup(c, 'SIGKILL'); } for (const f of [...atExit]) { try { f(); } catch {} } });
+function background(cmd, argv, env, logFile) {
+  const out = fs.openSync(logFile, 'a');
+  const c = spawn(cmd, argv, { env, detached: true, stdio: ['ignore', out, out], cwd: os.tmpdir() });
+  fs.closeSync(out); c.on('error', () => {}); started.add(c);
+  return c;
+}
+function runOnce(cmd, argv, env, logFile, seconds, cwd) {
+  return new Promise(done => {
+    const out = fs.openSync(logFile, 'a');
+    const c = spawn(cmd, argv, { env, detached: true, stdio: ['ignore', out, out], cwd });
+    fs.closeSync(out); started.add(c);
+    let timedOut = false;
+    const t = setTimeout(() => { timedOut = true; stopGroup(c); setTimeout(() => { try { process.kill(-c.pid, 'SIGKILL'); } catch {} }, 5000).unref(); }, seconds * 1000);
+    c.on('error', e => { clearTimeout(t); started.delete(c); done({ code: null, timedOut, error: e.message }); });
+    // A runner that ends can leave its browser behind in the same group, so the group is ended too.
+    c.on('close', code => { clearTimeout(t); started.delete(c); signalGroup(c, 'SIGKILL'); done({ code, timedOut }); });
+  });
+}
+
 // ---- sandbox adapter (boat). Every call is JSON in, text out.
 const SANDBOX_ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const boat = (...a) => sh('boat', [...a, '--json']);
@@ -289,7 +359,7 @@ const stages = {
       let old; try { old = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8')); } catch { continue; }
       if (old.pr !== +PR || old.patch_id !== patchId || !old.stages || !old.stages.grade) continue;
       const level = old.base === base ? 'full' : 'plan';
-      const keep = level === 'full' ? ['plan.json', 'critique.json', 'results.json', 'grades.json', 'specs', 'runbook', 'evidence', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json'] : ['plan.json', 'critique.json', 'specs', 'runbook'];
+      const keep = level === 'full' ? ['plan.json', 'critique.json', 'results.json', 'runner-results.json', 'grades.json', 'specs', 'flows', 'runbook', 'evidence', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json'] : ['plan.json', 'critique.json', 'specs', 'flows', 'runbook'];
       for (const f of keep) if (fs.existsSync(path.join(runs, d, f))) fs.cpSync(path.join(runs, d, f), path.join(RUN, f), { recursive: true });
       if (level === 'full') Object.assign(state, { fullapp: old.fullapp, failfirst: old.failfirst, failfirst_error: old.failfirst_error, failfirst_note: old.failfirst_note, sandbox: old.sandbox && { ...old.sandbox, reused: true } });
       if (fs.existsSync(path.join(RUN, 'specs'))) for (const f of fs.readdirSync(path.join(RUN, 'specs'))) fs.copyFileSync(path.join(RUN, 'specs', f), path.join(DIR, 'e2e', f));
@@ -315,7 +385,8 @@ ${args.related ? `This PR is one part of a change that spans other pull requests
 Write two files and nothing else:
 1. ${RUN}/plan.json: {"route","route_reason","behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, behavior, area, hotspot, technique, level, steps, check, source and status "planned". Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
 ${args.level === 'self-contained' ? `2. Tests in the repo's own test runner that run inside one Linux sandbox holding only this repo. The deployed platform is not there: mock every other service at the network or module boundary. UI: component or unit tests with the runner the repo already uses (Vitest, Jest), rendering the real components with mocked API replies. Java: unit or service tests with JUnit and the repo's existing test setup; use a database only if the repo's tests already start one. Put the tests where the repo keeps its tests, in new files whose names contain "yolo-merge-qe". Name each test exactly "<id>: <behavior>" (the id first; describe blocks may wrap it). Every test asserts something exact.
-Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit; Maven: copy target/surefire-reports/*.xml into test-results/). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.`}
+Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit; Maven: copy target/surefire-reports/*.xml into test-results/). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.${args.start && appPort() ? ` If the repo has no Playwright config, the factory writes one that starts the app with the runbook's start command and sets baseURL to http://127.0.0.1:${appPort()}, so a test opens a relative path such as page.goto('/'). The tests share that one server and run one at a time, so each test first clears or creates the data it needs. Do not use serial mode: one failing test must never stop the others.` : ''}`}${runnerOn() ? `
+3. Natural-language cases for an external runner, which drives a real browser from plain words. Give every scenario in plan.json an "engine": "runner" for a user goal a tester would check by hand on the screen, "code" for everything else (API calls, exact data states, timing, mocked replies, keyboard and narrow screens). Keep at least two scenarios as code and write at most ${RUNNER_MAX} for the runner. A runner scenario gets no Playwright test. For each one write ${RUN}/flows/<id>.flow.json: {"version":"1.0.0","context":{"application_url":"http://127.0.0.1:${appPort()}/<path the case starts on>"},"steps":[{"id":"step-1","name":"<one action in plain words, with the exact text to type or pick>","context":{"metadata":{"expected_result":"<what the user then sees, with the exact words on the screen>"}}}]}. Write each case the way a customer's tester would: one user goal and one condition per case, 2 to 6 steps, one action per step, one visible result per step, no selectors, no code and no internal names. The app restarts with empty data before every case, so a case creates what it needs in its first steps. These files are the cases a QE team inherits after the run.` : ''}
 Do not edit any other file. Do not run anything that changes shared state.`;
     inRepo('e2e'); // untrusted: an e2e folder that links out of the repo stops here, before the agent writes into it
     log('plan', 'QE agent planning');
@@ -325,7 +396,9 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (plan.run_command) { const files = testFiles(), miss = files.filter(f => !fs.existsSync(path.join(DIR, f))); if (!files.length || miss.length) throw new Error(`plan agent wrote no test files ${miss.join(', ')}`); }
     else if (!fs.existsSync(inRepo(path.join('e2e', 'yolo-merge-qe.spec.ts')))) throw new Error('plan agent wrote no spec');
     saveSpecs();
-    log('plan', `${plan.scenarios.length} scenarios over ${plan.behaviors.length} behaviors`);
+    // A case file that cannot be read turns its scenario back into one the report lists as not tested.
+    for (const sc of runnerIds()) { try { readFlow(sc.id); } catch (e) { log('plan', `runner case dropped: ${String(e.message).slice(0, 160)}`); } }
+    log('plan', `${plan.scenarios.length} scenarios over ${plan.behaviors.length} behaviors${runnerOn() ? `, ${runnerIds().length} as natural-language cases` : ''}`);
   },
 
   env() {
@@ -339,8 +412,17 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '');
     shipTree(id, DIR, '/home/user/app', args, 'env');
     // A repo with no Playwright setup still gets its scenarios run: a one-project config and the test runner, in the sandbox only.
-    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { ls playwright.config.* >/dev/null 2>&1 || { mkdir -p e2e && printf '%s\\n' "export default { testDir: './e2e', projects: [{ name: 'desktop', use: { browserName: 'chromium' } }] };" > playwright.config.ts && echo 'wrote a default playwright.config.ts'; }; } && { [ -d node_modules/@playwright/test ] || npm install --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
-    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright setup\n' + boot.out);
+    // With a start command and a port in the runbook, that config also starts the app and sets baseURL.
+    if (bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code !== 0) {
+      const port = appPort(), web = args.start && port ? `webServer: { command: ${JSON.stringify(String(args.start))}, url: 'http://127.0.0.1:${port}', reuseExistingServer: true, timeout: 120000 }, use: { baseURL: 'http://127.0.0.1:${port}' }, ` : '';
+      const local = path.join(RUN, 'playwright.default.config.ts');
+      fs.writeFileSync(local, `export default { testDir: './e2e', workers: 1, ${web}projects: [{ name: 'desktop', use: { browserName: 'chromium' } }] };\n`);
+      bexec(id, 'mkdir -p /home/user/app/e2e');
+      sh('boat', ['scp', local, `${id}:/home/user/app/playwright.config.ts`]);
+      fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- playwright setup\nwrote a default playwright.config.ts${web ? ' that starts the app' : ''}\n`);
+    }
+    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
+    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright packages\n' + boot.out);
     if (boot.code !== 0) throw new Error('playwright setup failed, see evidence/env-setup.log');
     const pw = bexec(id, 'set -o pipefail; cd /home/user/app && npx playwright install --with-deps chromium 2>&1 | tail -1', 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
@@ -353,6 +435,110 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     }
     state.sandbox.setup_s = Math.round((Date.now() - t0) / 1000); save();
     log('env', `built in ${state.sandbox.setup_s}s`);
+  },
+
+  async runner() {
+    // Rows of an earlier run of this commit must not pass for this one, also when the stage skips.
+    fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
+    if (!RUNNER) { log('runner', 'no external runner is set on this machine (QE_RUNNER); skipped'); return; }
+    if (!runnerOn()) { log('runner', 'the runbook has no start command and port, or the level is self-contained; skipped'); return; }
+    const cases = [];
+    for (const sc of runnerIds().slice(0, RUNNER_MAX)) { try { cases.push({ id: sc.id, behavior: String(sc.behavior || '').replace(/\s+/g, ' ').slice(0, 300), ...readFlow(sc.id) }); } catch (e) { log('runner', String(e.message).slice(0, 200)); } }
+    if (!cases.length) { log('runner', 'the plan has no natural-language cases; skipped'); return; }
+    const id = state.sandbox.id, port = appPort(), root = path.join(RUN, 'evidence', 'runner');
+    fs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
+    // The runner writes into this folder outside the checkout. Only a case file and pictures move into the evidence, so a
+    // run that is cut short leaves none of the runner's own files there.
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'qe-runner-'));
+    // Settings for the runner process only. QE_RUNNER_ENV comes from this machine's env, never from a repo file.
+    const extra = Object.fromEntries(String(process.env.QE_RUNNER_ENV || '').split('\n').map(l => /^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*?)\s*$/.exec(l)).filter(Boolean).map(m => [m[1], m[2]]));
+    // Untrusted: the runner's browser reads pages the pull request wrote, so the runner gets an empty home with no stored
+    // sign-in in it. Its browser binaries stay where the install put them.
+    const home = UNTRUSTED ? { HOME: path.join(work, 'home'), PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(os.homedir(), process.platform === 'darwin' ? 'Library/Caches/ms-playwright' : '.cache/ms-playwright') } : {};
+    if (home.HOME) fs.mkdirSync(home.HOME);
+    let app = null, forward = null, endpoint = null;
+    // Stopping waits until the port is free, so the next start cannot meet the old server.
+    const stopApp = () => {
+      if (!app) return;
+      const pid = app.pid; app = null;
+      try { sh('boat', ['exec', id, '--kill', String(pid)]); } catch (e) { log('runner', `could not stop the app process ${pid} in the sandbox: ${String(e.message).split('\n')[0].slice(0, 120)}`); }
+      const r = bexec(id, `end=$((SECONDS+30)); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${port}/); [ "$c" = 000 ] && exit 0; sleep 1; done; exit 1`, 60);
+      if (r.code !== 0) log('runner', `port ${port} in the sandbox is still in use after the app was stopped`);
+    };
+    // The app restarts before every case, so no case sees another case's data.
+    const startApp = () => {
+      stopApp();
+      app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && (${args.start}) && exec sleep infinity`]));
+      const r = bexec(id, `end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${port}/); [ "$c" != 000 ] && exit 0; sleep 2; done; exit 1`, 240);
+      if (r.code !== 0) throw new Error(`the app did not answer on port ${port} in the sandbox within 180 seconds`);
+    };
+    const undo = () => { try { if (app) sh('boat', ['exec', id, '--kill', String(app.pid)]); } catch {} fs.rmSync(work, { recursive: true, force: true }); };
+    atExit.add(undo);
+    const rows = [];
+    try {
+      if (process.env.QE_RUNNER_MODEL === 'claude-cli') {
+        // The runner speaks the chat completions protocol. This endpoint answers it through the claude command, with no tools.
+        // Untrusted: it uses the API key when one is set, like every other claude call, so a spend cap on that key holds here too.
+        const mport = await freePort(), key = crypto.randomBytes(24).toString('hex'), menv = { ...claudeEnv() };
+        const useKey = UNTRUSTED && !!process.env.ANTHROPIC_API_KEY;
+        if (useKey) delete menv.CLAUDE_CODE_OAUTH_TOKEN;
+        endpoint = background(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'model-endpoint', 'server.mjs')],
+          { ...menv, GATEWAY_PORT: String(mport), GATEWAY_API_KEY: key, GATEWAY_DEFAULT_MODEL: args.model || 'sonnet', GATEWAY_LOG_FILE: path.join(work, 'model-requests.jsonl'), GATEWAY_CWD: path.join(work, 'model-cwd'), ...(useKey ? { GATEWAY_KEEP_API_KEY: '1' } : {}) }, path.join(work, 'model-endpoint.log'));
+        if (!(await httpUp(`http://127.0.0.1:${mport}/health`, 30))) throw new Error('the model endpoint for the runner did not start');
+        Object.assign(extra, { OPENAI_BASE_URL: `http://127.0.0.1:${mport}/v1`, OPENAI_API_KEY: key });
+      }
+      startApp();
+      const lport = await freePort();
+      forward = background('boat', ['forward', id, '--remote', String(port), '--local', String(lport)], process.env, path.join(work, 'forward.log'));
+      if (!(await httpUp(`http://127.0.0.1:${lport}/`, 90))) throw new Error('the port forward from the sandbox did not come up');
+      log('runner', `${cases.length} natural-language cases against the app in the sandbox`);
+      const seconds = Math.max(60, +process.env.QE_RUNNER_TIMEOUT || 600);
+      for (const [i, c] of cases.entries()) {
+        if (i) { startApp(); if (!(await httpUp(`http://127.0.0.1:${lport}/`, 60))) throw new Error('the port forward did not survive an app restart'); }
+        const out = path.join(work, 'out', c.id), file = path.join(work, `${c.id}.flow.json`), dir = path.join(root, c.id), t0 = Date.now();
+        const flow = at => JSON.stringify({ version: '1.0.0', context: { application_url: at }, steps: c.steps }, null, 2);
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        fs.writeFileSync(file, flow(`http://127.0.0.1:${lport}${c.at}`));
+        // The case file a QE team keeps starts at the app's own port, the one the runbook names.
+        fs.mkdirSync(path.join(dir, 'inputs'), { recursive: true });
+        fs.writeFileSync(path.join(dir, 'inputs', 'flow.json'), flow(`http://127.0.0.1:${port}${c.at}`));
+        const r = await runOnce(RUNNER, [...String(process.env.QE_RUNNER_ARGS || '').split(/\s+/).filter(Boolean), '--flow', file, '--output', out], { ...childEnv(), ...home, ...extra }, path.join(work, `${c.id}.log`), seconds, work);
+        if (r.error) throw new Error(`the runner command did not start: ${String(r.error).replace(RUNNER, 'the runner').slice(0, 160)}`);
+        let run = {}; try { run = JSON.parse(fs.readFileSync(path.join(out, 'run.json'), 'utf8')); } catch {}
+        // Per step: the last picture taken during it and the words of whoever judged it.
+        const shot = {}, why = {};
+        try {
+          for (const l of fs.readFileSync(path.join(out, 'evidence', 'events.jsonl'), 'utf8').split('\n')) {
+            let m; try { m = JSON.parse(l).message; } catch { continue; }
+            if (!m || typeof m.stepId !== 'string') continue;
+            if (m.type === 'artifact.created' && m.artifact && m.artifact.mimeType === 'image/png' && /^[0-9a-f]{64}$/.test(String(m.artifact.sha256))) shot[m.stepId] = m.artifact.sha256;
+            if (m.type === 'agent_response' && typeof m.text === 'string') why[m.stepId] = m.text.replace(/^DECISION:\s*\S+\s*/, '').replace(/\s+/g, ' ').slice(0, 500);
+          }
+        } catch {}
+        const done = Object.fromEntries((Array.isArray(run.steps) ? run.steps : []).filter(x => x && typeof x.stepId === 'string').map(x => [x.stepId, x]));
+        const result = r.timedOut ? 'TIMED_OUT' : /^FLOW_(PASSED|FAILED|BLOCKED|UNVERIFIED)$/.test(String(run.result)) ? run.result : 'NO_RESULT';
+        // A picture moves into the evidence only when it is a plain file that starts like a PNG, under a name with .png.
+        const keep = (sid, n) => {
+          const src = shot[sid] && path.join(out, 'artifacts', shot[sid]);
+          const st = src && fs.lstatSync(src, { throwIfNoEntry: false });
+          if (!st || !st.isFile() || st.size > 2e7) return '';
+          const fd = fs.openSync(src, 'r'), head = Buffer.alloc(8); fs.readSync(fd, head, 0, 8, 0); fs.closeSync(fd);
+          if (head.toString('hex') !== '89504e470d0a1a0a') return '';
+          fs.copyFileSync(src, path.join(dir, `step-${n}.png`));
+          return `runner/${c.id}/step-${n}.png`;
+        };
+        const steps = c.steps.map((x, n) => ({ name: x.name, expected: x.context.metadata.expected_result, outcome: done[x.id] ? String(done[x.id].commit || 'not judged').slice(0, 40) : 'not reached', reason: why[x.id] || '', shot: keep(x.id, n + 1) }));
+        // QE_RUNNER_KEEP=1 on a machine you own also keeps the runner's whole output folder, for debugging.
+        if (process.env.QE_RUNNER_KEEP === '1' && !UNTRUSTED && fs.existsSync(out)) fs.cpSync(out, path.join(dir, 'runner-output'), { recursive: true });
+        rows.push({ id: c.id, behavior: c.behavior, result, ms: Date.now() - t0, steps });
+        fs.writeFileSync(path.join(RUN, 'runner-results.json'), JSON.stringify(rows, null, 2));
+        log('runner', `${c.id}: ${result} in ${Math.round((Date.now() - t0) / 1000)}s`);
+      }
+    } finally {
+      stopGroup(forward); stopGroup(endpoint); stopApp();
+      // Logs of the runner and the endpoint stay out of the evidence: they can hold page content next to settings.
+      fs.rmSync(work, { recursive: true, force: true }); atExit.delete(undo);
+    }
   },
 
   run() {
@@ -397,9 +583,17 @@ export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify
     const results = [];
     if (readPlan().run_command) results.push(...parseJUnit(path.join(RUN, 'evidence', 'test-results')));
     else {
-    const report = JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8'));
+    // With natural-language cases in the run, a missing Playwright report leaves those cases to grade.
+    let report = { suites: [] }; try { report = JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8')); } catch (e) { if (!runnerRows().length) throw e; }
     const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const r of t.results) results.push({ title: sp.title, project: t.projectName, status: r.status, ms: r.duration, error: r.error && (r.error.message || '').replace(/\u001b\[[0-9;]*m/g, '').slice(0, 1500), attachments: (r.attachments || []).filter(a => a.path).map(a => ({ name: a.name, type: a.contentType, path: a.path.replace(/^.*?test-results\//, 'test-results/') })) }); for (const c of s.suites || []) walk(c); };
     for (const s of report.suites) walk(s);
+    }
+    // One row per natural-language case. The runner judges its own steps, so the grade agent checks the pictures too.
+    for (const f of runnerRows()) {
+      const bad = f.steps.filter(x => x.outcome !== 'passed');
+      results.push({ title: `${f.id}: ${f.behavior}`, project: 'runner', status: f.result === 'FLOW_PASSED' ? 'passed' : f.result === 'FLOW_FAILED' ? 'failed' : 'interrupted', ms: f.ms,
+        error: f.result === 'FLOW_PASSED' ? undefined : `The external runner ended this case as ${f.result}.\n` + bad.map(x => `Step "${x.name}" (${x.outcome}). Expected: ${x.expected}. The runner said: ${x.reason || 'nothing'}`).join('\n').slice(0, 1400),
+        attachments: f.steps.map((x, i) => ({ name: `step ${i + 1}`, type: 'image/png', path: x.shot })).filter(a => a.path) });
     }
     if (!results.length) throw new Error('no test results came back; see evidence/run.log');
     fs.writeFileSync(path.join(RUN, 'results.json'), JSON.stringify(results, null, 2));
@@ -407,7 +601,7 @@ export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify
     log('grade', `${results.length} results, ${failed.length} not passed`);
     if (!failed.length) { fs.writeFileSync(path.join(RUN, 'grades.json'), '[]'); return; }
     const prompt = `Grade the failed QE results for ${REPO}#${PR} from evidence only. Results: ${RUN}/results.json (failures have error text and screenshot paths under ${RUN}/evidence/). Plan: ${RUN}/plan.json. Code: this checkout.
-For each failed scenario id, decide one class: "product defect" (the change is wrong against the scenario's source), "test defect" (the test or its assertion is wrong), "environment", or "needs confirmation" (no source for the expectation). Look at the screenshot and read the code before you decide. Read git history of the lines${UNTRUSTED ? ` (${RUN}/history.txt, you have no shell)` : ''}: behavior chosen on purpose is needs confirmation.
+For each failed scenario id, decide one class: "product defect" (the change is wrong against the scenario's source), "test defect" (the test or its assertion is wrong), "environment", or "needs confirmation" (no source for the expectation). Look at the screenshot and read the code before you decide. A result with project "runner" is a natural-language case that an external runner drove in a real browser and judged by itself: its error names each step that did not pass, with the expected result and the runner's reason, and the case file is ${RUN}/evidence/runner/<id>/inputs/flow.json and its pictures are ${RUN}/evidence/runner/<id>/step-<n>.png. Open those pictures before you believe it. A case that ended blocked, unverified, timed out or with no result is "environment" unless a screenshot shows the defect. Read git history of the lines${UNTRUSTED ? ` (${RUN}/history.txt, you have no shell)` : ''}: behavior chosen on purpose is needs confirmation.
 Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actual","source","file","line","fix"}]. file and line point at the code that causes a product defect. Write nothing else.`;
     const r = claude(prompt, 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', 1_800_000);
     fs.writeFileSync(path.join(RUN, 'grade-agent.json'), r.stdout || r.stderr || '');
@@ -477,7 +671,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
       for (const s of rep.suites || []) walk(s);
       if (!(rep.suites || []).length && (rep.errors || []).length) notes.push(`${f} cannot load on base (${firstLine(rep.errors[0].message).slice(0, 160)}), so its tests count as failing there`);
     }
-    for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id]) onBase[sc.id] = ['load error'];
+    for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id] && !runnerRows().some(r => r.id === sc.id)) onBase[sc.id] = ['load error'];
     state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
     state.failfirst_error = baseError;
     state.failfirst_note = notes.join('; ');
@@ -707,7 +901,7 @@ Write two files and nothing else:
         .filter(p => !UNTRUSTED || p.startsWith(path.join(RUN, 'evidence') + path.sep)); // untrusted: a result row from the sandbox cannot point the reviewer outside the evidence
       const pf = path.join(RUN, `confirm-${g.id}.md`), of = path.join(RUN, `confirm-${g.id}.out.md`);
       fs.writeFileSync(pf, `Blind check of one test failure in ${DIR} (read only). Do not trust any earlier verdict; there is none here.
-Test: scenario ${g.id} in ${DIR}/e2e/ (search for "${g.id}:"). Its failing run left these screenshots: ${shots.slice(0, 6).join(', ')}.
+Test: ${runnerRows().some(r => r.id === g.id) ? `scenario ${g.id}, a natural-language case that an external runner drove in a browser. Its steps and expected results are in ${RUN}/evidence/runner/${g.id}/inputs/flow.json.` : `scenario ${g.id} in ${DIR}/e2e/ (search for "${g.id}:").`} Its failing run left these screenshots: ${shots.slice(0, 6).join(', ')}.
 The code under test is around ${g.file}:${g.line}. The plan entry is in ${RUN}/plan.json.
 Question: is this a real defect in the application, or is the test or its expectation wrong? Read the test, the code and its git history, and look at the screenshots.
 Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test defect" or "VERDICT: unsure", then at most five lines of reasons with file:line.`);

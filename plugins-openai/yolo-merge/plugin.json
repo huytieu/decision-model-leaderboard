@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "yolo-merge",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "YOLO or no YOLO? Reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan through your test runner CLI or its own browser and reports bugs and coverage with proof. The panel and the in-session QE pass run locally with git. The plugin also describes a QE factory that lives in the repository: it builds the product in a cloud sandbox, runs the plan, marks up screenshots and posts a check run.",
   "author": {
     "name": "Huy Tieu",

@@ -21,6 +21,7 @@ The factory always uses a cloud sandbox. It sends source and test files to that 
 - The `claude` command line, for the plan, runbook, look, critique and grade stages.
 - `agy` for the markup stage. Set `YOLO_MERGE_MARKUP` to use another image model command. The `{prompt}` token stands for the prompt, and the command splits on single spaces.
 - For `confirm`: a cross-review script that the factory runs with `bash <script> <prompt-file> <output-file>`. The script writes `VERDICT: product defect`, `VERDICT: test defect` or `VERDICT: unsure` into the output file, and may add a line `REVIEWER: <name>`. Exit code 2 means no reviewer answered.
+- Optional, for the `runner` stage: an external runner on this machine. It is a command that takes one natural-language case and drives a browser by itself. Section 6 has its contract.
 - A worktree checked out at the PR head, passed as `--dir`.
 - For a real check run: a credential file for the check-posting app under the yolo-merge config folder in your home directory, and git credentials that can push to the repository.
 
@@ -58,15 +59,21 @@ Any `env.yml` key also works as a flag. A flag wins over the file.
 | `QE_VERDICT_DIR` | With `QE_UNTRUSTED`: the folder that receives `check-run.md` and `check-run.json`. Default is a folder named `qe-verdict` next to `--dir`. It must be outside `--dir`, and its parent must exist. Ignored without `QE_UNTRUSTED` |
 | `QE_SKIP` | Comma list of stage names to skip, such as `markup,confirm`. It applies after the repo `factory.yml`, so a repo cannot turn a stage back on. `report` and `cleanup` never skip. `show` prints a skipped stage as `skipped by QE_SKIP`. An unknown name stops the run. With `QE_UNTRUSTED`, `markup` and `confirm` skip without it |
 | `QE_EVIDENCE_URL` | With a preview: every evidence link in the report points to this address, and each picture becomes a link. Use it when the evidence lives on one page, such as a CI artifact |
-| `QE_KEEP_SANDBOX` | `1` keeps the sandbox for debugging (section 7) |
+| `QE_KEEP_SANDBOX` | `1` keeps the sandbox for debugging (section 8) |
 | `YOLO_MERGE_MARKUP` | Command for the markup stage |
+| `QE_RUNNER` | Command of the external runner. Unset: the `runner` stage skips and the plan holds code tests only |
+| `QE_RUNNER_ARGS` | Extra arguments for that command, split on spaces |
+| `QE_RUNNER_ENV` | `KEY=VALUE` lines that only the runner process gets, such as its model settings |
+| `QE_RUNNER_MODEL` | `claude-cli`: the factory starts a local model endpoint for the run and points the runner at it. The endpoint answers the chat completions protocol through the `claude` command with no tools |
+| `QE_RUNNER_MAX`, `QE_RUNNER_TIMEOUT` | Most cases per run (default 6, limit 12) and seconds per case (default 600) |
+| `QE_RUNNER_KEEP` | `1` also copies the runner's whole output folder into the evidence, for debugging. Ignored with `QE_UNTRUSTED`. Default: the case file and one picture per step |
 | `YOLO_MERGE_CROSS_REVIEW` | Cross-review script, same as `--crossreview` |
 
 Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 means a missing flag. Exit 130 means a signal, after cleanup.
 
 ## 4. The stages
 
-`show` prints these 17 stages in this order.
+`show` prints these 18 stages in this order.
 
 | Stage | What it does |
 |---|---|
@@ -74,6 +81,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `runbook` | Uses `.yolo-merge/env.yml`, or drafts `env.yml` and `QE.md` from the repo's own files |
 | `plan` | Writes 8 to 14 scenarios and their tests |
 | `env` | Builds the PR head in a fresh sandbox and runs the `check` command |
+| `runner` | An external runner drives the plan's natural-language cases against the app in the sandbox (section 6) |
 | `run` | Runs the plan with video, trace and screenshots |
 | `collect` | Copies results back into `evidence/` |
 | `look` | One reviewer per size reads every screenshot and frame. It finds sizes only in Playwright projects whose names end in `-mobile`, `-tablet` or `-desktop` |
@@ -88,7 +96,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `report` | Pushes evidence to the `yolo-merge-qe` branch and posts the check run |
 | `cleanup` | Deletes the sandbox and records its usage. Always runs |
 
-`fullapp` skips with a log line unless `fullapp_scenarios` is set. `markup` skips when `fullapp` produced nothing. `confirm` does nothing without a cross-review script, so bugs then stay single-family. With `QE_UNTRUSTED=1`, `markup` and `confirm` never run, and `show` prints them as `skipped by QE_UNTRUSTED`. A repo `.yolo-merge/factory.yml` can skip stages with `skip: [look, critique]`, narrow `writes` and tune `on_fail` or `reuse` for existing stages. It cannot add stages or skip `cleanup`.
+`runner` skips with a log line unless `QE_RUNNER` is set and the runbook has `start` and `port`. A failure in it does not stop the run. `fullapp` skips with a log line unless `fullapp_scenarios` is set. `markup` skips when `fullapp` produced nothing. `confirm` does nothing without a cross-review script, so bugs then stay single-family. With `QE_UNTRUSTED=1`, `markup` and `confirm` never run, and `show` prints them as `skipped by QE_UNTRUSTED`. A repo `.yolo-merge/factory.yml` can skip stages with `skip: [look, critique]`, narrow `writes` and tune `on_fail` or `reuse` for existing stages. It cannot add stages or skip `cleanup`.
 
 ## 5. The runbook
 
@@ -99,6 +107,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `setup` | Install command in the sandbox. Default is a clean install |
 | `build` | Build command. Failure stops `env`. Also builds the base for `failfirst` |
 | `check` | Pre-test command. A nonzero exit stops the run and posts a blocked report |
+| `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |
 | `node_dirs` | Folders whose packages install on this machine for Linux and ship to the sandbox |
 | `legacy_peer_deps` | Any real value adds the legacy peer-dependency flag to that install |
 | `viewports`, `covered` | Sizes the product supports (`phone`, `tablet`, `laptop`), and sizes the repo's own tests already run. The repo's own Playwright projects always run. The factory adds a project for each size in `viewports` that `covered` does not list. `covered` defaults to `phone,laptop`. The added projects are named `phone`, `tablet` and `laptop`, so only `tablet` gets a `look` reviewer |
@@ -112,7 +121,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `fullapp_logs` | Sandbox log files whose last 60 lines go into the evidence |
 | `fullapp_with` | `[name=path]`: extra worktrees, shipped to the sandbox and set up by their own `env.yml` |
 
-The package token never reaches the sandbox. For each folder in `node_dirs`, the factory installs on this machine and ships the installed packages, so private packages arrive as installed code. The sandbox only rebuilds native parts. Without `node_dirs`, `setup` runs in the sandbox with no token, and private packages fail there. The keys `start`, `port` and `secrets` appear in drafted runbooks, but nothing reads them. Use `fullapp_start` for servers.
+The package token never reaches the sandbox. For each folder in `node_dirs`, the factory installs on this machine and ships the installed packages, so private packages arrive as installed code. The sandbox only rebuilds native parts. Without `node_dirs`, `setup` runs in the sandbox with no token, and private packages fail there. The key `secrets` appears in drafted runbooks, but nothing reads it.
 
 The runbook comes from the pull request. By default the factory trusts it, so several keys reach this machine. `crossreview` runs a script here. `sandbox` picks the sandbox that `cleanup` deletes. `fullapp_driver`, `fullapp_with` and `node_dirs` read paths here. The package install for `node_dirs` runs here with your environment and the repo's own registry settings. A `claude` stage that reads the pull request text can also read files here. Without `QE_UNTRUSTED=1`, run the factory only on pull requests you trust, on a machine or runner whose tokens you can replace.
 
@@ -122,7 +131,7 @@ With `QE_UNTRUSTED=1` the repo cannot widen what the factory does on this machin
 - Every repo path and every path in the plan must resolve, after symlinks, inside `--dir` and outside `.git`. A path that does not stops the stage with a plain error.
 - A tarball from the sandbox is listed before anything is extracted, because the pull request's code wrote it. The listing may hold plain files and folders only. A link, a device, an absolute name or a `..` segment stops the stage. The archive then extracts into an empty folder next to its target. A second step still deletes any link.
 - Every `claude` call runs with `--restricted`, `--strict-mcp-config`, `--setting-sources user` and the CLAUDE.md switch off. The repo's `CLAUDE.md`, hooks, settings and MCP servers do not load. `--bare` is not used, because it cuts the tool set to Bash, Read and Edit.
-- Every `claude` call gets four file tools (`Read`, `Grep`, `Glob`, `Write`) and no `Bash`, not even a git prefix: `git log --output=<path>` writes a file anywhere. Reads stay inside `--dir` and the skill folder. Writes stay inside `--dir`, never touch `.git`, and never touch `state.json`, `results.json`, `timeline.jsonl` or `check-run.*` in the run folder. `/proc` is off limits. Permission mode is `dontAsk`, so anything no rule allows is denied. The agent sees the commit history of the changed files in `history.txt` in the run folder, and cannot read other pull requests named by `--related`.
+- Every `claude` call gets four file tools (`Read`, `Grep`, `Glob`, `Write`) and no `Bash`, not even a git prefix: `git log --output=<path>` writes a file anywhere. Reads stay inside `--dir` and the skill folder. Writes stay inside `--dir`, never touch `.git`, and never touch `state.json`, `results.json`, `runner-results.json`, `timeline.jsonl` or `check-run.*` in the run folder. `/proc` is off limits. Permission mode is `dontAsk`, so anything no rule allows is denied. The agent sees the commit history of the changed files in `history.txt` in the run folder, and cannot read other pull requests named by `--related`.
 - Every `claude` call gets an empty `HOME`, so no stored login is in reach. The model key is its only secret.
 - Every child gets only `PATH`, `HOME`, `TMPDIR` and `LANG`: `claude`, and `tar`, `ffmpeg`, `find` and `git`. `claude` also gets `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`, `gh` gets its token, and `boat` keeps its own environment. `ffmpeg` reads videos from the sandbox as Matroska or WebM only, with no network or playlist input.
 - No package install runs on this machine, no earlier run is reused, and an `all` run starts from an empty run folder.
@@ -202,15 +211,69 @@ await browser.close();
 
 The code reads this exact shape. `marks.json` is `{"shots": {"<file>.png": {"note": "...", "elements": {"<name>": [x0, y0, x1, y1]}}}}`. File names match `[A-Za-z0-9._-]+.png` and the file must exist. `note` and `elements` are optional. `checks.json` is `{"checks": [{"id": "...", "pass": true}]}`. Only `id` and `pass` are read. Extra fields are allowed and ignored. A missing file counts as no checks.
 
-## 6. The report
+## 6. Natural-language cases
+
+The plan sorts every scenario by `engine` when three things hold: `QE_RUNNER` is set, the runbook has `start` and `port`, and the level is not `self-contained`. A `runner` scenario is a user goal that a tester would check by hand on the screen. A `code` scenario is everything else: API calls, exact data states, timing, mocked replies, keyboard use and narrow screens. At least two scenarios stay `code`, and a `runner` scenario gets no Playwright test.
+
+Each `runner` scenario is one case file, `flows/<id>.flow.json` in the run folder:
+
+```json
+{
+  "version": "1.0.0",
+  "context": { "application_url": "<address of the page the case starts on>" },
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "Type ana@example.test into the Email field, choose the role Editor, and click Send invite",
+      "context": { "metadata": { "expected_result": "The list shows ana@example.test with the role Editor, and the counter says 1 member." } }
+    }
+  ]
+}
+```
+
+The plan agent writes each case the way a customer's tester would:
+
+- One user goal and one condition per case.
+- 2 to 6 steps. One action per step, with the exact text to type or pick.
+- One visible result per step, with the exact words on the screen.
+- No selectors, no code and no internal names.
+
+These files are the cases a QE team takes over after the run. The report links each one.
+
+The `runner` stage first reads the case files. It runs at most `QE_RUNNER_MAX` cases. A case is dropped, with a log line, when:
+
+- a step or an expected result is empty, is longer than 600 characters, or holds a value token in double braces;
+- the start address is not a plain http address, or its path holds braces, an `@` or a backslash.
+
+A case keeps its first 12 steps. The stage keeps only the steps, the expected results and the path and query of the start address. No other field reaches the runner.
+
+The stage forwards the runbook's `port` from the sandbox to this machine once. Then, for every case:
+
+1. It starts the app in the sandbox with the runbook's `start` command. The app restarts before every case, so a case never sees another case's data.
+2. It runs the runner command with `--flow <case file>` and `--output <new folder>`, plus `QE_RUNNER_ARGS`. The start address in that file points at the forwarded port.
+3. It reads `run.json` from the output folder: `result` is `FLOW_PASSED`, `FLOW_FAILED`, `FLOW_BLOCKED` or `FLOW_UNVERIFIED`, and `steps` holds one verdict per step id.
+4. It reads `evidence/events.jsonl` there for the last picture of each step and the stated reason. A picture is a file in `artifacts/`, named by its SHA-256.
+5. It writes the evidence itself: `evidence/runner/<id>/inputs/flow.json`, the case with the app's own port, and one `step-<n>.png` per step. The runner's output folder stays outside the checkout and is deleted.
+
+`grade` then treats each case as one result. The runner judges its own steps, so the grade agent opens the pictures before it calls a failed case a product defect. A case that ends blocked, unverified, timed out or without a result is an environment result unless a picture shows the defect. `failfirst` does not run cases on the base commit, so their `base` column stays empty.
+
+Know these limits before you turn the stage on:
+
+- The runner's browser runs on this machine and reads pages the pull request wrote. That machine also holds the model key. The key never enters the sandbox. Allow only repositories you own until the runner has a machine of its own.
+- The runner's command, arguments and settings come from this machine's environment only. With `QE_RUNNER_MODEL` set to `claude-cli`, the model name is the factory's `model`, which a trusted runbook may set. With `QE_UNTRUSTED=1` a repo file cannot set it.
+- With `QE_UNTRUSTED=1` the runner gets an empty home folder, and the local model endpoint uses the API key when one is set.
+- There is no video of a case and no replay recipe yet. The evidence is the case file and one picture per step.
+
+## 7. The report
 
 The check run opens with a count table. Its columns are `Bugs from this PR`, `Already on base`, `Passed`, `Test defects`, `Needs confirmation` and `Not tested`. These sections follow, each only when it has content:
 
 1. `Bugs this PR adds`: where, steps, expected, actual, source, likely fix, evidence, second opinion.
 2. `Bugs already on the base branch`.
 3. `In the running app`: driver checks that failed, then numbered notes on marked screenshots.
-4. `Coverage`: a text panel, then a table of every check with its evidence.
-5. `Not counted against the merge`: test defects, environment results and needs-confirmation items. Product defects that `confirm` moved to needs confirmation also land here.
+4. `Cases for QE`: each natural-language case with its steps, expected results, the runner's verdict per step and a link to the case file.
+5. `Coverage`: a text panel, then a table of every check with its evidence.
+6. `Not counted against the merge`: test defects, environment results and needs-confirmation items. Product defects that `confirm` moved to needs confirmation also land here.
 
 The conclusion is `failure` when any product defect exists, `neutral` when anything was graded, and `success` otherwise.
 
@@ -218,7 +281,7 @@ Read `In the running app` with one rule. Driver checks are exact: a check has `p
 
 Set `QE_PREVIEW` to read the report first. It writes `check-run.md`, `check-run.json` and a `report-evidence/` folder in the run folder and posts nothing. With `QE_UNTRUSTED` the two report files go to the verdict folder, and `report-evidence/` stays in the run folder.
 
-## 7. Debugging
+## 8. Debugging
 
 Look in `.yolo-merge/runs/<short commit>/`. `state.json` holds when each stage finished, why a run stopped and the sandbox id. `evidence/fullapp-start.log` holds dev server output. `evidence/fullapp-out/<scenario>/driver.log` holds the driver output.
 

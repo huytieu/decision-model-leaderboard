@@ -79,7 +79,11 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const appOut = path.join(RUN, 'evidence', 'fullapp-out');
   for (const a of markup) for (const f of [a.shot, a.overlay]) { const src = path.join(appOut, a.scenario, f), n = `app-${safe(a.scenario)}-${safe(f)}`; if (fs.existsSync(src) && within(dst, n) && (!UNTRUSTED || inside(appOut, src))) fs.copyFileSync(src, path.join(dst, n)); }
   if (fs.existsSync(path.join(RUN, 'specs'))) fs.cpSync(path.join(RUN, 'specs'), path.join(dst, 'specs'), { recursive: true });
-  for (const f of ['plan.json', 'results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  // The natural-language cases, as the external runner got them: the files a QE team takes over.
+  let cases = []; try { cases = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); } catch {}
+  cases = (Array.isArray(cases) ? cases : []).filter(c => c && /^S\d{1,3}$/.test(String(c.id)) && Array.isArray(c.steps));
+  for (const c of cases) { const src = path.join(RUN, 'evidence', 'runner', c.id, 'inputs', 'flow.json'); if (fs.existsSync(src) && (!UNTRUSTED || inside(path.join(RUN, 'evidence'), src))) { fs.mkdirSync(path.join(dst, 'cases'), { recursive: true }); fs.copyFileSync(src, path.join(dst, 'cases', `${c.id}.flow.json`)); c.file = `cases/${c.id}.flow.json`; } }
+  for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   const remote = `https://github.com/${state.repo}.git`;
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
@@ -126,7 +130,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push(`| **${defects.length}** | ${preExisting.length} | ${ok}/${total} | ${testDefects.length} | ${confirm.length} | ${plan.scenarios.filter(s => statusOf(s.id) === 'not tested').length} |`);
   L.push('');
   const ff = state.failfirst || {};
-  L.push(`**Sizes:** ${viewports.join(', ')} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''}${defects.length ? ` · **Second opinion:** ${defects.every(g => g.second_opinion) ? 'every bug re-checked blind by a model from another family' : 'none, so these bugs come from one model family'}` : ''}`);
+  L.push(`**Sizes:** ${viewports.filter(v => v !== 'runner').join(', ') || 'none'}${cases.length ? ` · **Natural-language cases:** ${cases.filter(c => c.result === 'FLOW_PASSED').length}/${cases.length} passed in an external runner` : ''} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''}${defects.length ? ` · **Second opinion:** ${defects.every(g => g.second_opinion) ? 'every bug re-checked blind by a model from another family' : 'none, so these bugs come from one model family'}` : ''}`);
   L.push('');
   const bug = d => {
       const f = Object.entries(files).find(([k]) => k.startsWith(d.id + '-') && (files[k].gif || files[k].shots.length));
@@ -166,6 +170,21 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       a.issues.forEach((x, i) => L.push(`${i + 1}. **${x.kind}: ${x.title}.** ${x.detail}`));
       const pic = fs.existsSync(path.join(dst, `app-${safe(a.scenario)}-${safe(a.overlay)}`)) ? a.overlay : a.shot;
       L.push('', embed(`${a.scenario} marked up`, `app-${safe(a.scenario)}-${safe(pic)}`), '');
+    }
+  }
+  if (cases.length) {
+    // One line of text per step, so the case reads the way a tester would run it by hand.
+    const one = t => String(t).replace(/\s+/g, ' ').replace(/[|<>]/g, ' ').slice(0, 300);
+    const WORD = { FLOW_PASSED: 'passed', FLOW_FAILED: 'failed', FLOW_BLOCKED: 'blocked', FLOW_UNVERIFIED: 'unverified', TIMED_OUT: 'timed out', NO_RESULT: 'no result' };
+    L.push('## Cases for QE');
+    L.push('Natural-language cases that an external runner drove in a real browser against this build. Each one is a file a QE team can keep and run again. The runner judges its own steps, so a failed case counts as a bug only after the grading above.');
+    L.push('');
+    for (const c of cases) {
+      L.push(`**${c.id}: ${one(c.behavior)}** · ${WORD[c.result] || 'no result'}${c.file ? ` · [case file](${url(c.file)})` : ''}`);
+      L.push('');
+      L.push('| # | Step | Expected | Result |', '|---|---|---|---|');
+      c.steps.slice(0, 12).forEach((x, i) => L.push(`| ${i + 1} | ${one(x.name)} | ${one(x.expected)} | ${one(x.outcome)}${x.outcome !== 'passed' && x.reason ? `: ${one(x.reason)}` : ''} |`));
+      L.push('');
     }
   }
   // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.

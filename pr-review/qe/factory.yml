@@ -33,6 +33,11 @@ stages:
   - id: env
     does: build the PR head in a cloud sandbox and run the pre-test check
     reuse: full
+  # Optional. Runs only when this machine names an external runner (QE_RUNNER) and the runbook has start and port.
+  - id: runner
+    does: an external runner drives the plan's natural-language cases against the app in the sandbox
+    on_fail: continue
+    reuse: full
   - id: run
     does: run the plan at the sizes the runbook lists
     reuse: full

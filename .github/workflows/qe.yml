@@ -81,6 +81,37 @@ jobs:
           "$HOME/.ascii/bin/boat" --version
           ffmpeg -version | head -1
 
+      # Optional. An external runner drives natural-language cases in the factory's "runner" stage. Its package can be
+      # private. A public log shows every variable of a step, so its name and command are secrets, which logs mask, and
+      # this step prints none of the installer's output.
+      - name: Install the external runner
+        env:
+          PKG: ${{ secrets.QE_RUNNER_PACKAGE }}
+          BIN: ${{ secrets.QE_RUNNER_BIN }}
+          NODE_AUTH_TOKEN: ${{ secrets.QE_RUNNER_PACKAGE_TOKEN }}
+        run: |
+          set -eu
+          fail() { echo "::error::$1"; exit 1; }
+          [ -n "$PKG" ] || { echo 'no external runner is set, so the runner stage will be skipped'; exit 0; }
+          re='^@[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9._-]*$'; [[ $PKG =~ $re ]] || fail 'QE_RUNNER_PACKAGE must look like @scope/name@exact-version'
+          re='^[a-z0-9][a-z0-9._-]*$'; [[ $BIN =~ $re ]] || fail 'QE_RUNNER_BIN must be a plain command name'
+          [ -n "$NODE_AUTH_TOKEN" ] || fail 'the QE_RUNNER_PACKAGE_TOKEN secret is empty'
+          # The log masks a secret only as a whole, so the name without its version and the scope get masks of their own.
+          echo "::add-mask::${PKG%@*}"; echo "::add-mask::${PKG%%/*}"
+          # On a failure the log gets error codes only: the full output names the package.
+          codes() { grep -oE '\bE[A-Z0-9]{3,}\b|\b40[1349]\b' "$1" | sort -u | head -8 | tr '\n' ' '; }
+          d="$RUNNER_TEMP/qe-runner"; mkdir -p "$d"
+          # The file holds a reference to the variable, never the token.
+          printf '%s:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}\n' "${PKG%%/*}" > "$RUNNER_TEMP/qe-runner-npmrc"
+          npm install --prefix "$d" --userconfig "$RUNNER_TEMP/qe-runner-npmrc" --ignore-scripts --no-audit --no-fund "$PKG" >"$RUNNER_TEMP/qe-runner-install.log" 2>&1 || fail "the runner package did not install (codes: $(codes "$RUNNER_TEMP/qe-runner-install.log"))"
+          [ -x "$d/node_modules/.bin/$BIN" ] || fail 'the runner package has no command with the name in QE_RUNNER_BIN'
+          # The runner starts its own browser, at the revision its Playwright pins.
+          [ -x "$d/node_modules/.bin/playwright-core" ] || fail 'the runner package has no playwright-core to install a browser with'
+          "$d/node_modules/.bin/playwright-core" install --with-deps chromium >"$RUNNER_TEMP/qe-runner-browser.log" 2>&1 || fail "the browser for the runner did not install (codes: $(codes "$RUNNER_TEMP/qe-runner-browser.log"))"
+          rm -f "$RUNNER_TEMP/qe-runner-npmrc" "$RUNNER_TEMP/qe-runner-install.log" "$RUNNER_TEMP/qe-runner-browser.log"
+          echo "QE_RUNNER=$d/node_modules/.bin/$BIN" >> "$GITHUB_ENV"
+          echo 'external runner installed'
+
       - name: Sign in to boat
         id: signin
         env:
@@ -125,7 +156,19 @@ jobs:
           # A subscription token works when no API key is set. Use a capped API key before allowing a repo you do not own.
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-        run: node pr-review/qe/run.mjs all --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" --model sonnet --track stable
+          # Settings of the external runner. QE_RUNNER itself comes from the install step. All empty: the stage is skipped.
+          QE_RUNNER_ARGS: ${{ vars.QE_RUNNER_ARGS }}
+          QE_RUNNER_ENV: ${{ secrets.QE_RUNNER_ENV }}
+          QE_RUNNER_MODEL: ${{ vars.QE_RUNNER_MODEL }}
+        run: |
+          set -eu
+          # A multi-line secret is masked line by line, so each name and each value of QE_RUNNER_ENV gets its own mask.
+          while IFS= read -r line; do
+            k="${line%%=*}"; v="${line#*=}"
+            if [ "${#k}" -ge 8 ]; then echo "::add-mask::$k"; fi
+            if [ "$v" != "$line" ] && [ "${#v}" -ge 8 ]; then echo "::add-mask::$v"; fi
+          done < <(printf '%s\n' "${QE_RUNNER_ENV:-}")
+          node pr-review/qe/run.mjs all --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" --model sonnet --track stable
 
       - name: Delete the sandbox
         if: always() && steps.signin.outcome == 'success'
@@ -172,6 +215,10 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
           BOAT_ENVIRONMENT: ${{ secrets.BOAT_ENVIRONMENT }}
+          QE_RUNNER_PACKAGE_TOKEN: ${{ secrets.QE_RUNNER_PACKAGE_TOKEN }}
+          QE_RUNNER_PACKAGE: ${{ secrets.QE_RUNNER_PACKAGE }}
+          QE_RUNNER_BIN: ${{ secrets.QE_RUNNER_BIN }}
+          QE_RUNNER_ENV: ${{ secrets.QE_RUNNER_ENV }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
@@ -200,7 +247,9 @@ jobs:
           node - "$dst" <<'JS'
           const fs = require('node:fs'), path = require('node:path');
           // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
-          const secrets = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'BOAT_TOKEN', 'BOAT_ENVIRONMENT', 'GH_TOKEN'].map(k => process.env[k] || '').filter(v => v.length >= 8).map(v => Buffer.from(v));
+          // The runner's package name also counts without its version, and so do the names and values of its settings.
+          const pkg = process.env.QE_RUNNER_PACKAGE || '', pairs = (process.env.QE_RUNNER_ENV || '').split('\n').flatMap(l => { const i = l.indexOf('='); return i < 0 ? [l.trim()] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
+          const secrets = [...new Set([...['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'BOAT_TOKEN', 'BOAT_ENVIRONMENT', 'QE_RUNNER_PACKAGE_TOKEN', 'QE_RUNNER_BIN', 'GH_TOKEN'].map(k => process.env[k] || ''), pkg, pkg.replace(/@[^@/]*$/, ''), pkg.split('/')[0], ...pairs])].filter(v => v.length >= 8).map(v => Buffer.from(v));
           let files = 0, hits = 0, dropped = 0;
           function scrub(p) {
             // A file this large cannot be scanned in memory, so it is left out.
