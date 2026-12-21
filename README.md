@@ -70,11 +70,11 @@ This repo tells your agent which decision model to use for which job, shows the 
 **Site:** https://decision.land/
 
 <!-- badges:start -->
-![entries](https://img.shields.io/badge/entries-2130-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1482-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-189-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-1987-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)
+![entries](https://img.shields.io/badge/entries-2145-8A2BE2?style=flat-square&logo=bookstack&logoColor=white) ![areas](https://img.shields.io/badge/areas-21-0EA5E9?style=flat-square&logo=googlemaps&logoColor=white) ![with code](https://img.shields.io/badge/with%20code-1489-181717?style=flat-square&logo=github&logoColor=white) ![on Hugging Face](https://img.shields.io/badge/on%20Hugging%20Face-194-FFD21E?style=flat-square&logo=huggingface&logoColor=white) ![checked](https://img.shields.io/badge/checked-2003-2EA44F?style=flat-square&logo=checkmarx&logoColor=white)
 <!-- badges:end -->
 
 <!-- quality:start -->
-**Quality, 2026-12-10:** 2,130 entries. 99% of links opened when checked on 2026-12-10; dead ones were dropped. 1,988 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
+**Quality, 2026-12-21:** 2,145 entries. 60% of links opened when checked on 2026-12-21; dead ones were dropped. 2,003 entries (93%) were checked against their source. Areas were set by two decision models, Gemini Decision 1 and Jev 1.14, which agreed on 79% of 2,123 entries.
 <!-- quality:end -->
 
 **Try it:** [decision.land](https://decision.land/) opens on an office building in cross-section. Pick your role in the lobby, or tap a floor: each floor is a team, each room holds a few jobs, and Main Street beside the tower holds small businesses (cafe, clinic, law office, online shop and more). In a room the work piles up on the desk; press "Let a decision model handle it" and four decision-model bots sort real benchmark items, each showing the probability it really returned, while unsure items go to a large chat model at a cost. Then you get the pick for each job, the open-source projects that do it, the matching mini app, and the line to give your coding agent. Every floor, shop and room also has its own readable page under [/office/](https://decision.land/office/floor-1-front-desk/). A five-quest tutorial (make a decision, confidence costs HP, set the gate, pick your champion, your agent's quest) teaches what a decision model is. The rooftop is Play mode: [the realm](https://decision.land/realm/), [the arena](https://decision.land/arena/) where every question type has its own battle scene, and [survival](https://decision.land/survival/), where each monster is a real benchmark item with its question shown. Every battle has a share link and an animated card.
@@ -116,21 +116,21 @@ Each entry sits in one area. Pages list entries by GitHub stars, with Code, Mode
 | Area | Entries | What is in it |
 |---|---|---|
 | [Hosted decision APIs](areas/hosted-decision-apis.md) | 83 | Vendor endpoints that return typed, calibrated answers |
-| [Open decision models](areas/open-decision-models.md) | 245 | Open-weight decision models and their checkpoints |
-| [Inference engines & runtimes](areas/inference-engines-runtimes.md) | 73 | Servers and runtimes that run decision models locally or at scale |
+| [Open decision models](areas/open-decision-models.md) | 248 | Open-weight decision models and their checkpoints |
+| [Inference engines & runtimes](areas/inference-engines-runtimes.md) | 74 | Servers and runtimes that run decision models locally or at scale |
 | [SDKs & integrations](areas/sdks-integrations.md) | 256 | Client libraries, framework adapters, provider listings and cookbooks |
-| [Classification & routing](areas/classification-routing.md) | 146 | Triage, intent, tagging and model or tool routing |
-| [Verification & guardrails](areas/verification-guardrails.md) | 163 | Checks, gates, moderation and policy enforcement |
+| [Classification & routing](areas/classification-routing.md) | 148 | Triage, intent, tagging and model or tool routing |
+| [Verification & guardrails](areas/verification-guardrails.md) | 164 | Checks, gates, moderation and policy enforcement |
 | [Scoring & ranking](areas/scoring-ranking.md) | 87 | Rubric scoring, reranking, preference and reward models |
-| [Agent decisions](areas/agent-decisions.md) | 149 | Choosing the next step, tool or escalation inside an agent loop |
-| [Browser & OS action](areas/browser-os-action.md) | 70 | Picking the next click, key or window action |
+| [Agent decisions](areas/agent-decisions.md) | 151 | Choosing the next step, tool or escalation inside an agent loop |
+| [Browser & OS action](areas/browser-os-action.md) | 71 | Picking the next click, key or window action |
 | [CLI & pipelines](areas/cli-pipelines.md) | 61 | Command-line tools, hooks and batch pipelines |
 | [Evaluation & benchmarks](areas/evaluation-benchmarks.md) | 216 | Benchmarks, leaderboards, harnesses and datasets |
-| [Calibration & research](areas/calibration-research.md) | 147 | Papers, studies, reproductions and calibration work |
+| [Calibration & research](areas/calibration-research.md) | 149 | Papers, studies, reproductions and calibration work |
 | [Data labeling & curation](areas/data-labeling-curation.md) | 5 | Labeling, dedupe and dataset curation |
-| [Domain tools](areas/domain-tools.md) | 129 | Applications for one industry or workflow |
+| [Domain tools](areas/domain-tools.md) | 131 | Applications for one industry or workflow |
 | [Creative & media](areas/creative-media.md) | 18 | Image, video, music and design tools |
-| [Voice & conversation](areas/voice-conversation.md) | 12 | Speech, calls and dialogue |
+| [Voice & conversation](areas/voice-conversation.md) | 13 | Speech, calls and dialogue |
 | [Games & simulation](areas/games-simulation.md) | 97 | Games, simulations and interactive demos |
 | [Robotics & physical](areas/robotics-physical.md) | 14 | Robots, devices and sensors |
 | [Finance](areas/finance.md) | 23 | Trading, payments and finance workflows |
@@ -143,16 +143,13 @@ Each entry sits in one area. Pages list entries by GitHub stars, with Code, Mode
 Entries built for one coding agent, matched on name, description and GitHub topics. Full lists: [`areas/coding-agents.md`](areas/coding-agents.md).
 
 <!-- agents:start -->
-[Claude Code](areas/coding-agents.md#claude-code) (155) · [Codex](areas/coding-agents.md#codex) (93) · [Cursor](areas/coding-agents.md#cursor) (17) · [Gemini CLI](areas/coding-agents.md#gemini-cli) (6) · [OpenCode](areas/coding-agents.md#opencode) (26) · [Pi](areas/coding-agents.md#pi) (36) · [Cline](areas/coding-agents.md#cline) (2) · [MCP servers](areas/coding-agents.md#mcp-servers) (126)
+[Claude Code](areas/coding-agents.md#claude-code) (156) · [Codex](areas/coding-agents.md#codex) (93) · [Cursor](areas/coding-agents.md#cursor) (17) · [Gemini CLI](areas/coding-agents.md#gemini-cli) (6) · [OpenCode](areas/coding-agents.md#opencode) (26) · [Pi](areas/coding-agents.md#pi) (36) · [Cline](areas/coding-agents.md#cline) (2) · [MCP servers](areas/coding-agents.md#mcp-servers) (126)
 <!-- agents:end -->
 
 ## New this week
 
 <!-- new:start -->
-2 entries are repos created in the last 7 days. The 2 with the most stars:
-
-- [VLX-Decide](https://github.com/om-ai-lab/VLX-Decide), Decision model for multimodal agents using a mixture-of-reasoning design.
-- [dublyo/subq](https://github.com/dublyo/subq), An unofficial TypeScript toolkit and CLI that calls the SubQ API (Savant and Snap), published on npm as subq-toolkit.
+No new repos this week.
 <!-- new:end -->
 
 ## Fastest-growing repos
@@ -162,18 +159,18 @@ GitHub stars divided by days since the repo was created, for repos created in th
 <!-- trending:start -->
 | Repo | Stars | Stars per day since creation | Area |
 |---|---|---|---|
-| [Laya](https://github.com/NandhaKishorM/laya) | 36,281 | 437 | Open decision models |
-| [Jev Ultrafast](https://github.com/browser-use/jev-ultrafast) | 24,973 | 294 | Browser & OS action |
-| [Kev](https://github.com/jaredpalmer/kev) | 10,646 | 127 | Open decision models |
-| [jev-chat](https://github.com/jev-chat/jev-chat-jarvis) | 8,644 | 108 | Domain tools |
-| [fast-jev-compaction](https://github.com/tamaratran/fast-jev-compaction) | 8,068 | 96 | Scoring & ranking |
-| [laya-mlx](https://github.com/mizorewww/laya-mlx) | 7,152 | 87 | Inference engines & runtimes |
-| [SemIf-OpenJev](https://github.com/TheoLeeCJ/SemIf-OpenJev) | 5,029 | 59 | Calibration & research |
-| [VLX-Decide](https://github.com/om-ai-lab/VLX-Decide) | 181 | 45 | Open decision models |
-| [jevgrep (dzhng)](https://github.com/dzhng/jevgrep) | 3,355 | 45 | CLI & pipelines |
-| [CLM](https://github.com/Contrastive-LM/CLM) | 3,261 | 42 | Open decision models |
-| [jev-trader](https://github.com/jarrodwatts/jev-trader) | 3,169 | 37 | Finance |
-| [DeepOpen](https://github.com/deepopen-com/deepopen) | 2,838 | 35 | Open decision models |
+| [Laya](https://github.com/NandhaKishorM/laya) | 36,281 | 386 | Open decision models |
+| [Jev Ultrafast](https://github.com/browser-use/jev-ultrafast) | 24,973 | 260 | Browser & OS action |
+| [Kev](https://github.com/jaredpalmer/kev) | 10,646 | 112 | Open decision models |
+| [jev-chat](https://github.com/jev-chat/jev-chat-jarvis) | 8,644 | 95 | Domain tools |
+| [fast-jev-compaction](https://github.com/tamaratran/fast-jev-compaction) | 8,068 | 85 | Scoring & ranking |
+| [laya-mlx](https://github.com/mizorewww/laya-mlx) | 7,152 | 77 | Inference engines & runtimes |
+| [SemIf-OpenJev](https://github.com/TheoLeeCJ/SemIf-OpenJev) | 5,029 | 52 | Calibration & research |
+| [jevgrep (dzhng)](https://github.com/dzhng/jevgrep) | 3,355 | 39 | CLI & pipelines |
+| [CLM](https://github.com/Contrastive-LM/CLM) | 3,261 | 37 | Open decision models |
+| [jev-trader](https://github.com/jarrodwatts/jev-trader) | 3,169 | 33 | Finance |
+| [DeepOpen](https://github.com/deepopen-com/deepopen) | 2,838 | 31 | Open decision models |
+| [yibie/awesome-jev](https://github.com/yibie/awesome-jev) | 2,684 | 28 | Related lists & discussions |
 <!-- trending:end -->
 
 ## Live benchmark (2026-12-10)
@@ -278,7 +275,7 @@ Only Gemini Decision 1 accepted audio, video and PDF in a live probe. Details an
 ## Contents
 
 <!-- entries-line:start -->
-- [`data/entries.json`](data/entries.json): 2130 entries. 1988 were checked against their source or opened and matched (`verify: Checked`); the rest come from community lists and carry `verify: Listed`.
+- [`data/entries.json`](data/entries.json): 2145 entries. 2003 were checked against their source or opened and matched (`verify: Checked`); the rest come from community lists and carry `verify: Listed`.
 <!-- entries-line:end -->
 - [`data/tasks.json`](data/tasks.json): best pick, runner-up, open-source option, recipe, sector, business size and real projects for 64 use cases.
 - [`data/office.json`](data/office.json): office floors, rooms and Main Street shops, each listing its use cases.
