@@ -7,7 +7,7 @@ Skill and command are copied from the repo root; a test checks they match.
 import json, os, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
-PLUGIN_VERSION = '0.7.0'  # bump for every directory resubmission
+PLUGIN_VERSION = '0.7.1'  # bump for every directory resubmission
 DESC = ("YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, "
         "risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan "
         "through your test runner CLI or its own browser and reports bugs and coverage with proof. "

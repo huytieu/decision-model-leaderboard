@@ -386,7 +386,7 @@ Write two files and nothing else:
 1. ${RUN}/plan.json: {"route","route_reason","behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, behavior, area, hotspot, technique, level, steps, check, source and status "planned". Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
 ${args.level === 'self-contained' ? `2. Tests in the repo's own test runner that run inside one Linux sandbox holding only this repo. The deployed platform is not there: mock every other service at the network or module boundary. UI: component or unit tests with the runner the repo already uses (Vitest, Jest), rendering the real components with mocked API replies. Java: unit or service tests with JUnit and the repo's existing test setup; use a database only if the repo's tests already start one. Put the tests where the repo keeps its tests, in new files whose names contain "yolo-merge-qe". Name each test exactly "<id>: <behavior>" (the id first; describe blocks may wrap it). Every test asserts something exact.
 Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit; Maven: copy target/surefire-reports/*.xml into test-results/). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.${args.start && appPort() ? ` If the repo has no Playwright config, the factory writes one that starts the app with the runbook's start command and sets baseURL to http://127.0.0.1:${appPort()}, so a test opens a relative path such as page.goto('/'). The tests share that one server and run one at a time, so each test first clears or creates the data it needs. Do not use serial mode: one failing test must never stop the others.` : ''}`}${runnerOn() ? `
-3. Natural-language cases for an external runner, which drives a real browser from plain words. Give every scenario in plan.json an "engine": "runner" for a user goal a tester would check by hand on the screen, "code" for everything else (API calls, exact data states, timing, mocked replies, keyboard and narrow screens). Keep at least two scenarios as code and write at most ${RUNNER_MAX} for the runner. A runner scenario gets no Playwright test. For each one write ${RUN}/flows/<id>.flow.json: {"version":"1.0.0","context":{"application_url":"http://127.0.0.1:${appPort()}/<path the case starts on>"},"steps":[{"id":"step-1","name":"<one action in plain words, with the exact text to type or pick>","context":{"metadata":{"expected_result":"<what the user then sees, with the exact words on the screen>"}}}]}. Write each case the way a customer's tester would: one user goal and one condition per case, 2 to 6 steps, one action per step, one visible result per step, no selectors, no code and no internal names. The app restarts with empty data before every case, so a case creates what it needs in its first steps. These files are the cases a QE team inherits after the run.` : ''}
+3. Natural-language cases for an external runner, which drives a real browser from plain words. Give every scenario in plan.json an "engine": "runner" for a user goal a tester would check by hand on the screen, "code" for everything else (API calls, exact data states, timing, mocked replies, keyboard and narrow screens). Keep at least two scenarios as code and write at most ${RUNNER_MAX} for the runner. A runner scenario gets no Playwright test. For each one write ${RUN}/flows/<id>.flow.json: {"version":"1.0.0","context":{"application_url":"http://127.0.0.1:${appPort()}/<path the case starts on>"},"steps":[{"id":"step-1","name":"<one user goal in the product's own words, with the data it needs>","context":{"metadata":{"expected_result":"<the outcome a tester would verify>"}}}]}. Write each case the way a QE engineer writes a manual test case for a colleague who knows the product. One behavior and one condition per case, 3 to 8 steps. A step is a user goal that names the object, the feature and the data, such as "Invite ana@example.test to the team as an Editor". A step is never a click path: no "click", "type into" or "select from the list", no place on the screen, no button or field names unless that control is what the case tests, and no step per field of one form. An expected result is one outcome the tester can observe: a name in a list, a count, a status or a message. Quote the words on the screen only when the wording itself is under test. No selectors, no code and no internal names. The app restarts with empty data before every case, so a case creates what it needs in its first steps. These files are the cases a QE team inherits after the run.` : ''}
 Do not edit any other file. Do not run anything that changes shared state.`;
     inRepo('e2e'); // untrusted: an e2e folder that links out of the repo stops here, before the agent writes into it
     log('plan', 'QE agent planning');
@@ -411,6 +411,39 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     log('env', `sandbox ${id}`);
     fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '');
     shipTree(id, DIR, '/home/user/app', args, 'env');
+    // Prove the start command once. A wrong one then fails here with the app's own output, not later as a silent timeout.
+    // A drafted runbook gets one repair from that output, because nobody has run its start line before. This comes
+    // before the default Playwright config below, which carries the start command and the port.
+    if (args.start && appPort()) {
+      const probe = () => {
+        const port = appPort(), b64 = Buffer.from(String(args.start)).toString('base64');
+        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' http://127.0.0.1:${port}/)`;
+        const r = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh || exit 1
+setsid timeout -k 5 230 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
+ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; [[ "$c" =~ ^[1-5][0-9][0-9]$ ]] && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done
+kill -- -$pid 2>/dev/null; kill $pid 2>/dev/null
+end=$((SECONDS+20)); while [ $SECONDS -lt $end ]; do c=${code}; kill -0 -- -$pid 2>/dev/null || [[ "$c" =~ ^[1-5][0-9][0-9]$ ]] || break; sleep 1; done
+kill -9 -- -$pid 2>/dev/null; kill -9 $pid 2>/dev/null; sleep 1
+tail -30 /tmp/qe-start.log; exit $ok`, 300);
+        fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- start check (port ${port}): ${r.code === 0 ? 'the app answered' : 'no answer'}\n` + r.out);
+        return r;
+      };
+      let r = probe();
+      const file = !UNTRUSTED && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
+      const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text); return m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; };
+      const before = file ? fs.readFileSync(file, 'utf8') : '';
+      if (r.code !== 0 && file && line('start', before) === String(args.start)) {
+        log('env', 'the drafted start command did not bring the app up; one repair from its output');
+        claude(`The start command in ${file} did not bring the app up on port ${appPort()}. It ran in a Linux sandbox, in the repo root, after the setup and build commands of that file. Its output:\n${r.out.slice(-3000)}\nRead the server's own code for how it picks its host and port and what it refuses. Rewrite only the start and port lines of ${file}: a foreground command that serves the app on 127.0.0.1 at that port, in demo or mock mode, with no secrets. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
+        const after = fs.readFileSync(file, 'utf8'), rest = t => t.split('\n').filter(l => !/^(start|port):/.test(l)).join('\n');
+        const [start, p2] = [line('start', after), line('port', after)], okPort = /^\d{2,5}$/.test(p2) && +p2 > 0 && +p2 < 65536;
+        // The repair may change the start and port lines only. Anything else puts the file back.
+        if (rest(after) !== rest(before) || !start || !okPort) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the start and port lines; dropped'); }
+        else if (start !== String(args.start) || +p2 !== appPort()) { args.start = start; args.port = p2; r = probe(); }
+      }
+      state.sandbox.start_ok = r.code === 0; save();
+      log('env', r.code === 0 ? `the app starts and answers on port ${appPort()}` : `the start command does not bring the app up on port ${appPort()}, see evidence/env-setup.log: ${(r.out.trim().split('\n').filter(l => /error|refus|cannot|not found/i.test(l)).pop() || r.out.trim().split('\n').pop() || 'no output').slice(0, 200)}`);
+    }
     // A repo with no Playwright setup still gets its scenarios run: a one-project config and the test runner, in the sandbox only.
     // With a start command and a port in the runbook, that config also starts the app and sets baseURL.
     if (bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code !== 0) {
@@ -445,6 +478,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     const cases = [];
     for (const sc of runnerIds().slice(0, RUNNER_MAX)) { try { cases.push({ id: sc.id, behavior: String(sc.behavior || '').replace(/\s+/g, ' ').slice(0, 300), ...readFlow(sc.id) }); } catch (e) { log('runner', String(e.message).slice(0, 200)); } }
     if (!cases.length) { log('runner', 'the plan has no natural-language cases; skipped'); return; }
+    if (state.sandbox.start_ok === false) { log('runner', 'the start command did not bring the app up in the env stage; skipped'); return; }
     const id = state.sandbox.id, port = appPort(), root = path.join(RUN, 'evidence', 'runner');
     fs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(root, { recursive: true });
     // The runner writes into this folder outside the checkout. Only a case file and pictures move into the evidence, so a
@@ -468,9 +502,9 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     // The app restarts before every case, so no case sees another case's data.
     const startApp = () => {
       stopApp();
-      app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && (${args.start}) && exec sleep infinity`]));
+      app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && (${args.start}) > /tmp/qe-app.log 2>&1 && exec sleep infinity`]));
       const r = bexec(id, `end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:${port}/); [ "$c" != 000 ] && exit 0; sleep 2; done; exit 1`, 240);
-      if (r.code !== 0) throw new Error(`the app did not answer on port ${port} in the sandbox within 180 seconds`);
+      if (r.code !== 0) throw new Error(`the app did not answer on port ${port} in the sandbox within 180 seconds: ${(bexec(id, 'tail -5 /tmp/qe-app.log').out.trim().split('\n').pop() || 'no output').slice(0, 200)}`);
     };
     const undo = () => { try { if (app) sh('boat', ['exec', id, '--kill', String(app.pid)]); } catch {} fs.rmSync(work, { recursive: true, force: true }); };
     atExit.add(undo);
@@ -633,7 +667,7 @@ Write ${RUN}/grades.json: [{"id","class","title","steps":[...],"expected","actua
     fs.mkdirSync(out, { recursive: true });
     const prompt = `This repository has no yolo-merge QE runbook yet. Draft one from what the repo already says: its README, AGENTS.md, CONTRIBUTING.md, package scripts, Dockerfile, compose file, CI workflows and e2e config. Follow ${SKILL}/references/environment.md for the env.yml keys.
 Write two files and nothing else:
-1. ${out}/env.yml: flat "key: value" lines: setup (install command), build (what e2e needs built, such as the client bundle), check (a shell command that exits 0 only when the app is ready to test, such as the built page existing or a health URL answering), start, port, secrets (names only, never values), viewports (the sizes the product supports: any of phone, tablet, laptop, with the source after # such as a docs line, CSS breakpoints or the repo's own Playwright projects; a desktop-only product lists laptop only), covered (which of those the repo's Playwright projects already run). One line per key, a comment after # where useful.
+1. ${out}/env.yml: flat "key: value" lines: setup (install command), build (what e2e needs built, such as the client bundle), check (a shell command that exits 0 only when the build is ready to test, such as the built page and the test runner existing; it runs right after the build, before any app starts, so it must not call the app or need a running server), start (a foreground command that serves the app in demo or mock mode with no secrets; read the server's code for the host it accepts, and prefer 127.0.0.1), port, secrets (names only, never values), viewports (the sizes the product supports: any of phone, tablet, laptop, with the source after # such as a docs line, CSS breakpoints or the repo's own Playwright projects; a desktop-only product lists laptop only), covered (which of those the repo's Playwright projects already run). One line per key, a comment after # where useful.
 2. ${out}/QE.md: a short runbook for testing a pull request in this repo: how the app runs for tests (demo mode, data, mocks), the route for each top folder (frontend, backend, contract, data, config), the critical paths every run covers, known traps, and where evidence goes (.yolo-merge/runs/, ignored by git). Under 80 lines. Plain words.
 Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const r = claude(prompt, 'Read,Grep,Glob,Write', 1_200_000);

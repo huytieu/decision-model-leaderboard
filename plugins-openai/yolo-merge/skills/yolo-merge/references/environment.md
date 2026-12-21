@@ -49,7 +49,7 @@ These came up on a first cloud sandbox run. Expect them on any vendor.
 
 ## 3. Check it before testing
 
-Before the first scenario: the health check answers, the build reports the expected commits, flags are set as planned, seed data exists, and sign-in works. If any check fails, every scenario is "blocked: environment not ready". Do not report those as test failures. In the factory, the `check` key in `env.yml` is this check. A nonzero exit stops the run, and the report says it is blocked.
+Before the first scenario: the health check answers, the build reports the expected commits, flags are set as planned, seed data exists, and sign-in works. If any check fails, every scenario is "blocked: environment not ready". Do not report those as test failures. In the factory, the `check` key in `env.yml` is this check. It runs right after the build and before any app starts, so it must not call the app: test for the built files and the test runner. A nonzero exit stops the run, and the report says it is blocked.
 
 ## 4. Say what was real
 

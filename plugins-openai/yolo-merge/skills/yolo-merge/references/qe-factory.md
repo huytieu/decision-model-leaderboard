@@ -80,7 +80,7 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 | `detect` | Reads the pull request, walks stacked bases, routes by file path, finds an earlier run with the same patch |
 | `runbook` | Uses `.yolo-merge/env.yml`, or drafts `env.yml` and `QE.md` from the repo's own files |
 | `plan` | Writes 8 to 14 scenarios and their tests |
-| `env` | Builds the PR head in a fresh sandbox and runs the `check` command |
+| `env` | Builds the PR head in a fresh sandbox, starts the app once to prove the `start` command, and runs the `check` command |
 | `runner` | An external runner drives the plan's natural-language cases against the app in the sandbox (section 6) |
 | `run` | Runs the plan with video, trace and screenshots |
 | `collect` | Copies results back into `evidence/` |
@@ -106,8 +106,8 @@ Exit 0 is a clean run. Exit 1 means a stage with `on_fail=stop` failed. Exit 2 m
 |---|---|
 | `setup` | Install command in the sandbox. Default is a clean install |
 | `build` | Build command. Failure stops `env`. Also builds the base for `failfirst` |
-| `check` | Pre-test command. A nonzero exit stops the run and posts a blocked report |
-| `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |
+| `check` | Pre-test command. It runs after the build and before any app starts, so it must not need a running server. A nonzero exit stops the run and posts a blocked report |
+| `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. The `env` stage starts the app once and waits up to 180 seconds for an answer on that port. If a drafted runbook fails this, the agent repairs its `start` and `port` lines once from the app's output. If the app still does not answer, the `runner` stage skips and the log gives the reason. A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |
 | `node_dirs` | Folders whose packages install on this machine for Linux and ship to the sandbox |
 | `legacy_peer_deps` | Any real value adds the legacy peer-dependency flag to that install |
 | `viewports`, `covered` | Sizes the product supports (`phone`, `tablet`, `laptop`), and sizes the repo's own tests already run. The repo's own Playwright projects always run. The factory adds a project for each size in `viewports` that `covered` does not list. `covered` defaults to `phone,laptop`. The added projects are named `phone`, `tablet` and `laptop`, so only `tablet` gets a `look` reviewer |
@@ -224,19 +224,24 @@ Each `runner` scenario is one case file, `flows/<id>.flow.json` in the run folde
   "steps": [
     {
       "id": "step-1",
-      "name": "Type ana@example.test into the Email field, choose the role Editor, and click Send invite",
-      "context": { "metadata": { "expected_result": "The list shows ana@example.test with the role Editor, and the counter says 1 member." } }
+      "name": "Invite ana@example.test to the team as an Editor",
+      "context": { "metadata": { "expected_result": "Ana is in the member list as an Editor, and the member count is 1." } }
     }
   ]
 }
 ```
 
-The plan agent writes each case the way a customer's tester would:
+The plan agent writes each case the way a QE engineer writes a manual test case for a colleague who knows the product:
 
-- One user goal and one condition per case.
-- 2 to 6 steps. One action per step, with the exact text to type or pick.
-- One visible result per step, with the exact words on the screen.
+- One behavior and one condition per case, in 3 to 8 steps.
+- A step is a user goal. It names the object, the feature and the data.
+- A step is never a click path. It has no "click" or "type into", no place on the screen, and no step per field of one form.
+- A step names a button or a field only when that control is what the case tests.
+- An expected result is one outcome the tester can observe: a name in a list, a count, a status or a message.
+- An expected result quotes the words on the screen only when the wording itself is under test.
 - No selectors, no code and no internal names.
+
+The runner works out the clicks by itself. A case in this style still passes after the screen layout changes.
 
 These files are the cases a QE team takes over after the run. The report links each one.
 
