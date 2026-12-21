@@ -61,7 +61,7 @@ The flag is off by default. With `QE_ENABLED` unset, the comment is ignored and 
 Setup on the Actions side, in the repo that holds `qe.yml`:
 
 - Variable `QE_ALLOWED_REPOS`: the same comma list as the server env. Change both together. If a repo is on the server list but not on the variable, the server posts the check and starts the run, the run stops in its first step, and the check stays in progress.
-- Secrets `BOAT_TOKEN` and a model credential: used by the factory job only. The model credential is `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` when no API key is set. Use an API key with a spend cap before you allow a repo you do not own.
+- Secrets `BOAT_TOKEN` and a model credential: used by the factory job only. The model credential is `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` when no API key is set. Use an API key with a spend cap before you allow a repo you do not own. Optional secret `BOAT_ENVIRONMENT`: the named boat environment, when the boat key is limited to one.
 - Secrets `QE_APP_ID` and `QE_APP_PRIVATE_KEY`: used by the report job only, in the environment `qe`, which allows only `main`. `QE_APP_ID` must be the same app as the server's `APP_ID`. Only the app that created a check can complete it.
 
 Undo: unset `QE_ENABLED`, disable the `qe.yml` workflow, revoke `QE_DISPATCH_TOKEN`, and delete stray sandboxes by the `yolo-merge-qe-` name prefix.

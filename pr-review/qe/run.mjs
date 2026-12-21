@@ -66,6 +66,8 @@ function adoptDrafted(file) {
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
 // default every tool sh() starts). Untrusted: a short list plus the names that child needs.
+// A boat key can be limited to one named environment. The name comes from this machine's env only, never from a repo file.
+const BOAT_ENVIRONMENT = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(process.env.BOAT_ENVIRONMENT || '') ? ['--environment', process.env.BOAT_ENVIRONMENT] : [];
 const childEnv = (...keep) => (UNTRUSTED ? Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'COPYFILE_DISABLE', ...keep].filter(k => process.env[k]).map(k => [k, process.env[k]])) : process.env);
 // One place builds every claude call, so none can miss the untrusted flags. Untrusted, the agent gets:
 // - none of the repo's hooks or settings (--restricted, and user settings only), no CLAUDE.md, and no MCP server (--strict-mcp-config).
@@ -328,7 +330,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
   env() {
     const t0 = Date.now();
     // `boat new --json` prints JSON lines; the sandbox id is on one of them. --sandbox reuses one this run started.
-    const id = args.sandbox || boat('new', '--name', `yolo-merge-qe-${REPO.replace('/', '-')}-${PR}`, '--ttl', '5400', '--no-env', '--no-snapshots')
+    const id = args.sandbox || boat('new', '--name', `yolo-merge-qe-${REPO.replace('/', '-')}-${PR}`, '--ttl', '5400', '--no-env', '--no-snapshots', ...BOAT_ENVIRONMENT)
       .split('\n').map(l => { try { return JSON.parse(l); } catch { return {}; } }).map(j => j.id || (j.sandbox && j.sandbox.id)).filter(Boolean).pop();
     if (!id) throw new Error('no sandbox id from boat new');
     state.sandbox = { id, started: new Date().toISOString() }; save();
