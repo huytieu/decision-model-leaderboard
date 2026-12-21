@@ -338,6 +338,10 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     log('env', `sandbox ${id}`);
     fs.writeFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '');
     shipTree(id, DIR, '/home/user/app', args, 'env');
+    // A repo with no Playwright setup still gets its scenarios run: a one-project config and the test runner, in the sandbox only.
+    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { ls playwright.config.* >/dev/null 2>&1 || { mkdir -p e2e && printf '%s\\n' "export default { testDir: './e2e', projects: [{ name: 'desktop', use: { browserName: 'chromium' } }] };" > playwright.config.ts && echo 'wrote a default playwright.config.ts'; }; } && { [ -d node_modules/@playwright/test ] || npm install --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
+    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright setup\n' + boot.out);
+    if (boot.code !== 0) throw new Error('playwright setup failed, see evidence/env-setup.log');
     const pw = bexec(id, 'set -o pipefail; cd /home/user/app && npx playwright install --with-deps chromium 2>&1 | tail -1', 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
     if (pw.code !== 0) throw new Error('playwright install failed, see evidence/env-setup.log');
@@ -373,7 +377,7 @@ export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
     for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
-    const r = bexec(id, 'cd /home/user/app && rm -rf test-results && npx playwright test -c playwright.qe.config.ts 2>&1 | tail -40');
+    const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results && npx playwright test -c playwright.qe.config.ts 2>&1 | tail -40');
     fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
     log('run', `exit ${r.code}`);
   },
