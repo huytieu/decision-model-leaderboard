@@ -9,7 +9,7 @@
     {
       "name": "yolo-merge",
       "source": "./plugins/yolo-merge",
-      "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. A skill and a /yolo command.",
+      "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. Then it acts as the QE: it tests the change and reports bugs and coverage with proof, and it describes a QE factory that runs the pass in a cloud sandbox. A skill and a /yolo command.",
       "category": "development",
       "tags": [
         "code-review",

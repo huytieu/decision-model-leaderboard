@@ -17,18 +17,18 @@ Before you trust a pass, prove the check can fail: run it on the base snapshot, 
 
 The expected result must come from a source: the spec or docs of the behavior, the base snapshot, a reference implementation, the pull request description, or an existing test. Write the source in the scenario. A failure against an expectation with no source is "needs confirmation", never a product defect. The test must run the real code. A test that copies the code under test proves nothing about it.
 
-A bug counts as confirmed only with all of these: steps to reproduce, expected and actual result, the snapshot it failed on, the evidence file (video, trace or log) that shows the failing step, and a second run that fails the same way.
+A bug counts as confirmed only with all of these: steps to reproduce, expected and actual result, the snapshot it failed on, the evidence file (video, trace or log) that shows the failing step, and a second run that fails the same way. The factory in `references/qe-factory.md` does not rerun tests on the PR head. `failfirst` runs the same tests on the base commit to filter out pre-existing defects, and `confirm` gets a blind second opinion from a model of another family. Without a cross-review script, `confirm` does nothing and bugs stay single-family.
 
 ## Rules for every level
 
 - **Test the exact snapshot.** Record the commit, and add "+ uncommitted changes" when the working tree is dirty. A pass counts only for that snapshot.
 - **Never touch the user's work.** Do not switch branches, stash or reset. When a scenario needs the base snapshot, ask first, then use a separate worktree.
 - **Use the project's own tools.** Find the test command and the e2e or integration setup the repo already uses (its README, contributing guide, CI config or package scripts). If a run fails on a missing build output, run the repo's build for that package once and rerun. Add no new test framework. If the repo has no test runner, test the changed function in isolation with the language's own runtime.
-- **Local and isolated by default.** Run without asking only what stays on this machine: unit tests, and integration or e2e tests against a local app with local data. Ask first, naming the target, before anything that can change shared state or send data out: a database that is not a disposable local copy, a staging or shared service, cloud or CI state, payments, emails, messages, a cloud test runner or a tunnel.
-- **Plan, then write.** The plan file under `.yolo-merge/` is the skill's own and needs no approval. Show the plan, then write test files only after the user agrees. Name new test files with a `yolo-merge` prefix in the folder where the repo's runner finds tests. List them in the plan, and at the end ask whether to keep them.
-- **Rerun a failure once** when it involves timing, a browser, a network or a service. A deterministic unit failure needs no rerun. If a rerun passes, mark it unstable.
+- **Local and isolated by default.** Run without asking only what stays on this machine: unit tests, and integration or e2e tests against a local app with local data. Ask first, naming the target, before anything that can change shared state or send data out: a database that is not a disposable local copy, a staging or shared service, cloud or CI state, payments, emails, messages, a cloud test runner or a tunnel. The factory in `references/qe-factory.md` is the opt-in route for all of these: starting it is the ask. It runs a cloud sandbox, sends code out and writes a branch and a check run. A repo factory file can only reduce what it writes.
+- **Plan, then write.** The plan file under `.yolo-merge/` is the skill's own and needs no approval. Show the plan, then write test files only after the user agrees. In the factory, the command that starts it is the agreement: its `plan` stage writes the files unattended into the worktree and commits nothing. Name new test files with a `yolo-merge` prefix in the folder where the repo's runner finds tests. List them in the plan, and at the end ask whether to keep them.
+- **Rerun a failure once** when it involves timing, a browser, a network or a service. A deterministic unit failure needs no rerun. If a rerun passes, mark it unstable. The factory has no rerun stage. It compares each failure with the same test on the base commit instead.
 - **Sort every failure** into one class: product defect (the change is wrong), test defect (the test or its assertion is wrong), or environment (setup, data, network, missing service). Only a product defect counts against the merge.
-- **Grade from evidence.** Judge each result from the saved evidence. If you wrote the change in this session, report the evidence, leave the verdict as it is, and ask for a fresh agent or a person to grade it.
+- **Grade from evidence.** Judge each result from the saved evidence. If you wrote the change in this session, report the evidence, leave the verdict as it is, and ask for a fresh agent or a person to grade it. The factory meets this rule: `grade` runs in a fresh context, and `confirm` sends each product defect to a model from another family with evidence paths only.
 - **Say what was real.** Every result carries one line on what ran for real and what was mocked or stubbed. A pass on mocked data proves only that the UI handles that data.
 - **Name what you could not test.** A scenario that needs a service, a secret or data you do not have is "not tested", with the reason. It never counts as a pass.
 - **Redact secrets.** Replace any key, token or password in evidence with its first four characters and "…".
@@ -48,7 +48,7 @@ Route the change with `references/routing.md`: path rules first, your own typed 
 
 The verdict still sets the depth inside the playbook (Step 2). For "YOLO · merge it", run only the existing and new tests that cover the changed files.
 
-Write the route and its reason into the plan file (`route`, `route_reason`) and print them first, so a reviewer can correct them before anything runs. When a scenario needs a running build, pick where it runs with `references/environment.md`. This machine is the default.
+Write the route and its reason into the plan file (`route`, `route_reason`) and print them first, so a reviewer can correct them before anything runs. When a scenario needs a running build, pick where it runs with `references/environment.md`. This machine is the default. The factory in `references/qe-factory.md` always runs in a cloud sandbox.
 
 Before you call a difference a defect, read the history of those lines (blame, the pull request that added them, linked issues). Behavior that a past change chose on purpose is "needs confirmation" until the author answers.
 
@@ -138,7 +138,7 @@ Write the scenarios to `.yolo-merge/runs/<short commit>/plan.json`. Every runner
 }
 ```
 
-`level` is unit, integration, api or e2e. `status` is planned, passed, failed, unstable, blocked (the environment was not ready) or not tested. `class` is product defect, test defect, environment or needs confirmation when the status is failed. `source` says where the expected result comes from. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
+`level` is unit, integration, api or e2e. The factory's `self-contained` plans use `component`, `unit` and `service`, and add a top-level `level`, a `test_files` list and one `run_command` that leaves a JUnit file in `test-results/`. `status` is planned, passed, failed, unstable, blocked (the environment was not ready) or not tested. `class` is product defect, test defect, environment or needs confirmation when the status is failed. The factory leaves `plan.json` unchanged after planning. It writes `class` (including `pre-existing defect`, for a product defect that fails the same way on the base commit) and a `second_opinion` with the reviewer and its verdict to `grades.json`. `source` says where the expected result comes from. `defect` groups scenarios that show the same bug (D1, D2). `executor` is repo tests, runner cli or agent. The factory does not read or write it. `evidence` lists the screenshot, video, trace and log paths. Ask the user once whether to commit the runs folder or ignore it in git.
 
 ## Running the plan
 
@@ -154,7 +154,8 @@ Pick the runner per scenario, and never block on one that is missing:
 1. **Code scenarios:** unit, integration and api scenarios run with the repo's own test command. Save the output to a log.
 2. **Screen scenarios, test runner CLI:** if the user has a test runner CLI, hand it the plan file and read its results and evidence back.
 3. **Screen scenarios, this agent:** otherwise drive the app yourself with the browser or computer use tools this session has. Take a screenshot after every step and record a video or trace when the tools allow.
-4. **Nothing available:** mark the scenario "not tested" with the reason, and keep going with the rest.
+4. **The whole pass in a sandbox:** the QE factory plans, builds, runs, reviews and grades without you in the loop. See `references/qe-factory.md`.
+5. **Nothing available:** mark the scenario "not tested" with the reason, and keep going with the rest.
 
 If the runner works outside this machine, it sees code paths and hotspots. Ask first, naming it. If the app runs locally, it needs a tunnel to the local port: name the risk that the app becomes reachable from the internet, prefer a tunnel with access control, and close it when the run ends.
 

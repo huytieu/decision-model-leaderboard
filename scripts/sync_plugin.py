@@ -7,10 +7,12 @@ Skill and command are copied from the repo root; a test checks they match.
 import json, os, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
-PLUGIN_VERSION = '0.5.0'  # bump for every directory resubmission
+PLUGIN_VERSION = '0.6.0'  # bump for every directory resubmission
 DESC = ("YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, "
         "risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan "
-        "through your test runner CLI or its own browser and reports bugs and coverage with proof. Runs locally with git. A skill and a /yolo command.")
+        "through your test runner CLI or its own browser and reports bugs and coverage with proof. "
+        "The panel and the in-session QE pass run locally with git. The plugin also describes a QE factory that lives in the repository: it builds the product in a cloud sandbox, "
+        "runs the plan, marks up screenshots and posts a check run. A skill and a /yolo command.")
 LINKS = {
     'homepage': 'https://decision.land/pr/',
     'repository': 'https://github.com/huytieu/decision-model-leaderboard',
@@ -53,7 +55,7 @@ YOLO or no YOLO? Run /yolo on a branch. Claude reads the diff and answers a fixe
 - Hotspots: missing authz, injection, race, null handling, off by one, breaking API, unsafe migration, swallowed error, performance, secret leak. Each has a file and line range and the review skill to run.
 - Tests needed.
 - QE route: sorts the change into frontend only, backend only or full flow, and loads that playbook. Frontend: every UI state with worst-case mock data, layout shift on a slow connection, a UI critique. Backend: every caller, a contract diff, old clients and data, deploy order. Full flow: the seam between front and back end first, then both.
-- QE pass: maps each change to the behaviors it can alter, then picks scenarios by verdict and bug type (wrong role, hostile input, concurrent calls, shared state, boundaries, old request shapes, migration up and down). Code scenarios run with the repo's own tests; screen scenarios run through your test runner CLI or the agent's own browser and computer use. Every pass and every bug needs a machine check and saved evidence, and each bug comes with a card: steps, expected, actual, snapshot and evidence.
+- QE pass: maps each change to the behaviors it can alter, then picks scenarios by verdict and bug type (wrong role, hostile input, concurrent calls, shared state, boundaries, old request shapes, migration up and down). Code scenarios run with the repo's own tests; screen scenarios run through your test runner CLI, the agent's own browser and computer use, or the QE factory. Every pass and every bug needs a machine check and saved evidence, and each bug comes with a card: steps, expected, actual, snapshot and evidence.
 
 ## Example
 
@@ -81,7 +83,7 @@ The same reviewer questions, answered by a decision model on 200 merged public p
 
 ## Data
 
-Everything runs in your Claude Code session on your local git checkout. The plugin sends nothing to any other service and installs nothing.
+The plugin itself runs in your Claude Code session on your local git checkout. It sends nothing to any other service and installs nothing. The QE factory is separate: it lives in the repository, not in the plugin, and you start it yourself. It builds the product in a cloud sandbox, so it sends code and screenshots out and writes a check run. The plugin only describes it.
 
 License: MIT.
 """)
@@ -97,7 +99,7 @@ OPENAI_LONG = (
     "\u2022 Hotspots: likely bug types pinned to file and line.\n\n"
     "\u2022 QE route: frontend only, backend only or full flow, each with its own playbook (UI states and mock data, callers and backward compatibility, or the seam between them).\n\n"
     "\u2022 QE pass: the verdict sets the test depth. It maps each change to the behaviors it can alter and writes a test plan that runs through your test runner CLI or the agent's own browser and computer use. Every pass and every bug comes back with proof: a machine check plus screenshots, video or logs. You get the bugs found and a coverage map.\n\n"
-    "Runs locally with git. Sends nothing to any other service.")
+    "The plugin itself runs locally with git and sends nothing to any other service. The QE factory it describes is a separate run you start, in a cloud sandbox.")
 
 def sync_openai():
     """Portable plugin for the ChatGPT and Codex directory: plugin.json at the root, skills only (no commands, no hooks)."""

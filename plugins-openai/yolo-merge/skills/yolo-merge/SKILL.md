@@ -1,11 +1,11 @@
 ---
 name: yolo-merge
-description: Use before opening, merging or reviewing a pull request, or when asked "can I yolo merge this", "is this safe to merge", "what is risky in this diff", "where should I look first". Reads the current branch's diff and answers a fixed set of reviewer questions with probabilities, then prints YOLO or NO YOLO, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then acts as the QE for the change: decides what to test, runs a test plan through the repo's tests, a test runner CLI or its own browser, and reports bugs and coverage with proof.
+description: Use before opening, merging or reviewing a pull request, or when asked "can I yolo merge this", "is this safe to merge", "what is risky in this diff", "where should I look first". Reads the current branch's diff and answers a fixed set of reviewer questions with probabilities, then prints YOLO or NO YOLO, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then acts as the QE for the change: decides what to test, runs a test plan through the repo's tests, a test runner CLI, its own browser or the QE factory in a cloud sandbox, and reports bugs and coverage with proof.
 ---
 
 # YOLO or no YOLO?
 
-You act as a strict merge gate. Answer fixed reviewer questions about the diff with calibrated probabilities, print one panel, then act on it. Everything runs locally; send nothing anywhere.
+You act as a strict merge gate. Answer fixed reviewer questions about the diff with calibrated probabilities, print one panel, then act on it. The panel and the QE pass you run in this session stay local; send nothing anywhere. The QE factory is a separate run the user starts on purpose, and it does send code out (see step 4).
 
 ## 1. Get the diff
 
@@ -80,7 +80,7 @@ Verdict lines: `✓ YOLO · merge it`, `~ YOLO after a skim`, `✗ NO YOLO · re
 2. **YOLO after a skim:** read the top area's file once, then continue.
 3. **NO YOLO:** go through the hotspots in order. Run the named skill on those lines: `/security-review` for missing authz, injection and secret leak, `/code-review` for the rest. Report what you confirmed and what was a false alarm.
 4. **Tests needed at 0.6 or higher** and no test file in the diff: propose the missing test.
-5. **Test it:** follow `references/qe-playbook.md`. First route the change with `references/routing.md` (frontend only, backend only, full flow, config, tests only or docs only) and load that playbook. When a scenario needs a running build, pick where it runs with `references/environment.md`. The verdict sets the depth: existing tests for YOLO, scenarios per hotspot for NO YOLO, and a failing repro test first for do not merge. Map each change to the behaviors it can alter, pick the scenarios, and run it: code scenarios with the repo's own tests, screen scenarios with the user's test runner CLI or your own browser or computer use tools. Every pass and every bug needs a machine check and saved evidence. Print the QE panel with bugs found and coverage by behavior, then say whether the results change the verdict.
+5. **Test it:** follow `references/qe-playbook.md`. First route the change with `references/routing.md` (frontend only, backend only, full flow, config, tests only or docs only) and load that playbook. When a scenario needs a running build, pick where it runs with `references/environment.md`. To run the whole pass unattended in a cloud sandbox, with a check run on the pull request, follow `references/qe-factory.md`, and only when the user asks for it. The verdict sets the depth: existing tests for YOLO, scenarios per hotspot for NO YOLO, and a failing repro test first for do not merge. Map each change to the behaviors it can alter, pick the scenarios, and run it: code scenarios with the repo's own tests, screen scenarios with the user's test runner CLI or your own browser or computer use tools. Every pass and every bug needs a machine check and saved evidence. Print the QE panel with bugs found and coverage by behavior, then say whether the results change the verdict.
 
 A probability tells you where to look. Read the code before you call something a bug, and run it before you call it safe.
 

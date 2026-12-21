@@ -7,14 +7,14 @@ Route the change before you plan. The route picks the playbook, and the playbook
 One feature often spans several pull requests. Before you classify, collect the whole set:
 
 - Pull requests that name the same issue key, branch prefix or tracking issue.
-- Links in the pull request body or its thread ("base off", "depends on", "stacked on").
+- Links in the pull request body or its thread ("base off", "depends on", "stacked on"). For a stack, the factory in `references/qe-factory.md` tests each layer against its parent's head and reruns the parent's tests as regression. Its `--related` flag adds sibling pull requests.
 - A shared contract: a changed OpenAPI file, DTO, entity column or message schema that another repository reads.
 
 Test the set as one change. A front end tested against the old back end proves nothing about the release.
 
 ## Classify each file by rules first
 
-Rules are fast and never wrong about what they cover. Use them before any model call. Drop generated, vendored and lock files first (`*.lock`, `dist/`, snapshots, files marked `linguist-generated`). A repo can override the table in `.yolo-merge/routes.yml`.
+Rules are fast and never wrong about what they cover. Use them before any model call. Drop generated, vendored and lock files first (`*.lock`, `dist/`, snapshots, files marked `linguist-generated`).
 
 | Lane | Path and content rules |
 |---|---|

@@ -38,7 +38,7 @@ Record a video of the whole session and save a screenshot per state. For each st
 - **Machine check:** assert on page text, the accessibility tree (Playwright aria snapshot) or a count, such as "3 warnings" when the fixture has 3.
 - **Console and network:** fail on `console.error`, unhandled rejections, failed requests and React key warnings.
 - **Layout:** check clipped text (`scrollWidth > clientWidth` on labels without an ellipsis or tooltip), overlap, horizontal scroll, and layout shift between loading and loaded.
-- **Context matrix:** the component's real container width first (a card in a three-column grid is not a full page), then 1440, 768 and 375; dark mode if the app has one; reduced motion; 200% zoom on the changed region.
+- **Context matrix:** the component's real container width first (a card in a three-column grid is not a full page), then 1440, 768 and 375 (the factory runs the repo's own Playwright projects and adds any size from `viewports` in its runbook that `covered` does not list: phone, tablet or laptop); dark mode if the app has one; reduced motion; 200% zoom on the changed region.
 - **Layout shift:** load on a slow network (Slow 4G) with the cache off and the CPU slowed, at a phone and a desktop width. Record each shift with the elements that moved. Check shifts after interaction too: a validation message that pushes the submit button, a label that resizes its button, a count going from 9 to 10. Movement the user asked for, at the moment they asked, is not a shift.
 - **Keyboard:** Tab through the changed region and record `document.activeElement` at each stop. The order follows the visual order, focus is visible, Esc closes what opened and returns focus, Enter and Space activate.
 - **Accessibility:** run axe (`wcag2a`, `wcag2aa`, `wcag21aa`) after each state. Report only violations that are new compared with the base snapshot.
@@ -56,7 +56,7 @@ The critique is a separate pass with its own label, "UX issue". It never changes
 
 - Look at every screenshot. Judge it against the Nielsen Norman Group heuristics (status visible, match with the real world, user control, consistency, error prevention, recognition over recall, minimalism, help with errors), the repo's design system, and the product's own wording rules.
 - Each issue names the element, the screenshot, the heuristic, and a concrete fix. No issue without a visible cause.
-- Run the critique twice and keep only issues that appear both times. Keep at most 10, ordered by user impact.
+- Run the critique twice and keep only issues that appear both times. Keep at most 10, ordered by user impact. The factory uses a different rule: its `look` stage runs one reviewer per size, and its `critique` stage keeps an issue only when two sizes report it or the coordinator confirms it on the screenshot.
 - Name the cause with the symptom. Common pairs: text runs past its box because a flex or grid child keeps `min-width: auto`; a trailing action is pushed off the row because the middle content does not shrink; truncated text has no tooltip or other way to read it; numbers jitter because they use proportional figures; "1 members" comes from a hardcoded plural.
 - Check the code too: icon buttons have an accessible name, inputs have labels, no `outline: none` without a replacement focus style, colors come from tokens, copy comes from i18n.
 

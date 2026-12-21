@@ -601,7 +601,7 @@ Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test 
   cleanup() {
     if (!state.sandbox || state.sandbox.deleted) return;
     // For debugging a stage in place: QE_KEEP_SANDBOX=1 leaves the sandbox up. Delete it by id when done.
-    if (process.env.QE_KEEP_SANDBOX === '1') { log('cleanup', `kept ${state.sandbox.id} (QE_KEEP_SANDBOX=1); delete it with boat rm ${state.sandbox.id} --yes`); return; }
+    if (process.env.QE_KEEP_SANDBOX === '1') { log('cleanup', `kept ${state.sandbox.id} (QE_KEEP_SANDBOX=1); delete it with boat delete ${state.sandbox.id} --yes`); return; }
     let usage = ''; try { usage = boat('usage', state.sandbox.id); } catch {}
     sh('boat', ['delete', state.sandbox.id, '--yes', '--json']);
     Object.assign(state.sandbox, { deleted: new Date().toISOString(), usage: usage.slice(0, 400) });
