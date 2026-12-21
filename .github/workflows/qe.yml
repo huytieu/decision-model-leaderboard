@@ -120,6 +120,8 @@ jobs:
           QE_VERDICT_DIR: ${{ runner.temp }}/qe-verdict
           QE_EVIDENCE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A subscription token works when no API key is set. Use a capped API key before allowing a repo you do not own.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: node pr-review/qe/run.mjs all --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" --model sonnet --track stable
 
@@ -164,6 +166,8 @@ jobs:
         env:
           SHA: ${{ inputs.sha }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # A subscription token works when no API key is set. Use a capped API key before allowing a repo you do not own.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -193,7 +197,7 @@ jobs:
           node - "$dst" <<'JS'
           const fs = require('node:fs'), path = require('node:path');
           // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
-          const secrets = ['ANTHROPIC_API_KEY', 'BOAT_TOKEN', 'GH_TOKEN'].map(k => process.env[k] || '').filter(v => v.length >= 8).map(v => Buffer.from(v));
+          const secrets = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'BOAT_TOKEN', 'GH_TOKEN'].map(k => process.env[k] || '').filter(v => v.length >= 8).map(v => Buffer.from(v));
           let files = 0, hits = 0, dropped = 0;
           function scrub(p) {
             // A file this large cannot be scanned in memory, so it is left out.

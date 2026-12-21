@@ -32,7 +32,7 @@ Status: approved 2026-12-21 and built, flag off. Setup steps are in `pr-review/R
 | `QE_DISPATCH_TOKEN` (fine-grained, Actions write on this repo only) | Railway | Server |
 | `APP_ID`, `PRIVATE_KEY` (exist today) | Railway | Server |
 | The same app key, in Actions environment `qe` (`main` only) | Actions | Report job only |
-| `ANTHROPIC_API_KEY` (dedicated, spend-capped) | Actions | Factory job |
+| `ANTHROPIC_API_KEY` (dedicated, spend-capped), or `CLAUDE_CODE_OAUTH_TOKEN` for own repos only | Actions | Factory job |
 | Boat token (dedicated account) | Actions | Factory job |
 - One app: a check run can be completed only by the app that created it.
 - Nothing goes into a sandbox. The factory creates sandboxes with `--no-env`.

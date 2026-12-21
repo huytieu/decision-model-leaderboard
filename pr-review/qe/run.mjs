@@ -66,7 +66,7 @@ function adoptDrafted(file) {
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
 // default every tool sh() starts). Untrusted: a short list plus the names that child needs.
-const childEnv = (...keep) => (UNTRUSTED ? Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'COPYFILE_DISABLE', ...keep].filter(k => process.env[k] !== undefined).map(k => [k, process.env[k]])) : process.env);
+const childEnv = (...keep) => (UNTRUSTED ? Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'COPYFILE_DISABLE', ...keep].filter(k => process.env[k]).map(k => [k, process.env[k]])) : process.env);
 // One place builds every claude call, so none can miss the untrusted flags. Untrusted, the agent gets:
 // - none of the repo's hooks or settings (--restricted, and user settings only), no CLAUDE.md, and no MCP server (--strict-mcp-config).
 //   Not --bare: it cuts the tool set to Bash, Read and Edit, so Grep, Glob and Write would be gone;
@@ -91,7 +91,7 @@ const claudeArgv = (prompt, tools) => {
     ...(UNTRUSTED ? ['--restricted', '--strict-mcp-config', '--setting-sources', 'user', '--tools', sc.names, '--add-dir', sc.skill, '--disallowedTools', ...sc.deny] : [])];
 };
 let agentHome = null;
-const claudeEnv = () => (UNTRUSTED ? { ...childEnv('ANTHROPIC_API_KEY'), HOME: (agentHome = agentHome || fs.mkdtempSync(path.join(os.tmpdir(), 'qe-agent-home-'))), CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } : process.env);
+const claudeEnv = () => (UNTRUSTED ? { ...childEnv('ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'), HOME: (agentHome = agentHome || fs.mkdtempSync(path.join(os.tmpdir(), 'qe-agent-home-'))), CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } : process.env);
 if (UNTRUSTED) process.on('exit', () => { if (agentHome) fs.rmSync(agentHome, { recursive: true, force: true }); });
 const claude = (prompt, tools, timeout) => spawnSync('claude', claudeArgv(prompt, tools), { cwd: DIR, encoding: 'utf8', maxBuffer: 1 << 28, timeout, env: claudeEnv() });
 for (const [k, v] of Object.entries(readEnv(ENV_FILE))) if (!(k in args)) args[k] = v;
