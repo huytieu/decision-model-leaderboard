@@ -245,7 +245,8 @@ function shipTree(id, dir, dest, cfg, stage) {
     sh('boat', ['scp', nm, `${id}:${dest}-nm.tgz`], { timeout: 1_800_000 });
   }
   const unpack = `set -o pipefail; rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz` + (mods.length ? ` && tar -xzf ${dest}-nm.tgz && ${nodeDirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
-  const setup = bexec(id, `${unpack} && cd ${dest} && (${cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3'})`, 1800);
+  // The sandbox is thrown away, so pip may install into its system Python. Debian refuses that by default.
+  const setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && (${cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3'})`, 1800);
   fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- setup ${dest}\n` + setup.out);
   if (setup.code !== 0) throw new Error(`setup of ${dest} failed, see evidence/env-setup.log`);
   if (cfg.build) {
