@@ -280,7 +280,7 @@ The check run opens with a count table. Its columns are `Bugs from this PR`, `Al
 5. `Coverage`: a text panel, then a table of every check with its evidence.
 6. `Not counted against the merge`: test defects, environment results and needs-confirmation items. Product defects that `confirm` moved to needs confirmation also land here.
 
-The conclusion is `failure` when any product defect exists, `neutral` when anything was graded, and `success` otherwise.
+The conclusion is `failure` when any product defect exists, `neutral` when anything was graded or any check did not run, and `success` only when every check ran and passed.
 
 Read `In the running app` with one rule. Driver checks are exact: a check has `pass` true or false, and the report lists the failed ones by id. Markup notes are suggestions from a model that reads pictures. They carry no pass or fail, and they never count against the merge. A note on a measured element sits on that element's box. A note without one uses the model's own box.
 

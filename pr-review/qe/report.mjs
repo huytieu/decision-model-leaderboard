@@ -121,13 +121,19 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
 
   const total = plan.scenarios.length + (crit.suspects || []).length;
   const ok = plan.scenarios.filter(x => statusOf(x.id) === 'passed').length + (crit.suspects || []).filter(x => statusOf(x.id) === 'passed').length;
-  const title = preExisting.length && !defects.length ? `No bugs from this PR · ${preExisting.length} already on the base branch · ${ok}/${total} checks passed` : defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} from this PR · ${ok}/${total} checks passed` : `No bugs · ${ok}/${total} checks passed`;
+  const open = [...plan.scenarios, ...(crit.suspects || [])].filter(x => ['skipped', 'not tested'].includes(statusOf(x.id))).length;
+  const count = `${ok}/${total} checks passed${open && open < total ? ` · ${open} not tested` : ''}`, onBase = `${preExisting.length} bug${preExisting.length > 1 ? 's' : ''} already on the base branch`;
+  // "No bugs" needs at least one check that passed. A run that proved nothing never reads as a clean one.
+  const title = defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} from this PR · ${count}`
+    : preExisting.length ? `${ok ? 'No bugs from this PR · ' : ''}${onBase} · ${count}`
+    : ok ? `No bugs found · ${count}`
+    : open === total ? `Nothing tested · 0/${total} checks ran to a result` : `No check passed · ${count}`;
   const L = [];
-  L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s, demo mode with an in-memory database`);
+  L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s`);
   L.push('');
   L.push(`| Bugs from this PR | Already on base | Passed | Test defects | Needs confirmation | Not tested |`);
   L.push(`|---|---|---|---|---|---|`);
-  L.push(`| **${defects.length}** | ${preExisting.length} | ${ok}/${total} | ${testDefects.length} | ${confirm.length} | ${plan.scenarios.filter(s => statusOf(s.id) === 'not tested').length} |`);
+  L.push(`| **${defects.length}** | ${preExisting.length} | ${ok}/${total} | ${testDefects.length} | ${confirm.length} | ${open} |`);
   L.push('');
   const ff = state.failfirst || {};
   L.push(`**Sizes:** ${viewports.filter(v => v !== 'runner').join(', ') || 'none'}${cases.length ? ` · **Natural-language cases:** ${cases.filter(c => c.result === 'FLOW_PASSED').length}/${cases.length} passed in an external runner` : ''} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''}${defects.length ? ` · **Second opinion:** ${defects.every(g => g.second_opinion) ? 'every bug re-checked blind by a model from another family' : 'none, so these bugs come from one model family'}` : ''}`);
@@ -198,7 +204,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     c.sizes = Object.fromEntries(viewports.map(vp => [vp, cell(c.id, vp)]));
     c.base = ff[c.id] ? (ff[c.id] === 'passes on base' ? 'PASS' : 'FAIL') : '-';
     const g = grades.find(x => x.id === c.id);
-    c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : 'ok');
+    c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : Object.values(c.sizes).includes('PASS') ? 'ok' : 'not tested');
     if (g && g.file) c.where = `${g.file}:${g.line}`;
     const keys = Object.keys(files).filter(k => k.startsWith(c.id + '-') && (files[k].shots.length || files[k].gif));
     const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
@@ -266,12 +272,13 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}`);
     L.push('');
   }
-  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}. UI and API ran for real on demo data; model calls were the repo's mocks.`);
+  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}.`);
   const room = 64000 - machineBlock.length;
   const summary = room > 2000 ? L.join('\n').slice(0, room) + '\n' + machineBlock : L.join('\n').slice(0, 64000);
 
   const annotations = [...defects, ...preExisting].filter(d => d.file && d.line).slice(0, 50).map(d => ({ path: d.file, start_line: +d.line, end_line: +d.line, annotation_level: d.class === 'pre-existing defect' ? 'warning' : 'failure', title: `${d.id}: ${d.title}`.slice(0, 255), message: `Expected: ${d.expected}\nActual: ${d.actual}`.slice(0, 64000) }));
-  const conclusion = defects.length ? 'failure' : (grades.length ? 'neutral' : 'success');
+  // Green only when every check ran and passed. An untested check is never a pass.
+  const conclusion = defects.length ? 'failure' : (grades.length || ok < total || !total ? 'neutral' : 'success');
 
   if (!writes.has('check_run')) {
     // Keep the evidence beside the report so the local links work.
