@@ -114,7 +114,7 @@ and let it reach your app through a tunnel?
 ```
 - Code not proved to be the user's, once per pull request: `This runs <author>'s code on this computer, with your user rights. Run it here? "yes" or "no"`. Add `"cloud"` when `boat` is there.
 - A repo env file (`.env` or a file like it), before any target starts the app with it: `Start the app with <file>? Its values stay on this computer and out of the evidence. "yes, use it" or "no"`.
-- Nobody there: ask nothing. A target that needs a yes is not used, and its question becomes a `Q` item (`references/after-the-panel.md`, section 8).
+- Nobody there: ask nothing. A target that needs a yes is not used, and its question becomes a `Q` item (`references/after-the-panel.md`, section 7).
 
 ## 5. Run the cases
 

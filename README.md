@@ -29,7 +29,7 @@ Listed in the Claude plugin directory: [yolo-merge](https://claude.ai/customize/
 
 yolo-merge prints YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot. It comes in two versions, and the demo and replay results above are from the decision-model version.
 
-- **`yolo-merge` plugin** (Claude Code): your coding agent reads the diff and answers the reviewer questions itself. The check sends nothing to another service. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
+- **`yolo-merge` plugin** (Claude Code): a fresh reviewer looks for the bugs that the branch introduces, and your coding agent checks each one in the code. The check sends nothing to another service. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
 - **Command line, and the Decision Land plugin** (Codex): decision models answer on your branch's diff in about a second. The diff goes to OpenRouter under your own key.
 
 ```bash

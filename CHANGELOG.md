@@ -2,16 +2,20 @@
 
 ## yolo-merge plugin 0.8.0 (2026-12-22)
 
+- The check is simpler: a fresh reviewer on Opus looks for bugs with a short, open prompt. Your session then opens each line it cites and decides the verdict. The fixed questions and the list of left-out places are gone.
+- A fault that the code proves reads as a fault. A question is only for what the repo cannot show. Missing test runs alone never hold a clean change back.
+- The panel names the kind of change, who must look at it, asked-for behavior that is missing, and whether tests and CI ran.
+- The QE pass starts when you ask for tests, and no longer after every panel.
 - Setup: say "set up yolo-merge" or run `/yolo setup`. Its core checks only read. A push check, a GitHub check, the QE factory and cloud coding agents stay off until you pick them.
 - Push check (opt-in, Claude Code): asks you before an agent pushes a change that has no passing verdict.
-- The panel adds a proof level per hotspot (`read`, `ran`, `predicted`), the steps to reach YOLO, who checked it, and a "could not check" form. Each panel is saved under `.yolo-merge/runs/`.
+- The panel adds a proof level per hotspot (`ran`, `read`, `unknown`), the steps to reach YOLO, who checked it, and a "could not check" form. Each panel is saved under `.yolo-merge/runs/`.
 - `/yolo` also takes `setup`, `again`, `show`, `skip`, `fix`, `start over`, `qe`, `preview`, `here`, `cloud`, `tunnel` or a question.
 - New skill references for what follows a panel, for what yolo-merge sends and costs, and for cloud coding agents. New guide: `docs/yolo-merge-setup.md`.
 - The README and the marketplace entry no longer say that the plugin runs decision models. The command line and the Decision Land plugin still do.
 - Screen cases run on a proved preview of the pull request, on this computer, in a cloud rebuild or through a tunnel.
 - AI Runner, a command that drives a browser from a plain-language case, is the engine for screen cases once you add it. Without it the agent's own browser drives them, and the panel says so.
 - Bug cards carry a severity. Coverage lists each behavior by name. The QE panel shows time and cost per confirmed bug.
-- A fresh agent checks the change and grades the results by default.
+- A fresh agent grades the test results by default.
 - Each case names what it was asked to prove. Check commands leave a record that the agent did not write.
 - A QE run writes a local `report.html` with each case, its state and its pictures. On a clean YOLO verdict it reports the tests in one line.
 - The push check says when a QE pass has not finished, and names a push or a pull request.
@@ -21,7 +25,6 @@
 - The QE factory settles doubtful findings with small programs against the real browser, library or server.
 - The QE factory calls wrong handling of a valid input a bug, and lowers the severity when the input is rare.
 - Gradle and Maven builds get their private GitHub Packages in the sandbox without the token. The report names a package that GitHub refuses.
-- The check tests the pull request's own claims, new rules on inputs they must leave alone, and older users of shared code.
 - A failed build no longer ends a `self-contained` factory run. It counts as a bug only when the base commit builds and this commit fails twice.
 - The QE factory repairs a drafted setup, build or start command once.
 - `--check_result` gives the QE factory the panel of the check, so its plan tests those points.

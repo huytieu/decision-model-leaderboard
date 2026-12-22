@@ -4,7 +4,7 @@ Use this file for "what is it", "what does it send" and "what does it cost". Ans
 
 ## What it is
 
-A fixed set of reviewer questions answered with probabilities, then tests with proof. When the host has subagents, a fresh subagent checks the change and grades the test results by default, whoever wrote the change. Without subagents it is a second look by the same agent, and the panel says so.
+A review of a branch before the merge, then tests with proof when you ask for them. A fresh subagent looks for the bugs, and this session opens each line it cites and decides the verdict. In Claude Code that reviewer runs on Opus. A fresh subagent also grades the test results. Without subagents it is a second look by the same agent, and the panel says so.
 
 AI Runner is a command that takes a plain-language case and drives a browser. It is optional. Without it, the agent's own browser drives the screen cases.
 
@@ -19,7 +19,7 @@ AI Runner is a command that takes a plain-language case and drives a browser. It
 
 | Part | Runs where | Sends out | Cost |
 |---|---|---|---|
-| Panel and code cases | This session and machine | Nothing beyond what this coding agent already sends to its own model | The session's own model use |
+| Panel and code cases | This session and machine | Nothing beyond what this coding agent already sends to its own model | The session's own model use, and the reviewer's on Opus |
 | Screen cases on a preview or this computer | This machine | With AI Runner: page text and pictures to its model, which can differ from this agent's model. With the agent's browser: the same as the panel | That model's use. The panel prints it when the tools report it |
 | Screen cases in the cloud | The app in a boat sandbox, the browser here | Also the source at one commit | Also sandbox time |
 | Screen cases through a tunnel | The app here, AI Runner in a boat sandbox | Page text and pictures to the model, and the AI Runner program to boat. Not the source | Also sandbox time |
