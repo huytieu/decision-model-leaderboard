@@ -25,7 +25,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { createRequire } from 'node:module';
 import { shipFiles, shipCommit } from './ship-files.mjs';
-import { postReport, postBlocked, readCritique, cleanGrades, scenarioId } from './report.mjs';
+import { postReport, postBlocked, readCritique, cleanGrades, scenarioId, settleCause, toolError } from './report.mjs';
 const require = createRequire(import.meta.url);
 const { qeRoute } = require('../lib/qe-route.js');
 
@@ -359,7 +359,7 @@ function untarStrict(tgz, dest) {
 // A second layer behind untar: no link survives in what came back.
 const dropLinks = d => { if (UNTRUSTED) sh('find', [d, '-type', 'l', '-delete']); };
 // A failure's full text without colours, durations and the run folder, for comparing base and head.
-const failureText = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\/home\/user\/(app|base)\//g, '').replace(/\b\d+(\.\d+)?m?s\b/g, 'N').replace(/\s+/g, ' ').trim().slice(0, 1500);
+const failureText = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\/home\/user\/(app|base)\//g, '').replace(/\b\d+(\.\d+)?m?s\b/g, 'N').replace(/\b0x[0-9a-f]{6,}\b/gi, '0xN').replace(/\s+/g, ' ').trim().slice(0, 1500);
 // JUnit XML from any runner (Vitest, Jest, Surefire) into the same result rows the Playwright report gives.
 const xmlText = t => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
 function parseJUnit(dir) {
@@ -783,11 +783,14 @@ function shipTree(id, dir, dest, cfg, stage) {
     throw new Error(`setup of ${dest} failed, see evidence/env-setup.log`);
   }
   if (cfg.build) {
-    const b = bexec(id, `set -o pipefail; cd ${dest} && ( ${cfg.build} ) 2>&1 | tail -15`, 1800);
+    const b = bexec(id, buildIn(dest, cfg.build), 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build ${dest}\n` + b.out);
     if (b.code !== 0) throw Object.assign(new Error(`build of ${dest} failed, see evidence/env-setup.log`), { build: b.out });
   }
 }
+// Runs a build. A failed one prints the lines that can hold the first error, in order, and then its end: the end alone often
+// says only that a task failed. The whole output stays in the sandbox.
+const buildIn = (dir, build) => `cd ${dir} && { ( ${build} ) > /tmp/qe-build.log 2>&1; code=$?; if [ $code -eq 0 ]; then tail -15 /tmp/qe-build.log; else grep -aiE "error|cannot|could not|not found|unresolved|undefined|not exported|missing script|:[0-9]+:[0-9]+" /tmp/qe-build.log | grep -avE "npm (warn|error|ERR!) *(code|path|command|workspace|location|deprecated)" | head -80 | cut -c1-400; echo "--- the end of the output"; tail -60 /tmp/qe-build.log | cut -c1-400; fi; ( exit $code ); }`;
 // A drafted setup line nobody has run before gets one repair too. Code-level tests rarely need the whole app installed.
 function setupAgain(id, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
@@ -817,18 +820,17 @@ function buildAgain(id, dest, output) {
   const before = file ? fs.readFileSync(file, 'utf8') : '', was = String(args.build);
   if (file && line('build', before) === was) {
     log('env', 'the drafted build command failed; one repair from its output');
-    claude(`The build command in ${file} failed. It ran in a Linux sandbox, in the repo root, after the setup command of that file. Its output:\n${output.slice(-4000)}\nThe pull request diff is ${path.join(RUN, 'diff.patch')}. If a changed file caused this failure, write nothing: the failure is a finding. If not, find the smallest build the tests and the start command need, for example only the changed packages and the ones they import, in the order the repo's CI uses. Then rewrite only the build and check lines of ${file}. Never skip type checks or ignore errors to make a build pass. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
+    claude(`The build command in ${file} failed. It ran in a Linux sandbox, in the repo root, after the setup command of that file. Its output, first the lines that name an error:\n${output.length > 6000 ? `${output.slice(0, 3000)}\n...\n${output.slice(-3000)}` : output}\nThe pull request diff is ${path.join(RUN, 'diff.patch')}. If a changed file caused this failure, write nothing: the failure is a finding. If not, find the smallest build the tests and the start command need, for example only the changed packages and the ones they import, in the order the repo's CI uses. Then rewrite only the build and check lines of ${file}. Never skip type checks or ignore errors to make a build pass. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
     const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(build|check):/.test(l)).join('\n');
     if (rest(after) !== rest(before) || !line('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
     else if (line('build', after) !== was) {
-      const r = bexec(id, `set -o pipefail; cd ${dest} && ( ${line('build', after)} ) 2>&1 | tail -15`, 1800);
+      const r = bexec(id, buildIn(dest, line('build', after)), 1800);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build again ${dest}\n` + r.out);
       if (r.code === 0) { args.build = line('build', after); args.check = line('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
     }
   }
-  const lines = output.replace(/\u001b\[[0-9;]*m/g, '').replace(/[`<>|]/g, ' ').split('\n').map(l => l.trim()).filter(Boolean);
   // failfirst may be a stage that this run keeps, so what it found out about the base commit stays.
-  state.build_failed = { command: was, repaired: false, base: (state.build_failed || {}).base, error: (lines.find(l => /error|cannot|not found/i.test(l)) || lines.pop() || '').slice(0, 300) }; save();
+  state.build_failed = { command: was, repaired: false, base: (state.build_failed || {}).base, error: toolError(output).replace(/[`<>|]/g, ' ') }; save();
   if (args.level !== 'self-contained') return false;
   delete args.check;
   log('env', 'the build failed, see evidence/env-setup.log; code-level tests go on without it');
@@ -891,6 +893,9 @@ function onceOnly(grades, results) {
 }
 // A real bug that fails the same way on the base commit is not this change's bug.
 function markBase(grades, results) {
+  // A test of something that the pull request itself promises is expected to fail on the base commit. The same failure on both
+  // sides then means "still not there": no regression, and no old bug either, so the owner decides.
+  const plan = readPlan(), promised = id => { const sc = (Array.isArray(plan.scenarios) ? plan.scenarios : []).find(x => x && x.id === id), q = sc && sc.requirement && (Array.isArray(plan.requirements) ? plan.requirements : []).find(x => x && x.id === sc.requirement); return !!q && /pull request|\bPR\b|\bpr\.json\b|\/pull\/\d+/i.test(String(q.source || '')); };
   for (const g of grades.filter(x => x.class === 'product defect')) {
     // Already on base only when every size that fails on the head fails on base with the same full message
     // (assertion, locator and received values), so a missing feature and a broken feature never look alike.
@@ -898,7 +903,8 @@ function markBase(grades, results) {
     const be = state.failfirst_error || {};
     const same = heads.length > 0 && heads.every(r => r.error && be[`${g.id}:${r.project}`] && be[`${g.id}:${r.project}`] === failureText(r.error));
     const base = same ? be[`${g.id}:${heads[0].project}`] : null;
-    if (same) { g.class = 'pre-existing defect'; const parent = (state.stack || []).slice(-1)[0]; g.base = `the same test fails on ${parent ? `the parent PR #${parent.pr} at` : 'the base commit'} ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; if (parent) g.inherited_from = parent.pr; }
+    if (same && promised(g.id)) { g.class = 'needs confirmation'; g.cause = 'the same test fails on the base commit with the same message, and the pull request text asks for this behavior, so it may be unfinished'; }
+    else if (same) { g.class = 'pre-existing defect'; const parent = (state.stack || []).slice(-1)[0]; g.base = `the same test fails on ${parent ? `the parent PR #${parent.pr} at` : 'the base commit'} ${state.base.slice(0, 7)} with the same message: ${base.slice(0, 200)}`; if (parent) g.inherited_from = parent.pr; }
   }
 }
 
@@ -936,7 +942,7 @@ const stages = {
       try { sh('git', ['-C', DIR, 'fetch', '-q', 'origin', `${pr.baseRefName}:refs/remotes/origin/${pr.baseRefName}`]); } catch {}
       base = git('merge-base', 'HEAD', `origin/${pr.baseRefName}`);
     }
-    const diff = sh('git', ['-C', DIR, 'diff', base, 'HEAD']);
+    const diff = sh('git', ['-C', DIR, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
     const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8', env: shEnv('git') }).stdout || '').split(' ')[0];
     const route = qeRoute(pr.files.map(f => f.path));
     goOn({ title: pr.title, text: hash(String(pr.body || '')), as_of: AS_HASH, leads: LEADS ? hash(LEADS) : '', url: pr.url, base, trunk, stack, patch_id: patchId, route: { route: route.route, label: route.label, reason: route.reason, playbook: route.playbook } });
@@ -1474,13 +1480,14 @@ For each failed scenario id, decide one class: "product defect" (the change is w
 A runner result marked UNSTABLE, or failed and not confirmed by its second run, is "needs confirmation". Each result with project "runner" says so in its error text.
 Give every product defect a severity, by what the user loses. Critical: a main workflow cannot be finished and has no workaround, data is lost or corrupted, a security hole opens, or money is wrong. High: the feature runs and gives a wrong result, or a main workflow needs a workaround. High needs both a trigger in ordinary use and an effect on the user that the evidence shows. With a rare trigger, or an effect that you only infer, it is Medium at most, also after the step up below and with security, data loss and money as the only exceptions, and the caveat about the unproven effect stays in "actual". Medium: a secondary flow breaks, or a main flow breaks only in an edge condition. Low: nothing is blocked and the result is right, but it looks or reads wrong. Go up one level when the fault is silent, when it reaches every user on the default path, or when there is no way back. A defect that maps to no user workflow stays at medium or below, except security, data loss and money. Read the scenario's start_state in plan.json: when it is not "normal", say in steps whether and how a user reaches that state; when you cannot show that, the severity is medium at most, with the same exceptions.
 A test can force a state that the product never reaches. When the failure depends on a mocked reply, a mocked time or an order of events, find what produces that exact reply, time or order in real use: a line of code that sends it, the documented behavior of the real service, or a run in the evidence. Name it in "trigger". Keep two questions apart. First, does the code do the wrong thing once this input or state is there? Only this decides the class. Second, how often is it there? That decides the severity, and "trigger" says what you know about it. So an input that the interface, its schema, its help text or its own message names as valid, or that a person, a model or another service can send, makes a product defect as soon as the code handles it wrongly against a source. That nobody has yet seen it sent is written in "trigger", and lowers the severity by one level at most. In "unproved" name only a link of the first question that you assumed: how a mocked browser, library or service really behaves, an order of events inside the product that no code path leads to, or what the other side does with the wrong value when this code relies on it. Then the class is "needs confirmation", and "actual" says what is still to be shown. Write "" when you assumed nothing. A mocked test proves nothing about the thing that it mocks. ${ORDINARY}
+Say who caused it. For each product defect and each needs confirmation, find out what the code of the base commit does with the same input: read it${UNTRUSTED ? ' from the removed and unchanged lines of the diff' : ` with git show ${String(state.base).slice(0, 12)}:<file>`}, and read what the reviewer noted in ${RUN}/critique.json. The same tests on the base commit gave ${JSON.stringify(state.failfirst || {})}. "caused_by" is {"file","line","on_base":"right|wrong|new","why"}. on_base is "wrong" when the base commit has the same fault, also when this change moved or rewrote the line; "right" when it handles the input; "new" when the feature does not exist there. file and line name one line that ${RUN}/diff.patch adds or changes and that produces the fault, with its number after the change. When the wrong value comes from older code that only new code uses in a wrong way, name the new line that uses it. When no changed line produces the fault, leave file and line empty and say so in why: never name a changed line only because it is near.
 Count causes. When one change to the code would fix two or more failed scenarios, they are one defect: keep the one the user feels most as the product defect, and give each of the others "same_as": "<id of that defect>" with the same class. Failures that come from one changed place are linked this way too, also when their symptoms differ.
-Write ${RUN}/grades.json: [{"id","class","severity":"Critical|High|Medium|Low","title","workflow","diff_misses","trigger","unproved","steps":[...],"expected","actual","source","file","line","fix","same_as"}]. same_as is "" for a defect with its own cause. workflow names the user's workflow that breaks. diff_misses says in one sentence why a person reading only the diff would not see the defect. file and line point at the code that causes a product defect. Write nothing else.`;
+Write ${RUN}/grades.json: [{"id","class","severity":"Critical|High|Medium|Low","title","workflow","diff_misses","trigger","unproved","steps":[...],"expected","actual","source","file","line","caused_by","fix","same_as"}]. same_as is "" for a defect with its own cause. workflow names the user's workflow that breaks. diff_misses says in one sentence why a person reading only the diff would not see the defect. file and line point at the code that causes a product defect. Write nothing else.`;
     const r = claude(prompt, 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*)', 1_800_000);
     fs.writeFileSync(path.join(RUN, 'grade-agent.json'), r.stdout || r.stderr || '');
     const all = written();
     if (!Array.isArray(all)) throw new Error('the grade agent wrote no list of grades');
-    const grades = cleanGrades(all);
+    const grades = cleanGrades(all).map(g => ({ ...g, cause: '' }));
     // The grader says itself which link it assumed. An assumed link is a question for the owner, not a bug.
     for (const g of grades) {
       const gap = g.unproved.trim();
@@ -1488,6 +1495,8 @@ Write ${RUN}/grades.json: [{"id","class","severity":"Critical|High|Medium|Low","
     }
     onceOnly(grades, results);
     markBase(grades, results);
+    const moved = settleCause(grades, { RUN, state });
+    if (moved.length) log('grade', `no evidence that this change caused ${moved.map(g => `${g.id} (now ${g.class})`).join(', ')}`);
     // same_as stays as the grader wrote it. A class can still change in confirm, so the report settles the links.
     fs.writeFileSync(path.join(RUN, 'grades.json'), JSON.stringify(grades, null, 2));
     log('grade', `${grades.length} graded, ${grades.filter(x => x.class === 'pre-existing defect').length} already on the base branch`);
@@ -1533,21 +1542,27 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
     const plan = readPlan();
     const specs = plan.run_command ? [] : QE_SPECS();
-    // The head did not build. The same command on the base commit tells whether this change broke it.
-    const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null;
-    const build = broke ? `{ ( ${args.build} ) >/dev/null 2>&1 && echo base-build=ok || echo base-build=failed; }` : args.build || 'true';
-    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && (${build}) 2>&1 | tail -15 && ${plan.run_command ? testFiles().map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${args.check || 'true'}`, 1800);
+    // The head did not build. The same command on the base commit tells whether this change broke it. Code tests often need no
+    // build, so with a run_command a base commit that does not build still runs them.
+    const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null, soft = !!(broke || (args.build && plan.run_command));
+    const build = args.build ? (soft ? `if ${buildIn('/home/user/base', args.build)}; then echo base-build=ok; else echo base-build=failed; fi` : buildIn('/home/user/base', args.build)) : 'true';
+    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- base ${state.base.slice(0, 7)}\n` + prep.out);
+    const baseBuild = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
     if (broke) {
-      const onBase = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
+      const onBase = baseBuild;
       // One failure can be bad luck, so the head builds once more before this change gets the blame. It gets none when a file
       // that only this commit has was kept out of the sandbox.
-      const again = onBase === 'ok' && (state.left_out || []).every(f => left.includes(f)) ? (/^head-build=(ok|failed)$/m.exec(bexec(id, `set -o pipefail; cd /home/user/app && { ( ${args.build} ) >/dev/null 2>&1 && echo head-build=ok || echo head-build=failed; }`, 1800).out) || [])[1] : '';
+      const second = onBase === 'ok' && (state.left_out || []).every(f => left.includes(f)) ? bexec(id, `if ${buildIn('/home/user/app', args.build)}; then echo head-build=ok; else echo head-build=failed; fi`, 1800).out : '';
+      const again = (/^head-build=(ok|failed)$/m.exec(second) || [])[1] || '';
+      if (second) fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- build of this commit, second time\n' + second);
+      if (again === 'failed' && !broke.error) broke.error = toolError(second).replace(/[`<>|]/g, ' ');
       broke.base = onBase === 'failed' ? 'fails' : again === 'failed' ? 'builds' : 'unknown';
       log('failfirst', `the build on the base commit: ${onBase || 'not run'}${again ? `, on this commit again: ${again}` : ''}`);
     }
     if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_error = {}; state.failfirst_note = 'the base commit did not build'; return; }
     const onBase = {}, baseError = {}, notes = [];
+    if (baseBuild === 'failed') { notes.push('the base commit did not build, so the tests ran there without a build'); log('failfirst', 'base did not build; the code tests run there without it'); }
     if (plan.run_command) {
       bexec(id, `cd /home/user/base && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
       const tgz = path.join(RUN, 'base-results.tgz'), out = path.join(RUN, 'base-results');
@@ -1566,7 +1581,9 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     }
     for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id] && !runnerRows().some(r => r.id === sc.id)) onBase[sc.id] = ['load error'];
     state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
-    state.failfirst_error = baseError;
+    // /home/user/base starts as a copy of the head, so without a build of its own it can hold build output of the head. The
+    // same failure there then does not show that the base commit has the fault.
+    state.failfirst_error = baseBuild === 'failed' ? {} : baseError;
     state.failfirst_note = notes.join('; ');
     const weak = Object.entries(state.failfirst).filter(([, v]) => v === 'passes on base').map(([k]) => k);
     log('failfirst', `${Object.keys(onBase).length} tests on base; also pass on base: ${weak.join(', ') || 'none'}`);
@@ -1873,6 +1890,8 @@ Write ${dir}/verdicts.json: [{"id","verdict":"shown"|"not a bug"|"open","seen":"
     }
     const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), probed = grades.filter(g => g.probe);
     onceOnly(probed, results); markBase(probed, results);
+    // A program shows that the fault is real, never that this change caused it.
+    settleCause(grades, { RUN, state });
     // same_as stays as the grader wrote it: the report settles the links.
     fs.writeFileSync(gpath, JSON.stringify(grades, null, 2));
     log('prove', `${list.length} probes against the real thing: ${n.shown} shown, ${n['not a bug']} not a bug, ${n.open} still open`);
@@ -1904,7 +1923,7 @@ Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test 
       const out = fs.existsSync(of) ? fs.readFileSync(of, 'utf8') : '';
       const v = (/VERDICT:\s*(product defect|test defect|unsure)/i.exec(out) || [])[1] || (r.status === 2 ? 'no reviewer' : 'unsure');
       g.second_opinion = { reviewer: (/^REVIEWER:\s*(.+)$/m.exec(out) || [])[1] || 'none', verdict: v.toLowerCase() };
-      if (g.second_opinion.verdict !== 'product defect') { g.class = 'needs confirmation'; g.actual = `${g.actual} (second reviewer: ${g.second_opinion.verdict})`; changed++; }
+      if (g.second_opinion.verdict !== 'product defect') { g.class = 'needs confirmation'; g.cause = ''; g.actual = `${g.actual} (second reviewer: ${g.second_opinion.verdict})`; changed++; }
       log('confirm', `${g.id}: ${g.second_opinion.reviewer} says ${g.second_opinion.verdict}`);
     }
     fs.writeFileSync(gpath, JSON.stringify(grades, null, 2));

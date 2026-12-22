@@ -177,7 +177,7 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 | `fullapp_logs` | Sandbox log files whose last 60 lines go into the evidence |
 | `fullapp_with` | `[name=path]`: extra worktrees, shipped to the sandbox and set up by their own `env.yml` |
 
-**A failed build.** At level `self-contained` the code tests go on without the build and without `check`, and the report says that the build failed. `failfirst` then runs the same command on the base commit. The failure counts as a critical bug of this pull request, `BUILD`, only when the base builds, this commit fails a second time, and no file that only this commit has was kept out of the sandbox. In every other case it is no bug, and it makes the result neutral.
+**A failed build.** At level `self-contained` the code tests go on without the build and without `check`, and the report says that the build failed. `failfirst` then runs the same command on the base commit. The failure counts as a critical bug of this pull request, `BUILD`, only when the base builds, this commit fails a second time, the output holds a message of the compiler or the tool, and no file that only this commit has was kept out of the sandbox. In every other case the build counts as not tested, the report gives the reason, and the result is neutral. `evidence/env-setup.log` keeps the lines that name an error and the end of the output. A base commit that does not build still runs the code tests.
 
 **Private packages.** They work for GitHub Packages only, and the token never reaches the sandbox. For each folder in `node_dirs`, the factory installs on this machine and ships the installed packages. The sandbox only rebuilds native parts. For the other folders, `setup` runs in the sandbox, and this machine passes on only the package files that the repo's own lock files name. A Gradle or Maven build has no such list, so this machine passes on package files, read only, from the GitHub Packages repositories that the build files name. When GitHub refuses a package, the report names it. With `QE_UNTRUSTED=1` neither way is open. The key `secrets` appears in drafted runbooks, but nothing reads it.
 
@@ -338,6 +338,8 @@ The check run opens with a count table. Its columns are `Bugs from this PR`, `Al
 7. `Cases for QE`: each case with its steps, expected results, the verdict per step, the second run, whether the check was seen to fail, and the case file.
 8. `Coverage`: a text panel, then a table of every check with its evidence.
 9. `Not counted against the merge`: test defects, environment results and needs-confirmation items. Product defects that `confirm` moved to needs confirmation also land here.
+
+A failure is a bug from this PR only with evidence that the change caused it. Either the same test passes on the base commit and fails here, or the grade names a changed line that produces the fault and no note says that the fault is older. A failure with the same message on the base commit is already on base, unless the pull request text asks for that behavior: then it needs confirmation. So is one on an unchanged line that the reviewer calls older. Every other failure needs confirmation, and the report says why.
 
 Failures with one cause count as one bug, and the report names the others beside it. When `grade` or `confirm` moves one of them to another class, the ones that stay are still counted as one.
 

@@ -51,10 +51,76 @@ export function cleanGrades(list) {
   const text = v => (v === undefined || v === null ? '' : Array.isArray(v) ? v.map(text).filter(Boolean).join('; ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return (Array.isArray(list) ? list : []).filter(g => g && typeof g === 'object' && !Array.isArray(g)).map(g => {
     const out = { ...g }, id = text(g.id).trim(), kind = text(g.class).trim().toLowerCase();
-    for (const k of ['severity', 'workflow', 'diff_misses', 'trigger', 'unproved', 'source', 'file', 'line', 'fix', 'same_as', 'note']) out[k] = text(g[k]);
+    for (const k of ['severity', 'workflow', 'diff_misses', 'trigger', 'unproved', 'source', 'file', 'line', 'fix', 'same_as', 'note', 'cause']) out[k] = text(g[k]);
     for (const k of ['title', 'expected', 'actual']) out[k] = text(g[k]) || 'not given';
     return { ...out, id: scenarioId(id) || id, class: CLASSES.includes(kind) ? kind : 'needs confirmation', steps: (Array.isArray(g.steps) ? g.steps.map(text) : text(g.steps).split('\n').map(t => t.replace(/^\s*(\d+[.)]|-)\s+/, ''))).filter(t => t.trim()) };
   });
+}
+// The first line of a build's output in which a compiler or a tool says what is wrong. The lines of a package manager or a task
+// runner that only say "the command failed" do not count, and neither does a full disk, memory or the network: those
+// say nothing about the change. Empty when the output holds no such line.
+export function toolError(output) {
+  const WRAP = /npm (error|ERR!)(?!.*missing script)|ELIFECYCLE|Lerna|Nx\)|running target|failed tasks|command failed|exit(ed)?( with)?( exit)? (code|status)|^Hint:|make(\[\d+\])?: \*\*\*|execution failed for task|build failed with an exception|^error Command/i;
+  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|\bwarning\b/i;
+  const SAYS = /\berror\b\s*(TS\d+|\[|:)|:\d+\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\]]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script|\.\w{1,5}:\d+:\d+: /i;
+  const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  return (lines.find(l => SAYS.test(l) && !WRAP.test(l) && !OUTSIDE.test(l) && !/\b0 errors?\b/i.test(l)) || '').slice(0, 300);
+}
+
+// The lines that a diff adds, and the lines beside a pure removal, as file -> set of line numbers after the change.
+function changedLines(diff) {
+  const files = new Map(); let at = null, n = 0, gone = false, left = 0, was = 0;
+  for (const l of String(diff || '').split('\n')) {
+    const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(l);
+    if (hunk) { was = +(hunk[1] ?? 1); n = +hunk[2]; left = +(hunk[3] ?? 1); gone = false; continue; }
+    // Inside a hunk a line is content, also when it starts with "+++" or "---".
+    if (was > 0 || left > 0) {
+      if (l[0] === '+') { if (at) at.add(n); n++; left--; gone = false; }
+      else if (l[0] === '-') { gone = true; was--; if (at && !was && !left) at.add(n - 1); }
+      else if (l[0] !== '\\') { if (gone && at) at.add(n - 1).add(n); gone = false; n++; was--; left--; }
+      continue;
+    }
+    const to = /^\+\+\+ (?:b\/)?(.*?)\t?$/.exec(l);
+    if (to) { if (to[1] === '/dev/null') at = null; else files.set(to[1], at = new Set()); }
+  }
+  return files;
+}
+const isChanged = (files, file, line) => {
+  const f = String(file || '').replace(/^\.\//, ''), [, a, b] = /^\s*(\d+)(?:\s*-\s*(\d+))?/.exec(String(line ?? '')) || [];
+  const key = f && (files.has(f) ? f : [...files.keys()].find(k => f.endsWith(`/${k}`)));
+  if (!key || !a) return false;
+  for (let i = +a; i <= Math.min(+(b || a), +a + 50); i++) if (files.get(key).has(i)) return true;
+  return false;
+};
+// The words of a grade or of a reviewer's note that say that the fault is older than this change.
+const OLDER = /(?<!\b(?:not|never|nor|than) (?:the )?)(?:\bnot (?:a regression (?:of|from)|caused by|introduced (?:by|in))|\b(?:did|does) not (?:cause|introduce) (?:it|this)|\bpredates? (?:this|the) (?:PR|pull request|change|diff|commit)|\bpre-?existing\b|\balready (?:so |there |present |broken )?on (?:the )?base|\bbase(?: commit| branch)? (?:does|did|sends|sent|saves|saved|has|had|gives|gave|keeps|kept|returns|returned|shows|showed|behaves|behaved) (?:it )?the same|\bfails (?:the same way )?on (?:the )?base (?:commit )?too|\bthe same on (?:the )?base)/i;
+const saysOlder = t => { t = String(t || '').replace(/\s+/g, ' '); const m = OLDER.exec(t); return m ? t.slice(Math.max(0, t.lastIndexOf('. ', m.index) + 1), m.index + m[0].length + 80).split('. ')[0].trim().slice(0, 240) : ''; };
+
+// "Bug from this PR" needs evidence that the change caused it. Either the test passes on the base commit and fails here, or
+// the grade names a changed line that makes the fault and nobody says that the fault is older. markBase has
+// already moved every bug whose test fails on the base commit with the same message. A bug without the evidence becomes
+// a question, or "already on the base branch" when a reader says it is older and its line did not change.
+export function settleCause(grades, { RUN, state }) {
+  let diff = ''; try { diff = fs.readFileSync(path.join(RUN, 'diff.patch'), 'utf8'); } catch {}
+  const files = changedLines(diff), { weak, suspects } = readCritique(RUN), ff = state.failfirst || {};
+  const bugs = grades.filter(g => g.class === 'product defect' && g.id !== 'BUILD');
+  const by = g => (g.caused_by && typeof g.caused_by === 'object' && !Array.isArray(g.caused_by) ? g.caused_by : {});
+  const named = g => { const c = by(g); return [[c.file, c.line], [g.file, g.line]].find(([f, l]) => isChanged(files, f, l)); };
+  // Grades that share one cause share its line: the grader links them with same_as.
+  const group = g => bugs.filter(x => x === g || x.id === g.same_as || x.same_as === g.id || (g.same_as && x.same_as === g.same_as));
+  const settled = bugs.map(g => {
+    if (ff[g.id] === 'passes on base') return [g, 'product defect', 'the same test passes on the base commit and fails here'];
+    const c = by(g), line = named(g) || group(g).map(named).find(Boolean);
+    const notes = [...weak, ...suspects].filter(x => String(x.id) === g.id).map(x => x.why);
+    const older = [...notes, g.note, g.title, g.actual, g.trigger, g.diff_misses, c.why].map(saysOlder).find(Boolean) || (String(c.on_base || '').trim().toLowerCase() === 'wrong' ? `the base commit handles it the same way${c.why ? `: ${String(c.why).slice(0, 200)}` : ''}` : '');
+    const ran = ff[g.id] ? 'the test fails on the base commit with another message, or cannot run there' : 'the test did not run on the base commit';
+    if (older && !line) return [g, 'pre-existing defect', `by reading, not by a run: this change did not touch the line, and the reviewer wrote "${older}"`];
+    if (older) return [g, 'needs confirmation', `${ran}, and the reviewer wrote "${older}"`];
+    if (!line) return [g, 'needs confirmation', `${ran}, and no line that this pull request changed is named as the cause`];
+    return [g, 'product defect', `changed line \`${line[0]}:${line[1]}\`; ${ran}`];
+  });
+  for (const [g, kind, why] of settled) { g.class = kind; g.cause = why; if (kind === 'pre-existing defect') g.base = why; }
+  return settled.filter(([, kind]) => kind !== 'product defect').map(([g]) => g);
 }
 // critique.json comes from an agent. null, or a part with the wrong shape, counts as empty.
 export function readCritique(RUN) {
@@ -99,9 +165,13 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
   const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
-  // The base commit builds and this one does not, twice: that is a bug of this change, and no test had to find it.
-  const noBuild = state.build_failed && !state.build_failed.repaired ? state.build_failed : null;
-  if (noBuild && noBuild.base === 'builds') graded.push(...cleanGrades([{ id: 'BUILD', class: 'product defect', severity: 'Critical', title: 'The build fails with this change', steps: [`Run \`${noBuild.command.slice(0, 160)}\` on this commit`], expected: 'The build finishes, as it does on the base commit.', actual: noBuild.error || 'It fails. The output is in evidence/env-setup.log.', source: 'the same command on the base commit' }]));
+  settleCause(graded, { RUN, state });
+  // The base commit builds and this one does not, twice, and a compiler or a tool says why: that is a bug of this change, and
+  // no test had to find it. Without that message nobody can tell, so the build counts as not tested.
+  const noBuild = state.build_failed && !state.build_failed.repaired ? state.build_failed : null, said = noBuild ? toolError(noBuild.error) : '';
+  const buildBug = !!said && noBuild.base === 'builds';
+  const buildOpen = !noBuild || buildBug ? '' : noBuild.base === 'fails' ? 'the base commit does not build either' : noBuild.base !== 'builds' ? 'it is not known whether the base commit builds' : 'the base commit builds, but the output here holds no message of a compiler or a tool, so the cause is not known';
+  if (buildBug) graded.push(...cleanGrades([{ id: 'BUILD', class: 'product defect', severity: 'Critical', title: 'The build fails with this change', steps: [`Run \`${noBuild.command.slice(0, 160)}\` on this commit`], expected: 'The build finishes, as it does on the base commit.', actual: said, source: 'the same command on the base commit', cause: 'the same build passes on the base commit and failed twice here' }]));
   const grades = groupCauses(graded);
   const sha7 = state.sha.slice(0, 7);
 
@@ -197,7 +267,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     unproven && `${unproven} not proved, the check cannot fail`,
     appFailed && `${appFailed} failed in the running app`,
     unsightly && `${unsightly} broken on screen`,
-    noBuild && noBuild.base !== 'builds' && `the build failed${noBuild.base === 'fails' ? ', on the base commit too' : ''}`,
+    buildOpen && `the build not tested${noBuild.base === 'fails' ? ', it fails on the base commit too' : ''}`,
   ].filter(Boolean);
   const count = [`${ok}/${total} checks passed`, ...(open && open < total ? [`${open} not tested`] : []), ...unsettled].join(' · '), onBase = `${preExisting.length} bug${preExisting.length > 1 ? 's' : ''} already on the base branch`;
   // "No bugs" needs at least one check that passed and nothing unsettled. A run that proved nothing never reads as a clean one.
@@ -207,7 +277,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     : `${unsettled.length ? 'Not settled' : ok ? 'No bugs found' : 'No check passed'} · ${count}`;
   const L = [];
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s${state.sandbox.start_ok ? ', the app started there' : ''}`);
-  if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${{ builds: 'The base commit builds with the same command.', fails: 'The base commit does not build either.' }[noBuild.base] || 'It is not known whether this change caused it.'}`);
+  if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
@@ -249,6 +319,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       }
       if (d.second_opinion) L.push(`**Second opinion:** ${d.second_opinion.reviewer} says ${d.second_opinion.verdict}`);
       if (d.base) L.push(`**On the base commit:** ${d.base}`);
+      else if (d.cause) L.push(`**Why it is from this PR:** ${d.cause}`);
       L.push('');
   };
   // Critical and high get a full section, and so does a bug with no severity. Medium and low get one line.
@@ -257,7 +328,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     sorted.filter(d => rank(d) < 3).forEach(bug);
     if (!minor.length) return;
     L.push(`**${minor.length} medium or low**`, '');
-    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${d.title}${d.file ? ` · \`${d.file}:${d.line}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${flat(d.probe.seen, 300).replace(/`/g, "'")}\`` : ''}`);
+    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${d.title}${d.file ? ` · \`${d.file}:${d.line}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${flat(d.probe.seen, 300).replace(/`/g, "'")}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
     L.push('');
   };
   // Each requirement and each behavior, from its scenarios. A cell is one line of plain table text.
@@ -289,7 +360,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const per = n => `${minutes ? `${Math.round(minutes / n)} min` : 'time not recorded'} · ${usd === null ? 'model cost not reported' : `model ${(usd / n).toFixed(2)} USD`}`;
   L.push(`**Time and cost:** ${per(1)}, sandbox not priced yet · **Per confirmed bug:** ${defects.length ? per(defects.length) : 'no confirmed bug'}`, '');
   if (defects.length) { L.push('## Bugs this PR adds'); bugs(defects); }
-  if (preExisting.length) { L.push('## Bugs already on the base branch'); L.push('Real bugs in code this PR touches. The same test fails on the base commit, so they do not block this merge.'); L.push(''); bugs(preExisting); }
+  if (preExisting.length) { L.push('## Bugs already on the base branch'); L.push('Real bugs that this PR did not cause, so they do not block this merge. The same test fails on the base commit, unless the bug says that this comes from reading.'); L.push(''); bugs(preExisting); }
   if (markup.some(a => a.issues.length) || appFailed) {
     L.push('## In the running app');
     L.push(`The whole product ran in the sandbox with mocked backends (${Object.entries(state.fullapp || {}).map(([k, v]) => `${k}: ${v.exit === 0 ? 'ran' : 'driver failed'}`).join(', ')}). The driver's own checks are exact; the notes on the screenshots come from a model that reads images and are not graded results.`);
@@ -305,6 +376,8 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       L.push('', embed(`${a.scenario} marked up`, `app-${safe(a.scenario)}-${safe(pic)}`), '');
     }
   }
+  // A note that blames older code never stands beside a bug from this PR. Only a run on the base commit outweighs such a note.
+  crit.weak = crit.weak.map(x => (broken.some(g => g.id === String(x.id)) && saysOlder(x.why) ? { ...x, why: 'The reviewer took this for an older fault. The run on the base commit shows that it is not: the test passes there.' } : x));
   if (crit.ux.length || crit.weak.length) {
     L.push('## Seen in the screenshots and the tests');
     L.push('Notes of the reviewer that opened the evidence. An issue marked broken keeps the run from being clean.', '');
@@ -408,7 +481,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
   if (testDefects.length || confirm.length) {
     L.push('## Not counted against the merge');
-    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
+    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}${g.cause ? ` Not called a bug from this PR: ${g.cause}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
     L.push('');
   }
   L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}.`);
