@@ -222,6 +222,7 @@ const sh = (cmd, a, o = {}) => {
     catch (e) { if (left <= 0 || e.signal || e.status > 128 || late()) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000); }
   }
 };
+// A command from a plan or a runbook goes into the shell as "( command )", with the spaces: "((" would start arithmetic.
 // ---- what this run never prints or saves: hosted access tokens, test account values and the model key.
 const HIDDEN = new Set();
 const hide = v => { if (typeof v === 'string' && v.length >= 4) HIDDEN.add(v); };
@@ -773,7 +774,7 @@ function shipTree(id, dir, dest, cfg, stage) {
   mavenRelay(id, dir, stage);
   const relay = packageRelay(id, dir, dest, stage, nodeDirs), install = cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3';
   let setup;
-  try { setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; (${install}); code=$?; ${relay.after}; exit $code` : `(${install})`}`, 1800); }
+  try { setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; ( ${install} ); code=$?; ${relay.after}; exit $code` : `( ${install} )`}`, 1800); }
   finally { if (relay) relay.stop(); }
   fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- setup ${dest}\n` + setup.out);
   if (setup.code !== 0) {
@@ -781,7 +782,7 @@ function shipTree(id, dir, dest, cfg, stage) {
     throw new Error(`setup of ${dest} failed, see evidence/env-setup.log`);
   }
   if (cfg.build) {
-    const b = bexec(id, `set -o pipefail; cd ${dest} && (${cfg.build}) 2>&1 | tail -15`, 1800);
+    const b = bexec(id, `set -o pipefail; cd ${dest} && ( ${cfg.build} ) 2>&1 | tail -15`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build ${dest}\n` + b.out);
     if (b.code !== 0) throw Object.assign(new Error(`build of ${dest} failed, see evidence/env-setup.log`), { build: b.out });
   }
@@ -819,7 +820,7 @@ function buildAgain(id, dest, output) {
     const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(build|check):/.test(l)).join('\n');
     if (rest(after) !== rest(before) || !line('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
     else if (line('build', after) !== was) {
-      const r = bexec(id, `set -o pipefail; cd ${dest} && (${line('build', after)}) 2>&1 | tail -15`, 1800);
+      const r = bexec(id, `set -o pipefail; cd ${dest} && ( ${line('build', after)} ) 2>&1 | tail -15`, 1800);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build again ${dest}\n` + r.out);
       if (r.code === 0) { args.build = line('build', after); args.check = line('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
     }
@@ -1169,7 +1170,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     const startApp = () => {
       stopApp();
       const ended = `/tmp/qe-app.ended.${++starts}`;
-      app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && (${args.start}) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
+      app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && ( ${args.start} ) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
       const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${q(upUrl(port))}); ${UP} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
       if (r.code === 0) return;
       const last = +((/last=(\d+)/.exec(r.out) || [])[1] || 0), over = /ended=\d+/.test(r.out);
@@ -1407,7 +1408,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         const files = testFiles();
         for (const f of files) { bexec(id, `mkdir -p "/home/user/app/${path.dirname(f)}"`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
         log('run', `running ${files.length} test files: ${plan.run_command.slice(0, 120)}`);
-        const x = bexec(id, `cd /home/user/app && rm -rf test-results && mkdir -p test-results && (${plan.run_command}) > test-results/run.log 2>&1; echo exit=$?; grep -rl --include='*.xml' '<testcase' test-results >/dev/null 2>&1 || echo no-results; tail -40 test-results/run.log`, 1800);
+        const x = bexec(id, `cd /home/user/app && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; echo exit=$?; grep -rl --include='*.xml' '<testcase' test-results >/dev/null 2>&1 || echo no-results; tail -40 test-results/run.log`, 1800);
         fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), x.out);
         log('run', (x.out.match(/exit=\d+/) || ['exit ?'])[0]);
         return x;
@@ -1428,7 +1429,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       bexec(id, 'cd /home/user/app && rm -rf test-results-again /tmp/qe-first');
       if (!/exit=0\b/.test(r.out)) {
         bexec(id, 'cd /home/user/app && mv test-results /tmp/qe-first && mkdir -p test-results');
-        const again = bexec(id, `cd /home/user/app && (${plan.run_command}) > test-results/run.log 2>&1; echo exit=$?`, 1800);
+        const again = bexec(id, `cd /home/user/app && ( ${plan.run_command} ) > test-results/run.log 2>&1; echo exit=$?`, 1800);
         bexec(id, 'cd /home/user/app && mv test-results test-results-again; mv /tmp/qe-first test-results');
         log('run', `second run ${(again.out.match(/exit=\d+/) || ['exit ?'])[0]}`);
       }
@@ -1533,21 +1534,21 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const specs = plan.run_command ? [] : QE_SPECS();
     // The head did not build. The same command on the base commit tells whether this change broke it.
     const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null;
-    const build = broke ? `{ (${args.build}) >/dev/null 2>&1 && echo base-build=ok || echo base-build=failed; }` : args.build || 'true';
+    const build = broke ? `{ ( ${args.build} ) >/dev/null 2>&1 && echo base-build=ok || echo base-build=failed; }` : args.build || 'true';
     const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && (${build}) 2>&1 | tail -15 && ${plan.run_command ? testFiles().map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${args.check || 'true'}`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- base ${state.base.slice(0, 7)}\n` + prep.out);
     if (broke) {
       const onBase = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
       // One failure can be bad luck, so the head builds once more before this change gets the blame. It gets none when a file
       // that only this commit has was kept out of the sandbox.
-      const again = onBase === 'ok' && (state.left_out || []).every(f => left.includes(f)) ? (/^head-build=(ok|failed)$/m.exec(bexec(id, `set -o pipefail; cd /home/user/app && { (${args.build}) >/dev/null 2>&1 && echo head-build=ok || echo head-build=failed; }`, 1800).out) || [])[1] : '';
+      const again = onBase === 'ok' && (state.left_out || []).every(f => left.includes(f)) ? (/^head-build=(ok|failed)$/m.exec(bexec(id, `set -o pipefail; cd /home/user/app && { ( ${args.build} ) >/dev/null 2>&1 && echo head-build=ok || echo head-build=failed; }`, 1800).out) || [])[1] : '';
       broke.base = onBase === 'failed' ? 'fails' : again === 'failed' ? 'builds' : 'unknown';
       log('failfirst', `the build on the base commit: ${onBase || 'not run'}${again ? `, on this commit again: ${again}` : ''}`);
     }
     if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_error = {}; state.failfirst_note = 'the base commit did not build'; return; }
     const onBase = {}, baseError = {}, notes = [];
     if (plan.run_command) {
-      bexec(id, `cd /home/user/base && rm -rf test-results && mkdir -p test-results && (${plan.run_command}) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
+      bexec(id, `cd /home/user/base && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
       const tgz = path.join(RUN, 'base-results.tgz'), out = path.join(RUN, 'base-results');
       sh('boat', ['scp', `${id}:/home/user/base-results.tgz`, tgz]); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out); untar(tgz, out); dropLinks(out);
       for (const r of parseJUnit(path.join(out, 'test-results'))) { const k = scenarioId(r.title); if (!k || r.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(r.status); if (r.error) baseError[`${k}:${r.project}`] = failureText(r.error); }
@@ -1608,7 +1609,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     };
     const stopServers = () => { if (proc) { try { sh('boat', ['exec', id, '--kill', String(proc.pid)]); } catch {} proc = null; } };
     if (args.fullapp_start) {
-      const out = sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && (${args.fullapp_start}) && exec sleep infinity`]);
+      const out = sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `cd /home/user/app && ( ${args.fullapp_start} ) && exec sleep infinity`]);
       proc = JSON.parse(out); state.fullapp_pid = proc.pid; save();
     }
     try {
