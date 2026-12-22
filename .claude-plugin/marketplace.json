@@ -9,7 +9,7 @@
     {
       "name": "yolo-merge",
       "source": "./plugins/yolo-merge",
-      "description": "YOLO or no YOLO? Decision models read your branch's diff in about a second and return the verdict, risk by area and likely bug types pinned to file and line, with the skill to run on each hotspot. Then it acts as the QE: it tests the change and reports bugs and coverage with proof, and it describes a QE factory that runs the pass in a cloud sandbox. A skill and a /yolo command.",
+      "description": "YOLO or no YOLO? Claude reads your branch's diff and answers fixed reviewer questions with probabilities: the verdict, risk by area, likely bug types pinned to file and line, and the skill to run on each hotspot. Then it acts as the QE: it decides what to test, runs a test plan through AI Runner (a browser test command) or its own browser, on a preview, this computer or a cloud sandbox, and reports bugs and coverage with proof. The panel runs locally with git. The plugin also describes a QE factory that lives in the repository: it builds the product in a cloud sandbox, runs the plan and posts a check run. Say \"set up yolo-merge\" to see what works here and what needs you. A skill and a /yolo command.",
       "category": "development",
       "tags": [
         "code-review",

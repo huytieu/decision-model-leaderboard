@@ -141,6 +141,7 @@ jobs:
           echo "target at ${SHA:0:7}"
 
       - name: Run the factory
+        id: factory
         timeout-minutes: 70
         env:
           REPO: ${{ inputs.repo }}
@@ -149,6 +150,8 @@ jobs:
           QE_UNTRUSTED: '1'
           QE_SKIP: markup,confirm
           QE_VERDICT_DIR: ${{ runner.temp }}/qe-verdict
+          # The factory stops itself here and writes what it has. This stays under the step's 70 minutes, with time to clean up.
+          QE_MINUTES: '62'
           # Optional: the named boat environment, for a boat key that is limited to one. A secret, so logs mask the name.
           BOAT_ENVIRONMENT: ${{ secrets.BOAT_ENVIRONMENT }}
           QE_EVIDENCE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -177,12 +180,18 @@ jobs:
           PR: ${{ inputs.pr }}
           QE_PREVIEW: '1'
           QE_UNTRUSTED: '1'
+          QE_VERDICT_DIR: ${{ runner.temp }}/qe-verdict
+          QE_EVIDENCE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FACTORY: ${{ steps.factory.outcome }}
           BOAT_TOKEN: ${{ secrets.BOAT_TOKEN }}
         run: |
           set -u
           printf '%s' "$BOAT_TOKEN" | boat login --key-stdin --json >/dev/null 2>&1 || echo '::warning::boat sign-in failed, trying the stored sign-in'
           if [ -d "$RUNNER_TEMP/target/.git" ]; then
-            node pr-review/qe/run.mjs cleanup --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" || echo '::warning::the factory cleanup stage failed, looking for the sandbox by name'
+            # A run that was killed left no verdict. The report stage writes one from the results on disk, and cleanup follows it.
+            # Never when the factory did not start: it clears the run folder first, and one from the pull request is not believed.
+            stage=cleanup; [ "$FACTORY" = skipped ] || [ -f "$QE_VERDICT_DIR/check-run.json" ] || stage=report
+            node pr-review/qe/run.mjs "$stage" --repo "$REPO" --pr "$PR" --dir "$RUNNER_TEMP/target" || echo '::warning::the factory cleanup stage failed, looking for the sandbox by name'
           fi
           # Second layer: the stage above needs a sandbox id in state.json, which a crash can lose.
           node - <<'JS'

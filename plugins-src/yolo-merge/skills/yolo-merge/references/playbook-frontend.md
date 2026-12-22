@@ -6,7 +6,7 @@ Use it when the route is frontend: the change alters what a user sees or does, a
 
 - Follow the imports of each changed file up to the page or route that renders it. Test that page, not the component alone, when the page is reachable.
 - If the repo has Storybook and the changed component has stories, run those stories first, then add stories for the states below.
-- If neither the page nor a story can run on this machine, build a throwaway harness page that mounts the real components with the providers the repo's own tests use (theme, i18n, router, query client). Never copy the component.
+- If neither the page nor a story can run on this machine, build a throwaway harness page that mounts the real components with the providers the repo's own tests use (theme, i18n, router, query client). Never copy the component. A harness page proves the component, so its results read "with mocks".
 
 ## 2. List every rendered value
 

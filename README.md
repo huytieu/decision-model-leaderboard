@@ -27,20 +27,27 @@ Listed in the Claude plugin directory: [yolo-merge](https://claude.ai/customize/
 
 ![Replay results](assets/yolo-results.gif)
 
-The `/yolo` command (Claude Code) and the Decision Land plugin (Codex) run decision models on your branch's diff in about a second and print YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot.
+yolo-merge prints YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot. It comes in two versions, and the demo and replay results above are from the decision-model version.
+
+- **`yolo-merge` plugin** (Claude Code): your coding agent reads the diff and answers the reviewer questions itself. The check sends nothing to another service. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
+- **Command line, and the Decision Land plugin** (Codex): decision models answer on your branch's diff in about a second. The diff goes to OpenRouter under your own key.
 
 ```bash
-/plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code
+/plugin marketplace add huytieu/decision-model-leaderboard     # Claude Code: yolo-merge plugin
 /plugin install yolo-merge@decision-model-leaderboard
 /yolo
 
-codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex
+codex plugin marketplace add huytieu/decision-model-leaderboard  # Codex: decision models
 codex plugin add decision-land@decision-land
 
-OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal
+OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal: decision models
 ```
 
+The plugin needs no setup. To see what works and what needs you, run `/yolo setup`; the [setup guide](docs/yolo-merge-setup.md) covers install, updates and removal. After an install in an open session, type `/reload-plugins` first.
+
 If a verdict saved you a review, a star on this repo helps other people find it.
+
+Sample panel from the decision-model version, with its cost line:
 
 ```text
 ╭─ yolo-merge · decision.land  api#214
@@ -53,7 +60,7 @@ If a verdict saved you a review, a star on this repo helps other people find it.
 ╰─ 0.8 s · 23 hunks · $0.00020 · google/gemini-decision-1
 ```
 
-Your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
+With the decision-model version, your diff goes from your machine to OpenRouter with your own key. Details: [decision.land/pr](https://decision.land/pr/) · [privacy](https://decision.land/privacy/)
 
 [![decision-model-leaderboard MCP server](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard/badges/score.svg)](https://glama.ai/mcp/servers/huytieu/decision-model-leaderboard)
 

@@ -4,9 +4,9 @@ const http = require('http');
 const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
-const { loadRepoConfig } = require('./lib/rules.js');
+const { loadRepoConfig, resolveRules, CONFIG_NAMES } = require('./lib/rules.js');
 const { parseLearned, applyLearned, LEARNED_FILE } = require('./lib/learned.js');
-const { postConversation } = require('./lib/comment.js');
+const { postConversation, PARTLY } = require('./lib/comment.js');
 const { qeDispatch } = require('./lib/qe-dispatch.js');
 
 const CHECK_NAME = 'yolo-merge';
@@ -15,6 +15,18 @@ const PR_ACTIONS = new Set(['opened', 'synchronize', 'reopened', 'ready_for_revi
 const QE_COMMENT = /^\s*\/yolo\s+qe(?![\w-])/i;
 const isQe = body => QE_COMMENT.test(body || '');
 const API = 'https://api.github.com';
+// A review costs money, so a comment starts one only for the pull request's author or someone who works on the repo.
+const WORKS_HERE = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+const mayReview = ({ issue, comment }) => WORKS_HERE.has(comment.author_association) || (issue.user && issue.user.login) === comment.user.login;
+// GitHub can send one delivery again. Its id is kept in memory for some hours, so the second one does nothing.
+const DELIVERY_MS = 6 * 3600e3;
+function seenBefore(seen, id, now) {
+  for (const [k, t] of seen) if (now - t > DELIVERY_MS) seen.delete(k);
+  if (!id) return false;
+  if (seen.has(id)) return true;
+  seen.set(id, now);
+  return false;
+}
 
 function verifySignature(secret, rawBody, header) {
   if (!secret || !header || !String(header).startsWith('sha256=')) return false;
@@ -46,36 +58,107 @@ async function installationToken(env, installationId, fetchImpl = fetch) {
   return (await r.json()).token;
 }
 
+const MAX_FILES = 300;
 async function prFiles(call, repo, number) {
   const files = [];
-  for (let page = 1; page <= 3; page++) {
+  for (let page = 1; page <= MAX_FILES / 100; page++) {
     const rows = await call('GET', `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`);
     files.push(...rows);
     if (rows.length < 100) break;
   }
-  return files.map(f => ({ filename: f.filename, patch: f.patch, additions: f.additions, deletions: f.deletions }));
+  return files.map(f => ({ filename: f.filename, previous_filename: f.previous_filename, patch: f.patch, additions: f.additions, deletions: f.deletions }));
 }
 
-async function reviewAndReport(call, { repo, number, title, body, sha, isPrivate }, { env, fetchImpl }) {
+// Open pull requests at this commit into another base, one per base. The commit endpoint does not list pull requests from forks.
+async function sameCommit(call, repo, sha, base) {
+  const byBase = new Map();
+  for (let page = 1; page <= 10; page++) {
+    const rows = await call('GET', `/repos/${repo}/pulls?state=open&per_page=100&page=${page}`);
+    for (const p of rows) if (p.head.sha === sha && !p.draft && p.base.ref !== base) byBase.set(p.base.ref, p);
+    if (rows.length < 100) break;
+  }
+  return [...byBase.values()];
+}
+
+const code = s => `\`${String(s).replace(/[`\r\n]/g, ' ').slice(0, 200)}\``;
+// What the review did not cover, for the check and the comment. `partly` means a green check would claim too much.
+function coverage(files, { hasRules, readFailed, badConfig, tooBig }) {
+  const names = [LEARNED_FILE, ...CONFIG_NAMES];
+  // A rename lists the old name in previous_filename.
+  const edited = [...new Set(files.flatMap(f => [f.filename, f.previous_filename]).filter(n => names.includes(n)))];
+  // GitHub sends no patch for a very large file. A binary file has no changed lines, so it does not count here.
+  const unread = files.filter(f => !f.patch && f.additions + f.deletions > 0).map(f => f.filename);
+  const full = files.length >= MAX_FILES;
+  const notes = [];
+  if (edited.length) {
+    const used = readFailed || badConfig || tooBig.length ? 'The review did not use the rules from this pull request.'
+      : hasRules ? 'The review used the rules on the base branch.'
+        : `The base branch has no rules yet. ${edited.length > 1 ? 'These files count after they merge.' : 'This file counts after it merges.'}`;
+    notes.push(`This pull request changes ${edited.map(code).join(', ')}. ${used}`);
+  }
+  if (badConfig) notes.push(`${code(badConfig.name)} on the base branch is not valid, so the review ignored it: ${code(badConfig.error)}. Fix that file on the base branch.`);
+  if (readFailed) notes.push('The review could not read all rules on the base branch, so some may not have applied. Comment `/yolo` to run it again.');
+  if (tooBig.length) notes.push(`GitHub sends no text for a file over 1 MB, so the review did not use ${tooBig.map(code).join(', ')} on the base branch. Make that file smaller.`);
+  if (full) notes.push(`The review reads ${MAX_FILES} files at most, and this pull request reached that limit. It did not check any later file, rules files included.`);
+  if (unread.length) notes.push(`GitHub sent no diff for ${unread.length} changed file${unread.length > 1 ? 's' : ''}, so the review did not read ${unread.slice(0, 3).map(code).join(', ')}${unread.length > 3 ? ' and more' : ''}.`);
+  return { notes, partly: !!(readFailed || badConfig || tooBig.length || full || unread.length) };
+}
+
+async function judge(call, { repo, number, title, body, base, isPrivate }, { env, fetchImpl }) {
+  const files = await prFiles(call, repo, number);
+  // Team rules come from the base branch, so a pull request cannot loosen the rules it is judged by. With no base ref
+  // GitHub answers from the default branch. Absent files mean no rules. A failed read also means no rules, never the head's.
+  const at = base ? `?ref=${encodeURIComponent(base)}` : '';
+  let hasRules = false, readFailed = false;
+  const tooBig = [];
+  const getText = async n => {
+    try {
+      const f = await call('GET', `/repos/${repo}/contents/${n}${at}`);
+      // Over 1 MB GitHub answers with a size and no content. An empty file has size 0.
+      if (f && !f.content && f.size > 0) tooBig.push(n);
+      if (!f || !f.content) return null;
+      hasRules = true;
+      return Buffer.from(f.content, f.encoding || 'base64').toString('utf8');
+    } catch (e) {
+      if (/ 404$/.test(e.message)) return null;
+      readFailed = true;
+      console.log(`rules read failed ${repo}#${number} ${n}: ${String(e.message).slice(0, 200)}`);
+      return null;
+    }
+  };
+  let { config, name, error } = await loadRepoConfig(getText);
+  // A pack name that does not exist drops the config too. It must not stop the review.
+  try { resolveRules({ config }); } catch (e) { config = null; error = String(e.message); }
+  if (error) console.log(`config ignored ${repo}#${number}: ${error}`);
+  const learned = parseLearned(await getText(LEARNED_FILE));
+  const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl }), files, learned);
+  const out = render(result, { repo, number });
+  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, badConfig: error ? { name, error } : null });
+  if (partly && out.conclusion === 'success') { out.conclusion = 'neutral'; out.title = PARTLY; }
+  if (notes.length) out.summary = `${notes.join('\n\n')}\n\n${out.summary}`;
+  return { result, out, notes, files, handoff: learned.handoff };
+}
+
+const STRICT = { success: 0, neutral: 1, failure: 2 };
+async function reviewAndReport(call, pr, deps) {
+  const { repo, number, sha, base, isPrivate } = pr;
   const check = await call('POST', `/repos/${repo}/check-runs`, { name: CHECK_NAME, head_sha: sha, status: 'in_progress', started_at: new Date().toISOString(), output: { title: 'Reviewing', summary: 'A decision model is reading the diff.' } });
   try {
-    const files = await prFiles(call, repo, number);
-    // Team rules: .decision-land.yaml at the PR head, read through the contents API. Absent file means no packs.
-    const { config, error } = await loadRepoConfig(async n => {
-      const f = await call('GET', `/repos/${repo}/contents/${n}?ref=${sha}`);
-      return f && f.content ? Buffer.from(f.content, f.encoding || 'base64').toString('utf8') : null;
-    });
-    if (error) console.log(`config ignored ${repo}#${number}: ${error}`);
-    const getText = async n => { const f = await call('GET', `/repos/${repo}/contents/${n}?ref=${sha}`); return f && f.content ? Buffer.from(f.content, f.encoding || 'base64').toString('utf8') : null; };
-    const learned = parseLearned(await getText(LEARNED_FILE).catch(() => null));
-    const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl }), files, learned);
-    const out = render(result, { repo, number });
-    const annotations = out.annotations;
-    await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: out.conclusion, completed_at: new Date().toISOString(), output: { title: out.title, summary: out.summary, annotations: annotations.slice(0, 50) } });
+    const [{ result, out, notes, files, handoff }, others] = await Promise.all([judge(call, pr, deps), sameCommit(call, repo, sha, base)]);
+    // GitHub shows one check per commit, on every pull request at that commit, so the check carries the strictest verdict.
+    let shown = out;
+    for (const p of others) {
+      const other = (await judge(call, { repo, number: p.number, title: p.title, body: p.body, base: p.base.ref, isPrivate }, deps)).out;
+      if (STRICT[other.conclusion] <= STRICT[shown.conclusion]) continue;
+      const why = `Pull request #${p.number} has the same commit and a stricter verdict. GitHub shows one check per commit, so the check shows that verdict. When #${p.number} closes, comment \`/yolo\` to run it again.`;
+      shown = { ...other, summary: `${why}\n\n${other.summary}` };
+      notes.push(why);
+    }
+    await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: shown.conclusion, completed_at: new Date().toISOString(), output: { title: shown.title, summary: shown.summary, annotations: shown.annotations.slice(0, 50) } });
     // Conversation output is best effort: installs without pull_requests: write still get the check.
-    const convo = await postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff: learned.handoff })
+    const convo = await postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes, partly: out.title === PARTLY })
       .catch(e => ({ error: String(e.message).slice(0, 120) }));
-    return { repo, number, conclusion: out.conclusion, convo };
+    return { repo, number, conclusion: shown.conclusion, convo };
   } catch (e) {
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The decision model call failed. Push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
     throw e;
@@ -86,16 +169,19 @@ const FOOTER_LINK = '[decision.land / pr-review](https://decision.land/pr/)';
 async function handleEvent(event, payload, { env = process.env, fetchImpl = fetch, log = console.log, clock = Date.now, qeState } = {}) {
   const jobs = [];
   const inst = payload.installation && payload.installation.id;
-  if (event === 'pull_request' && PR_ACTIONS.has(payload.action) && !payload.pull_request.draft) {
+  // A new base branch brings its own rules, so the old verdict no longer holds. Other edits (title, text) change nothing here.
+  const rebased = payload.action === 'edited' && payload.changes && payload.changes.base;
+  if (event === 'pull_request' && (PR_ACTIONS.has(payload.action) || rebased) && !payload.pull_request.draft) {
     const pr = payload.pull_request;
-    jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private });
+    jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, base: pr.base && pr.base.ref, isPrivate: !!payload.repository.private });
   } else if (event === 'issue_comment' && payload.action === 'created' && payload.issue && payload.issue.pull_request
     && !isQe(payload.comment.body) && /^\s*(\/yolo|@yolo-merge-check)\b/i.test(payload.comment.body || '') && payload.comment.user.type !== 'Bot') {
+    if (!mayReview(payload)) return { skipped: true };
     // On-demand run: "/yolo" (or a mention) as a PR comment reviews the PR's current head.
     const token = await installationToken(env, inst, fetchImpl);
     const call = gh(token, fetchImpl);
     const pr = await call('GET', `/repos/${payload.repository.full_name}/pulls/${payload.issue.number}`);
-    jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: !!payload.repository.private, token });
+    jobs.push({ inst, repo: payload.repository.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, base: pr.base && pr.base.ref, isPrivate: !!payload.repository.private, token });
   } else if (event === 'issue_comment' && payload.action === 'created' && payload.issue && payload.issue.pull_request
     && isQe(payload.comment.body) && payload.comment.user.type !== 'Bot') {
     // "/yolo qe" hands the PR to the QE factory. Off unless QE_ENABLED=1; the module checks the repo list and the author's permission.
@@ -106,7 +192,7 @@ async function handleEvent(event, payload, { env = process.env, fetchImpl = fetc
     const call = gh(token, fetchImpl);
     for (const r of repos) {
       const open = await call('GET', `/repos/${r.full_name}/pulls?state=open&per_page=30`).catch(() => []);
-      for (const pr of open) if (!pr.draft) jobs.push({ inst, repo: r.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, isPrivate: r.private !== false, token });
+      for (const pr of open) if (!pr.draft) jobs.push({ inst, repo: r.full_name, number: pr.number, title: pr.title, body: pr.body, sha: pr.head.sha, base: pr.base && pr.base.ref, isPrivate: r.private !== false, token });
     }
   } else return { skipped: true };
 
@@ -125,6 +211,7 @@ async function handleEvent(event, payload, { env = process.env, fetchImpl = fetc
 }
 
 function createServer(env = process.env, deps = {}) {
+  const seen = new Map(), clock = deps.clock || Date.now;
   return http.createServer((req, res) => {
     if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ ok: true, name: CHECK_NAME })); }
     if (req.method !== 'POST' || !req.url.startsWith('/webhook') && req.url !== '/') { res.writeHead(404); return res.end(); }
@@ -133,9 +220,11 @@ function createServer(env = process.env, deps = {}) {
     req.on('end', () => {
       const raw = Buffer.concat(chunks);
       if (!verifySignature(env.WEBHOOK_SECRET, raw, req.headers['x-hub-signature-256'])) { res.writeHead(401); return res.end('bad signature'); }
-      res.writeHead(202); res.end('accepted');
+      const delivery = req.headers['x-github-delivery'], again = seenBefore(seen, delivery, clock());
+      res.writeHead(202); res.end(again ? 'already handled' : 'accepted');
+      if (again) return;
       let payload; try { payload = JSON.parse(raw.toString('utf8')); } catch { return; }
-      handleEvent(req.headers['x-github-event'], payload, { env, ...deps }).catch(e => console.log('event failed: ' + String(e.message).slice(0, 200)));
+      handleEvent(req.headers['x-github-event'], payload, { env, ...deps }).catch(e => { seen.delete(delivery); console.log('event failed: ' + String(e.message).slice(0, 200)); }); // nothing ran, so a new try may
     });
   });
 }

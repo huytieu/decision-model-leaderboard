@@ -152,7 +152,7 @@ codex plugin add decision-land@decision-land</code></pre>
 <p>A decision model answers typed questions with probabilities and writes no text. The app asks a fixed set of reviewer questions about the PR and about each large hunk, then turns the answers into a GitHub check. It runs on open and on every push.</p>
 
 <h2>Privacy</h2>
-<p>The plugins send your diff from your machine to OpenRouter with your own key; decision.land receives nothing. In the GitHub App, public repos go to SubQ Snap and private repos to a decision model on OpenRouter; the app stores no code. <a href="../privacy/">Privacy</a></p>
+<p>The yolo-merge plugin works inside your coding agent, and its check sends your code to no other service. Optional screen tests and cloud runs send more, and the privacy page lists what. The command line and the decision-land plugin send your diff from your machine to OpenRouter with your own key. decision.land receives nothing from any of these. In the GitHub App, public repos go to SubQ Snap and private repos to a decision model on OpenRouter; the app stores no code. <a href="../privacy/">Privacy</a></p>
 
 <h2>Price</h2>
 <p>Public repos: free. Private repos: free for early-access teams while the paid plan is set up. Results stay the same on every plan.</p>

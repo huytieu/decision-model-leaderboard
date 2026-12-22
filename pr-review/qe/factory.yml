@@ -10,8 +10,9 @@
 #   does      one line for people
 #   on_fail   stop (default): clean up and exit. continue: log it and go on.
 #   always    true: runs even after a stop (cleanup)
-#   reuse     plan: skipped when an earlier run had the same patch (its plan and tests are reused).
-#             full: skipped only when the patch and the base are both the same (its results are reused).
+#   reuse     plan: skipped when a finished run of another commit had the same patch. Its plan and tests are reused.
+#             full: runs again on every commit. A result never comes from another commit.
+#             The same commit after a stop is another matter: the stages that finished are kept, whatever this key says.
 #   track     stable (default) or experimental. Experimental stages run only when the factory track is experimental.
 #
 # A repo factory may set: extends, track, skip, writes (only fewer, never more), and stage entries
@@ -75,6 +76,10 @@ stages:
     reuse: full
   - id: grade
     does: sort every failure into product defect, test defect, environment or needs confirmation
+    reuse: full
+  - id: prove
+    does: settle doubtful findings with small programs against the real browser, library or database
+    on_fail: continue
     reuse: full
   - id: confirm
     does: a model from another family checks each product defect blind

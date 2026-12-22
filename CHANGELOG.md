@@ -1,5 +1,40 @@
 # Changelog
 
+## yolo-merge plugin 0.8.0 (2026-12-22)
+
+- Setup: say "set up yolo-merge" or run `/yolo setup`. Its core checks only read. A push check, a GitHub check, the QE factory and cloud coding agents stay off until you pick them.
+- Push check (opt-in, Claude Code): asks you before an agent pushes a change that has no passing verdict.
+- The panel adds a proof level per hotspot (`read`, `ran`, `predicted`), the steps to reach YOLO, who checked it, and a "could not check" form. Each panel is saved under `.yolo-merge/runs/`.
+- `/yolo` also takes `setup`, `again`, `show`, `skip`, `fix`, `start over`, `qe`, `preview`, `here`, `cloud`, `tunnel` or a question.
+- New skill references for what follows a panel, for what yolo-merge sends and costs, and for cloud coding agents. New guide: `docs/yolo-merge-setup.md`.
+- The README and the marketplace entry no longer say that the plugin runs decision models. The command line and the Decision Land plugin still do.
+- Screen cases run on a proved preview of the pull request, on this computer, in a cloud rebuild or through a tunnel.
+- AI Runner, a command that drives a browser from a plain-language case, is the engine for screen cases once you add it. Without it the agent's own browser drives them, and the panel says so.
+- Bug cards carry a severity. Coverage lists each behavior by name. The QE panel shows time and cost per confirmed bug.
+- A fresh agent checks the change and grades the results by default.
+- Each case names what it was asked to prove. Check commands leave a record that the agent did not write.
+- A QE run writes a local `report.html` with each case, its state and its pictures. On a clean YOLO verdict it reports the tests in one line.
+- The push check says when a QE pass has not finished, and names a push or a pull request.
+- The QE factory reports a code test as a bug only when it failed twice.
+- A QE factory run that stopped goes on with the same command on the same commit, and keeps its finished stages. After a usage limit, screen cases that have a verdict are kept too.
+- The QE factory stops in time to report when `QE_MINUTES` is set.
+- The QE factory settles doubtful findings with small programs against the real browser, library or server.
+- The QE factory calls wrong handling of a valid input a bug, and lowers the severity when the input is rare.
+- Gradle and Maven builds get their private GitHub Packages in the sandbox without the token. The report names a package that GitHub refuses.
+- The check tests the pull request's own claims, new rules on inputs they must leave alone, and older users of shared code.
+- A failed build no longer ends a `self-contained` factory run. It counts as a bug only when the base commit builds and this commit fails twice.
+- The QE factory repairs a drafted setup, build or start command once.
+- `--check_result` gives the QE factory the panel of the check, so its plan tests those points.
+- `--as-of` tests an earlier commit with the pull request text of that time.
+- The QE factory's title says "Not settled" when a point is open. Its report lists what a reviewer saw in the screenshots and the tests.
+- A file that looks like a secret stays out of a factory upload, and the run names it.
+- Repo rules count from the base branch. The GitHub check reads them from the base once its server is updated.
+- GitHub check, once its server is updated: only the pull request's author, or an owner, member or collaborator of the repo, can start a review with `/yolo`.
+- GitHub check, once its server is updated: a green check turns neutral, "Partly checked", when a rules file or a part of the change could not be read. A rules file over 1 MB counts as not read.
+- GitHub check, once its server is updated: when a path rule raises the verdict, the check and the comment name the rule and show no percentage beside the verdict.
+- GitHub check, once its server is updated: a delivery that GitHub sends twice starts one review.
+- The privacy page and the guides name everything the GitHub check sends.
+
 ## 0.4.4 (2026-12-16)
 
 - Gemini Decision 2 (`google/gemini-decision-2`, released 2026-12-15) is the default OpenRouter model for `ask`, `compare`, `decide()` and the MCP `gemini` alias. `gemini-1` keeps Gemini Decision 1.

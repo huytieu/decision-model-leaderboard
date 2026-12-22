@@ -15,6 +15,8 @@ const pct = p => Math.round(p * 100) + '%';
 const BUG_LABEL = s => s.replace(/_/g, ' ');
 const ruleName = v => `${v.title}${v.status === 'experimental' ? ' (experimental)' : ''}`;
 
+// A path rule of the repo raised the verdict (see learned.js).
+const repoRule = verdict => `repo rule ${verdict.raised_by}`;
 // Why the verdict: top risky areas, top hotspots, missing tests. Shared by the check title, the summary and the terminal panel.
 function reasons(result) {
   const { verdict, areas = [], hotspots = [], tests_needed = 0, violations = [] } = result;
@@ -27,11 +29,11 @@ function reasons(result) {
   for (const v of violations.slice(0, 3)) why.push(`breaks ${ruleName(v)} (${v.pack}): ${v.file}:${v.start} (${pct(v.p)})`);
   if (tests_needed >= 0.6) why.push(`tests likely needed (${pct(tests_needed)})`);
   // Check title: every risky area with its score, then the hotspot count and missing tests.
-  const parts = risky.map(a => `${a.area} ${pct(a.p)}`);
+  const parts = [...(verdict.raised_by ? [repoRule(verdict)] : []), ...risky.map(a => `${a.area} ${pct(a.p)}`)];
   if (spots.length) parts.push(`${hotspots.length} hotspot${hotspots.length > 1 ? 's' : ''}`);
   if (violations.length) parts.push(`${violations.length} rule violation${violations.length > 1 ? 's' : ''}`);
   if (tests_needed >= 0.6) parts.push('no tests');
-  const short = no ? parts.join(', ') : (verdict.label === 'light_review' && risky[0] && risky[0].file ? `skim ${risky[0].file}` : '');
+  const short = no ? parts.join(', ') : verdict.raised_by ? repoRule(verdict) : (verdict.label === 'light_review' && risky[0] && risky[0].file ? `skim ${risky[0].file}` : '');
   return { no, why, short };
 }
 
@@ -41,6 +43,7 @@ function render(result, { repo, number } = {}) {
   const c = conclusionFor(verdict.label);
   const R = reasons(result);
   const L = [];
+  if (verdict.raised_by) L.push(`The repo rule \`${verdict.raised_by}\` raised this verdict. The table shows what the model answered.`, '');
   if (R.why.length) {
     L.push(R.no ? '### Why NO YOLO' : '### Worth a look');
     for (const w of R.why) L.push(`- ${w}`);
@@ -93,7 +96,7 @@ function render(result, { repo, number } = {}) {
   const vio = violations.slice(0, 10);
   if (spot.length) { L.push('```'); for (const h of spot) L.push(`skill: ${h.skill}  files: ${h.file}:L${h.start}-L${h.end}`); L.push('```'); }
   const payload = {
-    verdict: verdict.label, p: +verdict.p.toFixed(3),
+    verdict: verdict.label, p: +verdict.p.toFixed(3), ...(verdict.raised_by ? { raised_by: verdict.raised_by } : {}),
     areas: risky.map(a => ({ area: a.area, p: a.p, file: a.file })),
     hotspots: spot.map(h => ({ file: h.file, lines: h.lines, bug_type: h.bug_type, p: h.p, skill: h.skill })),
     tests_needed: +tests_needed.toFixed(3),

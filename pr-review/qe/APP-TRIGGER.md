@@ -24,7 +24,7 @@ Status: approved 2026-12-21 and built, flag off. Setup steps are in `pr-review/R
 **Recommendation: Actions.** The VM starts clean and dies after the run. Railway keeps only a token that can dispatch one workflow.
 - The server calls `POST /repos/{this-repo}/actions/workflows/qe.yml/dispatches` with inputs `repo`, `pr`, `sha`, `check_run_id`. The first step validates every input by pattern and against `QE_ALLOWED_REPOS`. Inputs reach steps through `env:`, never inline in `run:`.
 - Two jobs. The **factory** job holds no app key. It clones the PR head into `$RUNNER_TEMP/target`, checks out the exact sha, and runs `node pr-review/qe/run.mjs all --dir` on it with `QE_PREVIEW=1`. It then scrubs secret values and uploads the evidence artifact. The **report** job runs on a fresh VM from `main`, downloads the artifact, mints the app token and completes the check run. PR code never reaches the app key.
-- Timeouts: 70 minutes on the factory step, 90 on the job, so cleanup has its own budget.
+- Timeouts: 70 minutes on the factory step, 90 on the job, so cleanup has its own budget. The factory stops itself after 62 minutes (`QE_MINUTES`) and writes a stopped report with every result it has. If it was killed before that, the cleanup step writes the same report from the files on disk.
 
 ## What it needs
 | Secret | Lives in | Used by |

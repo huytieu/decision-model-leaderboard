@@ -5,6 +5,7 @@ const { reasons, conclusionFor } = require('./render.js');
 
 const MARKER = '<!-- yolo-merge:summary -->';
 const HANDOFF_TAG = { claude: '@claude', codex: '@codex' };
+const PARTLY = 'Partly checked · see the notes';
 const pct = p => Math.round(p * 100) + '%';
 const BUG = s => String(s).replace(/_/g, ' ');
 
@@ -17,10 +18,11 @@ function agentPrompt(result, { repo, number }) {
   return `yolo-merge flagged PR #${number} in ${repo}. Investigate these spots, confirm or rule out each one with file:line evidence, fix the confirmed ones, and add a test for each fix:\n${where}${result.tests_needed >= 0.5 ? '\nThe diff likely needs tests for the changed behavior.' : ''}\nReply with what you confirmed, what you ruled out, and the commits you pushed.`;
 }
 
-function summaryComment(result, { repo, number, checkUrl, handoff } = {}) {
+function summaryComment(result, { repo, number, checkUrl, handoff, notes = [], partly } = {}) {
   const c = conclusionFor(result.verdict.label);
   const R = reasons(result);
-  const L = [MARKER, `### ${R.no ? '✗' : '✓'} ${c.title}  ·  ${pct(result.verdict.p)}`];
+  const L = [MARKER, partly ? `### ~ ${PARTLY}` : `### ${R.no ? '✗' : '✓'} ${c.title}  ·  ${result.verdict.raised_by ? `repo rule \`${result.verdict.raised_by}\`` : pct(result.verdict.p)}`];
+  for (const n of notes) L.push('', n);
   if (R.why.length) { L.push(''); for (const w of R.why.slice(0, 6)) L.push(`- ${w}`); }
   if (result.learned && result.learned.length) { L.push('', '**Repo rules applied** (`.yolo-merge.md`)'); for (const a of result.learned.slice(0, 6)) L.push(`- ${a}`); }
   if (R.no) {
@@ -56,14 +58,14 @@ function inlineComments(result, files) {
   return out;
 }
 
-async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff }) {
+async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff, notes, partly }) {
   const no = reasons(result).no;
   const mine = (await call('GET', `/repos/${repo}/issues/${number}/comments?per_page=100`)).filter(c => c.body && c.body.startsWith(MARKER));
   const existing = mine[mine.length - 1];
   // Tag the agent once per PR: a new comment with the tag the first time the PR is NO YOLO. Later pushes edit that comment
   // in place (edits never re-trigger agents), so the agent is not started again on every push.
   const tagged = !!(handoff && HANDOFF_TAG[handoff] && no) && !mine.some(c => c.body.includes(`\n${HANDOFF_TAG[handoff]} `));
-  const body = summaryComment(result, { repo, number, checkUrl, handoff: tagged ? handoff : null });
+  const body = summaryComment(result, { repo, number, checkUrl, handoff: tagged ? handoff : null, notes, partly });
   if (existing && !tagged) await call('PATCH', `/repos/${repo}/issues/comments/${existing.id}`, { body });
   else await call('POST', `/repos/${repo}/issues/${number}/comments`, { body });
   // Inline notes: skip a spot already noted (same file and bug type) on an earlier push.
@@ -77,4 +79,4 @@ async function postConversation(call, { repo, number, sha, result, files, checkU
   return { comment: existing && !tagged ? 'updated' : 'created', inline: comments.length, tagged };
 }
 
-module.exports = { summaryComment, inlineComments, agentPrompt, postConversation, MARKER };
+module.exports = { summaryComment, inlineComments, agentPrompt, postConversation, MARKER, PARTLY };
