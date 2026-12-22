@@ -73,6 +73,9 @@ One command per call, git with no -C. Read files with the file tool.
 Read git diff <merge base>, the new files, and the code around each change.
 Then run: node <skill folder>/scripts/left-out.mjs <merge base>
 It lists numbered places L1, L2 ... Open each one and answer each one.
+Then run: node <skill folder>/scripts/older-users.mjs <merge base>
+It lists older users U1, U2 ... of shared code that the diff edits, and the
+new rules in that code. Follow each user's own values through those rules.
 Questions and scales: <skill folder>/SKILL.md, step 2.
 Answer W1 to W10 there, one line for each thing in the diff that it fits.
 Open the file where the value is used, also when it is outside the diff.
@@ -87,12 +90,14 @@ HOTSPOT <bug type> | <0 to 1> | <file:start-end> | read or predicted | <why>
 W<n> | real, harmless, unknown or none | <file:line> | <the values or items you worked
 through, and what happens to each>
 PLACE L<n> | real or harmless | <what breaks, or why the name is not needed>
+USER U<n> | real, harmless or unknown | <file:line that shows it> | <what this
+user gets now, and what it got before>
 TESTS | <0 to 1> | <the missing test>
 VERDICT | yolo <p> | light <p> | deep <p> | block <p>
 UNREAD | <files, or none>
 ```
 
-Count the `PLACE` lines against the script's list, and check that `W1` to `W10` each have an answer. Every `real` line, and every `unknown` line that would be critical or high, must show in the panel. Open anything with no answer yourself before you print the panel. When the reader read the code that proves a line, its trust line is `read`, never `predicted`. A real place is a hotspot.
+Count the `PLACE` and `USER` lines against the two scripts' lists, and check that `W1` to `W10` each have an answer. Every `real` line, and every `unknown` line that would be critical or high, must show in the panel. Open anything with no answer yourself before you print the panel. When the reader read the code that proves a line, its trust line is `read`, never `predicted`. A real place or user is a hotspot.
 
 ## 7. Who asks
 

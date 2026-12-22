@@ -22,6 +22,7 @@
 - The QE factory calls wrong handling of a valid input a bug, and lowers the severity when the input is rare.
 - Gradle and Maven builds get their private GitHub Packages in the sandbox without the token. The report names a package that GitHub refuses.
 - The check tests the pull request's own claims, new rules on inputs they must leave alone, and older users of shared code.
+- The check lists older users of the shared code that a change edits, with the new rules in that code, and the QE factory plans a test for each. A High bug needs an ordinary trigger and a shown effect.
 - A failed build no longer ends a `self-contained` factory run. It counts as a bug only when the base commit builds and this commit fails twice.
 - The QE factory repairs a drafted setup, build or start command once.
 - `--check_result` gives the QE factory the panel of the check, so its plan tests those points.
