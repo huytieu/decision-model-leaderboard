@@ -21,7 +21,7 @@ A plugin turned on only on the user's machine is not in a cloud session, and nei
 4. Name the plugin version in the commit message. It is `version` in `.claude-plugin/plugin.json`, two folders above this skill. Not there: write "version unknown".
 5. The user commits, or approves the commit. A cloud task clones from the remote, so the commit must be pushed to a branch the task starts from. The user decides about the push.
 
-The copy is fixed. A cloud task never fetches instructions at run time. It holds the skill only, so `/yolo-merge:yolo` does not come with it: the user asks in plain words, or types `/yolo-merge`. To check its age, compare it with the installed skill and offer an update as a diff.
+The copy is fixed. A cloud task never fetches instructions at run time. It holds the skill only, so `/yolo-merge:yolo` does not come with it: the user asks in plain words, or types `/yolo-merge`. The `bug-finder` agent does not come with it either: a general subagent does the review, or this agent when the host has no subagents. To check its age, compare it with the installed skill and offer an update as a diff.
 ## Base branch in the cloud
 A cloud clone can be shallow and hold one branch only. In the cloud task, run checks 1 and 2 from `references/setup.md`. With no merge base, ask before you fetch. With nobody there, fetch only if the task or the committed copy's instructions allow it, else print "could not check".
 
@@ -46,7 +46,7 @@ The user starts one cloud task and asks "can I yolo merge this". That task runs 
 Do not leave a watcher running.
 ## In a cloud task
 - Run the check after the build, and before a push or a pull request.
-- Before the tests, find the test command (`references/setup.md`, check 6). Run the repo's own tests through `scripts/record.mjs`.
+- Start tests only when the task asks for them. Find the test command first (`references/setup.md`, check 6). Then run the repo's own tests through `scripts/record.mjs`.
 - A case that cannot run there reads not tested, with one remedy, such as `reply with the command that runs the tests`.
 - Follow "Nobody there" in `references/after-the-panel.md`.
 - A cloud task and other hosts have no push check, so the panel before the push is the rule. The gate on the server is the `yolo-merge` GitHub check, once a repo owner requires it.

@@ -6,14 +6,14 @@ yolo-merge prints YOLO or NO YOLO for a change and pins likely bugs to file and 
 
 | You want | Use | What it sends out | What it needs |
 |---|---|---|---|
-| A verdict and a test pass inside your coding agent | Plugin `yolo-merge@decision-model-leaderboard` | Nothing beyond what your agent already sends to its own model. Screen cases send page text and pictures to the AI Runner model when you add it. A [cloud or tunnel run](#screen-tests) sends more, after a yes | git |
+| A verdict inside your coding agent, and tests when you ask for them | Plugin `yolo-merge@decision-model-leaderboard` | Nothing beyond what your agent already sends to its own model. Screen cases send page text and pictures to the AI Runner model when you add it. A [cloud or tunnel run](#screen-tests) sends more, after a yes | git |
 | A verdict from decision models, in a terminal or Codex | npm package `yolo-merge`, or the Codex plugin `decision-land@decision-land` | The diff, to OpenRouter under your key | Node 18 or newer, `OPENROUTER_API_KEY` |
 | A check on every pull request | GitHub App `yolo-merge-check` | The diff, title and description, the repo name, the pull request number, the names of the changed files, and the text of custom rules. Public repo: to SubQ. Private repo: to a decision model on OpenRouter | The right to install apps on the repo |
 | An unattended test run in a cloud sandbox | The QE factory, from a clone of this repo | Code, diffs and screenshots | A boat account, `gh`, `claude` and [more](../plugins-src/yolo-merge/skills/yolo-merge/references/qe-factory.md). Costs money |
 
 SubQ and OpenRouter are model providers, and [boat](#install-boat) is the cloud sandbox service. How data is used: [privacy](https://decision.land/privacy/) and [terms](https://decision.land/terms/).
 
-You do not need the factory to run tests. The plugin's QE pass already runs them in your own session, and needs no sandbox or account to do it. The factory is only for unattended runs.
+You do not need the factory to run tests. When you ask for tests, the plugin's QE pass runs them in your own session, and needs no sandbox or account to do it. The factory is only for unattended runs.
 
 This repo also holds a second Claude Code plugin, `decision-models`, which runs the command line version. Both plugins define `/yolo`, so keep one of them.
 
@@ -49,7 +49,7 @@ Clone this repo, then copy the folder `plugins/yolo-merge/skills/yolo-merge/` in
 | Codex | `.agents/skills/yolo-merge/` | Codex documents this folder for the app, the command line and the editor extension. Not tested with yolo-merge |
 | Cursor | `.cursor/skills/yolo-merge/` | Its docs name this folder for automations. Not tested |
 
-Then ask "can I yolo merge this". The agent's own model answers, so no key is needed. Cloud agents: see [cloud-agents.md](../plugins-src/yolo-merge/skills/yolo-merge/references/cloud-agents.md).
+Then ask "can I yolo merge this". The agent's own model answers, so no key is needed. The copy does not hold the plugin's bug finder agent. The skill then asks a general subagent to review, or the agent reviews the change itself. Cloud agents: see [cloud-agents.md](../plugins-src/yolo-merge/skills/yolo-merge/references/cloud-agents.md).
 
 ### Codex, with decision models
 
@@ -72,11 +72,21 @@ OPENROUTER_API_KEY=... npx -y yolo-merge
 
 The verdict needs no setup. To see what works and what needs you, run `/yolo setup`. Where commands do not exist, say "set up yolo-merge". Setup also offers cloud coding agents as an extra.
 
-The skill also tells the agent to run the check on its own before a push or a pull request, and before it says a change is done. That check stays local. Each panel is saved to `.yolo-merge/runs/<commit>/panel.txt`, so you can reopen or share it.
+The skill also tells the agent to run the check on its own before it says a change is done, once per diff. That check stays local. Each panel is saved to `.yolo-merge/runs/<commit>/panel.txt`, so you can reopen or share it.
+
+### Time and cost
+
+On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus. In Claude Code the bug finder runs on Opus, whatever model your session uses. Your own agent account pays for it. Tests start only when you ask, and they add time and model use.
+
+### Known limits
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
 
 ## Screen tests
 
-A screen case is a plain-language test that a person could run by hand. The QE pass can run it in four places. The panel names the place and what drove the browser.
+A screen case is a plain-language test that a person could run by hand. The QE pass starts when you ask for tests, and it can run a case in four places. The panel names the place and what drove the browser.
 
 | Word | When it runs | What it asks you | What it sends |
 |---|---|---|---|

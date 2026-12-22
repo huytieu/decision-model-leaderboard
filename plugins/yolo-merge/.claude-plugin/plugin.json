@@ -12,8 +12,7 @@
     "pull-request",
     "merge",
     "risk",
-    "yolo",
-    "decision-model"
+    "yolo"
   ],
   "homepage": "https://decision.land/pr/",
   "repository": "https://github.com/huytieu/decision-model-leaderboard",

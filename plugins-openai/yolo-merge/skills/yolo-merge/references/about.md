@@ -10,8 +10,8 @@ AI Runner is a command that takes a plain-language case and drives a browser. It
 
 ## What comes back
 
-- The panel: a verdict, risk by area, hotspots with file and line, and how much tests are needed.
-- The QE pass: bugs, each with a card. Then proved behaviors, behaviors proved with mocks, and behaviors not proved.
+- The panel: a verdict, risk by area, hotspots with file and line, whether tests ran, and how much tests are needed.
+- The QE pass, only when you ask for tests: bugs, each with a card. Then proved behaviors, behaviors proved with mocks, and behaviors not proved.
 
 "No bug found" says less than "proved working". Only a passing check with saved evidence proves a behavior.
 
@@ -19,7 +19,7 @@ AI Runner is a command that takes a plain-language case and drives a browser. It
 
 | Part | Runs where | Sends out | Cost |
 |---|---|---|---|
-| Panel and code cases | This session and machine | Nothing beyond what this coding agent already sends to its own model | The session's own model use, and the reviewer's on Opus |
+| Panel and code cases | This session and machine | Nothing beyond what this coding agent already sends to its own model | The session's own model use, and the reviewer's. Measured in Claude Code on real pull requests, with the reviewer on Opus: about 1.30 US dollars a check at API prices, in 2 to 4 minutes. Not measured on other hosts |
 | Screen cases on a preview or this computer | This machine | With AI Runner: page text and pictures to its model, which can differ from this agent's model. With the agent's browser: the same as the panel | That model's use. The panel prints it when the tools report it |
 | Screen cases in the cloud | The app in a boat sandbox, the browser here | Also the source at one commit | Also sandbox time |
 | Screen cases through a tunnel | The app here, AI Runner in a boat sandbox | Page text and pictures to the model, and the AI Runner program to boat. Not the source | Also sandbox time |
@@ -48,13 +48,16 @@ The push check works in Claude Code only.
 
 ## Limits
 
-A probability is a place to look. Read the code before you call something a bug.
+- The numbers in the panel are the agent's own estimates.
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
 
-For measured results, point to the results section of the plugin's README, in the repository that the plugin listing links to. Those results come from a decision model, so they say nothing about the accuracy of the agent in this session. Copy no numbers here.
+The results section of the plugin's README, in the repository that the plugin listing links to, measures the separate command-line version. Those numbers come from a decision model, so they say nothing about the agent in this session.
 
 ## Cost questions
 
-- Answer from the table above. Report only figures that a run recorded.
+- Answer from the table above. For a check, give the measured figure and say that a large change can cost more. For anything else, report only figures that a run recorded.
 - Bring up cost before a paid run and when the user asks.
 - A paid run stopped on a limit: say which limit, what ran, what did not run, and the one next step. Never rerun paid work without a yes.
 - Never switch the key, account or sandbox environment to get past a limit.

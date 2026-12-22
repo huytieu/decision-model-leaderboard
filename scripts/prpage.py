@@ -119,7 +119,7 @@ def page(base):
 <pre><code>/plugin marketplace add huytieu/decision-model-leaderboard
 /plugin install yolo-merge@decision-model-leaderboard
 /yolo</code></pre>
-<p class="small">The directory version has Claude answer the reviewer questions itself, on your machine. For decision-model speed (about half a second, a few hundredths of a cent per PR) run <code>npx -y yolo-merge</code> with your own OpenRouter key.</p>
+<p class="small">The plugin starts a fresh reviewer on Claude Opus, and Claude checks each bug in the code. A check takes 2 to 4 minutes. For decision-model speed (about half a second, a few hundredths of a cent per PR) run <code>npx -y yolo-merge</code> with your own OpenRouter key.</p>
 <p>Codex:</p>
 <pre><code>codex plugin marketplace add huytieu/decision-model-leaderboard
 codex plugin add decision-land@decision-land</code></pre>
@@ -160,5 +160,5 @@ codex plugin add decision-land@decision-land</code></pre>
 <h2>With CodeRabbit or a human reviewer</h2>
 <p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the risky areas named.</p>
 """
-    return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
+    return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and a coding-agent plugin that return YOLO or NO YOLO, risky areas and likely bugs. The GitHub App answers within seconds. Free for public repos.',
                            'pr/', body, base=base)

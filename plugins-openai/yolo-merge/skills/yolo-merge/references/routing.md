@@ -30,7 +30,7 @@ A file can carry two lanes, such as a typed API client in the front end (fronten
 
 ## Answer typed questions only for what rules cannot settle
 
-For each unclear file, read the hunk and answer these questions yourself, as typed answers, the same way you answer the reviewer questions. Nothing leaves this machine. The GitHub check uses the path rules alone.
+For each unclear file, read the hunk and answer these questions yourself with yes or no. Nothing goes to another service. The GitHub check uses the path rules alone.
 
 1. Does this hunk change what a user sees or does on a screen? (yes, no)
 2. Does it change a request, response, stored field or message that another service or client reads? (yes, no)
@@ -59,6 +59,6 @@ Search the frontend code and the other repositories for each changed route path,
 | docs only, or behavior-neutral by every answer | No test run. Say so in the panel, with the reason |
 | config | Backend playbook for the services the config reaches, plus a check of every default and flag state |
 
-Risk modifiers do not change the route. Size, files touched, and sensitive areas (auth, payments, permissions, migrations) change the depth inside it. The verdict from risk scoring sets that depth. A frontend-only change with a high risk score gets the full state matrix; a low one gets the changed states only.
+Risk modifiers do not change the route. Size, files touched, and sensitive areas (auth, payments, permissions, migrations) change the depth inside it. The verdict of the check sets that depth. A frontend-only change with NO YOLO gets the full state matrix. With YOLO it gets the changed states only.
 
 Print the route and its reason in the plan, one line per pull request, so a reviewer can correct it before anything runs.

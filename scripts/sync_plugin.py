@@ -2,7 +2,7 @@
 
 The directory version carries only the yolo-merge skill and the /yolo command: no MCP server
 (the Claude directory takes local MCP servers only from Verified organizations) and no service promotion.
-The skill, the command and SECURITY.md are copied from plugins-src/yolo-merge/ and the plugin README is written below;
+The skill, the command, the agent and SECURITY.md are copied from plugins-src/yolo-merge/ and the plugin README is written below;
 a test checks that the built skill and command match the source.
 """
 import json, os, shutil
@@ -44,7 +44,7 @@ def sync():
     shutil.copy(os.path.join(ROOT, 'assets', 'icon.png'), os.path.join(OUT, '.claude-plugin', 'icon.png'))
     v = PLUGIN_VERSION
     author = {'name': 'Huy Tieu', 'url': 'https://github.com/huytieu'}
-    kw = ['code-review', 'pull-request', 'merge', 'risk', 'yolo', 'decision-model']
+    kw = ['code-review', 'pull-request', 'merge', 'risk', 'yolo']
     dump(os.path.join(OUT, '.claude-plugin', 'plugin.json'), {
         'name': 'yolo-merge', 'displayName': 'yolo-merge', 'version': v, 'description': DESC,
         'author': {'name': 'Huy Tieu'}, 'license': 'MIT', 'keywords': kw, **LINKS})
@@ -101,7 +101,17 @@ YOLO or no YOLO? Run /yolo on a branch. A fresh reviewer, which did not write th
 
 None is needed: /yolo works on any git branch. Right after an install in an open session, type /reload-plugins first. To see what works here and what needs you, say "set up yolo-merge" or run /yolo setup. Its core checks only read and use no network. Extras stay off until you pick one: a push check, a GitHub check, the QE factory and cloud coding agents. AI Runner is optional too. It is not public and not in this plugin. If you have it, say "add AI Runner".
 
-The skill also tells Claude to run the check on its own before a push or a pull request, and before it says a change is done. That check stays local.
+The skill also tells Claude to run the check on its own before it says a change is done, once per diff. That check stays local.
+
+## Time and cost
+
+On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus. Tests start only when you ask for them, and they add time and model use.
+
+## Known limits
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
 
 ## Turn off and remove
 
@@ -112,9 +122,9 @@ The skill also tells Claude to run the check on its own before a push or a pull 
 - AI Runner settings, one command each: `git config --global --unset yolo-merge.runner`, `git config --global --unset yolo-merge.factory`, `git config --global --unset yolo-merge.runner-model` and `git config --global --unset yolo-merge.runner-values`.
 - Plugin: `claude plugin uninstall yolo-merge@decision-model-leaderboard`. A copy from the plugin directory: remove it on the /plugin screen.
 
-## Results
+## Results of the command-line version
 
-A fixed set of reviewer questions, answered by a decision model on 200 merged public pull requests from 17 open-source repositories (100 later reverted, 100 clean), flagged NO YOLO on 59% of the reverted ones and 34% of the clean ones, and gave YOLO to 1% of the reverted ones. These numbers come from a decision model, so they do not measure the agent in your session. The plugin homepage has the method, the data and an animated demo.
+The separate command-line version works another way. There a fixed set of reviewer questions, answered by a decision model on 200 merged public pull requests from 17 open-source repositories (100 later reverted, 100 clean), flagged NO YOLO on 59% of the reverted ones and 34% of the clean ones, and gave YOLO to 1% of the reverted ones. These numbers come from a decision model, so they do not measure this plugin. The plugin homepage has the method, the data and an animated demo.
 
 ## Data
 

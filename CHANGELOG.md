@@ -1,9 +1,10 @@
 # Changelog
 
-## yolo-merge plugin 0.8.0 (2026-12-22)
+## yolo-merge plugin 0.8.0 (2026-12-23)
 
 - The check is simpler: a fresh reviewer on Opus looks for bugs with a short, open prompt. Your session then opens each line it cites and decides the verdict. The fixed questions and the list of left-out places are gone.
 - A fault that the code proves reads as a fault. A question is only for what the repo cannot show. Missing test runs alone never hold a clean change back.
+- On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus.
 - The verdict follows the harm. NO YOLO needs a fault that ordinary use reaches and that does real harm, or missing asked-for behavior of that weight. A small, rare or cosmetic fault gives YOLO after a skim, and the panel names it.
 - The panel names the kind of change, who must look at it, asked-for behavior that is missing, and whether tests and CI ran.
 - The QE pass starts when you ask for tests, and no longer after every panel.
@@ -40,6 +41,12 @@
 - GitHub check, once its server is updated: when a path rule raises the verdict, the check and the comment name the rule and show no percentage beside the verdict.
 - GitHub check, once its server is updated: a delivery that GitHub sends twice starts one review.
 - The privacy page and the guides name everything the GitHub check sends.
+
+Known limits:
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
 
 ## 0.4.4 (2026-12-16)
 

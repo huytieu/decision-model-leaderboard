@@ -27,9 +27,9 @@ Listed in the Claude plugin directory: [yolo-merge](https://claude.ai/customize/
 
 ![Replay results](assets/yolo-results.gif)
 
-yolo-merge prints YOLO or NO YOLO, risk by area, and likely bug types pinned to file and line, with the skill to run on each hotspot. It comes in two versions, and the demo and replay results above are from the decision-model version.
+yolo-merge prints YOLO or NO YOLO, risk by area, and likely bugs with file and line, with a review skill for a closer look at each one. It comes in two versions, and the demo and replay results above are from the decision-model version.
 
-- **`yolo-merge` plugin** (Claude Code): a fresh reviewer looks for the bugs that the branch introduces, and your coding agent checks each one in the code. The check sends nothing to another service. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
+- **`yolo-merge` plugin** (Claude Code): a fresh reviewer on Opus looks for the bugs that the branch introduces. Then your session checks each one in the code and decides the verdict. On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus. The check sends nothing to another service. Tests start only when you ask for them. Screen tests with AI Runner, an optional command that drives a browser, send page text and pictures to its model. A cloud test run sends more, after a yes.
 - **Command line, and the Decision Land plugin** (Codex): decision models answer on your branch's diff in about a second. The diff goes to OpenRouter under your own key.
 
 ```bash
@@ -44,6 +44,12 @@ OPENROUTER_API_KEY=... npx -y decision-model-leaderboard yolo   # any terminal: 
 ```
 
 The plugin needs no setup. To see what works and what needs you, run `/yolo setup`; the [setup guide](docs/yolo-merge-setup.md) covers install, updates and removal. After an install in an open session, type `/reload-plugins` first.
+
+**Known limits of the plugin**
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
 
 If a verdict saved you a review, a star on this repo helps other people find it.
 
