@@ -714,8 +714,9 @@ function mavenRelay(id, dir, stage) {
   const mirrors = [...new Set(texts.flatMap(x => [...x.matchAll(/<(?:repository|pluginRepository)>([\s\S]*?)<\/(?:repository|pluginRepository)>/g)].map(m => [/<id>\s*([\w.-]+)\s*<\/id>/.exec(m[1]), /https:\/\/maven\.pkg\.github\.com\/([\w.-]+\/[\w.-]+)/.exec(m[1])]).filter(([a, b]) => a && b).map(([a, b]) => `${a[1]} ${b[1]}`)))].map(x => x.split(' '));
   const port = 20000 + crypto.randomInt(20000), at = `http://127.0.0.1:${port}/maven`, logs = path.join(RUN, 'evidence', 'package-relay.log'), none = path.join(os.tmpdir(), `qe-relay-none-${port}`);
   fs.writeFileSync(none, ''); atExit.add(() => fs.rmSync(none, { force: true }));
-  background(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'package-relay.mjs')], { ...childEnv(), RELAY_PORT: String(port), RELAY_TOKEN: fs.readFileSync(tokFile, 'utf8').trim(), RELAY_PATHS: none, RELAY_MAVEN: repos.join(' ') }, logs);
-  background('boat', ['forward', id, '--reverse', '--local', String(port)], process.env, path.join(RUN, 'evidence', 'package-relay-forward.log'));
+  // unref: these two never keep a finished run alive, and the exit handler above ends them.
+  background(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'package-relay.mjs')], { ...childEnv(), RELAY_PORT: String(port), RELAY_TOKEN: fs.readFileSync(tokFile, 'utf8').trim(), RELAY_PATHS: none, RELAY_MAVEN: repos.join(' ') }, logs).unref();
+  background('boat', ['forward', id, '--reverse', '--local', String(port)], process.env, path.join(RUN, 'evidence', 'package-relay-forward.log')).unref();
   const init = `def viaRelay = { repos ->
   repos.withType(org.gradle.api.artifacts.repositories.MavenArtifactRepository).configureEach { r ->
     if (r.url != null && r.url.host == 'maven.pkg.github.com') {
