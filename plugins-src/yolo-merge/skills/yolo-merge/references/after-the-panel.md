@@ -76,6 +76,8 @@ It lists numbered places L1, L2 ... Open each one and answer each one.
 Then run: node <skill folder>/scripts/older-users.mjs <merge base>
 It lists older users U1, U2 ... of shared code that the diff edits, and the
 new rules in that code. Follow each user's own values through those rules.
+It also lists P1, P2 ...: places that make a value a new condition reads.
+Let each older one fire, and say what the new branch then does.
 Questions and scales: <skill folder>/SKILL.md, step 2.
 Answer W1 to W10 there, one line for each thing in the diff that it fits.
 Open the file where the value is used, also when it is outside the diff.
@@ -92,12 +94,16 @@ through, and what happens to each>
 PLACE L<n> | real or harmless | <what breaks, or why the name is not needed>
 USER U<n> | real, harmless or unknown | <file:line that shows it> | <what this
 user gets now, and what it got before>
+PRODUCER P<n> | real, harmless or unknown | <file:line that shows it> | <what
+happens when this place fires, now and before>
+U and P: harmless needs the line that rules out each older producer. That
+only the new feature sends the value is an assumption: answer unknown.
 TESTS | <0 to 1> | <the missing test>
 VERDICT | yolo <p> | light <p> | deep <p> | block <p>
 UNREAD | <files, or none>
 ```
 
-Count the `PLACE` and `USER` lines against the two scripts' lists, and check that `W1` to `W10` each have an answer. Every `real` line, and every `unknown` line that would be critical or high, must show in the panel. Open anything with no answer yourself before you print the panel. When the reader read the code that proves a line, its trust line is `read`, never `predicted`. A real place or user is a hotspot.
+Count the `PLACE`, `USER` and `PRODUCER` lines against the two scripts' lists, and check that `W1` to `W10` each have an answer. Every `real` line, and every `unknown` line that would be critical or high, must show in the panel. Open anything with no answer yourself before you print the panel. When the reader read the code that proves a line, its trust line is `read`, never `predicted`. A real place, user or producer is a hotspot.
 
 ## 7. Who asks
 
