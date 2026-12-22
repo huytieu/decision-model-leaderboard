@@ -4,6 +4,7 @@
 
 - The check is simpler: a fresh reviewer on Opus looks for bugs with a short, open prompt. Your session then opens each line it cites and decides the verdict. The fixed questions and the list of left-out places are gone.
 - A fault that the code proves reads as a fault. A question is only for what the repo cannot show. Missing test runs alone never hold a clean change back.
+- The verdict follows the harm. NO YOLO needs a fault that ordinary use reaches and that does real harm, or missing asked-for behavior of that weight. A small, rare or cosmetic fault gives YOLO after a skim, and the panel names it.
 - The panel names the kind of change, who must look at it, asked-for behavior that is missing, and whether tests and CI ran.
 - The QE pass starts when you ask for tests, and no longer after every panel.
 - Setup: say "set up yolo-merge" or run `/yolo setup`. Its core checks only read. A push check, a GitHub check, the QE factory and cloud coding agents stay off until you pick them.

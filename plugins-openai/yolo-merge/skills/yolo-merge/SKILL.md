@@ -24,16 +24,19 @@ For each bug give file:line, what triggers it, what goes wrong for whom, and wha
 No such agent here: send it to a general subagent, on the strongest model you can pick. No subagent tool: do that review yourself now, before you read on.
 ## 2. Decide
 Read `git diff <merge base>` and the stated purpose, then open each line that the reviewer cites.
-- **Drop** a bug only when you can name the line of code that disproves it. Doubt, a rare trigger or a passing mock test does not disprove it. The rest all reach the panel.
-- **A fault** is what the code or a run proves. State it as a fact, never as a question, also when it is rare or you do not know how often it happens.
-- **A question** is only for a fact that this repo cannot show, such as what another service sends. Ask two at most.
-- **Missing:** name each thing that the purpose asks for and the diff does not do.
+- **Drop** a bug only when you can name the line of code that disproves it. The rest all reach the panel, stated as facts when the code or a run proves them, however rare they are.
+- **Ask** only about a fact that this repo cannot show, such as what another service sends. Two questions at most.
+- **Missing:** name each thing that the purpose asks for and the diff does not do. Search for the callers of the new code: when the path that the purpose names does not go through it, that part is missing.
+- **Weigh** each fault and each missing thing yourself, whatever grade the reviewer gave it: who meets it, doing what, and what does it cost them?
+- **It blocks** when ordinary use reaches it and the harm is real: a wrong result that somebody acts on, a broken main workflow, lost data, open access, a wrong charge or a failed deploy. An input that the tests or the docs use is ordinary. Judge a feature behind a flag with the flag on.
+- **It does not block** when it takes a rare coincidence or an unusual input, or when the harm is small or cosmetic. Behavior that the purpose asks for is a choice: name its cost. Several small faults do not add up to a block.
+- **The worse the harm, the rarer the trigger that still blocks.** Lost data, open access and a wrong charge cannot be undone, so they block unless you can say why the trigger will hardly ever happen.
 
 | Verdict | When |
 |---|---|
-| `✗ NO YOLO · do not merge` | A fault that loses data, opens access, charges wrong or breaks a main workflow in normal use |
-| `✗ NO YOLO · read it line by line` | Any other fault that gives a user or caller a wrong result or a failure, asked-for behavior that is missing, or a question whose bad answer is likely and does such harm |
-| `~ YOLO after a skim` | Only small faults, minor questions, or files that nobody read |
+| `✗ NO YOLO · do not merge` | A blocking fault that loses data, opens access, charges wrong, fails the deploy or breaks a main workflow |
+| `✗ NO YOLO · read it line by line` | Anything else that blocks, or a question whose bad answer is likely and would block |
+| `~ YOLO after a skim` | Faults that do not block, each named with its line, open questions, or files that nobody read |
 | `✓ YOLO · merge it` | None of these, or only notes that cost a user nothing (`! also` lines). Missing tests, or tests and CI that did not run, never hold a clean change back |
 Then apply the base's `.yolo-merge.md`, printed by the script. `deep`, `block` or `skim: <glob>` sets the lowest verdict for a path, and `ignore: <bug type> in <glob>` drops that type there. Of a change to that file, only a new `deep` or `block` line counts now.
 ## 3. Print the panel
