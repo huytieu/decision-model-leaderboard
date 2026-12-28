@@ -254,13 +254,29 @@ const toJson = o => JSON.stringify(o, (k, v) => (typeof v === 'string' ? scrub(v
 // A setting of this machine. The environment wins. cases also reads the global git config, which no repo can set; the
 // factory's own stages read the environment only.
 const setting = (env, key, isPath) => process.env[env] || (CASES ? (spawnSync('git', ['config', '--global', ...(isPath ? ['--path'] : []), '--get', `yolo-merge.${key}`], { encoding: 'utf8' }).stdout || '').trim() : '');
-// The commit this change started from: the run's own base, else the merge base with the default branch.
+// The git remote of the repository under test. In a clone of a fork, "origin" is the fork.
+let remoteFound;
+function remote() {
+  if (remoteFound) return remoteFound;
+  const rows = (spawnSync('git', ['-C', DIR, 'remote', '-v'], { encoding: 'utf8', env: shEnv('git') }).stdout || '').split('\n').map(l => l.split(/\s+/)).filter(x => x[1]);
+  const same = u => `/${u.replace(/\/+$/, '').replace(/\.git$/, '').replace(/:/g, '/')}`.toLowerCase().endsWith(`/${REPO.toLowerCase()}`);
+  const hits = rows.filter(([, u]) => same(u)).map(([n]) => n);
+  return (remoteFound = hits.includes('origin') ? 'origin' : hits[0] || 'origin');
+}
+// The branch that the remote itself calls its default. Asked over the network, for a clone that did not record it.
+function askedDefault() {
+  const r = spawnSync('git', ['-C', DIR, 'ls-remote', '--symref', remote(), 'HEAD'], { encoding: 'utf8', timeout: 20_000, env: { ...shEnv('git'), GIT_TERMINAL_PROMPT: '0' } });
+  return (/^ref: refs\/heads\/(\S+)\s+HEAD$/m.exec(r.stdout || '') || [])[1] || '';
+}
+// The commit this change started from: the run's own base, else the merge base with the default branch. main and master are
+// tried only when the remote cannot be asked.
 function baseCommit(known, locals) {
   if (/^[0-9a-f]{40}$/.test(String(known || ''))) return known;
-  for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', ...(locals ? ['main', 'master'] : [])]) {
-    const r = spawnSync('git', ['-C', DIR, 'merge-base', 'HEAD', ref], { encoding: 'utf8', env: shEnv('git') });
-    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
-  }
+  const from = remote(), meet = ref => { const r = spawnSync('git', ['-C', DIR, 'merge-base', 'HEAD', ref], { encoding: 'utf8', env: shEnv('git') }); return r.status === 0 ? r.stdout.trim() : ''; };
+  const recorded = meet(`${from}/HEAD`);
+  if (recorded) return recorded;
+  const name = askedDefault();
+  for (const b of name ? [name] : ['main', 'master']) { const at = meet(`${from}/${b}`) || (locals && meet(b)); if (at) return at; }
   return '';
 }
 // Older users of the shared code that this change edits, and older producers of the values its new conditions read. A lead for the plan, so a failure here stops nothing.
@@ -987,8 +1003,8 @@ const stages = {
       // GitHub keeps the tip that the base branch had for this pull request. It gives the right base after a merge too,
       // when the base branch of today already holds this commit. It comes without a new ref in the clone.
       const tip = pr.baseRefOid, has = () => { try { git('cat-file', '-e', `${tip}^{commit}`); return true; } catch { return false; } };
-      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', 'origin', tip); } catch {}
-      base = git('merge-base', 'HEAD', has() ? tip : `origin/${pr.baseRefName}`);
+      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', remote(), tip); } catch {}
+      base = git('merge-base', 'HEAD', has() ? tip : `${remote()}/${pr.baseRefName}`);
       if (base === SHA) throw new Error('this commit is already on the base branch, so there is no change to test');
       const title = /^Title:[ \t]*(\S.*)\r?\n\s*/.exec(AS_TEXT);
       const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean).map(f => ({ path: f }));
@@ -996,8 +1012,8 @@ const stages = {
       for (const k of Object.keys(pr)) if (k !== 'url') delete pr[k];
       Object.assign(pr, { title: title ? title[1].trim() : git('log', '-1', '--format=%s'), body: title ? AS_TEXT.slice(title[0].length) : AS_TEXT, headRefOid: SHA, files });
     } else {
-      try { sh('git', ['-C', DIR, 'fetch', '-q', 'origin', `${pr.baseRefName}:refs/remotes/origin/${pr.baseRefName}`]); } catch {}
-      base = git('merge-base', 'HEAD', `origin/${pr.baseRefName}`);
+      try { sh('git', ['-C', DIR, 'fetch', '-q', remote(), `${pr.baseRefName}:refs/remotes/${remote()}/${pr.baseRefName}`]); } catch {}
+      base = git('merge-base', 'HEAD', `${remote()}/${pr.baseRefName}`);
     }
     const diff = sh('git', ['-C', DIR, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
     const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8', env: shEnv('git') }).stdout || '').split(' ')[0];
@@ -1026,7 +1042,7 @@ const stages = {
     // Parent layers' QE tests, from the evidence branch, run again here as regression.
     for (const up of stack) {
       for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) {
-        const r = spawnSync('git', ['-C', DIR, 'show', `origin/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8', env: shEnv('git') });
+        const r = spawnSync('git', ['-C', DIR, 'show', `${remote()}/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8', env: shEnv('git') });
         if (r.status === 0) { fs.writeFileSync(inRepo(path.join('e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`))), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
       }
     }
