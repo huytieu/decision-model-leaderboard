@@ -46,6 +46,38 @@ function failedSetup(rows) {
   const bad = [...new Set([...last.values()].filter(r => failedCheck(r.status)).map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
   return bad.length ? `A setup step of the repo's own tests failed, such as the sign-in (project ${bad.join(', ')}). Tests that need it could not run. Its error is only in results.json in the run folder.` : '';
 }
+// Where the evidence goes: only to this repo on GitHub. A push address of the checkout is used when it surely leads there, so an
+// SSH key or a host alias works; else the HTTPS address. git can still rewrite an address (url.<base>.insteadOf and pushInsteadOf),
+// so git itself says where each one leads before anything is sent. Returns the name of the remote to push to.
+function addRemote({ sh, DIR, ev, repo }) {
+  const run = (cmd, a, o) => { try { return sh(cmd, a, o); } catch { return ''; } }, git = (...a) => run('git', ['-C', ev, ...a]).trim(), name = 'evidence';
+  const urls = new Map();
+  for (const l of run('git', ['-C', DIR, 'config', '--get-regexp', '^remote\\..*\\.(push)?url$']).split('\n')) {
+    const m = /^remote\.(.*)\.(push)?url (.*)$/i.exec(l); if (!m) continue;
+    const r = urls.get(m[1]) || urls.set(m[1], { url: [], push: [] }).get(m[1]); (m[2] ? r.push : r.url).push(m[3]);
+  }
+  // An address with a password is not used: it would show in the message of a failed command.
+  const own = [...urls.values()].flatMap(r => (r.push.length ? r.push : r.url)).filter(u => !u.startsWith('-') && !/^https?:\/\/[^/]*@/i.test(u));
+  // The host that ssh connects to, asked from the ssh command that git uses. Empty when that command cannot tell.
+  const sshHost = (host, port) => {
+    const cmd = process.env.GIT_SSH_COMMAND || git('config', 'core.sshCommand') || (process.env.GIT_SSH ? '"$GIT_SSH"' : 'ssh');
+    return (/^hostname (\S+)$/m.exec(run('sh', ['-c', `${cmd} -G "$@"`, 'ssh', ...(port ? ['-p', port] : []), host], { timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] })) || [])[1] || '';
+  };
+  const leadsHome = u => {
+    const web = /^(https|ssh):\/\/(?:([^/@]*)@)?([\w.-]+)(?::(\d+))?\/(.*)$/i.exec(u), scp = web ? null : /^(?:([^/@:]+)@)?([\w.-]+):(?!\/\/)(.*)$/.exec(u);
+    const [host, port, at] = web ? [web[3], web[4], web[5]] : scp ? [scp[2], '', scp[3]] : [];
+    if (!host || host.startsWith('-') || at.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '').toLowerCase() !== repo.toLowerCase()) return false;
+    if (web && /^https$/i.test(web[1])) return host.toLowerCase() === 'github.com' && (!port || port === '443');
+    return ['github.com', 'ssh.github.com'].includes(sshHost(host, port).toLowerCase());
+  };
+  git('remote', 'add', name, `https://github.com/${repo}.git`);
+  for (const u of [...own, `https://github.com/${repo}.git`]) {
+    git('remote', 'set-url', name, u);
+    const ends = [git('remote', 'get-url', '--all', name), git('remote', 'get-url', '--push', '--all', name)].flatMap(t => t.split('\n'));
+    if (ends.every(leadsHome)) return name;
+  }
+  throw new Error(`the git settings of this computer send https://github.com/${repo} to another place, so nothing was sent`);
+}
 // The hook that ended a git command, from git's own trace, or ''.
 function refusedBy(trace) {
   const hooks = new Map(); let last = '';
@@ -268,10 +300,6 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   for (const f of ['plan.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   // The full file stays in the run folder: the error of a failed sign-in can print an account.
   fs.writeFileSync(path.join(dst, 'results.json'), JSON.stringify(own, null, 2));
-  // The remote that the checkout already uses for this repo, so an SSH key or a host alias works too. An address with a
-  // password in it is not used: it would show in the message of a failed command.
-  let remote = `https://github.com/${state.repo}.git`;
-  try { remote = sh('git', ['-C', DIR, 'remote', '-v']).split('\n').filter(l => l.endsWith('(push)')).map(l => l.split(/\s+/)[1]).find(u => !/^https?:\/\/[^/]*@/i.test(u) && u.replace(/(\.git)?\/?$/, '').toLowerCase().split(/[:/]/).slice(-2).join('/') === state.repo.toLowerCase()) || remote; } catch {}
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
   const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
@@ -285,9 +313,11 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   if (writes.has('evidence_branch')) {
     // The user's own hooks run on this commit and push: one can be a secret scanner or a rule of the company. Git itself says in
     // its trace whether a hook refused. Then the evidence stays here, and the report still comes out.
-    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('git', ['-C', ev, ...a], { env: { ...process.env, GIT_TRACE2_EVENT: trace } });
+    // "env" adds the trace to the environment that sh gives a command, so git gets no more than that.
+    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('env', [`GIT_TRACE2_EVENT=${trace}`, 'git', '-C', ev, ...a]);
     try {
       sh('git', ['init', '-q', '-b', branch, ev]);
+      const remote = addRemote({ sh, DIR, ev, repo: state.repo });
       let hasBranch = false; try { git('fetch', '-q', '--depth', '1', remote, branch); hasBranch = true; } catch {}
       if (hasBranch) git('reset', '-q', '--soft', 'FETCH_HEAD');
       git('add', '-f', rel); // -f: the user's own ignore rules say nothing about evidence
