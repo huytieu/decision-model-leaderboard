@@ -1,7 +1,9 @@
 'use strict';
 // PR review core. Two typed decision calls per PR, both parallel. No model writes text.
 const path = require('path');
-const { resolveRules, isIgnored, appliesTo } = require('./rules.js');
+const { resolveRules, fileTest } = require('./rules.js');
+const { globTest } = require('./glob.js');
+const { newBudget, eachInTime } = require('./budget.js');
 const { qeRoute } = require('./qe-route.js');
 
 const MAX_DIFF_CHARS = 12000;
@@ -79,13 +81,22 @@ function parseHunks(files) {
       const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(l);
       if (m) {
         flush();
-        const start = +m[1], len = m[2] === undefined ? 1 : +m[2];
+        const start = Math.max(1, +m[1]), len = m[2] === undefined ? 1 : +m[2];
         cur = { file: f.filename, start, end: Math.max(start, start + len - 1), header: l, body: [] };
       } else if (cur) cur.body.push(l);
     }
     flush();
   }
   return hunks;
+}
+
+// Up to `max` hunks: the largest hunk of each file first, then the second largest, so one file with many hunks cannot use every place.
+function pickHunks(all, max = MAX_HUNKS) {
+  const bySize = [...all].sort((a, b) => b.size - a.size);
+  if (bySize.length <= max) return bySize;
+  const taken = new Map();
+  const turn = new Map(bySize.map(h => { const n = taken.get(h.file) || 0; taken.set(h.file, n + 1); return [h, n]; }));
+  return bySize.sort((a, b) => turn.get(a) - turn.get(b)).slice(0, max);
 }
 
 function truncateDiff(files, cap = MAX_DIFF_CHARS) {
@@ -137,11 +148,14 @@ function hunkQuestions(hunks) {
 function ruleQuestion(rule, h, i) {
   return { type: 'noul', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}) and only at the lines it adds (those starting with +). Ignore lines that only rename, move or reformat existing code. ${rule.question} Answer yes only if the added lines clearly show it and a senior reviewer would leave a comment about it.` };
 }
-function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env)) {
-  const pairs = [];
+function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env), budget = newBudget()) {
+  const pairs = [], files = [...new Set(hunks.map(h => h.file))], ignored = new Set(), asked = new Map();
+  // An ignore line or a rule that is too slow is named in `unmatched`. Its files stay in the review.
+  const slowIgnore = eachInTime(budget, ignore, g => { const test = globTest(g); for (const f of files) if (test(f)) ignored.add(f); });
+  const slowRules = eachInTime(budget, rules, r => { const test = fileTest(r); asked.set(r, new Set(files.filter(f => test(f)))); });
   hunks.forEach((h, i) => {
-    if (isIgnored(h.file, ignore)) return;
-    rules.forEach((r, j) => { if (appliesTo(r, h.file)) pairs.push({ i, j }); });
+    if (ignored.has(h.file)) return;
+    rules.forEach((r, j) => { if (asked.has(r) && asked.get(r).has(h.file)) pairs.push({ i, j }); });
   });
   const calls = [];
   for (let k = 0; k < pairs.length; k += batch) {
@@ -151,7 +165,7 @@ function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env
     for (const p of part) questions[`rule_${p.i}_${p.j}`] = ruleQuestion(rules[p.j], hunks[p.i], p.i);
     calls.push({ state: hunkState(hunks, idxs), questions, n: part.length });
   }
-  return { calls, pairs: pairs.length };
+  return { calls, pairs: pairs.length, unmatched: [...slowIgnore.map(g => `ignore: ${g}`), ...slowRules.map(r => r.id)] };
 }
 
 let pricing = null;
@@ -198,7 +212,9 @@ function topFileFor(areaKey, files) {
   const all = [...(files || [])].sort((a, b) => size(b) - size(a));
   const prod = all.filter(f => !NON_PROD.test(f.filename));
   const re = AREAS[areaKey].re;
-  const pick = prod.find(f => re.test(f.filename)) || prod[0] || all.find(f => re.test(f.filename)) || all[0];
+  const named = list => list.find(f => re.test(f.filename));
+  // The model gives no file for an area. When no name fits, the largest file is only a guess, so name none.
+  const pick = named(prod) || named(all) || (all.length === 1 ? all[0] : null);
   return pick ? pick.filename : null;
 }
 
@@ -215,10 +231,10 @@ async function reviewPR(pr, opts = {}) {
   const route = routeModel(pr, env);
   if (route.via === 'subq' && pr.private !== false) throw new Error('refusing to send non-public code to SubQ');
   const files = pr.files || [];
-  const hunks = parseHunks(files).sort((a, b) => b.size - a.size).slice(0, MAX_HUNKS);
+  const allHunks = parseHunks(files), hunks = pickHunks(allHunks);
 
-  const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
-  const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
+  const { rules, ignore, packs, empty } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
+  const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env), opts.budget);
   const calls = [callModel(route, prState(pr), prQuestions(), { fetchImpl, env })];
   if (hunks.length) calls.push(callModel(route, hunkState(hunks), hunkQuestions(hunks), { fetchImpl, env }));
   // Rule calls never fail the review: a failed batch is counted and skipped.
@@ -271,10 +287,12 @@ async function reviewPR(pr, opts = {}) {
     verdict: { label, p, dist, ...(bumped_by ? { bumped_by } : {}) },
     areas, hotspots,
     violations,
-    rules: { packs, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
+    unmatched: plan.unmatched,
+    rules: { packs, empty, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
     qe_route: qeRoute(files),
     hunks_scanned: hunks.length,
+    hunks_total: allHunks.length,
     latency_ms: Date.now() - t0,
     cost_usd: +(usageCost(prOut, route.id) + usageCost(hunkOut, route.id) + ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0)).toFixed(6),
     model: route.id,

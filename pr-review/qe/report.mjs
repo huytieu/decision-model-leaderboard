@@ -29,6 +29,63 @@ async function appToken(repo) {
   return tok.token;
 }
 
+// Text that an agent or a test wrote, as Markdown. GitHub drops a tag that it does not know, such as the one in List<String>,
+// and a comment or a code fence that stays open hides the rest of the report. Code in backticks shows as it is.
+const md = t => { t = closed(String(t ?? '')); return t.split(/(^\s*```[\s\S]*?^\s*```|`[^`\n]+`)/m).map((p, i) => (i % 2 ? p : p.replace(/</g, '&lt;'))).join(''); };
+const closed = t => ((t.match(/^\s*```/gm) || []).length % 2 ? `${t}\n\`\`\`` : t);
+// The start of a report that is too long. What the cut left open is closed, so the rest of the page still shows. GitHub refuses NUL.
+const fit = (t, n) => {
+  t = t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  if (t.length > n) t = closed(t.slice(0, n - 80)) + ((t.slice(0, n - 80).match(/^<details>/gm) || []).length > (t.slice(0, n - 80).match(/^<\/details>/gm) || []).length ? '\n\n</details>' : '') + '\n\nThe report was cut here.';
+  return t.toWellFormed();
+};
+// What a report says about failed tests without a scenario id: the repo's own tests, or a setup step such as a sign-in. Only the
+// names of their projects: a title or an error can hold an account. A test that passed on its last try did not fail.
+function failedOthers(rows) {
+  const last = new Map(); for (const r of rows) if (!scenarioId(r.title)) last.set(`${r.project}\0${r.title}`, r);
+  const bad = [...last.values()].filter(r => failedCheck(r.status)), n = bad.length, where = [...new Set(bad.map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
+  return n ? { short: `${n} other test${n > 1 ? 's' : ''} failed`, text: `${n} test${n > 1 ? 's' : ''} without a scenario id failed (project ${where.join(', ')}). It can be a test of the repo or a setup step, such as a sign-in, that other tests need. The errors are only in results.json in the run folder.` } : null;
+}
+// Where the evidence goes: only to this repo on GitHub. A push address of the checkout is used when it surely leads there, so an
+// SSH key or a host alias works; else the HTTPS address. git can still rewrite an address (url.<base>.insteadOf and pushInsteadOf),
+// so git itself says where each one leads before anything is sent. Returns the name of the remote to push to.
+function addRemote({ sh, DIR, ev, repo }) {
+  const run = (cmd, a, o) => { try { return sh(cmd, a, o); } catch { return ''; } }, git = (...a) => run('git', ['-C', ev, ...a]).trim(), name = 'evidence';
+  const urls = new Map();
+  for (const l of run('git', ['-C', DIR, 'config', '--get-regexp', '^remote\\..*\\.(push)?url$']).split('\n')) {
+    const m = /^remote\.(.*)\.(push)?url (.*)$/i.exec(l); if (!m) continue;
+    const r = urls.get(m[1]) || urls.set(m[1], { url: [], push: [] }).get(m[1]); (m[2] ? r.push : r.url).push(m[3]);
+  }
+  // An address with a password is not used: it would show in the message of a failed command.
+  const own = [...urls.values()].flatMap(r => (r.push.length ? r.push : r.url)).filter(u => !u.startsWith('-') && !/^https?:\/\/[^/]*@/i.test(u));
+  // The host that ssh connects to, asked from the ssh command that git uses. Empty when that command cannot tell. "printenv"
+  // reads the environment that sh gives git, which can be smaller than the one of this process.
+  const env = k => run('printenv', [k]).trim();
+  const sshHost = (host, port) => {
+    const cmd = env('GIT_SSH_COMMAND') || git('config', 'core.sshCommand') || (env('GIT_SSH') ? '"$GIT_SSH"' : 'ssh');
+    return (/^hostname (\S+)$/m.exec(run('sh', ['-c', `${cmd} -G "$@"`, 'ssh', ...(port ? ['-p', port] : []), host], { timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] })) || [])[1] || '';
+  };
+  const leadsHome = u => {
+    const web = /^(https|ssh):\/\/(?:([^/@]*)@)?([\w.-]+)(?::(\d+))?\/(.*)$/i.exec(u), scp = web ? null : /^(?:([^/@:]+)@)?([\w.-]+):(?!\/\/)(.*)$/.exec(u);
+    const [host, port, at] = web ? [web[3], web[4], web[5]] : scp ? [scp[2], '', scp[3]] : [];
+    if (!host || host.startsWith('-') || at.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '').toLowerCase() !== repo.toLowerCase()) return false;
+    if (web && /^https$/i.test(web[1])) return host.toLowerCase() === 'github.com' && (!port || port === '443');
+    return ['github.com', 'ssh.github.com'].includes(sshHost(host, port).toLowerCase());
+  };
+  git('remote', 'add', name, `https://github.com/${repo}.git`);
+  for (const u of [...own, `https://github.com/${repo}.git`]) {
+    git('remote', 'set-url', name, u);
+    const ends = [git('remote', 'get-url', '--all', name), git('remote', 'get-url', '--push', '--all', name)].flatMap(t => t.split('\n'));
+    if (ends.every(leadsHome)) return name;
+  }
+  throw new Error(`the git settings of this computer send https://github.com/${repo} to another place, so nothing was sent`);
+}
+// The hook that ended a git command, from git's own trace, or ''.
+function refusedBy(trace) {
+  const hooks = new Map(); let last = '';
+  try { for (const l of fs.readFileSync(trace, 'utf8').split('\n').filter(Boolean)) { const e = JSON.parse(l), k = `${e.sid} ${e.child_id}`; if (e.event === 'child_start' && e.child_class === 'hook') hooks.set(k, e.hook_name || 'git'); if (e.event === 'child_exit' && e.code && hooks.has(k)) last = hooks.get(k); } } catch {}
+  return last;
+}
 // A name from the sandbox's result files or from an agent's file becomes part of a file name here. Untrusted, "../" in it would
 // write outside the evidence folder, so a name keeps only safe characters, and a write must land inside the folder.
 const safe = t => String(t).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
@@ -61,12 +118,21 @@ export function cleanGrades(list) {
 // say nothing about the change. Empty when the output holds no such line.
 export function toolError(output) {
   const WRAP = /npm (error|ERR!)(?!.*missing script)|ELIFECYCLE|Lerna|Nx\)|running target|failed tasks|command failed|exit(ed)?( with)?( exit)? (code|status)|^Hint:|make(\[\d+\])?: \*\*\*|execution failed for task|build failed with an exception|^error Command/i;
-  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|\bwarning\b/i;
-  const SAYS = /\berror\b\s*(TS\d+|\[|:)|:\d+\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\]]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script|\.\w{1,5}:\d+:\d+: /i;
-  const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(Boolean);
-  return (lines.find(l => SAYS.test(l) && !WRAP.test(l) && !OUTSIDE.test(l) && !/\b0 errors?\b/i.test(l)) || '').slice(0, 300);
+  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|i\/o timeout|connection refused|no such host|could not resolve host/i;
+  const SAYS = /\berror\b\s*([A-Z]+\d+|\[|:|,)|\d\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\])]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script/i;
+  // A compiler of any language, in any human language, names the place: file.ext:12:5, dir/file.ext:12: or file.ext(12,5).
+  // A bare name.ext:443 can be a host with its port, so it is no place.
+  const PLACE = /[\w)\]-]\.[a-z]\w{0,11}(?::\d+:\d|\(\d+[,)])|[\\/][^\s:]*[\w)\]-]\.[a-z]\w{0,11}:\d+[:,)]/i;
+  const placed = l => !/^at /.test(l) && PLACE.test(l.replace(/\b(?!file:)\w+:\/\/[^\s"']+/gi, ' '));
+  const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(l => l && !WRAP.test(l) && !/\bwarning\b|^w: |\b0 errors?\b/i.test(l));
+  // A word in quotes is code, such as the type "unauthorized", and says nothing about the network.
+  const outside = l => OUTSIDE.test(l.replace(/(["'`])[^"'`]*\1/g, ''));
+  const said = lines.find(l => (SAYS.test(l) || (placed(l) && /: /.test(l))) && !outside(l)) || (lines.some(outside) ? '' : lines.find(placed));
+  return (said || '').slice(0, 300);
 }
 
+// git writes a name with a letter outside ASCII in quotes, with the bytes as octal numbers.
+const plainName = l => l.replace(/^(\+\+\+ )"(.*)"$/, (all, head, name) => head + Buffer.from(name.replace(/\\([0-7]{3})/g, (x, o) => String.fromCharCode(parseInt(o, 8))).replace(/\\(["\\])/g, '$1'), 'latin1').toString('utf8'));
 // The lines that a diff adds, and the lines beside a pure removal, as file -> set of line numbers after the change.
 function changedLines(diff) {
   const files = new Map(); let at = null, n = 0, gone = false, left = 0, was = 0;
@@ -80,13 +146,16 @@ function changedLines(diff) {
       else if (l[0] !== '\\') { if (gone && at) at.add(n - 1).add(n); gone = false; n++; was--; left--; }
       continue;
     }
-    const to = /^\+\+\+ (?:b\/)?(.*?)\t?$/.exec(l);
+    const to = /^\+\+\+ (?:b\/)?(.*?)\t?$/.exec(plainName(l));
     if (to) { if (to[1] === '/dev/null') at = null; else files.set(to[1], at = new Set()); }
   }
   return files;
 }
+// An agent writes a line as 12, "120-128", "L120" or "L120-L128".
+const linesOf = line => (/(\d+)(?:\s*-\s*L?(\d+))?/i.exec(String(line ?? '')) || []).slice(1);
+const placeOf = d => `${d.file}${linesOf(d.line).length ? `:${d.line}` : ''}`;
 const isChanged = (files, file, line) => {
-  const f = String(file || '').replace(/^\.\//, ''), [, a, b] = /^\s*(\d+)(?:\s*-\s*(\d+))?/.exec(String(line ?? '')) || [];
+  const f = String(file || '').replace(/^\.\//, ''), [a, b] = linesOf(line);
   const key = f && (files.has(f) ? f : [...files.keys()].find(k => f.endsWith(`/${k}`)));
   if (!key || !a) return false;
   for (let i = +a; i <= Math.min(+(b || a), +a + 50); i++) if (files.get(key).has(i)) return true;
@@ -121,6 +190,13 @@ export function settleCause(grades, { RUN, state }) {
   });
   for (const [g, kind, why] of settled) { g.class = kind; g.cause = why; if (kind === 'pre-existing defect') g.base = why; }
   return settled.filter(([, kind]) => kind !== 'product defect').map(([g]) => g);
+}
+// plan.json is a file an agent wrote, so a wrong shape must not stop a report.
+function planOf(RUN) {
+  let plan; try { plan = RUN && JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
+  if (!plan || typeof plan !== 'object') plan = {};
+  const scenarios = (Array.isArray(plan.scenarios) ? plan.scenarios : []).filter(s => s && typeof s === 'object' && s.id !== undefined).map(s => ({ ...s, id: String(s.id), behavior: String(s.behavior || s.title || '') }));
+  return { ...plan, scenarios };
 }
 // critique.json comes from an agent. null, or a part with the wrong shape, counts as empty.
 export function readCritique(RUN) {
@@ -162,8 +238,11 @@ export function groupCauses(grades) {
 // verdictDir: where check-run.md and check-run.json go. run.mjs passes a folder outside the checkout for an untrusted run.
 export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN }) {
   const { UNTRUSTED, PREVIEW, EVIDENCE_URL } = mode();
-  const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
-  const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'));
+  const plan = planOf(RUN);
+  // A test with no scenario id, such as the sign-in step of the repo's own setup project, is no check: it gets no column, and its
+  // pictures and trace can show an account. A Playwright config without project names gives an empty one.
+  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), others = failedOthers(rows);
+  const results = own.map(r => ({ ...r, project: String(r.project || 'default') }));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
   // The base commit builds and this one does not, twice, and a compiler or a tool says why: that is a bug of this change, and
@@ -181,15 +260,18 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const dst = path.join(ev, rel);
   fs.mkdirSync(dst, { recursive: true });
   const files = {};
-  results.forEach((r, i) => {
-    const id = scenarioId(r.title) || `R${i}`;
+  results.forEach(r => {
+    const id = scenarioId(r.title);
     const key = `${id}-${r.project}`, fkey = safe(key);
-    files[key] = { shots: [], gif: null, trace: null };
-    for (const a of r.attachments) {
+    // One check can have several results at one size: a second try, or two tests. The pictures of a failure are the evidence.
+    const bad = r.status !== 'passed' && r.status !== 'skipped';
+    if (!files[key] || (bad && !files[key].bad)) files[key] = { shots: [], gif: null, trace: null, bad };
+    if (!bad && files[key].bad) return;
+    for (const a of (Array.isArray(r.attachments) ? r.attachments : []).filter(x => x && x.path && x.type)) {
       const src = path.join(RUN, 'evidence', a.path);
       if (!fs.existsSync(src) || (UNTRUSTED && !inside(path.join(RUN, 'evidence'), src))) continue;
-      if (a.type === 'image/png') {
-        const n = `${fkey}-${files[key].shots.length + 1}.png`;
+      if (a.type.startsWith('image/')) {
+        const n = `${fkey}-${files[key].shots.length + 1}${safe(path.extname(a.path)) || '.png'}`;
         if (!within(dst, n)) continue;
         fs.copyFileSync(src, path.join(dst, n)); files[key].shots.push(n);
       } else if (a.type.startsWith('video/') && r.status !== 'passed') {
@@ -217,27 +299,53 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   let cases = []; try { cases = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); } catch {}
   cases = (Array.isArray(cases) ? cases : []).filter(c => c && /^S\d{1,3}$/.test(String(c.id)) && Array.isArray(c.steps));
   for (const c of cases) { const src = path.join(RUN, 'evidence', 'runner', c.id, 'inputs', 'flow.json'); if (fs.existsSync(src) && (!UNTRUSTED || inside(path.join(RUN, 'evidence'), src))) { fs.mkdirSync(path.join(dst, 'cases'), { recursive: true }); fs.copyFileSync(src, path.join(dst, 'cases', `${c.id}.flow.json`)); c.file = `cases/${c.id}.flow.json`; } }
-  for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
-  const remote = `https://github.com/${state.repo}.git`;
+  // One look file per project, whatever its name. The transcripts beside them stay on this machine, and so does what a link points at.
+  const looks = fs.readdirSync(RUN, { withFileTypes: true }).filter(f => f.isFile() && /^look-.*\.json$/.test(f.name) && !f.name.endsWith('-agent.json')).map(f => f.name);
+  for (const f of ['plan.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  // The full file stays in the run folder: the error of a failed sign-in can print an account.
+  fs.writeFileSync(path.join(dst, 'results.json'), JSON.stringify(own, null, 2));
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
   const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
   let evSha = 'local', url = EVIDENCE_URL ? () => EVIDENCE_URL : n => `file://${path.join(dst, n)}`;
   const img = n => (evSha === "local" ? url(n) : `${url(n)}?raw=true`);
   // One address cannot serve a picture, so with QE_EVIDENCE_URL a picture becomes a link.
-  const embed = (alt, n) => (EVIDENCE_URL ? `[${alt}](${EVIDENCE_URL})` : `![${alt}](${img(n)})`);
+  const embed = (alt, n) => (!url(n) ? `${alt}: \`${n}\`` : EVIDENCE_URL ? `[${alt}](${EVIDENCE_URL})` : `![${alt}](${img(n)})`);
+  // A file that did not leave this computer has no address, so a posted report gives its name.
+  const link = (text, n) => (url(n) ? `[${text}](${url(n)})` : `${text}: \`${n || 'report-evidence/'}\``);
+  let kept = null; // why the evidence was not pushed
   if (writes.has('evidence_branch')) {
-  sh('git', ['init', '-q', '-b', branch, ev]);
-  let hasBranch = false; try { sh('git', ['-C', ev, 'fetch', '-q', '--depth', '1', remote, branch]); hasBranch = true; } catch {}
-  if (hasBranch) sh('git', ['-C', ev, 'reset', '-q', '--soft', 'FETCH_HEAD']);
-  sh('git', ['-C', ev, 'add', rel]);
-  sh('git', ['-C', ev, '-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`]);
-  sh('git', ['-C', ev, 'push', '-q', remote, `HEAD:refs/heads/${branch}`]);
-  evSha = sh('git', ['-C', ev, 'rev-parse', 'HEAD']).trim();
-  url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
-
-  log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
+    // The user's own hooks run on this commit and push: one can be a secret scanner or a rule of the company. Git itself says in
+    // its trace whether a hook refused. Then the evidence stays here, and the report still comes out.
+    // "env" adds the trace to the environment that sh gives a command, so git gets no more than that.
+    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('env', [`GIT_TRACE2_EVENT=${trace}`, 'git', '-C', ev, ...a]);
+    try {
+      sh('git', ['init', '-q', '-b', branch, ev]);
+      const remote = addRemote({ sh, DIR, ev, repo: state.repo });
+      let hasBranch = false; try { git('fetch', '-q', '--depth', '1', remote, branch); hasBranch = true; } catch {}
+      if (hasBranch) git('reset', '-q', '--soft', 'FETCH_HEAD');
+      git('add', '-f', rel); // -f: the user's own ignore rules say nothing about evidence
+      // Not signed: the author is "yolo-merge QE", and the user's key must not vouch for a commit that the user did not write.
+      git('-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`);
+      git('push', '-q', remote, `HEAD:refs/heads/${branch}`);
+      evSha = git('rev-parse', 'HEAD').trim();
+      url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
+      log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
+    } catch (e) {
+      // A scanner can print the very secret that it found. So the words go into a file that no run ever pushes, and into a report
+      // on this computer, never into the timeline or a posted report.
+      const all = [e.stderr, e.stdout].filter(Boolean).join('\n') || String(e.message || ''), lines = all.split('\n').map(l => l.trim()).filter(Boolean);
+      const said = lines.find(l => !/^error: failed to push/.test(l)) || lines[0] || 'no reason given';
+      fs.writeFileSync(path.join(RUN, 'evidence-push.log'), all);
+      kept = { hook: refusedBy(trace), said: said.replace(/`/g, "'").slice(0, 300) };
+      fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
+      if (writes.has('check_run')) url = () => '';
+      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}. In the run folder: evidence-push.log has the reason, report-evidence/ has the files`);
+    }
   }
+
+  // The pictures of one check: a size where it failed comes first.
+  const evidenceOf = id => { const all = Object.keys(files).filter(k => k.startsWith(`${id}-`) && (files[k].gif || files[k].shots.length)).map(k => files[k]); return all.find(f => f.bad) || all[0]; };
 
   // 2. Check run text.
   const { byId, statusOf } = statuses(results);
@@ -260,6 +368,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const asks = confirm.filter(g => g.class === 'needs confirmation').sort((a, b) => rank(a) - rank(b)), env = confirm.length - asks.length;
   // Everything that keeps a run from being clean, in the words of the title.
   const unsettled = [
+    others && others.short,
     ungraded.length && `${ungraded.length} failed, not graded`,
     asks.length && `${asks.length} need${asks.length > 1 ? '' : 's'} a decision${asks[0].severity.toLowerCase() in RANK ? ` (${asks[0].severity.toLowerCase()})` : ''}`,
     env && `${env} stopped by the environment`,
@@ -277,8 +386,13 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     : `${unsettled.length ? 'Not settled' : ok ? 'No bugs found' : 'No check passed'} · ${count}`;
   const L = [];
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s${state.sandbox.start_ok ? ', the app started there' : ''}`);
+  // A change shows an effect when at least one scenario ends differently on the two commits.
+  const onBoth = Object.entries(state.failfirst || {}).filter(([id]) => !NO_RUN.includes(statusOf(id))), failBoth = onBoth.filter(([, v]) => v !== 'passes on base').length;
+  if (onBoth.length && onBoth.every(([id, v]) => (v !== 'passes on base') === failedCheck(statusOf(id)))) L.push('', `**Effect of the change:** not shown. ${failBoth ? `All ${onBoth.length} scenarios end the same way with and without this change: ${onBoth.length - failBoth} pass and ${failBoth} fail on both commits` : `No scenario fails on the base commit, so all ${onBoth.length} pass with and without this change`}.`);
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
+  if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
+  if (others) L.push('', `**Other tests:** ${others.text}`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
@@ -291,8 +405,10 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push(`**Sizes:** ${viewports.filter(v => v !== 'runner').join(', ') || 'none'}${cases.length ? ` · **Natural-language cases:** ${cases.filter(c => c.result === 'FLOW_PASSED').length}/${cases.length} passed in an external runner` : ''} · **Fail-first:** ${Object.values(ff).filter(v => v !== 'passes on base').length}/${Object.keys(ff).length} scenarios fail on the base commit${state.failfirst_note ? ` (${state.failfirst_note})` : ''}${defects.some(g => g.id !== 'BUILD') ? ` · **Second opinion:** ${defects.every(g => g.second_opinion || g.id === 'BUILD') ? 'every bug re-checked blind by a model from another family' : 'none, so these bugs come from one model family'}` : ''}`);
   L.push('');
   const sameCause = d => grades.filter(g => g.same_as === d.id && g.class === d.class);
-  const bug = d => {
-      const f = Object.entries(files).find(([k]) => k.startsWith(d.id + '-') && (files[k].gif || files[k].shots.length));
+  const shown = g => ({ ...g, steps: g.steps.map(md), ...Object.fromEntries(['title', 'workflow', 'trigger', 'diff_misses', 'expected', 'actual', 'source', 'fix', 'base', 'cause', 'note'].filter(k => g[k]).map(k => [k, md(g[k])])) });
+  const bug = raw => {
+      const d = shown(raw);
+      const e = evidenceOf(d.id);
       L.push(`### ${d.id}: ${d.title}`);
       if (d.severity) L.push(`**Severity:** ${d.severity}  `);
       if (d.workflow) L.push(`**Workflow:** ${d.workflow}  `);
@@ -300,22 +416,21 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       if (start) L.push(`**Start:** ${start === 'normal' ? 'normal use' : `put in place: ${start.replace(/[^a-z ]/gi, '')}`}  `);
       if (d.trigger) L.push(`**What sets it off:** ${d.trigger}  `);
       const also = sameCause(d);
-      if (also.length) L.push(`**Same cause:** ${also.map(g => `${g.id}, ${g.title}`).join('; ')}  `);
-      if (d.probe) L.push(`**Printed by a program that ran the real dependency:** \`${String(d.probe.seen).replace(/`/g, "'").replace(/\s+/g, ' ')}\`  `);
+      if (also.length) L.push(`**Same cause:** ${also.map(g => `${g.id}, ${md(g.title)}`).join('; ')}  `);
+      if (d.probe) L.push(`**Printed by a program that ran the real dependency:** \`${code(d.probe.seen)}\`  `);
       if (d.diff_misses) L.push(`**Why reading the diff misses it:** ${d.diff_misses}  `);
-      if (d.file) L.push(`**Where:** \`${d.file}:${d.line}\``);
+      if (d.file) L.push(`**Where:** \`${placeOf(d)}\``);
       L.push('');
       if (d.steps.length) L.push('**Steps**', ...d.steps.map((s, i) => `${i + 1}. ${s}`), '');
       L.push(`**Expected:** ${d.expected}  `);
       L.push(`**Actual:** ${d.actual}  `);
       L.push(`**Source of the expectation:** ${d.source || 'not given'}`);
       if (d.fix) L.push(`**Likely fix:** ${d.fix}`);
-      if (f) {
-        const [, e] = f;
+      if (e) {
         L.push('');
         if (e.gif) L.push(embed(`${d.id} recording`, e.gif));
         else L.push(embed(`${d.id} screenshot`, e.shots[e.shots.length - 1]));
-        L.push(`[All screenshots](${url('')}) · ${e.trace ? `[Trace](${url(e.trace)}) (open with \`npx playwright show-trace\`)` : ''}`);
+        L.push(`${link('All screenshots', '')} · ${e.trace ? `${link('Trace', e.trace)} (open with \`npx playwright show-trace\`)` : ''}`);
       }
       if (d.second_opinion) L.push(`**Second opinion:** ${d.second_opinion.reviewer} says ${d.second_opinion.verdict}`);
       if (d.base) L.push(`**On the base commit:** ${d.base}`);
@@ -328,11 +443,12 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     sorted.filter(d => rank(d) < 3).forEach(bug);
     if (!minor.length) return;
     L.push(`**${minor.length} medium or low**`, '');
-    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${d.title}${d.file ? ` · \`${d.file}:${d.line}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${flat(d.probe.seen, 300).replace(/`/g, "'")}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
+    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${flat(d.title, 300)}${d.file ? ` · \`${placeOf(d)}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${code(d.probe.seen, 300)}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
     L.push('');
   };
-  // Each requirement and each behavior, from its scenarios. A cell is one line of plain table text.
-  const flat = (t, n = 160) => String(t ?? '').replace(/\s+/g, ' ').replace(/[|<>]/g, ' ').slice(0, n);
+  // Each requirement and each behavior, from its scenarios. A cell is one line of table text.
+  const flat = (t, n = 160) => md(String(t ?? '').replace(/\s+/g, ' ').slice(0, n)).replace(/\|/g, '\\|');
+  const code = (t, n) => String(t ?? '').replace(/\s+/g, ' ').replace(/`/g, "'").slice(0, n);
   const stateOf = (list, words) => {
     const bad = list.filter(s => broken.some(d => d.id === s.id));
     if (bad.length) return `${words.bug} · ${bad.map(s => s.id).join(', ')}`;
@@ -371,7 +487,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     }
     for (const a of markup.filter(x => x.issues.length)) {
       L.push(`**${a.scenario}** · ${a.shot}`);
-      a.issues.forEach((x, i) => L.push(`${i + 1}. **${x.kind}: ${x.title}.** ${x.detail}`));
+      a.issues.forEach((x, i) => L.push(`${i + 1}. **${md(x.kind)}: ${md(x.title)}.** ${md(x.detail)}`));
       const pic = fs.existsSync(path.join(dst, `app-${safe(a.scenario)}-${safe(a.overlay)}`)) ? a.overlay : a.shot;
       L.push('', embed(`${a.scenario} marked up`, `app-${safe(a.scenario)}-${safe(pic)}`), '');
     }
@@ -387,13 +503,13 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   }
   if (cases.length) {
     // One line of text per step, so the case reads the way a tester would run it by hand.
-    const one = t => String(t).replace(/\s+/g, ' ').replace(/[|<>]/g, ' ').slice(0, 300);
+    const one = t => flat(t, 300);
     const WORD = { FLOW_PASSED: 'passed', FLOW_FAILED: 'failed', FLOW_BLOCKED: 'blocked', FLOW_UNVERIFIED: 'unverified', TIMED_OUT: 'timed out', NO_RESULT: 'no result', UNSTABLE: 'unstable' };
     L.push('## Cases for QE');
     L.push('Natural-language cases that an external runner drove in a real browser against this build. Each one is a file a QE team can keep and run again. The runner judges its own steps, so a failed case counts as a bug only after the grading above.');
     L.push('');
     for (const c of cases) {
-      L.push(`**${c.id}: ${one(c.behavior)}** · ${WORD[c.result] || 'no result'}${c.file ? ` · [case file](${url(c.file)})` : ''}`);
+      L.push(`**${c.id}: ${one(c.behavior)}** · ${WORD[c.result] || 'no result'}${c.file ? ` · ${link('case file', c.file)}` : ''}`);
       L.push('');
       // A passed case counts for more when the same steps with a wrong outcome were seen to fail.
       const again = c.second ? `second run: ${WORD[c.second.result] || 'no result'}${c.confirmed ? ' at the same step' : ''} · ` : '';
@@ -407,7 +523,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.
   const checks = [
     ...plan.scenarios.map(x => ({ id: x.id, round: 1, behavior: String(x.behavior) })),
-    ...crit.suspects.map(x => ({ id: String(x.id), round: /^P\d+-/.test(x.id) ? 3 : 2, behavior: String(x.behavior) })).sort((a, b) => a.round - b.round),
+    ...crit.suspects.map(x => ({ id: String(x.id), round: /^P\d+-/.test(x.id) ? 3 : 2, behavior: String(x.behavior || '') })).sort((a, b) => a.round - b.round),
   ];
   const cell = (id, vp) => { const rs = (byId[id] || []).filter(r => r.project === vp); if (!rs.length) return '-'; if (rs.every(r => r.status === 'skipped')) return 'SKIP'; return rs.every(r => r.status === 'passed' || r.status === 'skipped') ? 'PASS' : 'FAIL'; };
   const VERDICT = { 'product defect': 'BUG from this PR', 'pre-existing defect': (state.stack || []).length ? 'inherited from below' : 'bug already on base', 'needs confirmation': 'owner decides', 'test defect': 'test was wrong', environment: 'environment' };
@@ -416,10 +532,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     c.base = ff[c.id] ? (ff[c.id] === 'passes on base' ? 'PASS' : 'FAIL') : '-';
     const g = grades.find(x => x.id === c.id);
     c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : statusOf(c.id) === 'unproven' ? 'cannot fail' : Object.values(c.sizes).includes('PASS') ? 'ok' : 'not tested');
-    if (g && g.file) c.where = `${g.file}:${g.line}`;
-    const keys = Object.keys(files).filter(k => k.startsWith(c.id + '-') && (files[k].shots.length || files[k].gif));
-    const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
-    if (ek) c.evidence = url(files[ek].gif || files[ek].shots[files[ek].shots.length - 1]);
+    if (g && g.file) c.where = placeOf(g);
+    const e = evidenceOf(c.id);
+    if (e) c.evidence = url(e.gif || e.shots[e.shots.length - 1]);
   }
   const pad = (t, n) => { t = String(t).replace(/\s+/g, ' '); return (t.length > n ? t.slice(0, n - 2) + '..' : t).padEnd(n); };
   const idW = Math.max(4, ...checks.map(c => c.id.length)) + 2, vpW = Math.max(7, ...viewports.map(v => v.length)) + 2;
@@ -472,7 +587,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push('');
   L.push('| Check | Behavior | Result | Where | Evidence |');
   L.push('|---|---|---|---|---|');
-  for (const c of checks) L.push(`| ${c.id} | ${c.behavior.replace(/\|/g, '/').slice(0, 160)} | ${c.verdict} | ${c.where ? `\`${c.where}\`` : ''} | ${c.evidence ? `[open](${c.evidence})` : ''} |`);
+  for (const c of checks) L.push(`| ${c.id} | ${flat(c.behavior)} | ${c.verdict} | ${c.where ? `\`${c.where}\`` : ''} | ${c.evidence ? `[open](${c.evidence})` : ''} |`);
   L.push('', '</details>', '');
   // For agents: the same data as JSON. Hidden on the page, returned by the checks API.
   const machine = { schema: 'yolo-merge-qe/v1', repo: state.repo, pr: state.pr, head: state.sha, base: state.base, route: state.route.label, verdict: title, sizes: viewports, stack: (state.stack || []).map(x => ({ pr: x.pr, head: x.head })), reuse: state.reuse || null,
@@ -481,15 +596,15 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
   if (testDefects.length || confirm.length) {
     L.push('## Not counted against the merge');
-    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + g.note : ''}): ${g.title}. ${g.actual}${g.cause ? ` Not called a bug from this PR: ${g.cause}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
+    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + flat(g.note, 300) : ''}): ${flat(g.title, 300)}. ${flat(g.actual, 2000)}${g.cause ? ` Not called a bug from this PR: ${flat(g.cause, 600)}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
     L.push('');
   }
-  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}.`);
+  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : ['plan.json', 'results.json', 'timeline.jsonl'].map(f => link(f.split('.')[0], f)).join(' · ')}.`);
   const room = 64000 - machineBlock.length;
-  const summary = room > 2000 ? L.join('\n').slice(0, room) + '\n' + machineBlock : L.join('\n').slice(0, 64000);
+  const summary = room > 2000 ? fit(L.join('\n'), room) + '\n' + machineBlock : fit(L.join('\n'), 64000);
 
   // GitHub refuses the whole check run when one line is not a number, and an agent may write "120-128".
-  const lineOf = d => parseInt(String(d.line), 10);
+  const lineOf = d => +linesOf(d.line)[0];
   const annotations = [...defects, ...preExisting].filter(d => d.file && lineOf(d) > 0).slice(0, 50).map(d => ({ path: d.file, start_line: lineOf(d), end_line: lineOf(d), annotation_level: d.class === 'pre-existing defect' ? 'warning' : 'failure', title: `${d.id}: ${d.title}`.slice(0, 255), message: `Expected: ${d.expected}\nActual: ${d.actual}`.slice(0, 64000) }));
   // Green only when every stage finished and every check ran and passed. An untested check is never a pass.
   const conclusion = defects.length ? 'failure' : (grades.length || ok < total || !total || unfinished.length || unsettled.length ? 'neutral' : 'success');
@@ -511,7 +626,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const res = await fetch(`${API}/repos/${state.repo}/check-runs`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'yolo-merge-qe' },
-    body: JSON.stringify({ name: 'yolo-merge QE', head_sha: state.sha, status: 'completed', conclusion, details_url: url(''), output: { title, summary, annotations } }),
+    body: JSON.stringify({ name: 'yolo-merge QE', head_sha: state.sha, status: 'completed', conclusion, ...(url('') ? { details_url: url('') } : {}), output: { title, summary, annotations } }),
   });
   const cr = await res.json();
   if (!res.ok) throw new Error(`check run ${res.status}: ${JSON.stringify(cr).slice(0, 300)}`);
@@ -528,11 +643,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
 const clip = (t, n) => { t = String(t).replace(/\s+/g, ' '); return t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n - 3) > n / 2 ? t.lastIndexOf(' ', n - 3) : n - 3) + '...'; };
 export async function postBlocked({ RUN, state, stage, reason, results = [], grades = [], next = [], waits = false, planned = true, log, verdictDir = RUN }) {
   const { PREVIEW, UNTRUSTED } = mode();
-  let plan = {};
-  if (planned) try { plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
-  // plan.json is a file an agent wrote, so a wrong shape must not stop the blocked report.
-  if (!plan || typeof plan !== 'object') plan = {};
-  const scenarios = Array.isArray(plan.scenarios) ? plan.scenarios.filter(s => s && typeof s === 'object') : [];
+  const plan = planOf(planned ? RUN : ''), scenarios = plan.scenarios;
   const sha7 = (state.sha || '').slice(0, 7), s = n => (n === 1 ? '' : 's');
   const { byId, statusOf } = statuses(results), did = Object.keys(byId).length > 0;
   const checks = [...scenarios, ...(did ? suspectsOf(RUN, scenarios, byId) : [])].map(c => ({ ...c, id: String(c.id), behavior: String(c.behavior || ''), status: statusOf(String(c.id)) }));
@@ -550,7 +661,7 @@ export async function postBlocked({ RUN, state, stage, reason, results = [], gra
   const plain = (t, n) => clip(String(t ?? '').replace(/\u001b\[[0-9;]*m/g, '').replace(/`/g, "'"), n);
   const w = Math.max(60, ...checks.map(c => 8 + Math.min(70, c.behavior.length)));
   const P = [`yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}${state.route ? `  route: ${state.route.label}` : ''}`, '='.repeat(w + 14),
-    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
+    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedOthers(results) ? [`OTHER    ${failedOthers(results).text}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
   const row = (c, end) => `  ${c.id.padEnd(5)} ${plain(c.behavior, w - 10).padEnd(w - 8)}${end}`;
   const WORD = { passed: 'PASS', unproven: 'CANNOT FAIL', failed: 'FAIL', timedOut: 'TIMED OUT', interrupted: 'NO VERDICT', skipped: 'SKIP', 'not tested': 'not run' }, ff = state.failfirst || {};
   if (did) {
@@ -580,7 +691,7 @@ export async function postBlocked({ RUN, state, stage, reason, results = [], gra
     UNTRUSTED || !next.length ? 'The next run starts again from the first stage.'
       : `${state.key ? 'Run the same command again on this commit. It keeps the finished stages and runs only the ones named under TO RUN. ' : (state.stages || {}).plan ? '' : 'Run the same command again. '}To run them by name: \`node pr-review/qe/run.mjs ${next.join(',')}\` with the same flags. To start again from the first stage: the same command with \`--fresh yes\`.`];
   const text = ['```text', ...P, '```', '', again.join(' '), '', `In the run folder: ${did ? '`results.json` has every result, `evidence/` has the output, and ' : ''}\`${stage === 'env' ? 'evidence/env-setup.log' : /^(run|collect)/.test(stage) ? 'evidence/run.log' : 'timeline.jsonl'}\` is the log for this stage.`].join('\n');
-  const summary = `${text.slice(0, Math.max(2000, 64000 - machineBlock.length))}\n\n${machineBlock}`.slice(0, 64000);
+  const room = 64000 - machineBlock.length, summary = room > 2000 ? `${fit(text, room)}\n\n${machineBlock}` : fit(text, 64000);
   const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
   if (!writes.has('check_run') || !state.sha) {
     const out = path.join(verdictDir, 'check-run.md');

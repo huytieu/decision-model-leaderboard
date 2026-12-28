@@ -15,6 +15,11 @@ const pct = p => Math.round(p * 100) + '%';
 const BUG_LABEL = s => s.replace(/_/g, ' ');
 const ruleName = v => `${v.title}${v.status === 'experimental' ? ' (experimental)' : ''}`;
 
+// "20 of 143 hunks" when the review did not read all of them.
+const hunkCount = r => { const n = r.hunks_scanned ?? 0, all = Math.max(n, r.hunks_total ?? 0); return `${all > n ? `${n} of ${all}` : n} ${all === 1 ? 'hunk' : 'hunks'}`; };
+
+const EMPTY_PACK = 'every rule there is experimental. Set `experimental: true` in the config file to use them.';
+
 // A path rule of the repo raised the verdict (see learned.js).
 const repoRule = verdict => `repo rule ${verdict.raised_by}`;
 // Why the verdict: top risky areas, top hotspots, missing tests. Shared by the check title, the summary and the terminal panel.
@@ -54,7 +59,7 @@ function render(result, { repo, number } = {}) {
   L.push('|' + order.map(() => '---').join('|') + '|');
   L.push('| ' + order.map(k => { const v = pct(verdict.dist[k] || 0); return k === verdict.label ? `**${v}**` : v; }).join(' | ') + ' |');
   L.push('');
-  L.push(`Answered in ${(result.latency_ms / 1000).toFixed(1)}s · ${result.hunks_scanned ?? 0} ${result.hunks_scanned === 1 ? 'hunk' : 'hunks'} · $${(result.cost_usd || 0).toFixed(5)} · ${result.model}`);
+  L.push(`Answered in ${(result.latency_ms / 1000).toFixed(1)}s · ${hunkCount(result)} · $${(result.cost_usd || 0).toFixed(5)} · ${result.model}`);
   L.push('');
 
   const risky = areas.filter(a => a.p >= AREA_MIN_P);
@@ -76,7 +81,9 @@ function render(result, { repo, number } = {}) {
   if (violations.length || (result.rules && result.rules.packs && result.rules.packs.length) || (result.rules && result.rules.rules)) {
     L.push('### Rules');
     if (violations.length) for (const v of violations.slice(0, 15)) L.push(`- breaks ${ruleName(v)} (${v.pack}) · \`${v.file}:${v.lines}\` · ${pct(v.p)} · ${v.severity} · fix: ${v.skill}`);
-    else L.push(`No rule broken (${result.rules.rules} rules from ${(result.rules.packs || []).join(', ') || 'config'}).`);
+    else if (result.rules.rules) L.push(`No rule broken (${result.rules.rules} rules from ${(result.rules.packs || []).join(', ') || 'config'}).`);
+    const empty = (result.rules && result.rules.empty) || [];
+    if (empty.length) L.push(`No rule ran from ${empty.join(', ')}: ${EMPTY_PACK}`);
     L.push('');
   }
 
@@ -130,4 +137,4 @@ function render(result, { repo, number } = {}) {
   return { title: R.short ? `${c.title} · ${R.short}`.slice(0, 200) : c.title, summary: L.join('\n'), conclusion: c.conclusion, annotations };
 }
 
-module.exports = { render, reasons, conclusionFor, bar, FOOTER };
+module.exports = { render, hunkCount, EMPTY_PACK, reasons, conclusionFor, bar, FOOTER };

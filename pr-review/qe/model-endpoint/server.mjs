@@ -8,7 +8,7 @@ import http from 'node:http';
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadConfig, resolveModel, MODEL_IDS, GATEWAY_ROOT } from './lib/config.mjs';
+import { loadConfig, resolveModel, familyAlias, CLI_ALIASES, GATEWAY_ROOT } from './lib/config.mjs';
 import { Semaphore, GatewayError, runClaude, killAll } from './lib/claude.mjs';
 import { buildChatCall, buildOutputSchema, parseReply, ReplyError, newId } from './lib/convert.mjs';
 import { chatCompletion, chatChunks, writeSse, sendJson, errorBody } from './lib/openai.mjs';
@@ -34,6 +34,7 @@ async function readBody(req) {
 
 export function createGateway(cfg = loadConfig()) {
   const semaphore = new Semaphore(cfg.maxConcurrency);
+  const refused = new Map(); // a model name that the CLI did not take -> the alias that runs for it
   const stats = { started: Date.now(), requests: 0, active: 0, errors: 0 };
 
   async function logLine(entry) {
@@ -79,6 +80,22 @@ export function createGateway(cfg = loadConfig()) {
     throw new GatewayError('model reply was invalid', { status: 502, type: 'upstream_error', lastRun });
   }
 
+  // A name that the CLI refuses, such as one of a retired version, gets one more try with the alias of its family.
+  async function completeWithModel(call, asked, signal, meta) {
+    const use = (alias) => { meta.model = alias; meta.model_refused = asked; return completeChat(call, alias, signal); };
+    if (refused.has(asked)) return use(refused.get(asked));
+    try {
+      return await completeChat(call, asked, signal);
+    } catch (err) {
+      const alias = err.modelRefused ? familyAlias(asked) : '';
+      if (!alias) throw err;
+      const out = await use(alias);
+      refused.set(asked, alias);
+      console.error(`the model ${asked} was refused, so ${alias} runs in its place`);
+      return out;
+    }
+  }
+
   async function handleChat(req, res, body, meta) {
     const model = resolveModel(body.model, cfg);
     meta.model = model;
@@ -104,7 +121,7 @@ export function createGateway(cfg = loadConfig()) {
     let out;
     try {
       if (ac.signal.aborted) throw new GatewayError('client closed the request', { status: 499, type: 'client_closed' });
-      out = await completeChat(call, model, ac.signal);
+      out = await completeWithModel(call, model, ac.signal, meta);
     } finally {
       stats.active -= 1;
       semaphore.release();
@@ -156,7 +173,7 @@ export function createGateway(cfg = loadConfig()) {
         return sendJson(res, 200, { ok: true, active: stats.active, requests: stats.requests, uptime_s: Math.round((Date.now() - stats.started) / 1000), max_concurrency: cfg.maxConcurrency });
       }
       if (req.method === 'GET' && route === '/models') {
-        const data = Object.keys(MODEL_IDS).map((id) => ({ id, object: 'model', created: 0, owned_by: 'anthropic' }));
+        const data = CLI_ALIASES.map((a) => ({ id: `claude-${a}`, object: 'model', created: 0, owned_by: 'anthropic' }));
         return sendJson(res, 200, { object: 'list', data });
       }
       if (req.method === 'POST' && route === '/chat/completions') {
@@ -200,7 +217,7 @@ async function main() {
   const { server } = createGateway(cfg);
   server.listen(cfg.port, cfg.host, () => {
     console.log(`claude gateway listening on http://${cfg.host}:${cfg.port}/v1`);
-    console.log(`  models: ${Object.keys(MODEL_IDS).join(', ')}; unknown ids map to ${cfg.defaultModel}`);
+    console.log(`  any Claude model id; other ids map to ${resolveModel('', cfg)}`);
     console.log(`  concurrency ${cfg.maxConcurrency}, timeout ${cfg.timeoutMs} ms, cwd ${cfg.cwd}`);
     console.log(`  log: ${cfg.logFile}`);
   });

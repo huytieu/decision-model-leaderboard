@@ -4,7 +4,6 @@
 const { reasons, conclusionFor } = require('./render.js');
 
 const MARKER = '<!-- yolo-merge:summary -->';
-const HANDOFF_TAG = { claude: '@claude', codex: '@codex' };
 const PARTLY = 'Partly checked · see the notes';
 const pct = p => Math.round(p * 100) + '%';
 const BUG = s => String(s).replace(/_/g, ' ');
@@ -27,7 +26,7 @@ function summaryComment(result, { repo, number, checkUrl, handoff, notes = [], p
   if (result.learned && result.learned.length) { L.push('', '**Repo rules applied** (`.yolo-merge.md`)'); for (const a of result.learned.slice(0, 6)) L.push(`- ${a}`); }
   if (R.no) {
     L.push('', '<details><summary>Prompt for a coding agent</summary>', '', '```text', agentPrompt(result, { repo, number }), '```', '</details>');
-    if (handoff && HANDOFF_TAG[handoff]) L.push('', `${HANDOFF_TAG[handoff]} ${agentPrompt(result, { repo, number })}`);
+    if (handoff) L.push('', `@${handoff} ${agentPrompt(result, { repo, number })}`);
   }
   L.push('', `<sub>${checkUrl ? `[Full check](${checkUrl}) · ` : ''}${(result.latency_ms / 1000).toFixed(1)} s · ${result.model} · [yolo-merge](https://decision.land/pr/) · teach it your repo with a \`.yolo-merge.md\` file</sub>`);
   return L.join('\n');
@@ -41,7 +40,7 @@ function inlineComments(result, files) {
     for (const row of String(f.patch || '').split('\n')) {
       const h = row.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
       if (h) { n = +h[1]; continue; }
-      if (row.startsWith('-')) continue;
+      if (row.startsWith('-') || row.startsWith('\\')) continue; // "\ No newline at end of file" is not a line of the file
       if (row.startsWith('+')) lines.add(n);
       n++;
     }
@@ -58,20 +57,31 @@ function inlineComments(result, files) {
   return out;
 }
 
-async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff, notes, partly }) {
+async function listAll(call, path) {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const part = await call('GET', `${path}?per_page=100&page=${page}`);
+    rows.push(...part);
+    if (part.length < 100) return rows;
+  }
+}
+
+// app: this app's slug. Another person or app can post text that starts with the marker, and that comment is not ours to edit.
+async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff, notes, partly, app }) {
   const no = reasons(result).no;
-  const mine = (await call('GET', `/repos/${repo}/issues/${number}/comments?per_page=100`)).filter(c => c.body && c.body.startsWith(MARKER));
+  const mine = (await listAll(call, `/repos/${repo}/issues/${number}/comments`))
+    .filter(c => c.body && c.body.startsWith(MARKER) && (!app || !c.user || c.user.login === `${app}[bot]`));
   const existing = mine[mine.length - 1];
   // Tag the agent once per PR: a new comment with the tag the first time the PR is NO YOLO. Later pushes edit that comment
   // in place (edits never re-trigger agents), so the agent is not started again on every push.
-  const tagged = !!(handoff && HANDOFF_TAG[handoff] && no) && !mine.some(c => c.body.includes(`\n${HANDOFF_TAG[handoff]} `));
+  const tagged = !!(handoff && no) && !mine.some(c => c.body.includes(`\n@${handoff} `));
   const body = summaryComment(result, { repo, number, checkUrl, handoff: tagged ? handoff : null, notes, partly });
   if (existing && !tagged) await call('PATCH', `/repos/${repo}/issues/comments/${existing.id}`, { body });
   else await call('POST', `/repos/${repo}/issues/${number}/comments`, { body });
   // Inline notes: skip a spot already noted (same file and bug type) on an earlier push.
   let comments = no ? inlineComments(result, files) : [];
   if (comments.length) {
-    const prior = await call('GET', `/repos/${repo}/pulls/${number}/comments?per_page=100`).catch(() => []);
+    const prior = await listAll(call, `/repos/${repo}/pulls/${number}/comments`).catch(() => []);
     const seen = new Set(prior.filter(c => c.body && c.body.includes('<sub>yolo-merge')).map(c => `${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
     comments = comments.filter(c => !seen.has(`${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
   }

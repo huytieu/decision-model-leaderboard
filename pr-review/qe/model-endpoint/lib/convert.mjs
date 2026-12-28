@@ -15,18 +15,18 @@ export function newId(prefix) {
 
 /* ------------------------------------------------------------------ content parts */
 
-const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+// The four formats that the model reads, by their first bytes in base64. The label of a data URL is often wrong or missing.
+const IMAGE_START = { iVBORw0KGgo: 'image/png', '/9j/': 'image/jpeg', R0lGOD: 'image/gif', UklGR: 'image/webp' };
 
 /** Turn an image URL (data URL or http URL) into a Claude image content block. */
 export function imageBlock(url) {
   if (typeof url !== 'string' || !url) return undefined;
   const m = /^data:([^;,]*)((?:;[^;,]*)*),(.*)$/s.exec(url);
   if (m) {
-    let media = (m[1] || 'image/png').toLowerCase();
-    if (media === 'image/jpg') media = 'image/jpeg';
-    if (!IMAGE_TYPES.has(media)) media = 'image/png';
     const isBase64 = /;base64/i.test(m[2]);
     const data = isBase64 ? m[3] : Buffer.from(decodeURIComponent(m[3]), 'binary').toString('base64');
+    const media = Object.entries(IMAGE_START).find(([start]) => data.startsWith(start))?.[1];
+    if (!media) return undefined;
     return { type: 'image', source: { type: 'base64', media_type: media, data } };
   }
   if (/^https?:\/\//i.test(url)) return { type: 'image', source: { type: 'url', url } };
@@ -55,6 +55,9 @@ function toParts(content) {
       out.push(block ?? { type: 'text', text: '[image could not be read]' });
     } else if (p.type === 'image' && p.source) {
       out.push(p);
+    } else {
+      // Said, not dropped, so the model does not answer as if it had read the part.
+      out.push({ type: 'text', text: `[a part of type ${String(p.type).slice(0, 40)} could not be read]` });
     }
   }
   return out;

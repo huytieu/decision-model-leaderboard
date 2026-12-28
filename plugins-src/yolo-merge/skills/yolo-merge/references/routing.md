@@ -14,17 +14,19 @@ Test the set as one change. A front end tested against the old back end proves n
 
 ## Classify each file by rules first
 
-Rules are fast and never wrong about what they cover. Use them before any model call. Drop generated, vendored and lock files first (`*.lock`, `dist/`, snapshots, files marked `linguist-generated`).
+Path rules are fast. They say where a file sits, not what it does. Use them before any model call. Set built and vendored files aside first (`dist/`, `vendor/`, files marked `linguist-generated`): they follow from a source change. When the rest is only tests or docs, count them as backend. Keep a lock file, as a backend file: a dependency change reaches every caller.
 
 | Lane | Path and content rules |
 |---|---|
-| frontend | `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.css`, `*.scss`, `*.html` templates, i18n files, `frontend/`, `webapp*/`, `ui/`, `components/`, `pages/` |
+| frontend | `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.css`, `*.scss`, `*.html`, `*.mdx`, i18n files, `frontend/`, `webapp*/`, `ui/`, `components/`, `pages/` |
 | backend | `*.java`, `*.kt`, `*.go`, `*.py`, `*.rs`, `*.cs` server code, `services/`, `src/main/`, controllers, services, repositories |
 | contract | `openapi.*`, `*.proto`, `*.graphql`, generated API clients, DTOs and response models, event or message schemas |
 | data | migrations (`liquibase`, `flyway`, `alembic`, `db/migrate`, `*.sql`), entity and model classes with column changes |
 | config | feature flags, `application.*`, environment files, Helm, Terraform, CI |
-| test only | files under `test/`, `tests/`, `__tests__/`, `*.test.*`, `*.spec.*` |
+| test only | files under `test/`, `tests/`, `__tests__/`, `*.test.*`, `*.spec.*`, snapshots |
 | docs only | `*.md`, `docs/` |
+
+The patterns are examples, not a full list. A file in any other language, or a file that fits no row, is backend, as in the GitHub check. A template in any language whose changed lines hold HTML tags is both frontend and backend.
 
 A file can carry two lanes, such as a typed API client in the front end (frontend and contract).
 
@@ -56,7 +58,7 @@ Search the frontend code and the other repositories for each changed route path,
 | backend, contract or data only, no frontend | Backend playbook |
 | frontend plus any of backend, contract or data | Full flow playbook, which runs both playbooks and adds the seam checks |
 | test only | Run the new tests, prove each can fail, check what they claim to cover |
-| docs only, or behavior-neutral by every answer | No test run. Say so in the panel, with the reason |
+| docs only, or behavior-neutral by every answer | No test run, unless a program reads a changed file, such as a prompt or a skill. Say so in the panel, with the reason |
 | config | Backend playbook for the services the config reaches, plus a check of every default and flag state |
 
 Risk modifiers do not change the route. Size, files touched, and sensitive areas (auth, payments, permissions, migrations) change the depth inside it. The verdict of the check sets that depth. A frontend-only change with NO YOLO gets the full state matrix. With YOLO it gets the changed states only.

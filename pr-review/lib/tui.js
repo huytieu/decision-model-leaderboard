@@ -2,6 +2,8 @@
 // Terminal panel for a reviewPR result: verdict, risk bars by area, hotspots with the skill to run, tests.
 // Colour only on a TTY and without NO_COLOR. Width follows the terminal, capped at 100.
 
+const { hunkCount, EMPTY_PACK } = require('./render.js');
+
 const tty = (process.stdout.isTTY || process.env.FORCE_COLOR === '1') && !process.env.NO_COLOR;
 const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
 const red = s => c('31', s), green = s => c('32', s), yellow = s => c('33', s), dim = s => c('2', s), bold = s => c('1', s);
@@ -26,7 +28,7 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const go = GO[r.verdict.label];
   const L = [];
   const head = ` yolo-merge · decision.land  ${dim(`${repo}${number ? '#' + number : ''}`)}`;
-  const meta = dim(`${(r.latency_ms / 1000).toFixed(1)} s · ${r.hunks_scanned ?? 0} ${r.hunks_scanned === 1 ? 'hunk' : 'hunks'} · $${(r.cost_usd || 0).toFixed(5)} · ${r.model || ''}`);
+  const meta = dim(`${(r.latency_ms / 1000).toFixed(1)} s · ${hunkCount(r)} · $${(r.cost_usd || 0).toFixed(5)} · ${r.model || ''}`);
   L.push(dim('╭─') + head);
   if (title) L.push(dim('│ ') + title.slice(0, W - 4));
   L.push(dim('│'));
@@ -46,7 +48,9 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const packs = (r.rules && r.rules.packs) || [];
   if (vs.length || packs.length) {
     L.push(dim('│ ') + bold('Rules'));
-    if (!vs.length) L.push(dim('│ ') + dim(`no rule broken (${r.rules.rules} rules from ${packs.join(', ') || 'config'})`));
+    if (!vs.length && r.rules.rules) L.push(dim('│ ') + dim(`no rule broken (${r.rules.rules} rules from ${packs.join(', ') || 'config'})`));
+    const empty = (r.rules && r.rules.empty) || [];
+    if (empty.length) L.push(dim('│ ') + dim(`no rule ran from ${empty.join(', ')}: ${EMPTY_PACK}`));
     for (const v of vs) {
       const p = v.severity === 'high' && v.p >= 0.7 ? red(v.p.toFixed(2)) : yellow(v.p.toFixed(2));
       const name = `${v.title} (${v.pack})${v.status === 'experimental' ? ' [experimental]' : ''}`;

@@ -52,7 +52,7 @@ jobs:
           echo "sha7=${SHA:0:7}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: main, persist-credentials: false }
+        with: { ref: '${{ github.workflow_sha }}', persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
 
@@ -255,6 +255,25 @@ jobs:
           # A failure here fails the step, and the upload below only runs after a good scrub.
           node - "$dst" <<'JS'
           const fs = require('node:fs'), path = require('node:path');
+          // A test of the repo itself, such as a sign-in, can show an account. Its row has no scenario id. When there is one, or when
+          // no result list can say so, only the files of our own scenarios go up. The logs and reports of the runner hold every test.
+          const root = path.resolve(process.argv[2]), at = (...p) => path.resolve(root, ...p), ours = /^(P\d+-)?[SQ]\d+\b/;
+          let rows = null; try { rows = JSON.parse(fs.readFileSync(at('results.json'), 'utf8')); } catch {}
+          if (!Array.isArray(rows)) rows = null;
+          const own = (rows || []).filter(r => r && ours.test(r.title));
+          for (const f of fs.readdirSync(root)) if (f.startsWith('base-')) fs.rmSync(at(f), { recursive: true, force: true }); // raw output of the tests on the base commit
+          fs.rmSync(at('evidence', 'test-results', 'qe-report.json'), { force: true }); // Playwright writes its settings there, and they can hold the cookies of a sign-in
+          if (!rows || own.length < rows.length) {
+            const files = own.flatMap(r => (r.attachments || []).map(a => at('evidence', String(a.path))));
+            // A test has a folder of its own, with files that its row does not name. A folder that tests share keeps only named files.
+            const shared = new Set([at('evidence'), at('evidence', 'test-results')]), dirs = files.map(f => path.dirname(f)).filter(d => !shared.has(d));
+            const keep = new Set([at('evidence', 'env-setup.log'), ...files]);
+            const all = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+            for (const f of all(at('evidence'))) if (!keep.has(f) && !dirs.some(d => f.startsWith(d + path.sep))) fs.rmSync(f);
+            for (const f of all(at('frames'))) if (!ours.test(path.basename(f))) fs.rmSync(f);
+            fs.writeFileSync(at('results.json'), JSON.stringify(own, null, 2));
+            console.log('::notice::only the files of the scenarios are in the evidence, because the run also holds other tests or has no result list');
+          }
           // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
           // The runner's package name also counts without its version, and so do the names and values of its settings.
           const pkg = process.env.QE_RUNNER_PACKAGE || '', pairs = (process.env.QE_RUNNER_ENV || '').split('\n').flatMap(l => { const i = l.indexOf('='); return i < 0 ? [l.trim()] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
@@ -300,7 +319,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: main, persist-credentials: false }
+        with: { ref: '${{ github.workflow_sha }}', persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - name: Name the artifact

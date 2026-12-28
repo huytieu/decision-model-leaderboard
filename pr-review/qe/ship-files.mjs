@@ -1,10 +1,13 @@
 // What leaves this machine when a worktree goes to the sandbox: tracked files and untracked files git does not ignore.
 // An ignored file never ships. A file that looks like a secret stays here, and the run names it.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const SKIP = /(^|\/)(node_modules|\.git|\.yolo-merge|test-results)(\/|$)/;
+// The results of this tool's own runs never ship, also when somebody committed them. All else that git tracks is part of the
+// repo, such as the runbook, packages and test output. Without git these are leftovers of this machine.
+const RUNS = /(^|\/)\.yolo-merge\/runs(\/|$)/, LEFTOVER = /(^|\/)(\.yolo-merge|node_modules|test-results)(\/|$)/;
 const TEMPLATE = /\.(example|sample|template|dist|defaults?)$/i;
 const SECRET = /^\.env([._-].+)?$|\.env$|\.(pem|key|p12|pfx|jks|keystore|tfvars|tfvars\.json|tfstate|tfstate\.backup)$|^id_(rsa|dsa|ecdsa|ed25519)|^\.(netrc|pgpass|pypirc|envrc|git-credentials)$|service[-_]?account[\w.-]*\.json$/i;
 // "tokens.css" and "secret-manager.ts" are code. A data file named after a secret stays here whatever it holds. One named after
@@ -34,17 +37,36 @@ export function looksSecret(dir, file) {
 // `files` ship. `left` looks like a secret and stays here, committed or not. `allowed` holds committed paths the user
 // said yes to; an untracked match never ships.
 export function shipFiles(dir, allowed = []) {
-  const keep = f => !SKIP.test(f) && present(path.join(dir, f));
+  const keep = f => !RUNS.test(f) && present(path.join(dir, f));
   // --recurse-submodules lists the files of each checked-out submodule, which the app may need to build.
   const tracked = git(dir, 'ls-files', '-z', '--cached', '--recurse-submodules').filter(keep);
-  const untracked = git(dir, 'ls-files', '-z', '--others', '--exclude-standard').filter(keep);
+  const untracked = git(dir, 'ls-files', '-z', '--others', '--exclude-standard').filter(f => keep(f) && !LEFTOVER.test(f));
   const left = [...tracked.filter(f => looksSecret(dir, f) && !allowed.includes(f)), ...untracked.filter(f => looksSecret(dir, f))];
   return { files: [...new Set([...tracked, ...untracked])].filter(f => !left.includes(f)), left };
 }
 
-// The same check for a commit that is already unpacked in `dir`. The names come from git, the contents from `dir`.
+// Writes the files of a commit into the empty folder `dir`, the checked-out submodules too, and returns their names. Not with
+// "git archive": that leaves out what the repo marks export-ignore. `missing` names the submodules whose commit is not here.
+function unpack(repo, commit, dir, under = '') {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qe-index-')), env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, 'index') };
+  try {
+    execFileSync('git', ['-C', repo, 'read-tree', commit], { env });
+    execFileSync('git', ['-C', repo, 'checkout-index', '--all', '--force', '--quiet', `--prefix=${path.join(dir, under)}/`], { env });
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  const names = [], missing = [];
+  for (const row of git(repo, 'ls-tree', '-r', '-z', '--full-tree', commit)) {
+    const [, type, sha, name] = /^\d+ (\w+) (\w+)\t([\s\S]*)$/.exec(row), sub = path.join(repo, name), at = path.posix.join(under, name);
+    if (type !== 'commit') { names.push(at); continue; }
+    if (!fs.existsSync(path.join(sub, '.git')) || spawnSync('git', ['-C', sub, 'cat-file', '-e', `${sha}^{commit}`]).status !== 0) { missing.push(at); continue; }
+    const inner = unpack(sub, sha, dir, at);
+    names.push(...inner.names); missing.push(...inner.missing);
+  }
+  return { names, missing };
+}
+
+// The same check for a commit, which this unpacks in the empty folder `dir`.
 export function shipCommit(repo, commit, dir, allowed = []) {
-  const all = git(repo, 'ls-tree', '-r', '-z', '--name-only', commit).filter(f => !SKIP.test(f) && present(path.join(dir, f)));
+  const { names, missing } = unpack(repo, commit, dir), all = names.filter(f => !RUNS.test(f) && present(path.join(dir, f)));
   const left = all.filter(f => looksSecret(dir, f) && !allowed.includes(f));
-  return { files: all.filter(f => !left.includes(f)), left };
+  return { files: all.filter(f => !left.includes(f)), left, missing };
 }

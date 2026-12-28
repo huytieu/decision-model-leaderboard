@@ -10,8 +10,10 @@ import { madeOnOlderCode } from './version.mjs';
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const list = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []);
-// Only a plain path inside evidence/ becomes a link or a picture. Runner rows leave out the folder name.
-const inside = p => { const s = String(p ?? ''), rel = s.startsWith('evidence/') ? s : `evidence/${s}`; return /^evidence\/[\w ./-]+$/.test(rel) && !rel.includes('..') ? rel : ''; };
+// Only a path that stays inside evidence/ becomes a link or a picture. Runner rows leave out the folder name.
+const inside = p => { const s = String(p ?? '').split(path.sep).join('/'), rel = s.startsWith('evidence/') ? s : `evidence/${s}`; return s && !rel.split(/[\\/]/).includes('..') ? rel : ''; };
+const url = f => esc(f.split('/').map(encodeURIComponent).join('/')); // a name can hold any sign, such as # or %
+const PICTURE = /\.(a?png|jpe?g|jfif|gif|webp|avif|svg)$/i; // the picture formats of the web
 const RUNNER = { FLOW_PASSED: 'passed', FLOW_FAILED: 'failed', UNSTABLE: 'two runs differ', FLOW_BLOCKED: 'blocked', FLOW_UNVERIFIED: 'unverified', TIMED_OUT: 'timed out', NO_RESULT: 'no result' };
 
 const runnerState = r => {
@@ -45,10 +47,10 @@ export function writeReport(dir) {
     // A case that ran again keeps its earlier results, each with its own pictures or log.
     const before = r ? list(r.earlier).map(x => ({ x, said: runnerState(x), files: list(x.steps).map(s => s.shot) }))
       : runs.slice(0, -1).map(x => ({ x, said: `exit ${x.exit ?? 'none'}`, files: [x.log] }));
-    const link = f => `<a href="${esc(f)}">${esc(path.basename(f))}</a>`, past = before.map(b => b.files.map(inside).filter(Boolean));
+    const link = f => `<a href="${url(f)}">${esc(path.basename(f))}</a>`, past = before.map(b => b.files.map(inside).filter(Boolean));
     const history = before.map((b, i) => `<br>before: ${esc(b.said + mark(b.x))} ${past[i].map(link).join(' ')}`).join('');
     const files = [...(Array.isArray(p.evidence) ? p.evidence : []), ...list(r?.steps).map(s => s.shot)].map(inside).filter(f => f && !past.flat().includes(f));
-    const shown = [...new Set(files)].map(f => (f.endsWith('.png') ? `<a href="${esc(f)}"><img src="${esc(f)}" alt="${esc(f)}"></a>` : link(f))).join(' ');
+    const shown = [...new Set(files)].map(f => (PICTURE.test(f) ? `<a href="${url(f)}"><img src="${url(f)}" alt="${esc(f)}"></a>` : link(f))).join(' ');
     return `<tr><td>${esc(id)}</td><td>${esc(p.title || r?.behavior || '')}</td><td>${esc(state + mark(last))}${history}</td><td>${shown}</td></tr>`;
   });
   const page = `<!doctype html>

@@ -52,7 +52,12 @@ rules:
 - A webhook delivery that the server saw in the last six hours is not handled twice. The ids live in memory, so a restart forgets them.
 - GitHub shows one check per commit. When open pull requests share a commit, the check judges each base branch and shows the strictest verdict.
 - Cost cap: top 20 hunks, rules filtered by `applies_to`, 100 questions per request (SubQ Snap, Gemini Decision and Jev all answered 200 in one request) (`PR_REVIEW_RULE_BATCH`), requests run in parallel. A violation needs p of 0.6 (`PR_REVIEW_RULE_MIN_P`).
-- Rules marked `"status": "experimental"` are labelled so and never change the verdict. Measured recall and false alarms: `bench/rules-seeded/`.
+- Over 20 hunks, the review takes the largest hunk of each file first, and the check says how many it read, such as `20 of 143 hunks`.
+- Path rules in `.yolo-merge.md` take `*`, `**`, `?` and `{a,b}`. Braces with no comma, such as `{id}`, are plain characters. A rule checks every file name that GitHub lists, 3,000 at most, and a path that has a space goes in quotes. A note goes after ` #`. The check names a rule line it cannot read and gives no green check. It uses the first 500 rules and says so when there are more.
+- All matching of rules and patterns from a repository shares 250 ms for each review. When a pattern is too slow, the check names the rules it did not check and gives no green check. A `deep` or `block` rule that was not checked counts as met, because the author of a pull request picks the file names. The same holds past 3,000 files.
+- Only `deep` and `block` path rules are a hard gate. The model judges the rules in `.decision-land.yaml`: a `high` one can give NO YOLO, but one that was not checked never fails the check, and rules see only the 20 hunks that the review reads.
+- `handoff: claude` or `handoff: codex` in `.yolo-merge.md` tags that agent once on a NO YOLO pull request. For another agent, write its GitHub name with an @, such as `handoff: @my-agent`.
+- Rules marked `"status": "experimental"` are off until the config file has `experimental: true`. They are labelled so and never change the verdict. Every rule in `lean-architecture` is experimental. Measured recall and false alarms: `bench/rules-seeded/`.
 
 ## QE runs from a comment
 
@@ -67,6 +72,7 @@ The flag is off by default. With `QE_ENABLED` unset, the comment is ignored and 
 | `QE_DISPATCH_TOKEN` | none | Fine-grained token with Actions write on the dispatch repo only. |
 | `QE_DISPATCH_REPO` | `huytieu/decision-model-leaderboard` | Repo that holds the workflow. |
 | `QE_WORKFLOW` | `qe.yml` | Workflow file name. |
+| `QE_DISPATCH_REF` | `main` | Branch of that repo the workflow runs from. Allow the same branch in the environment `qe`. |
 | `QE_DAILY_CAP` | 3 | Runs per repo per UTC day. |
 | `QE_MAX_PARALLEL` | 2 | Active runs across all repos. |
 | `QE_STALE_MINUTES` | 105 | A run older than this stops blocking a new one. The workflow allows 90 minutes for the factory job and 10 for the report job. |
