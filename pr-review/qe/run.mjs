@@ -1030,7 +1030,7 @@ const stages = {
     // Never with --as-of, and never from such a run: its plan was written from another pull request text.
     const runs = path.join(DIR, '.yolo-merge', 'runs');
     for (const d of STAGE === 'all' && !keep.size && !AS_OF && !UNTRUSTED && fs.existsSync(runs) ? fs.readdirSync(runs) : []) {
-      if (d === SHA.slice(0, 7)) continue;
+      if (d === path.basename(RUN)) continue;
       let old; try { old = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8')); } catch { continue; }
       if (old.pr !== +PR || old.patch_id !== patchId || old.as_of || (old.leads || '') !== (LEADS ? hash(LEADS) : '') || !old.stages || !old.stages.grade) continue;
       for (const f of ['plan.json', 'critique.json', 'specs', 'flows', 'runbook']) if (fs.existsSync(path.join(runs, d, f))) fs.cpSync(path.join(runs, d, f), path.join(RUN, f), { recursive: true });
