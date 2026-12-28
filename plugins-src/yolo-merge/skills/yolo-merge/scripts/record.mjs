@@ -27,6 +27,8 @@ while (fs.existsSync(path.join(out, `${id}${n}.json`))) n = n ? `-${Number(n.sli
 const name = `${id}${n}`, logFile = path.join(out, `${name}.log`);
 const facts = { id, command: [cmd, ...args], folder: process.cwd(), commit: git('rev-parse', 'HEAD'), uncommitted_files: open(), ...codeNow(process.cwd()), started: new Date().toISOString() };
 
+// A reader such as head can close early. The command and its record go on.
+for (const s of [process.stdout, process.stderr]) s.on('error', () => {});
 // The user reads this line while the command runs. It is not part of the log.
 console.log(`yolo-merge QE · Code case ${id} runs on this computer · ${[cmd, ...args].join(' ').slice(0, 120)}`);
 const log = fs.openSync(logFile, 'w'), hash = createHash('sha256');
@@ -41,5 +43,6 @@ child.on('close', (code, signal) => {
   Object.assign(facts, { exit: failed ? null : code, signal: signal || null, start_error: failed, ms: Date.now() - started, commit_after: git('rev-parse', 'HEAD'), log: `evidence/${name}.log`, log_sha256: hash.digest('hex') });
   fs.writeFileSync(path.join(out, `${name}.json`), JSON.stringify(facts, null, 2) + '\n');
   console.log(`\nrecorded evidence/${name}.json · exit ${failed || (code ?? signal)}`);
+  if (failed) console.log(`${cmd} did not start: ${failed}. Check its name and folder. On Windows, a command that is a .cmd or .bat file needs "cmd /c" in front`);
   process.exitCode = failed ? 127 : code ?? 1;
 });
