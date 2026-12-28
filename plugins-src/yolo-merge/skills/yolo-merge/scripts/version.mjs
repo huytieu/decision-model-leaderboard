@@ -31,10 +31,11 @@ export function findBase(dir, named) {
   return ref ? { ref, guessed: true } : null;
 }
 
-// The skill's own files are not the code under test: .yolo-merge/, and a new test file with the yolo-merge prefix. A file
-// of the project that has such a name counts, because a commit already holds it.
+// The skill's own files are not the code under test: .yolo-merge/, and a new test file with yolo-merge in its name, spelled as the
+// language needs it: test_yolo_merge_x.py, YoloMergeXTest.java. A file of the project with such a name counts, because a
+// commit already holds it.
 const mine = f => f.startsWith('.yolo-merge/');
-const probe = f => path.basename(f).startsWith('yolo-merge') && /test|spec|e2e/i.test(f);
+const probe = f => /yolo[-_]?merge/i.test(path.basename(f)) && /test|spec|e2e/i.test(f);
 // A submodule is its commit, as in the tree, plus its own edits when it has some.
 const submodule = at => { const edits = git(at, 'diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color', '--ignore-submodules=untracked', '--submodule=diff'); return git(at, 'rev-parse', 'HEAD').trim() + (edits && `+${createHash('sha256').update(edits).digest('hex').slice(0, 8)}`); };
 // The content of each file as git names it, or null when it is gone. One git call takes all names, one on each line, so a
