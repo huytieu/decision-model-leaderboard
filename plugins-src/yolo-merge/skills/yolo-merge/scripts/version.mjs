@@ -56,9 +56,12 @@ export function takeEarlierRun(dir, ids) {
     let base = '';
     for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) { try { base = git(root, 'merge-base', 'HEAD', ref).trim(); break; } catch {} }
     const commits = git(root, 'rev-list', '--topo-order', 'HEAD', ...(base && base !== head ? [`^${base}`] : [])).trim().split('\n');
-    const from = commits.filter(c => c !== head).map(c => folders.find(n => c.startsWith(n))).find(Boolean);
-    const has = from ? json(path.join(runs, from, 'plan.json'))?.scenarios : null;
-    if (!Array.isArray(has) || !ids.every(id => has.some(x => x?.id === id))) return '';
+    // An amend or a rebase replaces a commit, so the branch's own log counts too. A first run on uncommitted work sits
+    // under the merge base.
+    let log = []; try { log = git(root, 'log', '-g', '-n', '50', '--format=%H', git(root, 'symbolic-ref', '-q', 'HEAD').trim(), '--').trim().split('\n'); } catch {}
+    const holds = n => { const has = json(path.join(runs, n, 'plan.json'))?.scenarios; return Array.isArray(has) && ids.every(id => has.some(x => x?.id === id)); };
+    const from = [...commits, ...log, base].filter(c => c && c !== head).map(c => folders.find(n => c.startsWith(n))).find(n => n && holds(n));
+    if (!from) return '';
     // Panels, logs and the page belong to the run that made them.
     const stay = ['timeline.jsonl', 'report.html', 'panel.txt', 'qe-panel.txt', 'result.json', 'state.json'].map(f => path.join(runs, from, f));
     fs.cpSync(path.join(runs, from), dir, { recursive: true, force: false, filter: f => !stay.includes(f) && !fs.lstatSync(f).isSymbolicLink() });

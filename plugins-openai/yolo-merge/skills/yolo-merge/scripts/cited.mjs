@@ -17,7 +17,7 @@ try {
 // Never printed: env files, keys, certificates, and files that hold tokens or credentials. Source code with such a word in
 // its name, such as src/token.ts, is code under review and is printed.
 const SOURCE = /\.([cm]?[jt]sx?|py|rb|go|rs|java|kt|swift|cs|php|c|cc|cpp|h|scala|vue|svelte|css|scss)$/i;
-const secret = f => /\.env|^\.(\w*rc|pgpass|htpasswd|git-credentials)$|\.(pem|key|keys|p8|p12|pfx|jks|keystore|kdbx|crt|cer|der|csr|ppk|asc|gpg|tfvars|tfstate)$|^id_(rsa|dsa|ecdsa|ed25519)/i.test(path.basename(f))
+const secret = f => /\.env|^\.(\w*rc|pgpass|htpasswd|git-credentials)$|^\.yarnrc|\.tfstate\b|\.(pem|key|keys|p8|p12|pfx|jks|keystore|kdbx|crt|cer|der|csr|ppk|asc|gpg|tfvars|tfstate)$|^id_(rsa|dsa|ecdsa|ed25519)/i.test(path.basename(f))
   || (!SOURCE.test(f) && /token|credential|secret|passw|service.?account|(^|[^a-z])keys?([^a-z]|$)|(^|\/)\.(ssh|aws|gnupg)\//i.test(f));
 // A long path can go on in the next panel row. A web address is not a place in the code.
 const text = panel.replace(/([/-])\n[│ ]+/g, '$1').replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, ' ');
@@ -39,7 +39,7 @@ for (const { 0: all, 1: raw, 2: spans, index } of text.matchAll(/([^\s:]+):(\d+(
     if (found.length > 1) { mark(place, `${found.length} files have this name. Write the full path`); continue; }
     const full = found.length && path.join(root, found[0]);
     if (!full || !fs.lstatSync(full, { throwIfNoEntry: false })?.isFile()) { mark(place, 'no such file. Right only for a file that this branch deletes'); continue; }
-    const lines = fs.readFileSync(full, 'utf8').replace(/\n$/, '').split('\n');
+    const body = fs.readFileSync(full, 'utf8'), lines = body ? body.replace(/\n$/, '').split('\n') : [];
     const [from, to = from] = span.split('-').map(Number);
     if (from < 1 || to < from || to > lines.length) { mark(place, `outside the file, which has ${lines.length} lines`); continue; }
     console.log(`\n${found[0]}:${span}`);
