@@ -1,7 +1,9 @@
 'use strict';
 // PR review core. Two typed decision calls per PR, both parallel. No model writes text.
 const path = require('path');
-const { resolveRules, isIgnored, appliesTo } = require('./rules.js');
+const { resolveRules, fileTest } = require('./rules.js');
+const { globRe } = require('./learned.js');
+const { newBudget, eachInTime } = require('./budget.js');
 const { qeRoute } = require('./qe-route.js');
 
 const MAX_DIFF_CHARS = 12000;
@@ -146,11 +148,14 @@ function hunkQuestions(hunks) {
 function ruleQuestion(rule, h, i) {
   return { type: 'noul', instructions: `Look only at hunk H${i} (${h.file}, lines ${h.start}-${h.end}) and only at the lines it adds (those starting with +). Ignore lines that only rename, move or reformat existing code. ${rule.question} Answer yes only if the added lines clearly show it and a senior reviewer would leave a comment about it.` };
 }
-function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env)) {
-  const pairs = [];
+function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env), budget = newBudget()) {
+  const pairs = [], files = [...new Set(hunks.map(h => h.file))], ignored = new Set(), asked = new Map();
+  // An ignore line or a rule that is too slow is named in `unmatched`. Its files stay in the review.
+  const slowIgnore = eachInTime(budget, ignore, g => { const re = globRe(g); for (const f of files) if (re.test(f)) ignored.add(f); });
+  const slowRules = eachInTime(budget, rules, r => { const test = fileTest(r); asked.set(r, new Set(files.filter(f => test(f)))); });
   hunks.forEach((h, i) => {
-    if (isIgnored(h.file, ignore)) return;
-    rules.forEach((r, j) => { if (appliesTo(r, h.file)) pairs.push({ i, j }); });
+    if (ignored.has(h.file)) return;
+    rules.forEach((r, j) => { if (asked.has(r) && asked.get(r).has(h.file)) pairs.push({ i, j }); });
   });
   const calls = [];
   for (let k = 0; k < pairs.length; k += batch) {
@@ -160,7 +165,7 @@ function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env
     for (const p of part) questions[`rule_${p.i}_${p.j}`] = ruleQuestion(rules[p.j], hunks[p.i], p.i);
     calls.push({ state: hunkState(hunks, idxs), questions, n: part.length });
   }
-  return { calls, pairs: pairs.length };
+  return { calls, pairs: pairs.length, unmatched: [...slowIgnore.map(g => `ignore: ${g}`), ...slowRules.map(r => r.id)] };
 }
 
 let pricing = null;
@@ -229,7 +234,7 @@ async function reviewPR(pr, opts = {}) {
   const allHunks = parseHunks(files), hunks = pickHunks(allHunks);
 
   const { rules, ignore, packs, empty } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
-  const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
+  const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env), opts.budget);
   const calls = [callModel(route, prState(pr), prQuestions(), { fetchImpl, env })];
   if (hunks.length) calls.push(callModel(route, hunkState(hunks), hunkQuestions(hunks), { fetchImpl, env }));
   // Rule calls never fail the review: a failed batch is counted and skipped.
@@ -282,6 +287,7 @@ async function reviewPR(pr, opts = {}) {
     verdict: { label, p, dist, ...(bumped_by ? { bumped_by } : {}) },
     areas, hotspots,
     violations,
+    unmatched: plan.unmatched,
     rules: { packs, empty, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
     qe_route: qeRoute(files),

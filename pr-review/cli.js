@@ -102,6 +102,7 @@ async function remote(spec) {
 
 (async () => {
   const r = args.includes('--local') ? await local(pos[0]) : await remote(pos[0] || '');
+  if (r.result.unmatched.length) console.error('rules not checked, a pattern is too slow or too large: ' + r.result.unmatched.slice(0, 3).join(', '));
   if (json) return console.log(JSON.stringify(r.result, null, 2));
   if (args.includes('--markdown')) {
     const out = render(r.result, { repo: r.repo, number: r.number });

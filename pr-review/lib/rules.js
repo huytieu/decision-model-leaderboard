@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { globRe } = require('./learned.js');
+const { newBudget } = require('./budget.js');
 
 const RULES_DIR = path.join(__dirname, '..', 'rules');
 const SEVERITIES = ['high', 'medium', 'low'];
@@ -70,8 +71,8 @@ function inlineList(s) {
 }
 const value = s => (s.trim().startsWith('[') && s.trim().endsWith(']') ? inlineList(s) : scalar(s));
 function splitKV(s) {
-  const m = /^([A-Za-z0-9_.-]+)\s*:(?:\s+(.*)|\s*)$/.exec(s);
-  return m ? [m[1], m[2] === undefined ? '' : m[2]] : null;
+  const m = /^([A-Za-z0-9_.-]+)\s*:(\s.*)?$/s.exec(s);
+  return m ? [m[1], (m[2] || '').trim()] : null;
 }
 
 function parseYaml(text) {
@@ -129,7 +130,7 @@ const isIgnored = (file, ignore = []) => ignore.some(g => globRe(g).test(file));
 // Resolve the rule list for a review: packs (cli override wins over config) plus custom rules.
 function resolveRules({ config, packs, experimental } = {}) {
   const cfg = config || { packs: [], rules: [], ignore: [] };
-  const names = packs && packs.length ? packs : cfg.packs || [];
+  const names = [...new Set(packs && packs.length ? packs : cfg.packs || [])];
   const rules = [];
   const seen = new Set();
   const add = r => { if (!seen.has(r.id)) { seen.add(r.id); rules.push(r); } };
@@ -141,17 +142,22 @@ function resolveRules({ config, packs, experimental } = {}) {
 }
 
 // Find and parse the repo config. getText(name) resolves to the file text or null when absent.
-async function loadRepoConfig(getText) {
+async function loadRepoConfig(getText, budget = newBudget()) {
   for (const name of CONFIG_NAMES) {
     let text = null;
     try { text = await getText(name); } catch { text = null; }
-    if (text != null) { try { return { config: parseConfig(text, name), name }; } catch (e) { return { config: null, name, error: String(e.message).slice(0, 200) }; } }
+    if (text != null) { try { let config; if (!budget.run(() => { config = parseConfig(text, name); })) throw new Error('it took too long to read'); return { config, name }; } catch (e) { return { config: null, name, error: String(e.message).slice(0, 200) }; } }
   }
   return { config: null };
 }
 
 // Tests, scripts, examples and tooling break production rules on purpose (fixtures, local URLs, one-off scripts).
 const NON_PROD = /(^|\/)(tests?|__tests__|spec|specs|testing|testdata|fixtures?|e2e|scripts?|tools?|tooling|examples?|benches|benchmarks?|docs?|\.github|ci)\/|[._-](test|spec)\.[a-z]+$|_test\.(go|py|rs)$|(^|\/)test_[^/]+\.py$|conftest\.py$/i;
-const appliesTo = (rule, file) => (!rule.skip_non_prod || !NON_PROD.test(file)) && (!rule.applies_to || new RegExp(rule.applies_to, 'i').test(file));
+// Compiles the pattern of a rule once and returns the test for a file name.
+function fileTest(rule) {
+  const re = rule.applies_to ? new RegExp(rule.applies_to, 'i') : null;
+  return file => (!rule.skip_non_prod || !NON_PROD.test(file)) && (!re || re.test(file));
+}
+const appliesTo = (rule, file) => fileTest(rule)(file);
 
-module.exports = { NON_PROD, loadPack, listPacks, validateRule, parseYaml, parseConfig, resolveRules, loadRepoConfig, isIgnored, appliesTo, CONFIG_NAMES, SEVERITIES };
+module.exports = { NON_PROD, loadPack, listPacks, validateRule, parseYaml, parseConfig, resolveRules, loadRepoConfig, isIgnored, appliesTo, fileTest, CONFIG_NAMES, SEVERITIES };

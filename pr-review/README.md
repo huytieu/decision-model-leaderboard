@@ -53,7 +53,8 @@ rules:
 - GitHub shows one check per commit. When open pull requests share a commit, the check judges each base branch and shows the strictest verdict.
 - Cost cap: top 20 hunks, rules filtered by `applies_to`, 100 questions per request (SubQ Snap, Gemini Decision and Jev all answered 200 in one request) (`PR_REVIEW_RULE_BATCH`), requests run in parallel. A violation needs p of 0.6 (`PR_REVIEW_RULE_MIN_P`).
 - Over 20 hunks, the review takes the largest hunk of each file first, and the check says how many it read, such as `20 of 143 hunks`.
-- Path rules in `.yolo-merge.md` take `*`, `**`, `?` and `{a,b}`, and a path may have spaces. The check uses the first 500 rules and says so when there are more.
+- Path rules in `.yolo-merge.md` take `*`, `**`, `?` and `{a,b}`, and a path that has a space goes in quotes. A note goes after ` #`. The check names a rule line it cannot read and gives no green check. It uses the first 500 rules and says so when there are more.
+- All matching of rules and patterns from a repository shares 250 ms for each review. When a pattern is too slow, the check names the rules it did not check and gives no green check.
 - `handoff: claude` or `handoff: codex` in `.yolo-merge.md` tags that agent once on a NO YOLO pull request. For another agent, write its GitHub name with an @, such as `handoff: @my-agent`.
 - Rules marked `"status": "experimental"` are off until the config file has `experimental: true`. They are labelled so and never change the verdict. Every rule in `lean-architecture` is experimental. Measured recall and false alarms: `bench/rules-seeded/`.
 

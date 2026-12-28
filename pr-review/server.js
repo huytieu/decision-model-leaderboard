@@ -6,6 +6,7 @@ const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 const { loadRepoConfig, resolveRules, CONFIG_NAMES } = require('./lib/rules.js');
 const { parseLearned, applyLearned, LEARNED_FILE, MAX_RULES } = require('./lib/learned.js');
+const { newBudget } = require('./lib/budget.js');
 const { postConversation, PARTLY } = require('./lib/comment.js');
 const { qeDispatch } = require('./lib/qe-dispatch.js');
 
@@ -82,7 +83,7 @@ async function sameCommit(call, repo, sha, base) {
 
 const code = s => `\`${String(s).replace(/[`\r\n]/g, ' ').slice(0, 200)}\``;
 // What the review did not cover, for the check and the comment. `partly` means a green check would claim too much.
-function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped }) {
+function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped, bad, unmatched }) {
   const names = [LEARNED_FILE, ...CONFIG_NAMES];
   // A rename lists the old name in previous_filename.
   const edited = [...new Set(files.flatMap(f => [f.filename, f.previous_filename]).filter(n => names.includes(n)))];
@@ -100,12 +101,15 @@ function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped }) {
   if (readFailed) notes.push('The review could not read all rules on the base branch, so some may not have applied. Comment `/yolo` to run it again.');
   if (tooBig.length) notes.push(`GitHub sends no text for a file over 1 MB, so the review did not use ${tooBig.map(code).join(', ')} on the base branch. Make that file smaller.`);
   if (dropped) notes.push(`${code(LEARNED_FILE)} on the base branch has more than ${MAX_RULES} rules, so the review did not use the last ${dropped}.`);
+  const some = list => `${list.slice(0, 3).map(code).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`;
+  if (bad.length) notes.push(`The review did not use ${some(bad)} in ${code(LEARNED_FILE)} on the base branch. Write a rule as ${code('- block: db/**  # note')}, with quotes round a path that has a space.`);
+  if (unmatched.length) notes.push(`The review stopped matching rules on the base branch, because a pattern was too slow or too large. It did not check ${some(unmatched)}. Start with the first one and make its pattern simpler.`);
   if (full) notes.push(`The review reads ${MAX_FILES} files at most, and this pull request reached that limit. It did not check any later file, rules files included.`);
   if (unread.length) notes.push(`GitHub sent no diff for ${unread.length} changed file${unread.length > 1 ? 's' : ''}, so the review did not read ${unread.slice(0, 3).map(code).join(', ')}${unread.length > 3 ? ' and more' : ''}.`);
-  return { notes, partly: !!(readFailed || badConfig || tooBig.length || dropped || full || unread.length) };
+  return { notes, partly: !!(readFailed || badConfig || tooBig.length || dropped || bad.length || unmatched.length || full || unread.length) };
 }
 
-async function judge(call, { repo, number, title, body, base, isPrivate }, { env, fetchImpl }) {
+async function judge(call, { repo, number, title, body, base, isPrivate }, { env, fetchImpl, budget }) {
   const files = await prFiles(call, repo, number);
   // Team rules come from the base branch, so a pull request cannot loosen the rules it is judged by. With no base ref
   // GitHub answers from the default branch. Absent files mean no rules. A failed read also means no rules, never the head's.
@@ -127,14 +131,17 @@ async function judge(call, { repo, number, title, body, base, isPrivate }, { env
       return null;
     }
   };
-  let { config, name, error } = await loadRepoConfig(getText);
+  let { config, name, error } = await loadRepoConfig(getText, budget);
   // A pack name that does not exist drops the config too. It must not stop the review.
   try { resolveRules({ config }); } catch (e) { config = null; error = String(e.message); }
   if (error) console.log(`config ignored ${repo}#${number}: ${error}`);
-  const learned = parseLearned(await getText(LEARNED_FILE));
-  const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl }), files, learned);
+  const text = await getText(LEARNED_FILE);
+  let learned = parseLearned('');
+  const read = budget.run(() => { learned = parseLearned(text); });
+  const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl, budget }), files, learned, budget);
+  const unmatched = [...(read ? [] : [LEARNED_FILE]), ...(result.unmatched || [])];
   const out = render(result, { repo, number });
-  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, dropped: learned.dropped, badConfig: error ? { name, error } : null });
+  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, dropped: learned.dropped, bad: learned.bad, unmatched, badConfig: error ? { name, error } : null });
   if (partly && out.conclusion === 'success') { out.conclusion = 'neutral'; out.title = PARTLY; }
   if (notes.length) out.summary = `${notes.join('\n\n')}\n\n${out.summary}`;
   return { result, out, notes, files, handoff: learned.handoff };
@@ -159,6 +166,7 @@ async function reviewAndReport(call, pr, deps) {
 }
 
 async function runReview(call, pr, deps, inTurn) {
+  deps = { ...deps, budget: newBudget() }; // one for the whole review, other pull requests at this commit included
   const { repo, number, sha, base, isPrivate } = pr;
   const check = await call('POST', `/repos/${repo}/check-runs`, { name: CHECK_NAME, head_sha: sha, status: 'in_progress', started_at: new Date().toISOString(), output: { title: 'Reviewing', summary: 'A decision model is reading the diff.' } });
   try {
