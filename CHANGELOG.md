@@ -1,5 +1,10 @@
 # Changelog
 
+## yolo-merge plugin 0.9.1 (2026-12-28)
+
+- **The panel is visible again in full-screen Claude Code.** Newer versions replace text that comes before a question dialog with a short summary, so a check showed the question and hid the verdict. Every panel now comes last in its message, with the choices as text below it: the verdict, setup, the test report and the recheck after a fix. Reply with a number or in your own words.
+- **Test report:** the bug cards and the report come together in the last message.
+
 ## yolo-merge plugin 0.9.0 (2026-12-28)
 
 Many parts fitted only the kind of repo that yolo-merge was built on. This release replaces lists of names with what git, the repo and its tools say themselves.
