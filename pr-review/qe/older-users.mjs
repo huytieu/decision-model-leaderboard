@@ -110,17 +110,28 @@ const symbols = new Map();
 const add = s => { const k = `${s.file}\0${s.owner || ''}\0${s.name}`, old = symbols.get(k); if (!old) symbols.set(k, s); return symbols.get(k); };
 const squash = ls => ls.filter(l => !REMARK.test(l)).join('').replace(/\s+/g, '').replace(/,(?=[)}\]])/g, '');
 const grown = [], loose = []; // names in texts: events, tables, columns, config keys
+const schema = (f, file, name, kind) => { const line = [...f.fresh].find(([, l]) => word(name).test(l)); loose.push({ name, kind, file, start: line ? line[0] : 0, rules: line ? [line] : [] }); };
 for (const f of files) {
   const file = f.now || f.was; if (!file || TEST.test(file)) continue;
-  if (SQL.test(file)) {
-    const text = [...f.fresh.values()].filter(l => !/^\s*--/.test(l)).join('\n');
-    for (const st of text.split(';')) {
+  // A schema change is a .sql file, or a new file that holds SQL or calls a migration tool.
+  const text = [...f.fresh.values()].filter(l => !/^\s*--/.test(l)).join('\n');
+  if (SQL.test(file) || (!f.was && /\b(alter|drop)\s+table\b/i.test(text))) {
+    for (const st of SQL.test(file) ? text.split(';') : text.replace(/\\(?=["'`])/g, '').split(/;|"{3}|`(?=\s*[,);])/).filter(x => /\b(alter|drop)\s+table\b/i.test(x))) {
       const t = /\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?["`[]?(?:\w+["`\]]?\.["`[]?)?(\w+)/i.exec(st) || /\b(?:create\s+trigger[\s\S]*?\bon|create\s+unique\s+index[\s\S]*?\bon|drop\s+table(?:\s+if\s+exists)?|create\s+or\s+replace\s+view|delete\s+from|truncate(?:\s+table)?|create\s+policy[\s\S]*?\bon|update)\s+(?:only\s+)?["`[]?(?:\w+["`\]]?\.["`[]?)?(\w+)/i.exec(st); if (!t) continue;
-      const risky = /\b(drop|rename|not\s+null|check\s*\(|unique|foreign\s+key|references|trigger|policy|type|delete|truncate|update|view|set\s+default)\b/i.test(st); if (!risky) continue;
-      const col = /\b(?:drop|rename)\s+column\s+(?:if\s+exists\s+)?["`[]?(\w+)/i.exec(st), name = col ? col[1] : t[1] || t[2];
-      const line = [...f.fresh].find(([, l]) => word(name).test(l)); loose.push({ name, kind: col ? 'column' : 'table', file, start: line ? line[0] : 0, rules: line ? [line] : [] });
+      const risky = /\b(drop|rename|not\s+null|check\s*\(|unique|foreign\s+key|references|trigger|policy|type|delete|truncate|update|view|set\s+default|modify|change)\b/i.test(st); if (!risky) continue;
+      // The word "column" is optional in most databases, and one statement can change several columns.
+      const cols = t[1] ? [...st.slice(t.index + t[0].length).matchAll(/\b(?:drop|rename|alter|modify|change)\s+(?:column\s+)?(?:if\s+exists\s+)?(?!(?:column|constraint|index|key|primary|foreign|unique|check|default|table|partition|trigger|view|identity|expression|not|to|if)\b)["`[]?(\w+)/gi)].map(m => m[1]) : [];
+      for (const name of cols.length ? cols : [t[1] || t[2]]) schema(f, file, name, cols.length ? 'column' : 'table');
     }
-    continue;
+    if (SQL.test(file)) continue;
+  }
+  // drop_column('orders', 'total'), t.dropColumn("total"), remove_column :orders, :total, RemoveField(name='total'), <dropColumn columnName="total"/>
+  if (!f.was) for (const [n, l] of f.fresh) {
+    const op = REMARK.test(l) ? null : /(drop|remove|rename|alter|change|modify)_?(columns?|fields?|table|model|attribute)\b/i.exec(l); if (!op) continue;
+    let args = l.slice(op.index + op[0].length); for (let j = n + 1; f.fresh.has(j) && j - n < 8 && !/[)>;]\s*[,;]?\s*$/.test(args) && /[({,<]\s*$|^\s*$/.test(args); j++) args += `\n${f.fresh.get(j)}`;
+    const named = [...args.matchAll(/(\w*name)\s*[:=]\s*["'](\w+)["']/gi)], table = /table|model/i.test(op[2]), plain = [...args.matchAll(/["'](\w+)["']|(?<![\w:]):(\w+)\b/g)].map(m => m[1] || m[2]);
+    const picked = named.length ? named.filter(m => table || !/table|model/i.test(m[1])).map(m => m[2]) : table ? plain.slice(0, 1) : /rename/i.test(op[1]) || /s$/i.test(op[2]) || /^\s*\(\s*\[/.test(args) ? plain.slice(0, 4) : plain.length > 1 ? [plain[1]] : plain;
+    for (const name of picked) schema(f, file, name, table ? 'table' : 'column');
   }
   if (SKIP.test(file)) continue;
   if (CONF.test(file) && f.was && !/(^|\/)(package|tsconfig[\w.]*)\.json$|^\.github\//.test(file)) {
@@ -281,10 +292,11 @@ for (let step = 0; step < 2; step++) {
   }
 }
 // Names that live in texts.
-const texts = [...new Map(loose.map(x => [`${x.kind}\0${x.name}`, x])).values()].filter(x => x.name.length > 3 && !COMMON.has(x.name)).slice(0, 20), textHits = grep(texts.map(x => x.name), [...EXT, '*.xml', '*.sql']);
+const texts = [...new Map(loose.map(x => [`${x.kind}\0${x.name}`, x])).values()].filter(x => { if (x.name.length > 1 && !COMMON.has(x.name)) return true; vague.add(x.name); return false; }).slice(0, 20), textHits = grep(texts.map(x => x.name), []);
 for (const x of texts) {
   const w = word(x.name), quoted = new RegExp(`["'\`$\\[{(]${esc(x.name)}["'\`\\]})]|\\b(from|join|into|update|table)\\s+["\`]?(\\w+\\.)?${esc(x.name)}\\b`, 'i');
-  const users = textHits.filter(h => !SQL.test(h.file) && h.file !== x.file && w.test(h.text) && !REMARK.test(h.text) && !(changed.get(h.file)?.fresh.has(h.n)) && (x.kind === 'column' || x.kind === 'config key' ? x.name.length > 4 : quoted.test(h.text))).map(h => ({ ...h, score: 1 }));
+  const access = new RegExp(`\\.${esc(x.name)}(?![\\w$])`), db = x.kind === 'column' || x.kind === 'table'; // older migrations lie beside this one
+  const users = textHits.filter(h => !SQL.test(h.file) && !CONF.test(h.file) && h.file !== x.file && !(db && path.dirname(h.file) === path.dirname(x.file)) && w.test(h.text) && !REMARK.test(h.text) && !(changed.get(h.file)?.fresh.has(h.n)) && (quoted.test(h.text) || ((x.kind === 'column' || x.kind === 'config key') && (x.name.length > 4 || access.test(h.text))))).map(h => ({ ...h, score: 1 }));
   list.push({ ...x, users, score: x.kind === 'event' ? 2 : 4, edits: 0 });
 }
 // One row for one place: a line that uses two edited names is one question.
