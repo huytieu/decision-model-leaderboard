@@ -417,10 +417,13 @@ const xmlText = t => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'
 // A test's name with its scenario id in front. Where a test is a function, the id is a part of its name: test_S1_empty_cart,
 // TestS1EmptyCart, s1_empty_cart.
 function idFirst(name) {
-  const at = name.search(/\b(?:P\d+-)?[SQ]\d+:/);
+  const at = name.replace(/(?<=^[^[]+)\[.*\]$/, '').search(/\b(?:P\d+-)?[SQ]\d+:/);
   if (at >= 0) return name.slice(at);
-  const m = /^(?:.*[^\w])?(?:[Tt]ests?_?)?([SsQq]\d+)(?![a-z0-9])[\s_:-]*(.*)$/.exec(name);
-  return m ? `${m[1].toUpperCase()}: ${m[2].replace(/_/g, ' ')}` : name;
+  // The first id counts, and a parameter in brackets at the end, as in test_S1_upload[s3-path], only when there
+  // is no other and its letter is a capital: s3 alone is a word.
+  const cut = /^[^[]+(?=\[)/.exec(name), id = /^(?:.*?[^\w])?(?:[Tt]ests?_?)?([SsQq]\d+)(?![a-z0-9])[\s_:-]*(.*)$/;
+  const inName = cut && id.exec(cut[0]), any = id.exec(name), m = inName || (any && (!cut || /^[SQ]/.test(any[1])) ? any : null);
+  return m ? `${m[1].toUpperCase()}: ${m[2].replace(/_/g, ' ')}${inName ? name.slice(cut[0].length) : ''}` : name;
 }
 function parseJUnit(dir) {
   const rows = [];
