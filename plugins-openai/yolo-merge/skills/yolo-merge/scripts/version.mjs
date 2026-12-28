@@ -45,13 +45,13 @@ export function codeNow(dir, committed = false) {
   } catch { return { code: '', code_files: {} }; }
 }
 
-// Were two runs made on the same source? An app that writes its own data file while it runs (data.json, dev.db) has not
-// changed its code, so only a source file counts here.
-const SOURCE = /\.([cm]?[jt]sx?|py|rb|go|rs|java|kts?|swift|cs|php|c|cc|cpp|h|scala|vue|svelte|astro|css|scss|less|html?|erb|graphql|proto|sh)$/i;
-export function sameSource(a, b) {
-  if (a?.code === b?.code) return true;
-  if (!a?.code || !b?.code || !a.code_files || !b.code_files || a.code.split('+')[0] !== b.code.split('+')[0]) return false;
-  return ![...Object.keys(a.code_files), ...Object.keys(b.code_files)].some(f => SOURCE.test(f) && a.code_files[f] !== b.code_files[f]);
+// Files that differ between the code of two runs. An app that writes its own data while it runs (data.json, dev.db) has not
+// changed its code, so files that are clearly data are left out. Any other file counts, also package.json or a schema.
+const DATA = /\.(db|sqlite3?|db3|log|pid|ndjson|jsonl)$|\.(db|sqlite3?)-(wal|shm|journal)$|(^|\/)(data|db|database|store|storage)\.json$|(^|\/)(data|db|database|storage|uploads)\/([^/]+\/)*[^/]+\.json$/i;
+export function codeChanged(a, b) {
+  if (a?.code === b?.code) return [];
+  if (!a?.code || !b?.code || !a.code_files || !b.code_files || a.code.split('+')[0] !== b.code.split('+')[0]) return ['the commit'];
+  return [...new Set([...Object.keys(a.code_files), ...Object.keys(b.code_files)])].filter(f => !DATA.test(f) && a.code_files[f] !== b.code_files[f]);
 }
 
 // Was this result made on other code than the code here now? The content decides, so a commit or a git add alone changes
