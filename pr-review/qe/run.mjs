@@ -1299,13 +1299,22 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     const modelCalls = () => { try { return fs.readFileSync(path.join(work, 'model-requests.jsonl'), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)); } catch { return []; } };
     // The runner speaks the chat completions protocol. This endpoint answers it through the claude command, with no tools.
     // Untrusted: it uses the API key when one is set, like every other claude call, so a spend cap on that key holds here too.
+    // Trusted: a sign-in of the claude command comes first, and the key is used only when that command says there is none.
+    const signedOut = env => {
+      const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ...rest } = env;
+      if (!ANTHROPIC_API_KEY && !ANTHROPIC_AUTH_TOKEN) return false;
+      const r = spawnSync(claudeBin() || 'claude', ['auth', 'status'], { encoding: 'utf8', timeout: 30000, cwd: work, env: { ...rest, DISABLE_AUTOUPDATER: '1' } });
+      try { return JSON.parse(r.stdout).loggedIn === false; } catch { return false; }
+    };
+    // With this endpoint, the runner itself needs no model key, so it gets none.
+    const runnerEnv = () => { const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN, ...rest } = childEnv(); return RUNNER_MODEL === 'claude-cli' ? rest : childEnv(); };
     const startModel = async () => {
       if (RUNNER_MODEL !== 'claude-cli') return 0;
       const mport = await freePort(), key = crypto.randomBytes(24).toString('hex'), menv = { ...claudeEnv() };
       delete menv.GIT_DIR; delete menv.GIT_WORK_TREE; // the endpoint works outside the checkout
-      const useKey = UNTRUSTED && !!process.env.ANTHROPIC_API_KEY;
-      if (useKey) delete menv.CLAUDE_CODE_OAUTH_TOKEN;
-      hide(key);
+      const useKey = UNTRUSTED ? !!process.env.ANTHROPIC_API_KEY : signedOut(menv);
+      if (UNTRUSTED && useKey) delete menv.CLAUDE_CODE_OAUTH_TOKEN;
+      for (const v of [key, process.env.ANTHROPIC_API_KEY, process.env.ANTHROPIC_AUTH_TOKEN]) hide(v);
       endpoint = background(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'model-endpoint', 'server.mjs')],
         { ...menv, GATEWAY_PORT: String(mport), GATEWAY_API_KEY: key, GATEWAY_CLAUDE_BIN: claudeBin() || 'claude', GATEWAY_DEFAULT_MODEL: (CASES ? cli.model : args.model) || 'sonnet', GATEWAY_LOG_FILE: path.join(work, 'model-requests.jsonl'), GATEWAY_CWD: path.join(work, 'model-cwd'), ...(useKey ? { GATEWAY_KEEP_API_KEY: '1' } : {}) }, path.join(work, 'model-endpoint.log'));
       if (!(await httpUp(`http://127.0.0.1:${mport}/health`, 30))) throw new Error('the model endpoint for the runner did not start');
@@ -1427,7 +1436,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         sessions++;
         const asked = modelCalls().length;
         const r = target === 'tunnel' ? runInside(id, runnerFolder().rel, job.name, file, logFile, out, seconds)
-          : await runOnce(RUNNER, [...RUNNER_ARGS, ...values, '--flow', file, '--output', out], { ...childEnv(), ...home, ...extra }, logFile, Math.min(seconds, timeLeft() / 1000), work);
+          : await runOnce(RUNNER, [...RUNNER_ARGS, ...values, '--flow', file, '--output', out], { ...runnerEnv(), ...home, ...extra }, logFile, Math.min(seconds, timeLeft() / 1000), work);
         if (stopping) break;
         if (late()) throw new Error('the case was cut off');
         if (r.error) throw new Error(`the runner command did not start: ${String(r.error).replace(RUNNER, 'the runner').slice(0, 160)}`);
