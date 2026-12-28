@@ -8,7 +8,7 @@ import http from 'node:http';
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadConfig, resolveModel, MODEL_IDS, GATEWAY_ROOT } from './lib/config.mjs';
+import { loadConfig, resolveModel, CLI_ALIASES, GATEWAY_ROOT } from './lib/config.mjs';
 import { Semaphore, GatewayError, runClaude, killAll } from './lib/claude.mjs';
 import { buildChatCall, buildOutputSchema, parseReply, ReplyError, newId } from './lib/convert.mjs';
 import { chatCompletion, chatChunks, writeSse, sendJson, errorBody } from './lib/openai.mjs';
@@ -156,7 +156,7 @@ export function createGateway(cfg = loadConfig()) {
         return sendJson(res, 200, { ok: true, active: stats.active, requests: stats.requests, uptime_s: Math.round((Date.now() - stats.started) / 1000), max_concurrency: cfg.maxConcurrency });
       }
       if (req.method === 'GET' && route === '/models') {
-        const data = Object.keys(MODEL_IDS).map((id) => ({ id, object: 'model', created: 0, owned_by: 'anthropic' }));
+        const data = CLI_ALIASES.map((a) => ({ id: `claude-${a}`, object: 'model', created: 0, owned_by: 'anthropic' }));
         return sendJson(res, 200, { object: 'list', data });
       }
       if (req.method === 'POST' && route === '/chat/completions') {
@@ -200,7 +200,7 @@ async function main() {
   const { server } = createGateway(cfg);
   server.listen(cfg.port, cfg.host, () => {
     console.log(`claude gateway listening on http://${cfg.host}:${cfg.port}/v1`);
-    console.log(`  models: ${Object.keys(MODEL_IDS).join(', ')}; unknown ids map to ${cfg.defaultModel}`);
+    console.log(`  any Claude model id; other ids map to ${resolveModel('', cfg)}`);
     console.log(`  concurrency ${cfg.maxConcurrency}, timeout ${cfg.timeoutMs} ms, cwd ${cfg.cwd}`);
     console.log(`  log: ${cfg.logFile}`);
   });

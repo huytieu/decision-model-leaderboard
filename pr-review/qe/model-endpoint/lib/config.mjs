@@ -6,13 +6,8 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const GATEWAY_ROOT = path.resolve(here, '..');
 
-// Public model ids and the Claude Code CLI aliases they map to.
-export const MODEL_IDS = {
-  'claude-haiku': 'haiku',
-  'claude-sonnet': 'sonnet',
-  'claude-opus': 'opus',
-};
-export const CLI_ALIASES = ['haiku', 'sonnet', 'opus'];
+// The short names of the Claude Code CLI, for the model list and for a request with a bare name. Any other Claude id works too.
+export const CLI_ALIASES = ['haiku', 'sonnet', 'opus', 'fable'];
 
 function num(value, fallback) {
   const n = Number(value);
@@ -47,19 +42,17 @@ export function loadConfig(env = process.env) {
   return cfg;
 }
 
-/** Map a requested model id to a CLI alias. Unknown ids use the default. */
+/** The CLI model for a requested id. A Claude id goes on as it is, any other id, such as one of another vendor, gets the default. */
 export function resolveModel(requested, cfg) {
-  const key = String(requested ?? '').toLowerCase().trim();
-  if (MODEL_IDS[key]) return MODEL_IDS[key];
-  if (CLI_ALIASES.includes(key)) return key;
-  const m = /claude[-_ ].*?(haiku|sonnet|opus)/.exec(key);
-  if (m) return m[1];
-  return fallbackAlias(cfg);
+  return claudeModel(requested) || claudeModel(cfg.defaultModel) || String(cfg.defaultModel);
 }
 
-export function fallbackAlias(cfg) {
-  const key = String(cfg.defaultModel).toLowerCase();
-  if (MODEL_IDS[key]) return MODEL_IDS[key];
-  if (CLI_ALIASES.includes(key)) return key;
-  return 'sonnet';
+// "claude-opus" has no version, so it is the CLI alias "opus". A full name keeps its version. A provider prefix before the
+// name, as in "anthropic/claude-opus", is dropped, except in the ids that the CLI itself takes for Bedrock (a dot, not a slash).
+function claudeModel(id) {
+  const key = String(id ?? '').trim().replace(/^[\w-]+\/(?=claude-)/i, '');
+  if (CLI_ALIASES.includes(key.toLowerCase())) return key.toLowerCase();
+  if (!/(^|[./])claude-/i.test(key)) return '';
+  const alias = /^claude-([a-z]+)$/i.exec(key);
+  return alias ? alias[1].toLowerCase() : key;
 }
