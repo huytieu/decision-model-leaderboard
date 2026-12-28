@@ -142,6 +142,13 @@ export function settleCause(grades, { RUN, state }) {
   for (const [g, kind, why] of settled) { g.class = kind; g.cause = why; if (kind === 'pre-existing defect') g.base = why; }
   return settled.filter(([, kind]) => kind !== 'product defect').map(([g]) => g);
 }
+// plan.json is a file an agent wrote, so a wrong shape must not stop a report.
+function planOf(RUN) {
+  let plan; try { plan = RUN && JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
+  if (!plan || typeof plan !== 'object') plan = {};
+  const scenarios = (Array.isArray(plan.scenarios) ? plan.scenarios : []).filter(s => s && typeof s === 'object' && s.id !== undefined).map(s => ({ ...s, id: String(s.id), behavior: String(s.behavior || s.title || '') }));
+  return { ...plan, scenarios };
+}
 // critique.json comes from an agent. null, or a part with the wrong shape, counts as empty.
 export function readCritique(RUN) {
   let c; try { c = JSON.parse(fs.readFileSync(path.join(RUN, 'critique.json'), 'utf8')); } catch {}
@@ -182,7 +189,7 @@ export function groupCauses(grades) {
 // verdictDir: where check-run.md and check-run.json go. run.mjs passes a folder outside the checkout for an untrusted run.
 export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN }) {
   const { UNTRUSTED, PREVIEW, EVIDENCE_URL } = mode();
-  const plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8'));
+  const plan = planOf(RUN);
   const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
@@ -438,7 +445,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   // ---- Coverage as a text UI. People read the panel; agents read the fixed words (PASS FAIL SKIP) or the JSON block.
   const checks = [
     ...plan.scenarios.map(x => ({ id: x.id, round: 1, behavior: String(x.behavior) })),
-    ...crit.suspects.map(x => ({ id: String(x.id), round: /^P\d+-/.test(x.id) ? 3 : 2, behavior: String(x.behavior) })).sort((a, b) => a.round - b.round),
+    ...crit.suspects.map(x => ({ id: String(x.id), round: /^P\d+-/.test(x.id) ? 3 : 2, behavior: String(x.behavior || '') })).sort((a, b) => a.round - b.round),
   ];
   const cell = (id, vp) => { const rs = (byId[id] || []).filter(r => r.project === vp); if (!rs.length) return '-'; if (rs.every(r => r.status === 'skipped')) return 'SKIP'; return rs.every(r => r.status === 'passed' || r.status === 'skipped') ? 'PASS' : 'FAIL'; };
   const VERDICT = { 'product defect': 'BUG from this PR', 'pre-existing defect': (state.stack || []).length ? 'inherited from below' : 'bug already on base', 'needs confirmation': 'owner decides', 'test defect': 'test was wrong', environment: 'environment' };
@@ -558,11 +565,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
 const clip = (t, n) => { t = String(t).replace(/\s+/g, ' '); return t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n - 3) > n / 2 ? t.lastIndexOf(' ', n - 3) : n - 3) + '...'; };
 export async function postBlocked({ RUN, state, stage, reason, results = [], grades = [], next = [], waits = false, planned = true, log, verdictDir = RUN }) {
   const { PREVIEW, UNTRUSTED } = mode();
-  let plan = {};
-  if (planned) try { plan = JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')); } catch {}
-  // plan.json is a file an agent wrote, so a wrong shape must not stop the blocked report.
-  if (!plan || typeof plan !== 'object') plan = {};
-  const scenarios = Array.isArray(plan.scenarios) ? plan.scenarios.filter(s => s && typeof s === 'object') : [];
+  const plan = planOf(planned ? RUN : ''), scenarios = plan.scenarios;
   const sha7 = (state.sha || '').slice(0, 7), s = n => (n === 1 ? '' : 's');
   const { byId, statusOf } = statuses(results), did = Object.keys(byId).length > 0;
   const checks = [...scenarios, ...(did ? suspectsOf(RUN, scenarios, byId) : [])].map(c => ({ ...c, id: String(c.id), behavior: String(c.behavior || ''), status: statusOf(String(c.id)) }));
