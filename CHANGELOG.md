@@ -4,7 +4,7 @@
 
 - A rerun with `--only` on a preview or in the cloud no longer stops because of an untracked file. It names a new file that can be a part of the fix. A changed tracked file still stops it.
 - The older-code mark is fast on a large change. All changed files go through one git call.
-- A second run joins a first result only on the same target and the same code. When the source changes between two runs, the last line names the cases to run again.
+- A second run joins a first result only on the same target and the same source. A data file that the app writes while it runs does not count. When the source changes between two runs, the last line names the cases to run again.
 - Edits to a project's own files count, also when a name starts with `yolo-merge`. Only new test files of the skill are left out.
 - `report.html` says when a result has no recorded code version, such as one from the agent's own browser.
 - The tunnel step card comes while the run waits. The tunnel command now runs in the background.

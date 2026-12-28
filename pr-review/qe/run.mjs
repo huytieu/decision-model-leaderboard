@@ -1149,9 +1149,9 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     const old = ONLY.length ? runnerRows() : [], allRows = () => [...old.map(o => { const r = rows.find(x => x.id === o.id), { earlier = [], ...last } = o; return r === o ? o : r ? { ...r, earlier: [...earlier, last] } : o; }), ...rows.filter(r => !old.some(o => o.id === r.id))];
     if (rows.length) fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(rows)); else if (!old.length) fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
     if (!RUNNER) { log('runner', 'no external runner is set on this machine (QE_RUNNER); skipped'); return; }
-    let cases = caseList, code = {};
+    let cases = caseList, code = {}, sameSource;
     // A preview and a cloud rebuild hold the commit, without the uncommitted changes.
-    const fixed = ON === 'preview' || ON === 'cloud', readCode = async () => { code = (await skillScript('version')).codeNow(DIR, fixed); };
+    const fixed = ON === 'preview' || ON === 'cloud', readCode = async () => { const v = await skillScript('version'); sameSource = v.sameSource; code = v.codeNow(DIR, fixed); };
     if (CASES) { await readCode(); await reportPage(); }
     if (!CASES) {
       if (!runnerOn()) { log('runner', 'the runbook has no start command and port, or the level is self-contained; skipped'); return; }
@@ -1314,16 +1314,16 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         return c.control && !verdictOf(row.control) ? [{ c, kind: 'control', name: `${c.id}-control` }] : [];
       };
       // --only after a stop: a case that has its first result on this target and this code needs only its second or control run.
-      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.target === target && o.code === code.code && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
+      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.target === target && sameSource(o, code) && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
       const queue = cases.flatMap(next);
       unfinished = cases.map(c => c.id);
       if (rows.length) log('runner', `${rows.length} cases keep their verdict from the run that stopped`);
       for (const [i, job] of queue.entries()) {
         if (stopping) break;
         const c = job.c;
-        // The source can change between two runs. Each first result names its own code, and only a run on the same code joins it.
+        // The source can change between two runs. Each first result names its own code, and only a run on the same source joins it.
         if (CASES && !fixed) await readCode();
-        if (CASES && job.kind !== 'first' && rows.find(x => x.id === c.id).code !== code.code) { log('runner', `${c.id} has no ${job.kind === 'again' ? 'second' : 'control'} run · the code changed after its first run`); continue; }
+        if (CASES && job.kind !== 'first' && !sameSource(rows.find(x => x.id === c.id), code)) { log('runner', `${c.id} has no ${job.kind === 'again' ? 'second' : 'control'} run · the code changed after its first run`); continue; }
         if (i) await stillUp();
         if (CASES) log('runner', job.kind === 'first' ? `${c.id} runs ${WHERE[target]} · ${c.title || c.behavior}` : job.kind === 'again' ? `${c.id} runs a second time, to confirm what it showed` : `${c.id} runs with a wrong expected result, to show that the check can fail`);
         // <run> in a case becomes a short id, new in every attempt, so data a case creates never meets older data.

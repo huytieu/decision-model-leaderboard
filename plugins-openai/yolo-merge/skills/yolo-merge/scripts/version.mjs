@@ -45,6 +45,15 @@ export function codeNow(dir, committed = false) {
   } catch { return { code: '', code_files: {} }; }
 }
 
+// Were two runs made on the same source? An app that writes its own data file while it runs (data.json, dev.db) has not
+// changed its code, so only a source file counts here.
+const SOURCE = /\.([cm]?[jt]sx?|py|rb|go|rs|java|kts?|swift|cs|php|c|cc|cpp|h|scala|vue|svelte|astro|css|scss|less|html?|erb|graphql|proto|sh)$/i;
+export function sameSource(a, b) {
+  if (a?.code === b?.code) return true;
+  if (!a?.code || !b?.code || !a.code_files || !b.code_files || a.code.split('+')[0] !== b.code.split('+')[0]) return false;
+  return ![...Object.keys(a.code_files), ...Object.keys(b.code_files)].some(f => SOURCE.test(f) && a.code_files[f] !== b.code_files[f]);
+}
+
 // Was this result made on other code than the code here now? The content decides, so a commit or a git add alone changes
 // nothing. A file that is new since the result counts once it is committed.
 export function madeOnOlderCode(dir, x) {
