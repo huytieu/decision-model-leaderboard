@@ -211,13 +211,29 @@ const listOf = v => (v ? String(v).replace(/^\[|\]$/g, '').split(',').map(x => x
 // One shell word, single-quoted, for anything from a runbook that goes into a sandbox command.
 const q = v => `'${String(v).replace(/'/g, `'\\''`)}'`;
 // Viewports come from the runbook (env.yml "viewports:"), which cites what the product supports.
-// The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it.
+// The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it. The
+// config reads the sizes off the projects themselves. "covered:" can still name a size as covered.
 const DEVICE = { phone: "devices['Pixel 7']", tablet: "devices['iPad Mini']", laptop: "devices['Desktop Chrome']" };
 function extraProjects() {
-  const want = String(args.viewports || '').split(/[,\s]+/).filter(v => DEVICE[v]);
-  const have = String(args.covered || 'phone,laptop').split(',');
-  return want.filter(v => !have.includes(v)).map(v => `, { name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join('');
+  const have = listOf(args.covered);
+  return listOf(args.viewports).filter(v => Object.hasOwn(DEVICE, v) && !have.includes(v)).map(v => `{ name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join(', ');
 }
+// The config that runs our tests on top of the repo's own. Our tests sit in e2e/, wherever the repo keeps its own, so each
+// project gets our folder and file names. Two projects that open the browser the same way count once. A project that others
+// depend on, such as a sign-in, keeps its own tests.
+const qeConfig = also => `import base from './playwright.config';
+import { devices } from '@playwright/test';
+const repo = base.projects?.length ? base.projects : [{ name: 'desktop' }], record = { video: 'on', trace: 'on', screenshot: 'on' };
+const helps = new Set(repo.flatMap(p => [...(p.dependencies || []), p.teardown]));
+const how = p => JSON.stringify({ ...p.use, storageState: undefined });
+const main = repo.filter(p => !helps.has(p.name)), first = main.filter((p, i) => main.findIndex(o => how(o) === how(p)) === i);
+const viewport = p => (p.use && 'viewport' in p.use ? p.use.viewport : base.use?.viewport);
+const size = p => { const w = viewport(p)?.width ?? 1280; return w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'laptop'; };
+const added = [${extraProjects()}].filter(x => !first.some(p => size(p) === x.name));
+const ours = p => ({ ...p, testDir: '.', testMatch: ${JSON.stringify(['e2e/yolo-merge-qe*.spec.ts', ...also])}, testIgnore: [], grep: /(?:)/, grepInvert: [], use: { ...p.use, ...record } });
+export default { ...base, reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
+  projects: [...repo.filter(p => helps.has(p.name)), ...[...first, ...added].map(ours)] };
+`;
 const SKILL = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../plugins-src/yolo-merge/skills/yolo-merge');
 // Untrusted: tar, ffmpeg, find and git open bytes from the sandbox or the PR, so they get the small env too. gh keeps only its
 // token, and boat keeps its own sign-in and settings.
@@ -1472,13 +1488,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       }
       return;
     }
-    const cfg = `import base from './playwright.config';\nimport { devices } from '@playwright/test';
-export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
-  reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
-  use: { ...base.use, video: 'on', trace: 'on', screenshot: 'on' },
-  // Phone, tablet and laptop, as in Google Cloud's visual QA pattern: layout bugs often live at one width only.
-  projects: [...base.projects${extraProjects()}] };\n`;
-    fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), cfg);
+    fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), qeConfig(listOf(args.also)));
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
     for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
