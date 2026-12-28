@@ -513,7 +513,7 @@ const portTaken = port => Promise.all(['127.0.0.1', '::1'].map(host => new Promi
   s.setTimeout(1000, () => end(false)); s.once('connect', () => end(true)); s.once('error', () => end(false));
 }))).then(a => a.some(Boolean));
 
-// ---- readiness. "Ready": the health path answers 200, or, with no health path, the start page of a case answers below
+// ---- readiness. "Ready": the health path answers 2xx, or, with no health path, the start page of a case answers below
 // 400 on the same host. 5xx and no answer are tried again until the time ends. Everything else ends at once.
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const sameHost = (a, b) => a.host === b.host || (LOOPBACK.has(a.hostname) && LOOPBACK.has(b.hostname));
@@ -543,7 +543,7 @@ async function ready(urls, seconds, ended) {
       const r = await look(url), where = new URL(url).pathname, fail = (why, detail) => ({ ok: false, why, detail, status: r.status, url });
       if (r.away) return fail('sign-in', `${where} sends the browser to ${r.away}`);
       if (r.loop) return fail('not-found', `${where} redirects without an end`);
-      if (HEALTH ? r.status === 200 : r.status > 0 && r.status < 400) return { ok: true, status: r.status, url };
+      if (HEALTH ? r.status >= 200 && r.status < 300 : r.status > 0 && r.status < 400) return { ok: true, status: r.status, url };
       if (r.status === 401 || r.status === 403) return fail('sign-in', `${r.status} from ${where}`);
       if (r.status >= 400 && r.status < 500) return fail('not-found', `${r.status} from ${where}`);
       if (r.status || !last.status) last = { status: r.status, where, url };
@@ -556,10 +556,10 @@ async function ready(urls, seconds, ended) {
 // The factory's plan may start a case on a page that answers 4xx on purpose, so its own runs accept that. 400 and 403
 // stay a refusal there, because a hosted address answers them when the app does not know its name.
 const usable = r => r.ok || (!CASES && !HEALTH && r.status >= 401 && r.status < 500 && r.status !== 403);
-// The same rule asked with curl inside the sandbox, before any page of a case is known: 200 on the health path, or with
-// no health path any answer below 500.
-const UP = () => HEALTH ? '[ "$c" = 200 ]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
-const upUrl = port => `http://127.0.0.1:${port}${HEALTH || '/'}`;
+// The same rule asked with curl inside the sandbox, before any page of a case is known: 2xx on the health path, after its
+// redirects, or with no health path any answer below 500.
+const UP = () => HEALTH ? '[[ "$c" =~ ^2[0-9][0-9]$ ]]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
+const upUrl = port => `${HEALTH ? '-L --max-redirs 5 ' : ''}${q(`http://127.0.0.1:${port}${HEALTH || '/'}`)}`;
 // Processes this run started here (the port forward, the model endpoint, a runner). Each has its own process group, and
 // each group is stopped by its id when the stage ends or this process exits.
 const started = new Set();
@@ -690,7 +690,7 @@ function insideApp(id, port, page) {
   const status = +out.split(' ')[0] || 0;
   let away = false; try { away = !LOOPBACK.has(new URL(out.split(' ')[1]).hostname); } catch {}
   if (away) return { status, why: 'sign-in', detail: 'the app sends the browser to another host' };
-  if (HEALTH ? status === 200 : status > 0 && status < 400) return { status, ok: true };
+  if (HEALTH ? status >= 200 && status < 300 : status > 0 && status < 400) return { status, ok: true };
   if (status === 401 || status === 403) return { status, why: 'sign-in', detail: `${status} from ${page}` };
   if (status >= 400 && status < 500) return { status, why: 'not-found', detail: `${status} from ${page}` };
   return { status };
@@ -1092,7 +1092,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (args.start && appPort()) {
       const probe = () => {
         const port = appPort(), b64 = Buffer.from(String(args.start)).toString('base64');
-        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${q(upUrl(port))})`;
+        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${upUrl(port)})`;
         const r = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh || exit 1
 setsid timeout -k 5 230 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
 ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; ${UP()} && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done; last=$c
@@ -1145,7 +1145,7 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       const first = (readPlan().scenarios || []).filter(s => s.engine === 'runner').map(s => { try { return JSON.parse(fs.readFileSync(path.join(RUN, 'flows', `${s.id}.flow.json`), 'utf8')).context.application_url; } catch { return ''; } }).find(Boolean) || '/';
       const look = `const { chromium } = require('@playwright/test'); (async () => { const b = await chromium.launch(); const p = await b.newPage(); await p.goto(process.argv[1], { waitUntil: 'load', timeout: 60000 }).catch(() => {}); let n = 0; for (let i = 0; i < 20 && !n; i++) { await p.waitForTimeout(1000); n = await p.evaluate(() => (document.body ? document.body.innerText.trim().length + document.querySelectorAll('button,input,a,img,svg,canvas').length : 0)).catch(() => 0); } console.log('seen=' + n); await b.close(); })();`;
       const c = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh; setsid timeout -k 5 200 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
-end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${q(upUrl(port))} && break; sleep 2; done
+end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${upUrl(port)} && break; sleep 2; done
 cd /home/user/app; timeout 100 node -e ${q(look)} ${q(new URL(first, `http://127.0.0.1:${port}`).href)} 2>&1 | tail -5
 kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- first page\n' + c.out);
@@ -1243,7 +1243,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       stopApp();
       const ended = `/tmp/qe-app.ended.${++starts}`;
       app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && ( ${args.start} ) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
-      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${q(upUrl(port))}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
+      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${upUrl(port)}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
       if (r.code === 0) return;
       const last = +((/last=(\d+)/.exec(r.out) || [])[1] || 0), over = /ended=\d+/.test(r.out);
       const tail = (bexec(id, 'tail -5 /tmp/qe-app.log').out.trim().split('\n').pop() || 'no output').slice(0, 200);
@@ -1702,8 +1702,8 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const wait = Math.max(60, +args.fullapp_wait || 1200);
     for (const u of listOf(args.fullapp_ready)) {
       if (!/^https?:$/.test(new URL(u).protocol)) throw new Error(`fullapp_ready ${u}: want an http URL`);
-      const r = bexec(id, `end=$((SECONDS+${wait})); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' ${q(u)}); [ "$c" = 200 ] && echo up && exit 0; sleep 5; done; echo "not up: $c"; exit 1`, wait + 60);
-      if (r.code !== 0) { fetchLog(); throw new Error(`${u} did not answer 200 in ${wait}s, see evidence/fullapp-start.log`); }
+      const r = bexec(id, `end=$((SECONDS+${wait})); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' ${q(u)}); [[ "$c" =~ ^2[0-9][0-9]$ ]] && echo up && exit 0; sleep 5; done; echo "not up: $c"; exit 1`, wait + 60);
+      if (r.code !== 0) { fetchLog(); throw new Error(`${u} did not answer 2xx in ${wait}s, see evidence/fullapp-start.log`); }
     }
     log('fullapp', 'servers up');
     const scenarios = listOf(args.fullapp_scenarios);
