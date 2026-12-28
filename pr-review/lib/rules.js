@@ -75,7 +75,7 @@ function splitKV(s) {
 }
 
 function parseYaml(text) {
-  const lines = String(text).split(/\r?\n/).map(stripComment).filter(l => l.trim() !== '').map(l => ({ indent: /^ */.exec(l)[0].length, t: l.trim() }));
+  const lines = String(text).split(/\r?\n/).map(stripComment).filter(l => l.trim() !== '' && l.trim() !== '---').map(l => ({ indent: /^ */.exec(l)[0].length, t: l.trim() }));
   const out = {};
   let i = 0;
   while (i < lines.length) {
@@ -112,6 +112,7 @@ function parseYaml(text) {
 
 // Parse .decision-land.yaml or .json text into a normalised config. Throws on invalid rules.
 function parseConfig(text, name = '.decision-land.yaml') {
+  text = String(text).replace(/^\uFEFF/, '');
   const raw = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
   const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
   const cfg = { packs: asList(raw.packs).map(String), ignore: asList(raw.ignore).map(String), rules: [] };
