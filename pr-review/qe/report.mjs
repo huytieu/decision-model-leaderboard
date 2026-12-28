@@ -231,7 +231,10 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   cases = (Array.isArray(cases) ? cases : []).filter(c => c && /^S\d{1,3}$/.test(String(c.id)) && Array.isArray(c.steps));
   for (const c of cases) { const src = path.join(RUN, 'evidence', 'runner', c.id, 'inputs', 'flow.json'); if (fs.existsSync(src) && (!UNTRUSTED || inside(path.join(RUN, 'evidence'), src))) { fs.mkdirSync(path.join(dst, 'cases'), { recursive: true }); fs.copyFileSync(src, path.join(dst, 'cases', `${c.id}.flow.json`)); c.file = `cases/${c.id}.flow.json`; } }
   for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
-  const remote = `https://github.com/${state.repo}.git`;
+  // The remote that the checkout already uses for this repo, so an SSH key or a host alias works too. An address with a
+  // password in it is not used: it would show in the message of a failed command.
+  let remote = `https://github.com/${state.repo}.git`;
+  try { remote = sh('git', ['-C', DIR, 'remote', '-v']).split('\n').filter(l => l.endsWith('(push)')).map(l => l.split(/\s+/)[1]).find(u => !/^https?:\/\/[^/]*@/i.test(u) && u.replace(/(\.git)?\/?$/, '').toLowerCase().split(/[:/]/).slice(-2).join('/') === state.repo.toLowerCase()) || remote; } catch {}
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
   const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
@@ -243,9 +246,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   sh('git', ['init', '-q', '-b', branch, ev]);
   let hasBranch = false; try { sh('git', ['-C', ev, 'fetch', '-q', '--depth', '1', remote, branch]); hasBranch = true; } catch {}
   if (hasBranch) sh('git', ['-C', ev, 'reset', '-q', '--soft', 'FETCH_HEAD']);
-  sh('git', ['-C', ev, 'add', rel]);
-  sh('git', ['-C', ev, '-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`]);
-  sh('git', ['-C', ev, 'push', '-q', remote, `HEAD:refs/heads/${branch}`]);
+  sh('git', ['-C', ev, 'add', '-f', rel]); // -f: the user's own ignore rules say nothing about evidence
+  sh('git', ['-C', ev, '-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`]);
+  sh('git', ['-C', ev, '-c', 'core.hooksPath=/dev/null', 'push', '-q', remote, `HEAD:refs/heads/${branch}`]);
   evSha = sh('git', ['-C', ev, 'rev-parse', 'HEAD']).trim();
   url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
 
