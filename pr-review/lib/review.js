@@ -2,7 +2,7 @@
 // PR review core. Two typed decision calls per PR, both parallel. No model writes text.
 const path = require('path');
 const { resolveRules, fileTest } = require('./rules.js');
-const { globRe } = require('./learned.js');
+const { globTest } = require('./glob.js');
 const { newBudget, eachInTime } = require('./budget.js');
 const { qeRoute } = require('./qe-route.js');
 
@@ -151,7 +151,7 @@ function ruleQuestion(rule, h, i) {
 function planRuleCalls(hunks, rules, ignore = [], batch = RULE_BATCH(process.env), budget = newBudget()) {
   const pairs = [], files = [...new Set(hunks.map(h => h.file))], ignored = new Set(), asked = new Map();
   // An ignore line or a rule that is too slow is named in `unmatched`. Its files stay in the review.
-  const slowIgnore = eachInTime(budget, ignore, g => { const re = globRe(g); for (const f of files) if (re.test(f)) ignored.add(f); });
+  const slowIgnore = eachInTime(budget, ignore, g => { const test = globTest(g); for (const f of files) if (test(f)) ignored.add(f); });
   const slowRules = eachInTime(budget, rules, r => { const test = fileTest(r); asked.set(r, new Set(files.filter(f => test(f)))); });
   hunks.forEach((h, i) => {
     if (ignored.has(h.file)) return;

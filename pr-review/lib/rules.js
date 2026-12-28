@@ -2,7 +2,7 @@
 // Principle rule packs: yes/no questions a decision model answers per hunk. Packs live in ../rules/<pack>.json.
 const fs = require('fs');
 const path = require('path');
-const { globRe } = require('./learned.js');
+const { globTest } = require('./glob.js');
 const { newBudget } = require('./budget.js');
 
 const RULES_DIR = path.join(__dirname, '..', 'rules');
@@ -125,7 +125,7 @@ function parseConfig(text, name = '.decision-land.yaml') {
   return cfg;
 }
 
-const isIgnored = (file, ignore = []) => ignore.some(g => globRe(g).test(file));
+const isIgnored = (file, ignore = []) => ignore.some(g => globTest(g)(file));
 
 // Resolve the rule list for a review: packs (cli override wins over config) plus custom rules.
 function resolveRules({ config, packs, experimental } = {}) {
