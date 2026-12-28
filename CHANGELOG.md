@@ -1,5 +1,53 @@
 # Changelog
 
+## yolo-merge plugin 0.8.0 (2026-12-28)
+
+- The check is simpler: a fresh reviewer on Opus looks for bugs with a short, open prompt. Your session then opens each line it cites and decides the verdict. The fixed questions and the list of left-out places are gone.
+- A fault that the code proves reads as a fault. A question is only for what the repo cannot show. Missing test runs alone never hold a clean change back.
+- On real pull requests one check took 2 to 4 minutes and cost about 1.30 US dollars at API prices, with the bug finder on Opus.
+- The verdict follows the harm. NO YOLO needs a fault that ordinary use reaches and that does real harm, or missing asked-for behavior of that weight. A small, rare or cosmetic fault gives YOLO after a skim, and the panel names it.
+- The panel names the kind of change, who must look at it, asked-for behavior that is missing, and whether tests and CI ran.
+- The QE pass starts when you ask for tests, and no longer after every panel.
+- Setup: say "set up yolo-merge" or run `/yolo setup`. Its core checks only read. A push check, a GitHub check, the QE factory and cloud coding agents stay off until you pick them.
+- Push check (opt-in, Claude Code): asks you before an agent pushes a change that has no passing verdict.
+- The panel adds a proof level per hotspot (`ran`, `read`, `unknown`), the steps to reach YOLO, who checked it, and a "could not check" form. Each panel is saved under `.yolo-merge/runs/`.
+- `/yolo` also takes `setup`, `again`, `show`, `skip`, `fix`, `start over`, `qe`, `preview`, `here`, `cloud`, `tunnel` or a question.
+- New skill references for what follows a panel, for what yolo-merge sends and costs, and for cloud coding agents. New guide: `docs/yolo-merge-setup.md`.
+- The README and the marketplace entry no longer say that the plugin runs decision models. The command line and the Decision Land plugin still do.
+- Screen cases run on a proved preview of the pull request, on this computer, in a cloud rebuild or through a tunnel.
+- AI Runner, a command that drives a browser from a plain-language case, is the engine for screen cases once you add it. Without it the agent's own browser drives them, and the panel says so.
+- Bug cards carry a severity. Coverage lists each behavior by name. The QE panel shows time and cost per confirmed bug.
+- A fresh agent grades the test results by default.
+- Each case names what it was asked to prove. Check commands leave a record that the agent did not write.
+- A QE run writes a local `report.html` with each case, its state and its pictures. On a clean YOLO verdict it reports the tests in one line.
+- The push check says when a QE pass has not finished, and names a push or a pull request.
+- The QE factory reports a code test as a bug only when it failed twice.
+- A QE factory run that stopped goes on with the same command on the same commit, and keeps its finished stages. After a usage limit, screen cases that have a verdict are kept too.
+- The QE factory stops in time to report when `QE_MINUTES` is set.
+- The QE factory settles doubtful findings with small programs against the real browser, library or server.
+- The QE factory calls wrong handling of a valid input a bug, and lowers the severity when the input is rare.
+- Gradle and Maven builds get their private GitHub Packages in the sandbox without the token. The report names a package that GitHub refuses.
+- The QE factory lists older users of the shared code that a change edits, and the older places that make the values its new rules read, and plans a test for each. A High bug needs an ordinary trigger and a shown effect.
+- The QE factory calls a failure a bug from this pull request only with evidence of the cause: the test passes on the base commit, or a changed line produces the fault and no note says it is older. A failed build needs the compiler's or tool's message.
+- A failed build no longer ends a `self-contained` factory run. It counts as a bug only when the base commit builds and this commit fails twice.
+- The QE factory repairs a drafted setup, build or start command once.
+- `--check_result` gives the QE factory the panel of the check, so its plan tests those points.
+- `--as-of` tests an earlier commit with the pull request text of that time.
+- The QE factory's title says "Not settled" when a point is open. Its report lists what a reviewer saw in the screenshots and the tests.
+- A file that looks like a secret stays out of a factory upload, and the run names it.
+- Repo rules count from the base branch. The GitHub check reads them from the base once its server is updated.
+- GitHub check, once its server is updated: only the pull request's author, or an owner, member or collaborator of the repo, can start a review with `/yolo`.
+- GitHub check, once its server is updated: a green check turns neutral, "Partly checked", when a rules file or a part of the change could not be read. A rules file over 1 MB counts as not read.
+- GitHub check, once its server is updated: when a path rule raises the verdict, the check and the comment name the rule and show no percentage beside the verdict.
+- GitHub check, once its server is updated: a delivery that GitHub sends twice starts one review.
+- The privacy page and the guides name everything the GitHub check sends.
+
+Known limits:
+
+- The check is strict. In our tests it stopped 3 of 12 clean changes for small points.
+- It finds about as many bugs as asking Claude Opus directly, or slightly fewer. What it adds is the verdict, the setup, the tests and the proof.
+- These results come from pull requests in two repos. Your repo can give other results.
+
 ## 0.4.4 (2026-12-16)
 
 - Gemini Decision 2 (`google/gemini-decision-2`, released 2026-12-15) is the default OpenRouter model for `ask`, `compare`, `decide()` and the MCP `gemini` alias. `gemini-1` keeps Gemini Decision 1.

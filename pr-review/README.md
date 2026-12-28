@@ -4,7 +4,21 @@ A GitHub App that posts a check run, `yolo-merge`, on every pull request within 
 
 ## Install
 
-Install the app on a repo or an org. One click. On install it reviews every open PR in the added repos at once.
+Install the app on a repo or an org at <https://github.com/apps/yolo-merge-check/installations/new>. Pick the repos. An organization may need an owner to approve. On install it reviews up to 30 open PRs in each added repo, drafts excluded.
+
+Permissions of the hosted app:
+
+| Permission | Access | What it is for |
+|---|---|---|
+| Checks | write | The `yolo-merge` check run |
+| Pull requests | write | The summary and the comments on hotspot lines |
+| Contents | read | Rule files on the base branch |
+| Issues | read | Required by the `issue_comment` event |
+| Metadata | read | Required by GitHub |
+
+PR comments need `pull_requests: write`. `app.yml` asks for `read`, so an app you register from it posts only the check until you raise that permission in its settings.
+
+Check the install: comment `/yolo` on an open pull request. The server answers only the pull request's author, or someone whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`. Another comment gets no reply. A check named `yolo-merge` appears. The title "Review unavailable" means the app is installed and the model call failed.
 
 ## What the check shows
 
@@ -32,6 +46,11 @@ rules:
     severity: low
 ```
 
+- The check reads `.decision-land.yaml` and `.yolo-merge.md` on the base branch, so a pull request cannot loosen the rules that judge it. A first rules file counts after it merges.
+- When the check could not read a rules file, a rules file is over 1 MB, a config file is not valid, or GitHub sent no diff for a changed file, a green check turns neutral with the title "Partly checked". The notes name the cause.
+- When a path rule in `.yolo-merge.md` raises the verdict, the check and the comment name that rule and show no percentage beside the verdict.
+- A webhook delivery that the server saw in the last six hours is not handled twice. The ids live in memory, so a restart forgets them.
+- GitHub shows one check per commit. When open pull requests share a commit, the check judges each base branch and shows the strictest verdict.
 - Cost cap: top 20 hunks, rules filtered by `applies_to`, 100 questions per request (SubQ Snap, Gemini Decision and Jev all answered 200 in one request) (`PR_REVIEW_RULE_BATCH`), requests run in parallel. A violation needs p of 0.6 (`PR_REVIEW_RULE_MIN_P`).
 - Rules marked `"status": "experimental"` are labelled so and never change the verdict. Measured recall and false alarms: `bench/rules-seeded/`.
 
@@ -58,19 +77,60 @@ The flag is off by default. With `QE_ENABLED` unset, the comment is ignored and 
 - Needs the `issue_comment` event and the Issues read permission, which GitHub requires for that event. A fresh registration from `app.yml` has both. An app registered earlier must add the permission and tick the event in its settings.
 - A run that is old enough to stop blocking leaves the table. Its check closes as neutral only if it is still open. A finished verdict stays as it is.
 
-Setup on the Actions side, in the repo that holds `qe.yml`:
+Setup on the Actions side, in the repo that holds `qe.yml`. Create the environment `qe` in the repository settings first, and allow only `main` in it.
 
-- Variable `QE_ALLOWED_REPOS`: the same comma list as the server env. Change both together. If a repo is on the server list but not on the variable, the server posts the check and starts the run, the run stops in its first step, and the check stays in progress.
-- Secrets `BOAT_TOKEN` and a model credential: used by the factory job only. The model credential is `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` when no API key is set. Use an API key with a spend cap before you allow a repo you do not own. Optional secret `BOAT_ENVIRONMENT`: the named boat environment, when the boat key is limited to one.
-- Optional, for natural-language cases: an external runner that the factory's `runner` stage calls. Secrets `QE_RUNNER_PACKAGE` (`@scope/name@exact-version` on GitHub Packages), `QE_RUNNER_BIN` (its command name) and `QE_RUNNER_PACKAGE_TOKEN` (read access to that package) install it. They are secrets because a public log prints every variable of a step. Secret `QE_RUNNER_ENV` holds `KEY=VALUE` lines for the runner process. Variables `QE_RUNNER_ARGS` and `QE_RUNNER_MODEL` (`claude-cli` serves the runner through the factory's model credential) set how it runs. With `QE_RUNNER_PACKAGE` empty, the stage is skipped. The runner's browser runs on the CI machine and reads pages the pull request wrote, so keep the allow-list to repos you own. Contract: `plugins/yolo-merge/skills/yolo-merge/references/qe-factory.md`, section 6.
-- Secrets `QE_APP_ID` and `QE_APP_PRIVATE_KEY`: used by the report job only, in the environment `qe`, which allows only `main`. `QE_APP_ID` must be the same app as the server's `APP_ID`. Only the app that created a check can complete it.
+| Name | Kind | Where it goes | What it is for |
+|---|---|---|---|
+| `QE_ALLOWED_REPOS` | variable | server environment and repository | The same comma list on both sides. Change both together |
+| `BOAT_TOKEN` | secret | repository | Factory job: creates and deletes sandboxes |
+| `ANTHROPIC_API_KEY` | secret | repository | Factory job: the model credential. Use a key with a spend cap before you allow a repo you do not own |
+| `CLAUDE_CODE_OAUTH_TOKEN` | secret | repository | Used when no API key is set |
+| `BOAT_ENVIRONMENT` | secret | repository | Optional: the named boat environment, when the boat key is limited to one |
+| `QE_APP_ID` | secret | environment `qe` | Report job. Must be the same app as the server's `APP_ID`, because only the app that created a check can complete it |
+| `QE_APP_PRIVATE_KEY` | secret | environment `qe` | Report job: that app's private key |
+| `QE_RUNNER_PACKAGE` | secret | repository | Optional runner, `@scope/name@exact-version` on GitHub Packages. Empty: the `runner` stage is skipped |
+| `QE_RUNNER_BIN` | secret | repository | Its command name |
+| `QE_RUNNER_PACKAGE_TOKEN` | secret | repository | Read access to that package |
+| `QE_RUNNER_ENV` | secret | repository | `KEY=VALUE` lines for the runner process |
+| `QE_RUNNER_ARGS` | variable | repository | Extra arguments for the runner |
+| `QE_RUNNER_MODEL` | variable | repository | `claude-cli` serves the runner through the factory's model credential |
+
+Set each one you need. `gh` reads the value at its prompt or from a file, so it never goes on the command line. Add `-R owner/name` when your shell is not in that repo.
+
+```
+gh variable set QE_ALLOWED_REPOS
+gh secret set BOAT_TOKEN
+gh secret set ANTHROPIC_API_KEY
+gh secret set CLAUDE_CODE_OAUTH_TOKEN
+gh secret set BOAT_ENVIRONMENT
+gh secret set QE_APP_ID --env qe
+gh secret set QE_APP_PRIVATE_KEY --env qe < path/to/downloaded-app-key
+gh secret set QE_RUNNER_PACKAGE
+gh secret set QE_RUNNER_BIN
+gh secret set QE_RUNNER_PACKAGE_TOKEN
+gh secret set QE_RUNNER_ENV < path/to/runner-settings
+gh variable set QE_RUNNER_ARGS
+gh variable set QE_RUNNER_MODEL
+```
+
+The app key and the runner settings have several lines, so feed them from a file. Keep both files outside the repo.
+
+Check the setup:
+
+1. `gh variable list` shows names and values. Compare `QE_ALLOWED_REPOS` with the server's value. A repo on the server list but not on the variable gets a check, the run stops in its first step, and the check stays in progress.
+2. `gh secret list` and `gh secret list --env qe` show names only.
+3. A secret cannot be read back, so confirm that `QE_APP_ID` equals the server's `APP_ID` with the person who set it.
+4. If a query fails, report the state as unknown.
+
+The secrets for the runner hold its package name and command because a public log prints every variable of a step. The runner's browser runs on the CI machine and reads pages the pull request wrote, so keep the allow-list to repos you own. Contract: `plugins/yolo-merge/skills/yolo-merge/references/qe-factory.md`, section 6.
 
 Undo: unset `QE_ENABLED`, disable the `qe.yml` workflow, revoke `QE_DISPATCH_TOKEN`, and delete stray sandboxes by the `yolo-merge-qe-` name prefix.
 
 ## Privacy
 
-- Public repo: the diff goes to SubQ Snap.
-- Private repo: the diff goes to an OpenRouter decision model (Gemini Decision by default, `PR_REVIEW_PRIVATE_MODEL=jev` for Jev). The SubQ key never carries private code.
+- Each review sends the diff, title and description, the repo name, the pull request number, the names of the changed files, and the text of custom rules.
+- Public repo: all of it goes to SubQ Snap.
+- Private repo: all of it goes to an OpenRouter decision model (Gemini Decision by default, `PR_REVIEW_PRIVATE_MODEL=jev` for Jev). The SubQ key never carries private code.
 - The diff is sent per request and not stored.
 
 ## Run it

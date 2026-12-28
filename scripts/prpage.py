@@ -119,7 +119,7 @@ def page(base):
 <pre><code>/plugin marketplace add huytieu/decision-model-leaderboard
 /plugin install yolo-merge@decision-model-leaderboard
 /yolo</code></pre>
-<p class="small">The directory version has Claude answer the reviewer questions itself, on your machine. For decision-model speed (about half a second, a few hundredths of a cent per PR) run <code>npx -y yolo-merge</code> with your own OpenRouter key.</p>
+<p class="small">The plugin starts a fresh reviewer on Claude Opus, and Claude checks each bug in the code. A check takes 2 to 4 minutes. For decision-model speed (about half a second, a few hundredths of a cent per PR) run <code>npx -y yolo-merge</code> with your own OpenRouter key.</p>
 <p>Codex:</p>
 <pre><code>codex plugin marketplace add huytieu/decision-model-leaderboard
 codex plugin add decision-land@decision-land</code></pre>
@@ -152,7 +152,7 @@ codex plugin add decision-land@decision-land</code></pre>
 <p>A decision model answers typed questions with probabilities and writes no text. The app asks a fixed set of reviewer questions about the PR and about each large hunk, then turns the answers into a GitHub check. It runs on open and on every push.</p>
 
 <h2>Privacy</h2>
-<p>The plugins send your diff from your machine to OpenRouter with your own key; decision.land receives nothing. In the GitHub App, public repos go to SubQ Snap and private repos to a decision model on OpenRouter; the app stores no code. <a href="../privacy/">Privacy</a></p>
+<p>The yolo-merge plugin works inside your coding agent, and its check sends your code to no other service. Optional screen tests and cloud runs send more, and the privacy page lists what. The command line and the decision-land plugin send your diff from your machine to OpenRouter with your own key. decision.land receives nothing from any of these. In the GitHub App, public repos go to SubQ Snap and private repos to a decision model on OpenRouter; the app stores no code. <a href="../privacy/">Privacy</a></p>
 
 <h2>Price</h2>
 <p>Public repos: free. Private repos: free for early-access teams while the paid plan is set up. Results stay the same on every plan.</p>
@@ -160,5 +160,5 @@ codex plugin add decision-land@decision-land</code></pre>
 <h2>With CodeRabbit or a human reviewer</h2>
 <p>Run this check first. YOLO PRs can merge on a light look; send NO YOLO PRs to the slow review with the risky areas named.</p>
 """
-    return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and coding-agent plugin that returns YOLO or NO YOLO, risky areas and likely bug types for every PR in under a second. Free for public repos.',
+    return layout.doc_page('YOLO or no YOLO?', 'A GitHub App and a coding-agent plugin that return YOLO or NO YOLO, risky areas and likely bugs. The GitHub App answers within seconds. Free for public repos.',
                            'pr/', body, base=base)

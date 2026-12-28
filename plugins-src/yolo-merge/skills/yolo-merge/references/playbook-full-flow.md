@@ -1,6 +1,6 @@
 # Full flow playbook
 
-Use it when the change set has a frontend part and a backend, contract or data part, in one pull request or across several. Run the backend playbook and the frontend playbook, then the checks in this file, which cover the seam between them and the journey through both.
+Use it when the change set has a frontend part and a backend, contract or data part, in one pull request or across several. Read `references/playbook-backend.md` and `references/playbook-frontend.md` before the plan. Run both, then the checks in this file, which cover the seam between them and the journey through both.
 
 ## 1. Assemble the stack
 
@@ -22,9 +22,9 @@ Pick the cheapest one that runs the whole stack under review, and say which one 
 |---|---|
 | Preview deployments exist for every changed repo | Point the frontend preview at the backend preview |
 | Only the frontend has a preview | Frontend preview against staging, plus the frontend playbook's mocked states for the new backend fields |
-| Everything builds locally | Local build, and a tunnel when a hosted runner must reach it (ask first) |
+| Everything builds locally | This computer, per `references/screen-targets.md` |
 | Nothing deploys | Frontend with mocks shaped exactly like the new contract, backend side by side, and the journey marked not tested |
-| The factory is available | Anything the sandbox can build, with every backend mocked: a whole-product run, screenshots with measured element boxes, marked up by an image model. The real back end is not proved. See `references/qe-factory.md` |
+| The factory is available | Anything the sandbox can build, with every backend mocked: a whole-product run and screenshots with measured element boxes. The real back end is not proved. See `references/qe-factory.md` |
 
 Before any test, verify the environment: health endpoints answer, the build info shows the expected commits, flags are set, seed data exists and sign-in works. If any check fails, report "environment not ready" and stop. Do not report those failures as test failures.
 
@@ -45,7 +45,7 @@ A cell that breaks sets the merge and deploy order, and the flag that must gate 
 
 - Pick journeys from the diff: changed routes, handlers, components and flags, mapped to user journeys through route names, page titles, test ids and API paths. Add the nearest existing end-to-end test for each.
 - Seed data per run: a tenant, users per role, and records at the sizes the journey needs. Keep each run's data apart so parallel runs do not collide.
-- Drive the core path with a scripted run (Playwright or your test runner CLI) and explore variants around it with an agent. The factory's `fullapp` stage does the scripted part: it runs the repo's driver once per scenario with a fake session and mocked replies, after `failfirst`, so dev servers never meet the base-commit run.
+- Drive the core path with a scripted run (Playwright, or AI Runner, a command that takes a plain-language case and drives a browser) and explore variants around it with an agent. The factory's `fullapp` stage does the scripted part: it runs the repo's driver once per scenario with a fake session and mocked replies, after `failfirst`, so dev servers never meet the base-commit run.
 - After each write in the screen, read the record back through the API or the database and compare. Check side effects the diff touches: audit log, events, emails, cache.
 - Every step keeps a screenshot, the URL, console errors and failed requests.
 
@@ -64,5 +64,5 @@ Add to the QE panel:
 - the stack and its merge and deploy order
 - the seam verdict (fields matched, mismatches)
 - the skew matrix with a result per cell
-- the journeys run, each with its video
+- the journeys run, each with its pictures, and a video when the tool makes one
 - a gap list: journeys not run and why, such as no seed data, a third-party service, or an installed client
