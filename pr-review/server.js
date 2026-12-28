@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 const { loadRepoConfig, resolveRules, CONFIG_NAMES } = require('./lib/rules.js');
-const { parseLearned, applyLearned, LEARNED_FILE, MAX_RULES } = require('./lib/learned.js');
+const { parseLearned, checkFloors, applyLearned, LEARNED_FILE, MAX_RULES } = require('./lib/learned.js');
 const { newBudget } = require('./lib/budget.js');
 const { postConversation, PARTLY } = require('./lib/comment.js');
 const { qeDispatch } = require('./lib/qe-dispatch.js');
@@ -59,10 +59,11 @@ async function installationToken(env, installationId, fetchImpl = fetch) {
   return (await r.json()).token;
 }
 
-const MAX_FILES = 300;
+const MAX_FILES = 300, LISTED_FILES = 3000; // files the model reads; files GitHub lists at most
+// Every file GitHub lists. Path rules check all the names, and the model reads the text of the first ones.
 async function prFiles(call, repo, number) {
   const files = [];
-  for (let page = 1; page <= MAX_FILES / 100; page++) {
+  for (let page = 1; page <= LISTED_FILES / 100; page++) {
     const rows = await call('GET', `/repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`);
     files.push(...rows);
     if (rows.length < 100) break;
@@ -83,13 +84,13 @@ async function sameCommit(call, repo, sha, base) {
 
 const code = s => `\`${String(s).replace(/[`\r\n]/g, ' ').slice(0, 200)}\``;
 // What the review did not cover, for the check and the comment. `partly` means a green check would claim too much.
-function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped, bad, unmatched }) {
+function coverage(files, { later, allListed, hasRules, readFailed, badConfig, tooBig, dropped, bad, unmatched }) {
   const names = [LEARNED_FILE, ...CONFIG_NAMES];
   // A rename lists the old name in previous_filename.
-  const edited = [...new Set(files.flatMap(f => [f.filename, f.previous_filename]).filter(n => names.includes(n)))];
+  const edited = [...new Set([...files, ...later].flatMap(f => [f.filename, f.previous_filename]).filter(n => names.includes(n)))];
   // GitHub sends no patch for a very large file. A binary file has no changed lines, so it does not count here.
   const unread = files.filter(f => !f.patch && f.additions + f.deletions > 0).map(f => f.filename);
-  const full = files.length >= MAX_FILES;
+  const full = later.length > 0;
   const notes = [];
   if (edited.length) {
     const used = readFailed || badConfig || tooBig.length ? 'The review did not use the rules from this pull request.'
@@ -103,14 +104,16 @@ function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped, bad
   if (dropped) notes.push(`${code(LEARNED_FILE)} on the base branch has more than ${MAX_RULES} rules, so the review did not use the last ${dropped}.`);
   const some = list => `${list.slice(0, 3).map(code).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`;
   if (bad.length) notes.push(`The review did not use ${some(bad)} in ${code(LEARNED_FILE)} on the base branch. Write a rule as ${code('- block: db/**  # note')}, with quotes round a path that has a space.`);
-  if (unmatched.length) notes.push(`The review stopped matching rules on the base branch, because a pattern was too slow or too large. It did not check ${some(unmatched)}. Start with the first one and make its pattern simpler.`);
-  if (full) notes.push(`The review reads ${MAX_FILES} files at most, and this pull request reached that limit. It did not check any later file, rules files included.`);
+  if (unmatched.length) notes.push(`The review stopped matching rules on the base branch, because a pattern was too slow or too large. It did not check ${some(unmatched)}. A path rule that was not checked counts as met. Start with the first one and make its pattern simpler.`);
+  if (full) notes.push(`The review reads the text of ${MAX_FILES} files at most. For the other ${later.length} files it checked only the path rules.`);
+  if (!allListed) notes.push(`GitHub lists ${LISTED_FILES} files at most, so the review cannot see every file. Each path rule counts as met.`);
   if (unread.length) notes.push(`GitHub sent no diff for ${unread.length} changed file${unread.length > 1 ? 's' : ''}, so the review did not read ${unread.slice(0, 3).map(code).join(', ')}${unread.length > 3 ? ' and more' : ''}.`);
-  return { notes, partly: !!(readFailed || badConfig || tooBig.length || dropped || bad.length || unmatched.length || full || unread.length) };
+  return { notes, partly: !!(readFailed || badConfig || tooBig.length || dropped || bad.length || unmatched.length || full || !allListed || unread.length) };
 }
 
 async function judge(call, { repo, number, title, body, base, isPrivate }, { env, fetchImpl, budget }) {
-  const files = await prFiles(call, repo, number);
+  const listed = await prFiles(call, repo, number), files = listed.slice(0, MAX_FILES), later = listed.slice(MAX_FILES);
+  const allListed = listed.length < LISTED_FILES;
   // Team rules come from the base branch, so a pull request cannot loosen the rules it is judged by. With no base ref
   // GitHub answers from the default branch. Absent files mean no rules. A failed read also means no rules, never the head's.
   const at = base ? `?ref=${encodeURIComponent(base)}` : '';
@@ -138,31 +141,42 @@ async function judge(call, { repo, number, title, body, base, isPrivate }, { env
   const text = await getText(LEARNED_FILE);
   let learned = parseLearned('');
   const read = budget.run(() => { learned = parseLearned(text); });
-  const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl, budget }), files, learned, budget);
-  const unmatched = [...(read ? [] : [LEARNED_FILE]), ...(result.unmatched || [])];
+  if (!read) learned.floors.push({ level: 'deep_review', rule: LEARNED_FILE, glob: LEARNED_FILE, test: () => true }); // its rules are not known
+  // Floors first, so a slow pattern of another kind cannot use up their time.
+  const floors = checkFloors(learned, listed, budget, allListed);
+  const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl, budget }), listed, learned, budget, floors);
+  const unmatched = result.unmatched || [];
   const out = render(result, { repo, number });
-  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, dropped: learned.dropped, bad: learned.bad, unmatched, badConfig: error ? { name, error } : null });
+  const { notes, partly } = coverage(files, { later, allListed, hasRules, readFailed, tooBig, dropped: learned.dropped, bad: learned.bad, unmatched, badConfig: error ? { name, error } : null });
   if (partly && out.conclusion === 'success') { out.conclusion = 'neutral'; out.title = PARTLY; }
   if (notes.length) out.summary = `${notes.join('\n\n')}\n\n${out.summary}`;
   return { result, out, notes, files, handoff: learned.handoff };
 }
 
-// Two quick pushes give two reviews of one pull request at the same time. Only the review that started last writes to the
-// conversation, and writes go one after another, so there is one summary comment and it shows the newest verdict.
-const newest = new Map(), writing = new Map(); // repo#number -> the last review started, the last write
-function writeInTurn(key, me, write) {
-  const p = (writing.get(key) || Promise.resolve()).then(() => (newest.get(key) === me ? write() : { skipped: 'a newer review writes' }))
-    .catch(e => ({ error: String(e.message).slice(0, 120) }))
-    .finally(() => { if (writing.get(key) === p) writing.delete(key); });
-  writing.set(key, p);
-  return p;
+// Two quick pushes give two reviews of one pull request at the same time. There is one summary comment, and the newest review that
+// finishes writes it: a review waits for each later one, and writes only when all of them failed. Writes go one after another.
+const lines = new Map(); // repo#number -> { last, running, writing }
+async function writeInTurn(line, me, write) {
+  let failed = false;
+  for (let n = me.next; n; n = n.next) { if (await n.finished) return { skipped: 'a newer review writes' }; failed = true; }
+  line.writing = line.writing.then(() => write(failed)).catch(e => ({ error: String(e.message).slice(0, 120) }));
+  return line.writing;
 }
 
 const STRICT = { success: 0, neutral: 1, failure: 2 };
 async function reviewAndReport(call, pr, deps) {
-  const key = `${pr.repo}#${pr.number}`, me = {};
-  newest.set(key, me);
-  try { return await runReview(call, pr, deps, write => writeInTurn(key, me, write)); } finally { if (newest.get(key) === me) newest.delete(key); }
+  const key = `${pr.repo}#${pr.number}`, line = lines.get(key) || { last: null, running: 0, writing: Promise.resolve() }, me = { next: null };
+  let finish; me.finished = new Promise(r => { finish = r; });
+  if (line.last) line.last.next = me;
+  line.last = me; line.running++; lines.set(key, line);
+  try {
+    const out = await runReview(call, pr, deps, write => writeInTurn(line, me, write));
+    finish(true);
+    return out;
+  } finally {
+    finish(false); // no effect after finish(true)
+    if (--line.running === 0) lines.delete(key);
+  }
 }
 
 async function runReview(call, pr, deps, inTurn) {
@@ -192,7 +206,7 @@ async function runReview(call, pr, deps, inTurn) {
     }
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: shown.conclusion, completed_at: new Date().toISOString(), output: { title: shown.title, summary: shown.summary, annotations: shown.annotations.slice(0, 50) } });
     // Conversation output is best effort: installs without pull_requests: write still get the check.
-    const convo = await inTurn(() => postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes, partly: out.title === PARTLY, app: check.app && check.app.slug }));
+    const convo = await inTurn(laterFailed => postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes: laterFailed ? [`This verdict is for commit ${code(String(sha).slice(0, 7))}. A later review did not finish. Comment \`/yolo\` to run it again.`, ...notes] : notes, partly: out.title === PARTLY, app: check.app && check.app.slug }));
     return { repo, number, conclusion: shown.conclusion, convo };
   } catch (e) {
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The review did not finish. Comment `/yolo` or push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
