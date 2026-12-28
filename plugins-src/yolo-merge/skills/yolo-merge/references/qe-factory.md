@@ -143,7 +143,7 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 | `critique` | A coordinator keeps issues that two sizes report, or that it confirms on the screenshot, and writes round-2 tests for suspects. With `self-contained` it also fixes our own tests that were wrong |
 | `run2` | Runs round 2 |
 | `collect2` | Copies round 2 back |
-| `failfirst` | Runs every test on the base commit. A product defect that fails there with the same message at every failing size becomes a `pre-existing defect` |
+| `failfirst` | Runs every test on the base commit. The base gets its own `setup` and `build`. When its setup fails, it runs with the packages of this pull request, and the log says so. A product defect that fails there with the same message at every failing size becomes a `pre-existing defect` |
 | `fullapp` | Runs the whole product with mocked backends and your driver |
 | `markup` | Off by default |
 | `grade` | Sorts each failure: product defect, test defect, environment, needs confirmation. Wrong handling of a valid input is a defect, and how seldom the input comes only lowers the severity. A failure that rests on an assumed answer of a mocked part (`unproved`) needs confirmation. Failures with one cause are linked with `same_as` |
