@@ -110,17 +110,18 @@ export const covers = (s, id) => String((s && s.requirement) || '').split(/[\s,;
 export function uncovered(plan) {
   const list = v => (Array.isArray(v) ? v.filter(Boolean) : []), said = list(plan && plan.not_tested).map(n => (typeof n === 'string' ? n : Object.values(n).join(' ')));
   return list(plan && plan.requirements).filter(q => q.id).slice(0, 10).filter(q => !list(plan.scenarios).some(s => covers(s, q.id))).map(q => {
-    const why = said.find(t => new RegExp(`^\\W*${String(q.id).replace(/\W/g, '\\$&')}\\b`).test(t)) || '';
+    const why = said.find(t => new RegExp(`^\\W*${String(q.id).replace(/\W/g, '\\$&')}\\b\\W*(?:\\w|[^\\x00-\\x7f])`).test(t)) || '';
     return { id: String(q.id), why };
   });
 }
 // Marks the findings that an earlier text on the pull request reports. A match counts only when its quote is in that text.
 export function markKnown(grades, said, matches) {
-  const flat = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  // Only spaces and Markdown marks may differ: "a < b" is not "a > b".
+  const flat = t => String(t || '').replace(/[*_`~\\]/g, '').replace(/\s+/g, ' ').trim();
   for (const g of grades) {
     delete g.known;
     const m = (Array.isArray(matches) ? matches : []).find(x => x && x.id === g.id && ['same', 'close'].includes(x.match)), t = m && said.find(x => x.id === m.said), quote = m ? flat(m.quote) : '';
-    if (t && quote.split(' ').length >= 5 && ` ${flat(t.text)} `.includes(` ${quote} `)) g.known = { match: m.match, where: t.where, who: t.who, url: t.url };
+    if (t && quote.split(' ').length >= 7 && flat(t.text).includes(quote)) g.known = { match: m.match, where: t.where, who: t.who, url: t.url };
   }
 }
 export const SAID_IN = ['the description', 'a review', 'a review comment', 'a comment'];
