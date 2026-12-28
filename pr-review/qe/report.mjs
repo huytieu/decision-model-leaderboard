@@ -72,6 +72,8 @@ export function toolError(output) {
   return (said || '').slice(0, 300);
 }
 
+// git writes a name with a letter outside ASCII in quotes, with the bytes as octal numbers.
+const plainName = l => l.replace(/^(\+\+\+ )"(.*)"$/, (all, head, name) => head + Buffer.from(name.replace(/\\([0-7]{3})/g, (x, o) => String.fromCharCode(parseInt(o, 8))).replace(/\\(["\\])/g, '$1'), 'latin1').toString('utf8'));
 // The lines that a diff adds, and the lines beside a pure removal, as file -> set of line numbers after the change.
 function changedLines(diff) {
   const files = new Map(); let at = null, n = 0, gone = false, left = 0, was = 0;
@@ -85,13 +87,16 @@ function changedLines(diff) {
       else if (l[0] !== '\\') { if (gone && at) at.add(n - 1).add(n); gone = false; n++; was--; left--; }
       continue;
     }
-    const to = /^\+\+\+ (?:b\/)?(.*?)\t?$/.exec(l);
+    const to = /^\+\+\+ (?:b\/)?(.*?)\t?$/.exec(plainName(l));
     if (to) { if (to[1] === '/dev/null') at = null; else files.set(to[1], at = new Set()); }
   }
   return files;
 }
+// An agent writes a line as 12, "120-128", "L120" or "L120-L128".
+const linesOf = line => (/(\d+)(?:\s*-\s*L?(\d+))?/i.exec(String(line ?? '')) || []).slice(1);
+const placeOf = d => `${d.file}${linesOf(d.line).length ? `:${d.line}` : ''}`;
 const isChanged = (files, file, line) => {
-  const f = String(file || '').replace(/^\.\//, ''), [, a, b] = /^\s*(\d+)(?:\s*-\s*(\d+))?/.exec(String(line ?? '')) || [];
+  const f = String(file || '').replace(/^\.\//, ''), [a, b] = linesOf(line);
   const key = f && (files.has(f) ? f : [...files.keys()].find(k => f.endsWith(`/${k}`)));
   if (!key || !a) return false;
   for (let i = +a; i <= Math.min(+(b || a), +a + 50); i++) if (files.get(key).has(i)) return true;
@@ -308,7 +313,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       if (also.length) L.push(`**Same cause:** ${also.map(g => `${g.id}, ${g.title}`).join('; ')}  `);
       if (d.probe) L.push(`**Printed by a program that ran the real dependency:** \`${String(d.probe.seen).replace(/`/g, "'").replace(/\s+/g, ' ')}\`  `);
       if (d.diff_misses) L.push(`**Why reading the diff misses it:** ${d.diff_misses}  `);
-      if (d.file) L.push(`**Where:** \`${d.file}:${d.line}\``);
+      if (d.file) L.push(`**Where:** \`${placeOf(d)}\``);
       L.push('');
       if (d.steps.length) L.push('**Steps**', ...d.steps.map((s, i) => `${i + 1}. ${s}`), '');
       L.push(`**Expected:** ${d.expected}  `);
@@ -333,7 +338,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     sorted.filter(d => rank(d) < 3).forEach(bug);
     if (!minor.length) return;
     L.push(`**${minor.length} medium or low**`, '');
-    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${d.title}${d.file ? ` · \`${d.file}:${d.line}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${flat(d.probe.seen, 300).replace(/`/g, "'")}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
+    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${d.title}${d.file ? ` · \`${placeOf(d)}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${flat(d.probe.seen, 300).replace(/`/g, "'")}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
     L.push('');
   };
   // Each requirement and each behavior, from its scenarios. A cell is one line of plain table text.
@@ -421,7 +426,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     c.base = ff[c.id] ? (ff[c.id] === 'passes on base' ? 'PASS' : 'FAIL') : '-';
     const g = grades.find(x => x.id === c.id);
     c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : statusOf(c.id) === 'unproven' ? 'cannot fail' : Object.values(c.sizes).includes('PASS') ? 'ok' : 'not tested');
-    if (g && g.file) c.where = `${g.file}:${g.line}`;
+    if (g && g.file) c.where = placeOf(g);
     const keys = Object.keys(files).filter(k => k.startsWith(c.id + '-') && (files[k].shots.length || files[k].gif));
     const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
     if (ek) c.evidence = url(files[ek].gif || files[ek].shots[files[ek].shots.length - 1]);
@@ -494,7 +499,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const summary = room > 2000 ? L.join('\n').slice(0, room) + '\n' + machineBlock : L.join('\n').slice(0, 64000);
 
   // GitHub refuses the whole check run when one line is not a number, and an agent may write "120-128".
-  const lineOf = d => parseInt(String(d.line), 10);
+  const lineOf = d => +linesOf(d.line)[0];
   const annotations = [...defects, ...preExisting].filter(d => d.file && lineOf(d) > 0).slice(0, 50).map(d => ({ path: d.file, start_line: lineOf(d), end_line: lineOf(d), annotation_level: d.class === 'pre-existing defect' ? 'warning' : 'failure', title: `${d.id}: ${d.title}`.slice(0, 255), message: `Expected: ${d.expected}\nActual: ${d.actual}`.slice(0, 64000) }));
   // Green only when every stage finished and every check ran and passed. An untested check is never a pass.
   const conclusion = defects.length ? 'failure' : (grades.length || ok < total || !total || unfinished.length || unsettled.length ? 'neutral' : 'success');
