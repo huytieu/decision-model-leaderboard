@@ -160,7 +160,7 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 
 | Key | Meaning |
 |---|---|
-| `setup` | Install command in the sandbox. Default is a clean install. A drafted command that fails gets one repair, which may change only the `setup`, `build` and `check` lines. After that, a failure stops `env` |
+| `setup` | Install command in the sandbox. Without it, the run installs from `package-lock.json` at the repo root, so every other repo needs this key. A drafted command that fails gets one repair, which may change only the `setup`, `build` and `check` lines. After that, a failure stops `env` |
 | `build` | Build command. Also builds the base for `failfirst`. A drafted command that fails gets one repair. After that, a failure stops `env`, except at level `self-contained` (see below) |
 | `check` | Pre-test command. It runs after the build and before any app starts, so it must not need a running server. A nonzero exit stops the run and posts a blocked report |
 | `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. The `env` stage starts the app once and waits up to 180 seconds for an answer below 500 on that port, or 200 on `health`. If a drafted runbook fails this, the agent repairs its `start` and `port` lines once from the app's output. If the app still does not answer, or its first page is empty, the `runner` stage skips and the log gives the reason. A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |

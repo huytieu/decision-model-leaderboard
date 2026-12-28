@@ -15,6 +15,7 @@ AI Runner is a command that takes a plain-language case and drives a browser. It
 - The command looks for AI Runner in `QE_RUNNER`, then `yolo-merge.runner`, then `~/.config/yolo-merge/runner/node_modules/.bin/flow-run`. Say "missing" only after all three.
 - Stay on the pinned runner build. It makes a picture per step and no video. Some cases also give a replay recipe. Name it only when its folder exists.
 - These stay code cases, labelled `code by`: API calls, exact timing, mocked replies, keyboard-only use, phone and tablet width.
+- AI Runner and the four targets are for web pages. For a screen of a mobile app, a desktop app or a terminal, run the repo's own UI tests as code cases, or use this agent's computer use tool. Neither here: `- not tested · not a web page`.
 - Count the engines apart. Never add a browser pass or a code pass to the AI Runner count.
 
 ## 2. Pick the target
