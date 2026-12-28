@@ -2,12 +2,13 @@
 // QE route: which test playbook a PR needs. Path rules only, no model call, so it adds no cost or latency.
 // A file the rules cannot place counts as backend: when in doubt, take the wider route.
 
-const SKIP = /(^|\/)(dist|vendor|node_modules|__snapshots__)\/|\.snap$|\.min\.(js|css)$/i;
+// Built or copied code: it follows from a source change, so it counts only when the pull request has no other product change.
+const SKIP = /(^|\/)(dist|vendor|node_modules)\/|\.min\.(js|css)$/i;
 const LOCK = /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|cargo\.lock|go\.sum|gemfile\.lock|composer\.lock)$/i;
 const FE_DIR = /(^|\/)(frontend|web|webapp|client|ui)\//i;
 // Order matters: a file's own type beats its folder, and anything unplaced is backend.
 const LANES = [
-  ['test', f => /(^|\/)(tests?|__tests__|spec|e2e|cypress|playwright)\/|\.(test|spec)\.[a-z]+$|_test\.(go|py)$|(^|\/)test_[^/]+\.py$/i.test(f)],
+  ['test', f => /(^|\/)(tests?|__tests__|__snapshots__|spec|e2e|cypress|playwright)\/|\.snap$|\.(test|spec)\.[a-z]+$|_test\.(go|py)$|(^|\/)test_[^/]+\.py$/i.test(f)],
   ['frontend', f => /\.(css|scss|sass|less|html|vue|svelte|jsx|tsx|astro)$/i.test(f)],
   ['docs', f => /\.(md|mdx|rst|adoc)$/i.test(f) || /(^|\/)\.github\/(?!workflows\/|actions\/)/i.test(f)],
   ['contract', f => /\.(proto|graphql|gql|avsc)$/i.test(f) || /(^|\/)(openapi|swagger|asyncapi)[^/]*\.(ya?ml|json)$/i.test(f)],
@@ -32,14 +33,16 @@ const ROUTES = {
 };
 
 function qeRoute(files) {
-  const byLane = {};
+  const byLane = {}, skipped = [];
   for (const f of files || []) {
     const name = typeof f === 'string' ? f : f && f.filename;
     if (!name) continue;
     const lane = laneOf(name);
     if (lane) (byLane[lane] = byLane[lane] || []).push(name);
+    else skipped.push(name);
   }
   const has = l => !!byLane[l];
+  if (skipped.length && Object.keys(byLane).every(l => l === 'test' || l === 'docs')) byLane.backend = skipped;
   const back = has('backend') || has('contract') || has('data') || has('config');
   let key;
   if (has('frontend') && back) key = 'full';
