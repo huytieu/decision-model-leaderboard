@@ -39,6 +39,13 @@ const fit = (t, n) => {
   if (t.length > n) t = closed(t.slice(0, n - 80)) + ((t.slice(0, n - 80).match(/^<details>/gm) || []).length > (t.slice(0, n - 80).match(/^<\/details>/gm) || []).length ? '\n\n</details>' : '') + '\n\nThe report was cut here.';
   return t.toWellFormed();
 };
+// What a report says about a failed step without a scenario id, such as the sign-in of the repo's own setup project. Only the
+// name of its project: the title and the error can hold an account. A step that passed on its last try did not fail.
+function failedSetup(rows) {
+  const last = new Map(); for (const r of rows) if (!scenarioId(r.title)) last.set(`${r.project}\0${r.title}`, r);
+  const bad = [...new Set([...last.values()].filter(r => failedCheck(r.status)).map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
+  return bad.length ? `A setup step of the repo's own tests failed, such as the sign-in (project ${bad.join(', ')}). Tests that need it could not run. Its error is only in results.json in the run folder.` : '';
+}
 // The hook that ended a git command, from git's own trace, or ''.
 function refusedBy(trace) {
   const hooks = new Map(); let last = '';
@@ -198,7 +205,8 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const plan = planOf(RUN);
   // A test with no scenario id, such as the sign-in step of the repo's own setup project, is no check: it gets no column, and its
   // pictures and trace can show an account. A Playwright config without project names gives an empty one.
-  const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')).filter(r => scenarioId(r.title)).map(r => ({ ...r, project: String(r.project || 'default') }));
+  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), setupFailed = failedSetup(rows);
+  const results = own.map(r => ({ ...r, project: String(r.project || 'default') }));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
   // The base commit builds and this one does not, twice, and a compiler or a tool says why: that is a bug of this change, and
@@ -257,7 +265,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   for (const c of cases) { const src = path.join(RUN, 'evidence', 'runner', c.id, 'inputs', 'flow.json'); if (fs.existsSync(src) && (!UNTRUSTED || inside(path.join(RUN, 'evidence'), src))) { fs.mkdirSync(path.join(dst, 'cases'), { recursive: true }); fs.copyFileSync(src, path.join(dst, 'cases', `${c.id}.flow.json`)); c.file = `cases/${c.id}.flow.json`; } }
   // One look file per project, whatever its name. The transcripts beside them stay on this machine, and so does what a link points at.
   const looks = fs.readdirSync(RUN, { withFileTypes: true }).filter(f => f.isFile() && /^look-.*\.json$/.test(f.name) && !f.name.endsWith('-agent.json')).map(f => f.name);
-  for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  for (const f of ['plan.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  // The full file stays in the run folder: the error of a failed sign-in can print an account.
+  fs.writeFileSync(path.join(dst, 'results.json'), JSON.stringify(own, null, 2));
   // The remote that the checkout already uses for this repo, so an SSH key or a host alias works too. An address with a
   // password in it is not used: it would show in the message of a failed command.
   let remote = `https://github.com/${state.repo}.git`;
@@ -344,6 +354,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
   if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
+  if (setupFailed) L.push('', `**Setup:** ${setupFailed}`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
@@ -612,7 +623,7 @@ export async function postBlocked({ RUN, state, stage, reason, results = [], gra
   const plain = (t, n) => clip(String(t ?? '').replace(/\u001b\[[0-9;]*m/g, '').replace(/`/g, "'"), n);
   const w = Math.max(60, ...checks.map(c => 8 + Math.min(70, c.behavior.length)));
   const P = [`yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}${state.route ? `  route: ${state.route.label}` : ''}`, '='.repeat(w + 14),
-    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
+    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedSetup(results) ? [`SETUP    ${failedSetup(results)}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
   const row = (c, end) => `  ${c.id.padEnd(5)} ${plain(c.behavior, w - 10).padEnd(w - 8)}${end}`;
   const WORD = { passed: 'PASS', unproven: 'CANNOT FAIL', failed: 'FAIL', timedOut: 'TIMED OUT', interrupted: 'NO VERDICT', skipped: 'SKIP', 'not tested': 'not run' }, ff = state.failfirst || {};
   if (did) {
