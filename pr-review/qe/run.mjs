@@ -683,6 +683,8 @@ function startLocal(logFile) {
   fs.closeSync(out); c.on('error', () => {}); started.add(c);
   return c;
 }
+// A runner that starts with no arguments asks for --flow, the one option that its contract names, in words of its own.
+const asksForFlow = text => /(^|[^\w-])--flow\b(?!-)/.test(text);
 // tunnel: where the runner's own folder is, the one that holds its node_modules.
 function runnerFolder() {
   let real; try { real = fs.realpathSync(RUNNER); } catch { return null; }
@@ -1202,14 +1204,14 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     if (r.code !== 0) throw new Error(`AI Runner could not be unpacked in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     // The image library has a native part per system, so the Linux build of the same version is added.
     const img = path.join(folder.root, 'node_modules', '@img');
-    const mac = fs.existsSync(img) && fs.readdirSync(img).find(n => /^sharp-darwin-/.test(n));
-    if (mac) {
-      const version = String(JSON.parse(fs.readFileSync(path.join(img, mac, 'package.json'), 'utf8')).version);
+    const builds = fs.existsSync(img) ? fs.readdirSync(img).filter(n => /^sharp-(?!libvips)/.test(n)) : [];
+    if (builds.length && !builds.includes('sharp-linux-x64')) {
+      const version = String(JSON.parse(fs.readFileSync(path.join(img, builds[0], 'package.json'), 'utf8')).version);
       r = bexec(id, `set -o pipefail; rm -rf /home/user/sharp && mkdir -p /home/user/sharp && cd /home/user/sharp && npm install --no-save --no-audit --no-fund ${q(`@img/sharp-linux-x64@${version}`)} 2>&1 | tail -3 && cp -R node_modules/@img/. /home/user/runner/node_modules/@img/`, 600);
       if (r.code !== 0) throw new Error(`the Linux image library did not install in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     }
     r = bexec(id, `node ${q(`/home/user/runner/${folder.rel}`)} 2>&1 | head -5`, 120);
-    if (!r.out.includes('--flow <path> is required')) throw notReady('runner', `AI Runner does not start in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
+    if (!asksForFlow(r.out)) throw notReady('runner', `AI Runner does not start in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     // The runner drives Google Chrome. Its own package holds the installer that matches it.
     r = bexec(id, `command -v google-chrome >/dev/null || { set -o pipefail; cd /home/user/runner && node node_modules/playwright-core/cli.js install --with-deps chrome 2>&1 | tail -3; }`, 900);
     if (r.code !== 0) throw notReady('runner', `Google Chrome did not install in the sandbox: ${(r.out.trim().split('\n').pop() || 'no output').slice(0, 160)}`);
@@ -2141,7 +2143,7 @@ function loadFactory() {
 const RISK = { critical: 0, high: 1, medium: 2, low: 3 };
 const WHERE = { preview: 'on the preview', here: 'on this computer', cloud: 'in a cloud sandbox', tunnel: 'in a cloud sandbox, your app stays here' };
 const quiet = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8', timeout: 60000, env: { ...process.env, BOAT_NO_UPDATE: '1', DISABLE_AUTOUPDATER: '1' } });
-const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: `${r.stdout || ''}${r.stderr || ''}`.includes('--flow <path> is required'), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
+const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: asksForFlow(`${r.stdout || ''}${r.stderr || ''}`), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
 const boatReady = () => { const r = quiet('boat', ['list', '--json']); if (r.status !== 0) throw notReady('boat', r.error ? 'boat is not installed' : 'boat is signed out or does not answer: run boat login'); };
 
 // Five rows for the setup command. No network: nothing signs in and no server is asked.
