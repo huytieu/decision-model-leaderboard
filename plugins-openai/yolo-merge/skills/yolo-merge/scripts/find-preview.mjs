@@ -56,6 +56,9 @@ const home = attempt(() => hostOf(api(`repos/${repo}`).homepage), '');
 const NUMBERED = new RegExp(`(^|[^a-z])(pr|pull|preview|review)[-_ #/]*${pr.number}([^0-9]|$)`, 'i');
 const DASHBOARD = /^((www|app|dash|dashboard)[.])?(vercel|netlify|render|railway|cloudflare|github)[.](com|app)$/i;
 const refuse = (source, why, url = '') => out.refused.push({ source, why, url });
+// Cloudflare puts a version in front of the project (3f2a1b9c.shop.pages.dev, 3f2a1b9c-shop.acme.workers.dev). Without it, the
+// address can be the live site.
+const ownCopy = h => /^[\w-]+[.][^.]+[.]pages[.]dev$/.test(h) || /^[0-9a-f]{8}-[^.]+[.][^.]+[.]workers[.]dev$/.test(h);
 // proof: what shows that the address is for this pull request alone, or ''.
 function accept(source, name, url, proof) {
   const u = attempt(() => new URL(url), null);
@@ -64,7 +67,7 @@ function accept(source, name, url, proof) {
   if (home && u.host === home) return refuse(source, 'the address is the homepage of the repo', u.href);
   const row = { url: u.href, source, name };
   if (proof) { if (!out.previews.some(p => p.url === u.href)) out.previews.push({ ...row, built_from: short(head), proof }); return; }
-  // These words decide nothing. They only make the question to the person sharper.
+  // These words refuse nothing. They make the question to the person sharper.
   if (!out.confirm.some(p => p.url === u.href)) out.confirm.push({ ...row, doubt: /prod|live|github-pages/i.test(`${name} ${u.host}`) ? 'the name can mean a live site' : 'nothing shows that it is for this pull request alone' });
 }
 
@@ -79,7 +82,7 @@ for (const d of attempt(() => api(`repos/${repo}/deployments?sha=${head}&per_pag
   // transient_environment is GitHub's own field for an environment that goes away, and Render and Railway set it. Vercel does
   // not set it, but its app writes "Preview" for nothing else. The environment and its address can also both carry the number
   // of this pull request.
-  const proof = d.transient_environment === true ? 'GitHub lists the environment as temporary'
+  const proof = d.transient_environment === true && !/prod|live/i.test(name) ? 'GitHub lists the environment as temporary'
     : d.creator?.login === 'vercel[bot]' && /^Preview( – .+)?$/.test(name) && /[.]vercel[.]app$/.test(hostOf(s.environment_url)) ? 'Vercel lists it as a preview'
       : NUMBERED.test(name) && NUMBERED.test(hostOf(s.environment_url)) ? `the environment and the address name pull request ${pr.number}` : '';
   if (/railway/i.test(source)) { if (proof) railway++; else refuse(source, `"${name}" is not a temporary environment`, s.environment_url); continue; } // its address is in the comment
@@ -107,7 +110,7 @@ for (const c of attempt(() => api(`repos/${repo}/issues/${pr.number}/comments?pe
     else refuse(`comment by ${c.user.login}`, 'cannot tie one address to one deployment of this commit', found[0]);
   } else if (!String(c.body).includes(short(head))) refuse(`comment by ${c.user.login}`, 'names another commit', found[0]);
   else if (!/success/i.test(c.body) || /fail/i.test(c.body)) refuse(`comment by ${c.user.login}`, 'does not say that this build succeeded', found[0]);
-  else accept(`comment by ${c.user.login}`, 'preview', found[0], /^[^.]+[.]pages[.]dev$/.test(hostOf(found[0])) ? '' : 'Cloudflare names this commit'); // with nothing before the project name, it is the live site
+  else accept(`comment by ${c.user.login}`, 'preview', found[0], ownCopy(hostOf(found[0])) ? 'Cloudflare names this commit' : '');
 }
 if (out.previews.length) end('proved', out.previews.length > 1 ? 'several previews: ask which one' : '');
 if (pending) end('pending', 'the preview is still building');

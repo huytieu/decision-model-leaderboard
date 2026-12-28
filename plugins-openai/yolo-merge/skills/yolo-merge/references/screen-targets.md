@@ -48,9 +48,9 @@ A preview needs two facts: it was built from the head commit, and it was made fo
 
 | Proof it accepts | Condition |
 |---|---|
-| Deployment | `sha` equals the head commit, the newest state is `success`, and one of these holds: GitHub lists the environment as temporary; the Vercel app wrote the environment `Preview` and the address is on `vercel.app`; or the environment and its address both carry this pull request's number, such as `pr-42` |
+| Deployment | `sha` equals the head commit, the newest state is `success`, and one of these holds: GitHub lists the environment as temporary and its name does not hold `prod` or `live`; the Vercel app wrote the environment `Preview` and the address is on `vercel.app`; or the environment and its address both carry this pull request's number, such as `pr-42` |
 | Commit status | On the head commit, state `success`, and Netlify's own address for this pull request: `deploy-preview-<number>--<site>.netlify.app` |
-| Cloudflare comment | Written by the exact bot account, names the head commit, says success and says no failure. The project's own address, with nothing before the project name, is the live site and proves nothing |
+| Cloudflare comment | Written by the exact bot account, names the head commit, says success and says no failure. The address has a version or a branch in front of the project name. Without it, it can be the live site and proves nothing |
 | Railway comment | Exactly one successful Railway deployment of the head commit that passes the deployment row, and exactly one address in the bot's comment |
 
 It refuses uncommitted files, a checkout that is not at the head commit, another commit, a build that failed or still runs, any environment with production in its name or flag, the repo's homepage host, a host's dashboard, and any comment from another account.
