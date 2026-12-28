@@ -39,12 +39,12 @@ const fit = (t, n) => {
   if (t.length > n) t = closed(t.slice(0, n - 80)) + ((t.slice(0, n - 80).match(/^<details>/gm) || []).length > (t.slice(0, n - 80).match(/^<\/details>/gm) || []).length ? '\n\n</details>' : '') + '\n\nThe report was cut here.';
   return t.toWellFormed();
 };
-// What a report says about a failed step without a scenario id, such as the sign-in of the repo's own setup project. Only the
-// name of its project: the title and the error can hold an account. A step that passed on its last try did not fail.
-function failedSetup(rows) {
+// What a report says about failed tests without a scenario id: the repo's own tests, or a setup step such as a sign-in. Only the
+// names of their projects: a title or an error can hold an account. A test that passed on its last try did not fail.
+function failedOthers(rows) {
   const last = new Map(); for (const r of rows) if (!scenarioId(r.title)) last.set(`${r.project}\0${r.title}`, r);
-  const bad = [...new Set([...last.values()].filter(r => failedCheck(r.status)).map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
-  return bad.length ? `A setup step of the repo's own tests failed, such as the sign-in (project ${bad.join(', ')}). Tests that need it could not run. Its error is only in results.json in the run folder.` : '';
+  const bad = [...last.values()].filter(r => failedCheck(r.status)), n = bad.length, where = [...new Set(bad.map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
+  return n ? { short: `${n} other test${n > 1 ? 's' : ''} failed`, text: `${n} test${n > 1 ? 's' : ''} without a scenario id failed (project ${where.join(', ')}). It can be a test of the repo or a setup step, such as a sign-in, that other tests need. The errors are only in results.json in the run folder.` } : null;
 }
 // Where the evidence goes: only to this repo on GitHub. A push address of the checkout is used when it surely leads there, so an
 // SSH key or a host alias works; else the HTTPS address. git can still rewrite an address (url.<base>.insteadOf and pushInsteadOf),
@@ -239,7 +239,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const plan = planOf(RUN);
   // A test with no scenario id, such as the sign-in step of the repo's own setup project, is no check: it gets no column, and its
   // pictures and trace can show an account. A Playwright config without project names gives an empty one.
-  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), setupFailed = failedSetup(rows);
+  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), others = failedOthers(rows);
   const results = own.map(r => ({ ...r, project: String(r.project || 'default') }));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
@@ -366,6 +366,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const asks = confirm.filter(g => g.class === 'needs confirmation').sort((a, b) => rank(a) - rank(b)), env = confirm.length - asks.length;
   // Everything that keeps a run from being clean, in the words of the title.
   const unsettled = [
+    others && others.short,
     ungraded.length && `${ungraded.length} failed, not graded`,
     asks.length && `${asks.length} need${asks.length > 1 ? '' : 's'} a decision${asks[0].severity.toLowerCase() in RANK ? ` (${asks[0].severity.toLowerCase()})` : ''}`,
     env && `${env} stopped by the environment`,
@@ -386,7 +387,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
   if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
-  if (setupFailed) L.push('', `**Setup:** ${setupFailed}`);
+  if (others) L.push('', `**Other tests:** ${others.text}`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
@@ -655,7 +656,7 @@ export async function postBlocked({ RUN, state, stage, reason, results = [], gra
   const plain = (t, n) => clip(String(t ?? '').replace(/\u001b\[[0-9;]*m/g, '').replace(/`/g, "'"), n);
   const w = Math.max(60, ...checks.map(c => 8 + Math.min(70, c.behavior.length)));
   const P = [`yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}${state.route ? `  route: ${state.route.label}` : ''}`, '='.repeat(w + 14),
-    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedSetup(results) ? [`SETUP    ${failedSetup(results)}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
+    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedOthers(results) ? [`OTHER    ${failedOthers(results).text}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
   const row = (c, end) => `  ${c.id.padEnd(5)} ${plain(c.behavior, w - 10).padEnd(w - 8)}${end}`;
   const WORD = { passed: 'PASS', unproven: 'CANNOT FAIL', failed: 'FAIL', timedOut: 'TIMED OUT', interrupted: 'NO VERDICT', skipped: 'SKIP', 'not tested': 'not run' }, ff = state.failfirst || {};
   if (did) {
