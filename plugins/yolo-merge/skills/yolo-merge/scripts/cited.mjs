@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// yolo-merge: prints the code at each place that a saved panel cites, so a wrong line shows before anybody reads the panel.
+// Usage: node cited.mjs <panel file>
+// It only reads files that git knows in this repo, and sends nothing.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+let panel, root, files;
+try {
+  panel = fs.readFileSync(process.argv[2], 'utf8');
+  root = git('rev-parse', '--show-toplevel').trimEnd();
+  files = [...new Set(git('-C', root, 'ls-files', '-z', '-co', '--exclude-standard').split('\0').filter(Boolean))];
+} catch (e) { console.log(`not checked: ${String(e.message).split('\n')[0]}`); process.exit(0); }
+
+// A long path can go on in the next panel row.
+const text = panel.replace(/([/-])\n[│ ]+/g, '$1');
+const seen = new Set();
+let marked = 0;
+const mark = (place, why) => { marked++; console.log(`\n✗ ${place}  ${why}`); };
+for (const [, raw, spans] of text.matchAll(/([^\s:]+):(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)/g)) {
+  const known = n => files.includes(n) ? [n] : files.filter(f => f.endsWith(`/${n}`));
+  const bare = raw.replace(/^[('"`]+/, ''), name = known(raw).length ? raw : bare;
+  if (!name.includes('/') && !/\.[a-z]\w*$/i.test(name) && !known(name).length) continue; // a time or a ratio
+  for (const span of spans.split(',')) {
+    const place = `${name}:${span}`;
+    if (seen.has(place)) continue;
+    seen.add(place);
+    const found = known(name);
+    if (found.length > 1) { mark(place, `${found.length} files have this name. Write the full path`); continue; }
+    const full = found.length && path.join(root, found[0]);
+    if (!full || !fs.lstatSync(full, { throwIfNoEntry: false })?.isFile()) { mark(place, 'no such file. Right only for a file that this branch deletes'); continue; }
+    const lines = fs.readFileSync(full, 'utf8').replace(/\n$/, '').split('\n');
+    const [from, to = from] = span.split('-').map(Number);
+    if (from < 1 || to < from || to > lines.length) { mark(place, `outside the file, which has ${lines.length} lines`); continue; }
+    console.log(`\n${found[0]}:${span}`);
+    if (/^\.env|\.(pem|key|p12|pfx)$/i.test(path.basename(full))) { console.log('  not printed: it can hold a secret'); continue; }
+    for (let n = Math.max(1, from - 2); n <= Math.min(lines.length, to + 2); n++) {
+      if (n > from + 7 && n < to) { if (n === from + 8) console.log('   …'); continue; }
+      console.log(`${n >= from && n <= to ? '>' : ' '} ${n}  ${lines[n - 1].slice(0, 240)}`);
+    }
+  }
+}
+console.log(`\n${seen.size} places cited · ${marked} marked ✗`);

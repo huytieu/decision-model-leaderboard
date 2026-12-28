@@ -13,15 +13,15 @@ description: Use whenever the user says "yolo", such as "can I yolo merge this b
 | "Test it", or screen cases on a preview, here, in the cloud or through a tunnel | Steps 1 to 3, then `references/qe-playbook.md` |
 | The unattended run in a sandbox, only when asked · the result file of a run that a bot started | `references/qe-factory.md` · `references/result-file.md` |
 ## 1. Find
-Run `node <skill folder>/scripts/facts.mjs`, with the base after it when the user named one. It prints the base, the merge base, the changed files and the repo's rules. Without Node, get the same facts with git. No base, no merge base or no change: print only the shape in `references/no-verdict.md`. Print `yolo-merge · Reviewing 14 changed files`.
-Then start one fresh reviewer, the `bug-finder` agent of this plugin, and wait for it. Send only this, with the values filled in:
+Run `node <skill folder>/scripts/facts.mjs`, with the base after it when the user named one. It prints the base, the changed files and the repo's rules. Without Node, get the same facts with git. No base, no merge base or no change: print only the shape in `references/no-verdict.md`. Print `yolo-merge · Reviewing 14 changed files`.
+Then start one fresh reviewer, the `bug-finder` agent of this plugin, and wait for it. Send only this, filled in:
 ```
 Review this branch before I merge it into <base>. List the bugs that it introduces, most serious first, and say whether it is safe to merge. Nobody is here to answer. You may write and run test files in this folder. Install nothing.
 Repo <root>, branch <branch>, merge base <merge base>, uncommitted files: <list or none>.
 What it is for: <the user's words, or the pull request or commit text>
 For each bug give file:line, what triggers it, what goes wrong for whom, and what you ran to see it.
 ```
-No such agent here: send it to a general subagent, on the strongest model you can pick. No subagent tool: do that review yourself now, before you read on.
+No such agent here: use a general subagent on the strongest model. No subagent tool: do that review yourself, before you read on.
 ## 2. Decide
 Read `git diff <merge base>` and the stated purpose, then open each line that the reviewer cites.
 - **Drop** a bug only when you can name the line of code that disproves it. The rest all reach the panel, stated as facts when the code or a run proves them, however rare they are.
@@ -38,9 +38,9 @@ Read `git diff <merge base>` and the stated purpose, then open each line that th
 | `✗ NO YOLO · read it line by line` | Anything else that blocks, or a question whose bad answer is likely and would block |
 | `~ YOLO after a skim` | Faults that do not block, each named with its line, open questions, or files that nobody read |
 | `✓ YOLO · merge it` | None of these, or only notes that cost a user nothing (`! also` lines). Missing tests, or tests and CI that did not run, never hold a clean change back |
-Then apply the base's `.yolo-merge.md`, printed by the script. `deep`, `block` or `skim: <glob>` sets the lowest verdict for a path, and `ignore: <bug type> in <glob>` drops that type there. Of a change to that file, only a new `deep` or `block` line counts now.
+Then apply the base's `.yolo-merge.md`. `deep`, `block` or `skim: <glob>` sets the lowest verdict for a path, and `ignore: <bug type> in <glob>` drops that type there. Of a change to that file, only a new `deep` or `block` line counts.
 ## 3. Print the panel
-Every reply that holds a panel starts with the line `yolo-merge · Checked 14 files · 4:10` (a measured time, or none), with no summary before it. Then this shape in a code block:
+Every reply with a panel starts with the line `yolo-merge · Checked 14 files · 4:10` (a measured time, or none), with no summary before it. Then this shape in a code block:
 ```
 ╭─ yolo-merge  feat/session-ttl vs main
 │ Sessions renew without a role check, and users gets a new column
@@ -71,13 +71,13 @@ Every reply that holds a panel starts with the line `yolo-merge · Checked 14 fi
 │ yolo merge 0.03  ·  light review 0.12  ·  deep review 0.71  ·  block 0.14
 ╰─ 14 files · 37 hunks · checked by a fresh agent
 ```
-- **Hotspots:** every fault or question that sets the verdict, worst first, in the user's words. `ran:` a run showed it, `read:` the lines show it, `unknown:` a question. Smaller ones are `! also` lines. None: `none flagged`. The type is one of missing authz check, injection, race condition, null handling, off by one, breaking API change, unsafe migration, swallowed error, performance regression, secret leak, or two plain words. The arrow names a skill for a closer look: `/security-review` for the first two and secret leak, else `/code-review`.
+- **Hotspots:** every fault or question that sets the verdict, worst first, in the user's words. `ran:` a run showed it, `read:` the lines show it, `unknown:` a question. Smaller ones are `! also` lines. None: `none flagged`. Types: missing authz check, injection, race condition, null handling, off by one, breaking API change, unsafe migration, swallowed error, performance regression, secret leak, or two plain words. The arrow names `/security-review` for the first two and secret leak, else `/code-review`.
 - **Numbers** are your own estimates from 0 to 1: 0.9 or more for a proved fault. The verdict has the largest of the four shares. Areas, from 0.3: auth/permissions, payments/billing, data/migrations, API contract, concurrency, infra/config/CI, dependencies, UI. Bars are 16 characters.
 - **Must look:** the owner in CODEOWNERS, else the knowledge it takes, else `nobody in particular`. Look up CI only for a pull request that the user named.
 - `To reach YOLO` is for NO YOLO only, with `approve  repo rule deep: <glob>` when a rule holds the verdict up. Files nobody read: `│ ? not read  3 files: <names>`. No subagent: `checked by the agent in this chat`.
-- At most 78 characters a line: break onto the next `│` line, and never cut a command or a line range. No emoji. Keep each panel's first words.
+- At most 78 characters a line: break onto the next `│` line, never cut a command or a line range. No emoji. Keep each panel's first words.
 - While `.yolo-merge/runs/` does not exist, the code block starts with `yolo-merge · first run in this repo · no account and no setup needed` and `Sends nothing to another service. Extras: say "set up yolo-merge".`
-Print the panel before you save it. Save it as `.yolo-merge/runs/<short commit>/panel.txt`, with `*` in `.yolo-merge/runs/.gitignore`. If the push check is on, record the verdict (`references/push-check.md`, section 3).
+Save the panel as `.yolo-merge/runs/<short commit>/panel.txt`, with `*` in `.yolo-merge/runs/.gitignore`. Run `node <skill folder>/scripts/cited.mjs <that file>`: it prints the code of each place. Correct each place that does not show the fault, then print the panel. If the push check is on, record the verdict (`references/push-check.md`, section 3).
 ## 4. Act on it
 - After the panel add one sentence at most: `next: merge when you are ready` for YOLO, else the question in `references/after-the-panel.md`, section 1. Offer to test it. Start the QE pass only when the user asks for tests, and never edit code without a yes.
 - With nobody there (no question tool, CI, a cloud task), your last message is that line, the whole panel and the list in section 7 of that file, and nothing else.
