@@ -104,12 +104,35 @@ const NO_RUN = ['skipped', 'not tested'];
 const failedCheck = status => !['passed', 'unproven', ...NO_RUN].includes(status);
 // grades.json comes from an agent, so each field gets the shape that the report needs. A class nobody knows is a question.
 const CLASSES = ['product defect', 'pre-existing defect', 'test defect', 'environment', 'needs confirmation'];
+// The requirements that a scenario checks: "R1", or "R1, R4".
+export const covers = (s, id) => String((s && s.requirement) || '').split(/[\s,;]+/).includes(String(id));
+// The requirements that no scenario checks, each with the reason that the plan gives in not_tested, or ''.
+export function uncovered(plan) {
+  const list = v => (Array.isArray(v) ? v.filter(Boolean) : []), said = list(plan && plan.not_tested).map(n => (typeof n === 'string' ? n : Object.values(n).join(' ')));
+  return list(plan && plan.requirements).filter(q => q.id).slice(0, 10).filter(q => !list(plan.scenarios).some(s => covers(s, q.id))).map(q => {
+    const why = said.find(t => new RegExp(`^\\W*${String(q.id).replace(/\W/g, '\\$&')}\\b`).test(t)) || '';
+    return { id: String(q.id), why };
+  });
+}
+// Marks the findings that an earlier text on the pull request reports. A match counts only when its quote is in that text.
+export function markKnown(grades, said, matches) {
+  const flat = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (const g of grades) {
+    delete g.known;
+    const m = (Array.isArray(matches) ? matches : []).find(x => x && x.id === g.id && ['same', 'close'].includes(x.match)), t = m && said.find(x => x.id === m.said), quote = m ? flat(m.quote) : '';
+    if (t && quote.split(' ').length >= 5 && ` ${flat(t.text)} `.includes(` ${quote} `)) g.known = { match: m.match, where: t.where, who: t.who, url: t.url };
+  }
+}
+export const SAID_IN = ['the description', 'a review', 'a review comment', 'a comment'];
 export function cleanGrades(list) {
   const text = v => (v === undefined || v === null ? '' : Array.isArray(v) ? v.map(text).filter(Boolean).join('; ') : typeof v === 'object' ? JSON.stringify(v) : String(v));
   return (Array.isArray(list) ? list : []).filter(g => g && typeof g === 'object' && !Array.isArray(g)).map(g => {
     const out = { ...g }, id = text(g.id).trim(), kind = text(g.class).trim().toLowerCase();
     for (const k of ['severity', 'workflow', 'diff_misses', 'trigger', 'unproved', 'source', 'file', 'line', 'fix', 'same_as', 'note', 'cause']) out[k] = text(g[k]);
     for (const k of ['title', 'expected', 'actual']) out[k] = text(g[k]) || 'not given';
+    // Only the known stage may say that a finding was reported before, in the words that it uses.
+    const k = g.known; delete out.known;
+    if (k && ['same', 'close'].includes(k.match) && SAID_IN.includes(k.where)) out.known = { match: k.match, where: k.where, who: text(k.who), url: text(k.url) };
     return { ...out, id: scenarioId(id) || id, class: CLASSES.includes(kind) ? kind : 'needs confirmation', steps: (Array.isArray(g.steps) ? g.steps.map(text) : text(g.steps).split('\n').map(t => t.replace(/^\s*(\d+[.)]|-)\s+/, ''))).filter(t => t.trim()) };
   });
 }
@@ -366,6 +389,11 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const appFailed = appChecks.filter(([scn, c]) => state.fullapp[scn].exit !== 0 || c.some(x => !x.pass)).length;
   const unsightly = crit.ux.filter(x => String(x.grade).toLowerCase() === 'broken').length;
   const asks = confirm.filter(g => g.class === 'needs confirmation').sort((a, b) => rank(a) - rank(b)), env = confirm.length - asks.length;
+  const missed = uncovered(plan);
+  // A finding that someone already wrote on the pull request is confirmed here, not found here.
+  // One cause is one bug, so a report of any case of it counts for the bug.
+  const knownOf = d => { const all = [d, ...grades.filter(g => d.id && g.same_as === d.id && g.class === d.class)].map(g => g.known).filter(Boolean); return all.find(k => k.match === 'same') || all[0]; };
+  const again = defects.filter(g => (knownOf(g) || {}).match === 'same').length;
   // Everything that keeps a run from being clean, in the words of the title.
   const unsettled = [
     others && others.short,
@@ -374,13 +402,14 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     env && `${env} stopped by the environment`,
     testDefects.length && `${testDefects.length} with a wrong test`,
     unproven && `${unproven} not proved, the check cannot fail`,
+    missed.length && `${missed.length} asked for and not tested`,
     appFailed && `${appFailed} failed in the running app`,
     unsightly && `${unsightly} broken on screen`,
     buildOpen && `the build not tested${noBuild.base === 'fails' ? ', it fails on the base commit too' : ''}`,
   ].filter(Boolean);
   const count = [`${ok}/${total} checks passed`, ...(open && open < total ? [`${open} not tested`] : []), ...unsettled].join(' · '), onBase = `${preExisting.length} bug${preExisting.length > 1 ? 's' : ''} already on the base branch`;
   // "No bugs" needs at least one check that passed and nothing unsettled. A run that proved nothing never reads as a clean one.
-  const title = defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} from this PR · ${count}`
+  const title = defects.length ? `${defects.length} bug${defects.length > 1 ? 's' : ''} from this PR${again ? ` (${again === defects.length ? '' : `${again} `}already reported)` : ''} · ${count}`
     : preExisting.length ? `${ok && !unsettled.length ? 'No bugs from this PR · ' : ''}${onBase} · ${count}`
     : open === total ? [`Nothing tested · 0/${total} checks ran to a result`, ...unsettled].join(' · ')
     : `${unsettled.length ? 'Not settled' : ok ? 'No bugs found' : 'No check passed'} · ${count}`;
@@ -406,11 +435,17 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push('');
   const sameCause = d => grades.filter(g => g.same_as === d.id && g.class === d.class);
   const shown = g => ({ ...g, steps: g.steps.map(md), ...Object.fromEntries(['title', 'workflow', 'trigger', 'diff_misses', 'expected', 'actual', 'source', 'fix', 'base', 'cause', 'note'].filter(k => g[k]).map(k => [k, md(g[k])])) });
+  const saidIn = d => { const k = knownOf(d), words = `${k.where}${k.who ? ` by ${k.who.replace(/[^\w[\]-]/g, '')}` : ''}`; return /^https:\/\/[^\s()<>]+$/.test(k.url) ? `[${words}](${k.url})` : words; };
+  const knownTail = d => (knownOf(d) ? ` · ${knownOf(d).match === 'same' ? 'already reported in' : 'close to a report in'} ${saidIn(d)}` : '');
+  // The plan's own test command calls the code directly. Only a browser or the runner sees the product.
+  const codeOnly = d => !!plan.run_command && d.id !== 'BUILD' && !(byId[d.id] || []).some(r => r.project === 'runner');
   const bug = raw => {
       const d = shown(raw);
       const e = evidenceOf(d.id);
       L.push(`### ${d.id}: ${d.title}`);
       if (d.severity) L.push(`**Severity:** ${d.severity}  `);
+      if (knownOf(d)) L.push(`**${knownOf(d).match === 'same' ? 'Already reported' : 'Close to an earlier report'}:** ${saidIn(d)}  `);
+      if (codeOnly(d)) L.push('**Shown by:** a test that calls the code. Not seen in the running product.  ');
       if (d.workflow) L.push(`**Workflow:** ${d.workflow}  `);
       const start = String((plan.scenarios.find(s => s.id === d.id) || {}).start_state || '');
       if (start) L.push(`**Start:** ${start === 'normal' ? 'normal use' : `put in place: ${start.replace(/[^a-z ]/gi, '')}`}  `);
@@ -443,7 +478,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     sorted.filter(d => rank(d) < 3).forEach(bug);
     if (!minor.length) return;
     L.push(`**${minor.length} medium or low**`, '');
-    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${flat(d.title, 300)}${d.file ? ` · \`${placeOf(d)}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${d.probe ? ` · a program printed: \`${code(d.probe.seen, 300)}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
+    for (const d of minor) L.push(`- ${d.id} · ${d.severity} · ${flat(d.title, 300)}${d.file ? ` · \`${placeOf(d)}\`` : ''}${sameCause(d).length ? ` · same cause: ${sameCause(d).map(g => g.id).join(', ')}` : ''}${knownTail(d)}${codeOnly(d) ? ' · shown by a code test only' : ''}${d.probe ? ` · a program printed: \`${code(d.probe.seen, 300)}\`` : ''}${d.cause ? ` · ${d.class === 'product defect' ? 'from this PR' : 'on base'}: ${flat(d.cause, 400)}` : ''}`);
     L.push('');
   };
   // Each requirement and each behavior, from its scenarios. A cell is one line of table text.
@@ -459,7 +494,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const asked = Array.isArray(plan.requirements) ? plan.requirements.filter(q => q && q.id).slice(0, 10) : [];
   if (asked.length) {
     L.push('## Asked for', '', '| Requirement | Quote | State |', '|---|---|---|');
-    for (const q of asked) L.push(`| ${flat(q.id, 8)} | ${flat(q.quote)} | ${stateOf(plan.scenarios.filter(s => s.requirement === q.id), { bug: 'not met', none: 'no case for it', ok: 'met', open: 'not settled' })} |`);
+    for (const q of asked) L.push(`| ${flat(q.id, 8)} | ${flat(q.quote)} | ${stateOf(plan.scenarios.filter(s => covers(s, q.id)), { bug: 'not met', none: `not tested · ${flat((missed.find(m => m.id === String(q.id)) || {}).why || 'the plan has no case and gives no reason', 300)}`, ok: 'met', open: 'not settled' })} |`);
     L.push('');
   }
   const behaviors = (Array.isArray(plan.behaviors) ? plan.behaviors : []).filter(Boolean);
@@ -596,7 +631,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const machineBlock = `<!-- yolo-merge-qe/v1\n${JSON.stringify(machine).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/-/g, '\\u002d')}\n-->`;
   if (testDefects.length || confirm.length) {
     L.push('## Not counted against the merge');
-    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + flat(g.note, 300) : ''}): ${flat(g.title, 300)}. ${flat(g.actual, 2000)}${g.cause ? ` Not called a bug from this PR: ${flat(g.cause, 600)}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
+    for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + flat(g.note, 300) : ''}): ${flat(g.title, 300)}. ${flat(g.actual, 2000)}${knownTail(g)}${g.cause ? ` Not called a bug from this PR: ${flat(g.cause, 600)}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
     L.push('');
   }
   L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : ['plan.json', 'results.json', 'timeline.jsonl'].map(f => link(f.split('.')[0], f)).join(' · ')}.`);

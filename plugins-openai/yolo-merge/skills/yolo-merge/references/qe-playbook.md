@@ -64,6 +64,7 @@ Before the plan, find the intent. Read only, in this order: the user's own words
 | Rule | Detail |
 |---|---|
 | List | At most 10 requirements, `R1` to `R10`. Each has a verbatim quote, its source link and its date. Save them in `cases.md` |
+| Cover | Every requirement has a case, or a `not tested` line with its reason. Never leave one without both |
 | Conflict | A later decision beats an earlier one. Two sources disagree: show both and ask once. Nobody there: a `Q` item under `For you to decide` |
 | No tool for a named source | Say which source could not be read. Never guess its content, and never make a new connection a condition |
 | Link | Every case names its requirement. The panel prints one row per requirement: `met`, `not met`, `not tested`, or `no change found for it` |
@@ -224,6 +225,8 @@ confirmation. No source for the expected result: needs confirmation.
 Severity: the table in <skill folder>/references/qe-playbook.md.
 ```
 The grader does not get your opinion or a hoped-for result. Write its lines to `grades.json`. When you disagree, the row reads `needs confirmation`.
+
+Then compare each bug with what the pull request already says: its description, reviews and comments, read with the tool this session has. The same fault gets `Already reported` in its card, with the author and a link, and is never counted as a new find. Read the comments only now, so they do not steer the tests.
 
 ### Progress lines
 Print one line of normal text, outside any code block, in this order: name, step, count, news, time. Leave out a part you do not know. Take the start time with `date +%s`, and give the tool call's description the same step label.

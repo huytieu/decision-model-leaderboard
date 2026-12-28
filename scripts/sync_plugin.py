@@ -8,7 +8,7 @@ a test checks that the built skill and command match the source.
 import json, os, shutil, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
-PLUGIN_VERSION = '0.9.1'  # bump for every directory resubmission
+PLUGIN_VERSION = '0.9.2'  # bump for every directory resubmission
 DESC = ("YOLO or no YOLO? A fresh reviewer on Opus looks for the bugs that your branch introduces. Claude then checks each one in the code and prints the verdict, "
         "risk by area, and the bugs with file and line. When you ask for tests, it acts as the QE: it decides what to test, runs a test plan "
         "through AI Runner (a browser test command) or its own browser, on a preview, this computer or a cloud sandbox, and reports bugs and coverage with proof. "

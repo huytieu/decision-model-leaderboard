@@ -149,6 +149,7 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 | `grade` | Sorts each failure: product defect, test defect, environment, needs confirmation. Wrong handling of a valid input is a defect, and how seldom the input comes only lowers the severity. A failure that rests on an assumed answer of a mocked part (`unproved`) needs confirmation. Failures with one cause are linked with `same_as` |
 | `prove` | Settles up to six of those assumed links, worst first. Each gets a small program that runs in the sandbox against the real browser, library or server, with no mock of the part in question. Output that shows the bug makes it a product defect. Output that shows the opposite makes it a test defect. A program that stops before its end gets one repair. Anything else stays open |
 | `confirm` | A model from another family rechecks each product defect blind |
+| `known` | Compares each finding with the description, reviews and comments of the pull request. It reads them only now, so they steer no test. The report marks a finding as `Already reported` with a link, and the title counts it apart. A match needs a word-for-word quote from the earlier text. With `--as-of` it reads only the description |
 | `report` | Pushes evidence to the `yolo-merge-qe` branch and posts the check run |
 | `cleanup` | Deletes the sandbox and records its usage. Always runs |
 
@@ -329,9 +330,9 @@ Know these limits before you turn the stage on:
 
 The check run opens with a count table. Its columns are `Bugs from this PR`, `Already on base`, `Passed`, `Test defects`, `Needs confirmation` and `Not tested`. These sections follow, each only when it has content:
 
-1. `Asked for`: each requirement with its quote and its state.
+1. `Asked for`: each requirement with its quote and its state. A requirement without a case reads `not tested` with the reason, and the title counts it.
 2. `Coverage by behavior`: each behavior with its state.
-3. `Bugs this PR adds`, worst first. Critical and high: severity, workflow, the output line of `prove`, why reading the diff misses it, where, steps, expected, actual, source, likely fix, evidence, second opinion. Medium and low: one line each.
+3. `Bugs this PR adds`, worst first. Critical and high: severity, workflow, the output line of `prove`, why reading the diff misses it, where, steps, expected, actual, source, likely fix, evidence, second opinion. `Shown by` says when only a code test showed the bug and nobody saw it in the running product. Medium and low: one line each.
 4. `Bugs already on the base branch`.
 5. `In the running app`: driver checks that failed.
 6. `Seen in the screenshots and the tests`: what `critique` saw on the screen, graded broken, ugly or fragile, and the checks that prove less than their title.
