@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { codeVersion } from './version.mjs';
 
 // Everything in a run folder can hold page text, so each value is escaped.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -20,25 +21,40 @@ const runnerState = r => {
   return RUNNER[r.result] || 'no result';
 };
 
+// The records of a code case, oldest first: S4.json, then S4-2.json for its next run.
+const records = (dir, id) => {
+  let names; try { names = fs.readdirSync(path.join(dir, 'evidence')); } catch { return []; }
+  const n = f => (f.startsWith(`${id}.`) || f.startsWith(`${id}-`) ? /^(?:-(\d+))?\.json$/.exec(f.slice(id.length)) : null);
+  return names.filter(n).sort((a, b) => (n(a)[1] || 1) - (n(b)[1] || 1)).map(f => json(path.join(dir, 'evidence', f))).filter(Boolean);
+};
+
 export function writeReport(dir) {
+  // A result whose code differs from the code here now was made before a change, so it is marked.
+  const now = codeVersion(dir), isOld = x => !!(now && x?.code && x.code !== now), mark = x => (isOld(x) ? ' · older code' : '');
   const plan = list(json(path.join(dir, 'plan.json'))?.scenarios), rows = list(json(path.join(dir, 'runner-results.json')));
   const ids = [...new Set([...plan, ...rows].map(x => String(x.id)))];
-  let waiting = 0;
+  let waiting = 0, older = 0;
   const cases = ids.map(id => {
-    const p = plan.find(x => String(x.id) === id) || {}, r = rows.find(x => String(x.id) === id);
+    const p = plan.find(x => String(x.id) === id) || {}, r = rows.find(x => String(x.id) === id), runs = r ? [] : records(dir, id), last = r || runs.at(-1);
     let state = r ? runnerState(r) : String(p.status || 'planned');
     if (state === 'planned') { state = 'not run yet'; waiting++; }
     else if (!r && state === 'failed' && p.class) state = `failed · ${p.class}`;
-    const files = [...(Array.isArray(p.evidence) ? p.evidence : []), ...list(r?.steps).map(s => s.shot)].map(inside).filter(Boolean);
-    const shown = [...new Set(files)].map(f => (f.endsWith('.png') ? `<a href="${esc(f)}"><img src="${esc(f)}" alt="${esc(f)}"></a>` : `<a href="${esc(f)}">${esc(path.basename(f))}</a>`)).join(' ');
-    return `<tr><td>${esc(id)}</td><td>${esc(p.title || r?.behavior || '')}</td><td>${esc(state)}</td><td>${shown}</td></tr>`;
+    if (isOld(last)) older++;
+    // A case that ran again after a change keeps its earlier results, each with its own pictures or log.
+    const before = r ? list(r.earlier).map(x => ({ x, said: runnerState(x), files: list(x.steps).map(s => s.shot) }))
+      : runs.filter(x => x.code !== last.code).map(x => ({ x, said: `exit ${x.exit ?? 'none'}`, files: [x.log] }));
+    const link = f => `<a href="${esc(f)}">${esc(path.basename(f))}</a>`, past = before.map(b => b.files.map(inside).filter(Boolean));
+    const history = before.map((b, i) => `<br>before: ${esc(b.said + mark(b.x))} ${past[i].map(link).join(' ')}`).join('');
+    const files = [...(Array.isArray(p.evidence) ? p.evidence : []), ...list(r?.steps).map(s => s.shot)].map(inside).filter(f => f && !past.flat().includes(f));
+    const shown = [...new Set(files)].map(f => (f.endsWith('.png') ? `<a href="${esc(f)}"><img src="${esc(f)}" alt="${esc(f)}"></a>` : link(f))).join(' ');
+    return `<tr><td>${esc(id)}</td><td>${esc(p.title || r?.behavior || '')}</td><td>${esc(state + mark(last))}${history}</td><td>${shown}</td></tr>`;
   });
   const page = `<!doctype html>
 <meta charset="utf-8">${waiting ? '\n<meta http-equiv="refresh" content="5">' : ''}
 <title>yolo-merge QE ${esc(path.basename(path.resolve(dir)))}</title>
 <style>body{font:14px/1.5 system-ui,sans-serif;margin:24px;color:#1a1a1a;background:#fff}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}img{max-width:200px;border:1px solid #ddd}</style>
 <h1>yolo-merge QE · ${esc(path.basename(path.resolve(dir)))}</h1>
-<p>${ids.length} cases, ${waiting} not run yet.</p>
+<p>${ids.length} cases, ${waiting} not run yet${older ? `, ${older} with a result from older code` : ''}.</p>
 <table><tr><th>Case</th><th>Title</th><th>State</th><th>Evidence</th></tr>
 ${cases.join('\n')}
 </table>

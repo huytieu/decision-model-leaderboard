@@ -118,6 +118,7 @@ Example: `node pr-review/qe/run.mjs cases --on here --dir ~/code/shop-web --star
 | `--app-url` | Preview only: the full secure address. A base path is kept |
 | `--start`, `--port`, `--setup`, `--build`, `--health`, `--version` | Same names as in `env.yml`. A flag wins |
 | `--allow` | `reads`, `own` (default) or `shared`. A case above it is skipped |
+| `--only` | Case ids with commas, such as `S1,S3`. Runs those again and keeps the results of the others |
 | `--whose yours` | Mark the code as the user's own. Without it, `cases` installs no `node_dirs` package on this computer |
 | `--accounts yes`, `--fork yes` | Allow test account names. Apply the fork rules, which refuse `here` and `tunnel` |
 | `--ship-allow` | Cloud only: committed paths that look like secrets and that the user said yes to, separated by commas |

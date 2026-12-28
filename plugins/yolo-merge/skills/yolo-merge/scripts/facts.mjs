@@ -2,6 +2,7 @@
 // yolo-merge: prints the git facts of step 1 in one call. It only reads, and sends nothing.
 // Usage: node facts.mjs [base]
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd(); } catch { return null; } };
 const row = (name, value) => console.log(`${name.padEnd(14)}${value}`);
@@ -14,6 +15,7 @@ if (root === null) stop('this folder is not a git repo');
 process.chdir(root);
 row('root', root);
 row('shallow', git('rev-parse', '--is-shallow-repository'));
+row('first run', fs.existsSync('.yolo-merge/runs') ? 'no' : 'yes');
 const head = git('rev-parse', '--short=7', 'HEAD');
 if (head === null) stop('this repo has no commit');
 row('head', head);
