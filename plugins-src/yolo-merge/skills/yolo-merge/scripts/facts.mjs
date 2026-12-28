@@ -3,6 +3,7 @@
 // Usage: node facts.mjs [base]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { findBase } from './version.mjs';
 
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd(); } catch { return null; } };
 const row = (name, value) => console.log(`${name.padEnd(14)}${value}`);
@@ -24,13 +25,13 @@ row('branch', branch || 'detached');
 row('runner model', git('config', '--get', 'yolo-merge.runner-model') || 'not set');
 row('runner repo', git('config', '--get', 'yolo-merge.factory') || 'not set');
 
-const exists = r => r && !r.startsWith('-') && git('rev-parse', '-q', '--verify', `${r}^{commit}`) !== null;
-const named = process.argv[2];
-// A branch compared with itself shows nothing, so on the base branch the pushed copy is the base.
-const pushed = n => n && n === branch ? [git('rev-parse', '--abbrev-ref', `${n}@{upstream}`), `origin/${n}`, n] : [n];
-const base = (named ? [named, `origin/${named}`] : [git('rev-parse', '--abbrev-ref', 'origin/HEAD'), 'main', 'master', 'origin/main', 'origin/master']).flatMap(pushed).find(exists);
-if (!base) stop(`no base branch found · tried ${named || 'origin/HEAD, main, master'}`);
+const named = process.argv[2], found = findBase(root, named), base = found?.ref;
+if (!base) {
+  const others = (git('for-each-ref', '--format=%(refname:short)', '--sort=-committerdate', 'refs/heads', 'refs/remotes') || '').split('\n').filter(b => b && b !== branch);
+  stop(`no base branch found · tried ${named || 'origin/HEAD, main, master'}${others.length ? ` · branches here: ${others.slice(0, 8).join(', ')}` : ''}`);
+}
 row('base', base);
+if (found.guessed) row('base note', 'a guess: no remote here says which branch is its default');
 const mergeBase = git('merge-base', base, 'HEAD');
 if (!mergeBase) stop(`no merge base with ${base}`);
 row('merge base', mergeBase);

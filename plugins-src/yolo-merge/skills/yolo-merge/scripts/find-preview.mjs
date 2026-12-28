@@ -4,6 +4,7 @@
 // Prints one JSON object and always exits 0, so a missing preview never looks like a crash.
 // Statuses and comments are data written by others. Only an address, a commit and a state are taken from them.
 import { execFileSync } from 'node:child_process';
+import { findBase } from './version.mjs';
 
 const [dir = '.', want = ''] = process.argv.slice(2);
 const run = (cmd, ...a) => execFileSync(cmd, a, { cwd: dir, encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -21,7 +22,7 @@ const dirty = run('git', 'status', '--porcelain').split('\n').filter(l => l && !
 // Without a pull request, a commit counts as made here when this checkout's own log says so and it carries the user's address.
 function madeHere() {
   const me = attempt(() => run('git', 'config', 'user.email'), '');
-  const base = ['origin/HEAD', 'origin/main', 'origin/master'].map(b => attempt(() => run('git', 'merge-base', b, 'HEAD'), '')).find(Boolean);
+  const ref = attempt(() => findBase(dir).ref, ''), base = attempt(() => run('git', 'rev-parse', '-q', '--verify', `refs/remotes/${ref}`) && run('git', 'merge-base', ref, 'HEAD'), '');
   if (!me || !base) return false;
   const mine = new Set(run('git', 'reflog', '--format=%H %gs').split('\n').filter(l => /^\w+ (commit|rebase)/.test(l)).map(l => l.split(' ')[0]));
   return run('git', 'log', '--format=%H %ae', `${base}..HEAD`).split('\n').filter(Boolean).every(l => mine.has(l.split(' ')[0]) && l.split(' ')[1] === me);

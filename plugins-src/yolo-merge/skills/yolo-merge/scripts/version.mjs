@@ -1,5 +1,5 @@
-// yolo-merge: names the code that a result was made on, marks a result when that code changed, and brings the results of
-// an earlier commit of the branch into a new run folder.
+// yolo-merge: finds the base branch, names the code that a result was made on, marks a result when that code changed, and
+// brings the results of an earlier commit of the branch into a new run folder.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -10,6 +10,27 @@ const git = (...a) => run('', ...a);
 const names = t => t.split('\0').filter(Boolean);
 const rootOf = dir => git(dir, 'rev-parse', '--show-toplevel').trimEnd();
 const differs = (root, from) => names(git(root, 'diff', '--name-only', '--no-renames', '--no-ext-diff', '-z', from));
+// The branch that this one merges into: { ref, guessed }, or null. Without a name it is the branch that a remote calls its
+// default. A branch can have a copy here, on origin and, in a fork, on upstream. A copy that is only behind another one is
+// stale, and a diff against it shows other people's work. push-check.mjs is installed alone, so it holds its own copy.
+export function findBase(dir, named) {
+  const q = (...a) => { try { return git(dir, ...a).trim(); } catch { return ''; } };
+  const sha = r => (r && !r.startsWith('-') ? q('rev-parse', '-q', '--verify', `${r}^{commit}`) : '');
+  const all = q('remote').split('\n').filter(Boolean), two = all.filter(r => r === 'origin' || r === 'upstream').sort(), remotes = two.length || all.length !== 1 ? two : all;
+  const newest = refs => { const at = [...new Set(refs)].map(r => [r, sha(r)]).filter(x => x[1]); return at.find(([, a]) => !at.some(([, b]) => a !== b && q('merge-base', a, b) === a))?.[0]; };
+  const branch = q('branch', '--show-current');
+  const copies = n => (q('show-ref', '--verify', `refs/heads/${n}`) || !sha(n) ? [q('rev-parse', '--abbrev-ref', `${n}@{upstream}`), ...remotes.map(r => `${r}/${n}`)] : []);
+  // The branch here counts beside its pushed copies only when the user named it. On the base branch itself it never does,
+  // because a branch compared with itself shows nothing.
+  const find = n => (named && n !== branch ? newest([n, ...copies(n)]) : newest(copies(n)) || newest([n]));
+  if (named) { const ref = find(named); return ref ? { ref, guessed: false } : null; }
+  const heads = remotes.map(r => q('symbolic-ref', '-q', '--short', `refs/remotes/${r}/HEAD`)), known = remotes.findIndex((r, i) => sha(heads[i]));
+  if (known >= 0) return { ref: newest(remotes.map((r, i) => heads[i] || r + heads[known].slice(remotes[known].length))), guessed: false };
+  const only = q('for-each-ref', '--format=%(refname:short)', 'refs/remotes').split('\n').filter(b => b && !remotes.some(r => b === `${r}/${branch}`));
+  const ref = [q('config', '--get', 'init.defaultBranch'), 'main', 'master'].filter(Boolean).map(find).find(Boolean) || (only.length === 1 ? only[0] : '');
+  return ref ? { ref, guessed: true } : null;
+}
+
 // The skill's own files are not the code under test: .yolo-merge/, and a new test file with the yolo-merge prefix. A file
 // of the project that has such a name counts, because a commit already holds it.
 const mine = f => f.startsWith('.yolo-merge/');
@@ -79,8 +100,7 @@ export function takeEarlierRun(dir, ids) {
   try {
     const runs = path.dirname(path.resolve(dir)), root = rootOf(runs), head = git(root, 'rev-parse', 'HEAD').trim();
     const folders = fs.readdirSync(runs).filter(n => /^[0-9a-f]{7,40}$/.test(n) && fs.existsSync(path.join(runs, n, 'plan.json')));
-    let base = '';
-    for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) { try { base = git(root, 'merge-base', 'HEAD', ref).trim(); break; } catch {} }
+    let base = ''; try { base = git(root, 'merge-base', 'HEAD', findBase(root).ref).trim(); } catch {}
     const commits = git(root, 'rev-list', '--topo-order', 'HEAD', ...(base && base !== head ? [`^${base}`] : [])).trim().split('\n');
     // An amend or a rebase replaces a commit, so the branch's own log counts too. A first run on uncommitted work sits
     // under the merge base.

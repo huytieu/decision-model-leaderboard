@@ -3,7 +3,7 @@
 // Modes: hook (no argument, hook JSON on stdin), record <verdict> <base> ["<bug> <file:lines>"], status. Nothing leaves this machine.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-const SAVED = '.yolo-merge/runs/last-check.json', VERDICTS = ['yolo', 'skim', 'deep', 'block', 'running'], CHECK = '/yolo-merge:yolo'; const DEFAULTS = ['refs/remotes/origin/HEAD', 'refs/remotes/origin/main', 'refs/remotes/origin/master', 'main', 'master'];
+const SAVED = '.yolo-merge/runs/last-check.json', VERDICTS = ['yolo', 'skim', 'deep', 'block', 'running'], CHECK = '/yolo-merge:yolo';
 const PUSH = /(?<![\w-])git((?:\s+(?:-[Cc]\s+\S+|--(?:git-dir|work-tree|namespace)\s+\S+|--?[\w-]+(?:=\S*)?))*?)\s+push(?![\w.-])|(?<![\w-])gh(?:\s+(?:-R|--repo)(?:\s+|=)\S+)?\s+pr\s+(?:create|new)(?![\w-])/dg;
 const STEP = /(?<![\w-])git(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S*)?))*?\s+(add|commit|merge|rebase|cherry-pick|revert|am|pull|reset|checkout|switch|stash|apply|restore|rm|mv)(?![\w.-])([^;&|\n)]*)/g;
 const NEW_BRANCH = /^(\s+(-q|--quiet|--no-track))*\s+(-[bBcC]|--create)\s+[^\s-]\S*(\s+\d?>.*)?\s*$/; // made at HEAD: same code
@@ -28,9 +28,19 @@ function pushes(command, masked = mask(command)) { // every push: the folders it
 function steps(before) { // the hook runs before the whole command, so read what the command will do before the push
   const does = new Set([...before.matchAll(STEP)].map(([, v, rest]) => ['add', 'commit'].includes(v) ? v : ['stash', 'apply', 'restore', 'rm', 'mv'].includes(v) ? 'tree' : ['checkout', 'switch'].includes(v) && NEW_BRANCH.test(rest) ? 'same' : 'head'));
   return { commit: does.has('commit'), add: does.has('commit') && does.has('add'), unseen: does.has('head') || (does.has('commit') && does.has('tree')) }; }
+const sha = (root, ref) => ref && !ref.startsWith('-') ? ok(root, 'rev-parse', '-q', '--verify', `${ref}^{commit}`) : '';
+// The branch that work here merges into: findBase in version.mjs without a name, as a full ref, or ''. A copy that is only behind another one is stale.
+function defaultBase(root) {
+  const all = ok(root, 'remote').split('\n').filter(Boolean), two = all.filter((r) => r === 'origin' || r === 'upstream').sort(), remotes = two.length || all.length !== 1 ? two : all, branch = current(root);
+  const newest = (refs) => { const at = refs.map((r) => [r, sha(root, r)]).filter((x) => x[1]); return at.find(([, a]) => !at.some(([, b]) => a !== b && ok(root, 'merge-base', a, b) === a))?.[0]; };
+  const heads = remotes.map((r) => ok(root, 'symbolic-ref', '-q', `refs/remotes/${r}/HEAD`)), copy = (r, n) => `refs/remotes/${r}/${n}`, known = remotes.findIndex((r, i) => sha(root, heads[i]));
+  if (known >= 0) return newest(remotes.map((r, i) => heads[i] || copy(r, heads[known].slice(copy(remotes[known], '').length))));
+  const only = ok(root, 'for-each-ref', '--format=%(refname)', 'refs/remotes').split('\n').filter((b) => b && !remotes.some((r) => b === copy(r, branch)));
+  return [ok(root, 'config', '--get', 'init.defaultBranch'), 'main', 'master'].filter(Boolean).map((n) => newest([ok(root, 'rev-parse', '--symbolic-full-name', `${n}@{upstream}`), ...remotes.map((r) => copy(r, n))]) || (n !== branch && sha(root, n) && n)).find(Boolean) || (only.length === 1 ? only[0] : '');
+}
 function baseRef(root, names) { // on the base branch itself, compare with its remote copy, or nothing would ever differ
-  const branch = current(root), refs = names.filter((n) => n && !n.startsWith('-')).flatMap((n) => n === branch ? [`${n}@{upstream}`, `refs/remotes/origin/${n}`] : [n]);
-  return refs.find((r) => ok(root, 'rev-parse', '-q', '--verify', `${r}^{commit}`)) ?? fail('no base branch found'); }
+  const branch = current(root), refs = names.filter(Boolean).flatMap((n) => n === branch ? [`${n}@{upstream}`, `refs/remotes/origin/${n}`] : [n]);
+  return refs.find((r) => sha(root, r)) ?? fail('no base branch found'); }
 function fingerprint(root, base, committed) { // one function for record and hook; committed=false reads the working tree, uncommitted edits too
   const mergeBase = ok(root, 'merge-base', base, 'HEAD') || fail(`no common history with ${base}`);
   const diff = git(root, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--full-index', '--binary', '--src-prefix=a/', '--dst-prefix=b/', '--ignore-submodules=dirty',
@@ -49,8 +59,10 @@ function check({ dirs, before }, cwd) { // why this push needs the person, or no
   if (does.unseen) return { first: 'this command changes the code before it pushes.', chained: true };
   if (does.add && untracked(root)) return { first: 'this command adds files that no verdict covers.', chained: true };
   const saved = readSaved(root), committed = !does.commit; // a commit in the same command: judge the working tree
-  if (fingerprint(root, baseRef(root, [...DEFAULTS, saved?.base]), committed).empty) return;
-  const same = saved && fingerprint(root, baseRef(root, [saved.base, ...DEFAULTS]), committed).hash === saved.fingerprint;
+  const base = defaultBase(root);
+  if (!base && !saved && ok(root, 'for-each-ref', '--count=1', 'refs/remotes')) return { first: 'this change has no verdict yet.' }; // no base is known, and others have this repo
+  if (fingerprint(root, baseRef(root, [base, saved?.base]), committed).empty) return;
+  const same = saved && fingerprint(root, baseRef(root, [saved.base, base]), committed).hash === saved.fingerprint;
   if (same && (saved.verdict === 'yolo' || saved.verdict === 'skim')) return;
   const first = same ? (saved.verdict === 'running' ? 'a QE pass on this change has not finished.' : 'the last verdict was NO YOLO.') : saved && saved.branch === current(root) ? 'the change moved since its last verdict.' : 'this change has no verdict yet.';
   return { first, open: same && clean(saved.top) ? `\nOpen: ${clean(saved.top).replace(/,? (?=\S+:\d)/, ', ')}.` : '' };
