@@ -1,7 +1,7 @@
 'use strict';
 // Per-repo learned rules: .yolo-merge.md at the repo root, written by the yolo-merge skill and edited by the team.
 //
-//   handoff: claude                       # claude | codex | none (who to tag on NO YOLO)
+//   handoff: claude                       # claude | codex | none, or any agent as @name (who to tag on NO YOLO)
 //   - deep: src/billing/**                # reverted twice: a1b2c3d, e4f5a6b
 //   - block: db/migrations/**             # verdict floor when these paths change
 //   - skim: docs/**
@@ -39,8 +39,9 @@ function parseLearned(text) {
   if (!text) return out;
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.replace(/\s+#.*$/, '').trim();
-    let m = line.match(/^handoff:\s*([a-z-]+)$/i);
-    if (m) { const h = m[1].toLowerCase(); out.handoff = ['claude', 'codex'].includes(h) ? h : null; continue; }
+    // A bare word other than these two stays off, as before: "handoff: off" must not tag a person called off.
+    let m = line.match(/^handoff:\s*(@?)([a-z\d][a-z\d-]*)$/i);
+    if (m) { const h = m[2].toLowerCase(); out.handoff = m[1] || ['claude', 'codex'].includes(h) ? h : null; continue; }
     m = line.match(/^[-*]\s*(yolo|skim|light|deep|block):\s*(.+)$/i);
     if (m) { if (!full()) out.floors.push({ level: ALIAS[m[1].toLowerCase()], rule: `${m[1].toLowerCase()}: ${m[2]}`, glob: m[2], re: globRe(m[2]), note: (raw.match(/#\s*(.*)$/) || [])[1] || '' }); continue; }
     m = line.match(/^[-*]\s*ignore:\s*([a-z_ ]+?)\s+in\s+(.+)$/i);
