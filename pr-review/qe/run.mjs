@@ -225,19 +225,21 @@ function extraProjects() {
   return listOf(args.viewports).filter(v => Object.hasOwn(DEVICE, v) && !have.includes(v)).map(v => `{ name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join(', ');
 }
 // The config that runs our tests on top of the repo's own. Our tests sit in e2e/, wherever the repo keeps its own, so each
-// project gets our folder and file names. Two projects that open the browser the same way count once. A project that others
-// depend on, such as a sign-in, keeps its own tests.
+// project gets our folder and file names. Two projects that open the browser the same way, with the same sign-in, count once.
+// A project that others depend on, such as a sign-in, keeps its own tests. The report gets a number for each sign-in, never
+// the sign-in itself, so that the picture review can tell them apart.
 const qeConfig = also => `import loaded from './playwright.config';
 import { devices } from '@playwright/test';
 const base = loaded.default || loaded; // a .cjs or .cts config in an ES module repo arrives inside "default"
 const repo = base.projects?.length ? base.projects : [{ name: 'desktop' }], record = { video: 'on', trace: 'on', screenshot: 'on' };
-const helps = new Set(repo.flatMap(p => [...(p.dependencies || []), p.teardown]));
-const how = p => JSON.stringify({ ...p.use, storageState: undefined });
+const helps = new Set(repo.flatMap(p => [...(p.dependencies || []), p.teardown]).filter(Boolean)); // a project can have no name
+const how = p => JSON.stringify(p.use || {}), signIn = p => JSON.stringify(p.use?.storageState);
 const main = repo.filter(p => !helps.has(p.name)), first = main.filter((p, i) => main.findIndex(o => how(o) === how(p)) === i);
 const viewport = p => (p.use && 'viewport' in p.use ? p.use.viewport : base.use?.viewport);
 const size = p => { const w = viewport(p)?.width ?? 1280; return w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'laptop'; };
 const added = [${extraProjects()}].filter(x => !first.some(p => size(p) === x.name));
-const ours = p => ({ ...p, testDir: '.', testMatch: ${JSON.stringify(['e2e/yolo-merge-qe*.spec.ts', ...also])}, testIgnore: [], grep: /(?:)/, grepInvert: [], use: { ...p.use, ...record } });
+const states = [...new Set(first.map(signIn))];
+const ours = p => ({ ...p, metadata: { ...p.metadata, qeSignIn: states.indexOf(signIn(p)) }, testDir: '.', testMatch: ${JSON.stringify(['e2e/yolo-merge-qe*.spec.ts', ...also])}, testIgnore: [], grep: /(?:)/, grepInvert: [], use: { ...p.use, ...record } });
 export default { ...base, reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
   projects: [...repo.filter(p => helps.has(p.name)), ...[...first, ...added].map(ours)] };
 `;
