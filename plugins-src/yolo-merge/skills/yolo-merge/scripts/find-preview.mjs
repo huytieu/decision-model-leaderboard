@@ -107,7 +107,7 @@ for (const c of attempt(() => api(`repos/${repo}/issues/${pr.number}/comments?pe
     else refuse(`comment by ${c.user.login}`, 'cannot tie one address to one deployment of this commit', found[0]);
   } else if (!String(c.body).includes(short(head))) refuse(`comment by ${c.user.login}`, 'names another commit', found[0]);
   else if (!/success/i.test(c.body) || /fail/i.test(c.body)) refuse(`comment by ${c.user.login}`, 'does not say that this build succeeded', found[0]);
-  else accept(`comment by ${c.user.login}`, 'preview', found[0], /^[^.]+[.]pages[.]dev$/.test(hostOf(found[0])) ? '' : 'Cloudflare names this commit'); // shop.pages.dev is the live site
+  else accept(`comment by ${c.user.login}`, 'preview', found[0], /^[^.]+[.]pages[.]dev$/.test(hostOf(found[0])) ? '' : 'Cloudflare names this commit'); // with nothing before the project name, it is the live site
 }
 if (out.previews.length) end('proved', out.previews.length > 1 ? 'several previews: ask which one' : '');
 if (pending) end('pending', 'the preview is still building');
