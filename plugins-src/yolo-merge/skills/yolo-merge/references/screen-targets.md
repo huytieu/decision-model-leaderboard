@@ -158,14 +158,14 @@ After the last case, say `you can close the tunnel now`. The same task goes on: 
 
 ## 6. Not ready
 
-Ready means that the health path answers with a 2xx status, after redirects on the same host, or, with no health path, the start page of the first case answers below 400 on the same host. A 5xx answer is not ready. Free checks run first, then the sandbox, then the probe, then the first model call.
+Ready means that the health path itself answers with a 2xx status, or, with no health path or `/`, the start page of the first case answers below 400 on the same host. A 5xx answer is not ready. Free checks run first, then the sandbox, then the probe, then the first model call.
 
 | Cause | Seen | Looked for | One remedy |
 |---|---|---|---|
 | `server-error` | 5xx the whole time | Preview 60 s, here 120 s, cloud 180 s | Next target. Named: `reply "again" when <address> works` |
 | `no-answer` | Nothing answers | Same | Same |
 | `not-found` | 404, or another 4xx | Once | Reply with the page the app starts on |
-| `sign-in` | 401, 403, or sent to another host | Once | Reply "here" |
+| `sign-in` | 401, 403, or sent to another host. Also a health path that leads to another page | Once | Reply "here" |
 | `start-failed` | The start command ended | Until it ends | Reply with the command that starts the app |
 | `port-busy` | Something already uses the port | Once | Reply with a free port. The command never tests a server it did not start |
 | `tunnel-closed` | The app answers here, not in the sandbox | 10 minutes | Run the one command on the card |

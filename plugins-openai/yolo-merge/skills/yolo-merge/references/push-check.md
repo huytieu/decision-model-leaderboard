@@ -73,7 +73,7 @@ When the user says "remove the push check", show the settings diff and get one y
 - Git's no-verify flag does not affect this check, and is no way around it.
 ## 10. Limits
 - It reads command text, so an unusual push can pass unseen, such as one inside a quoted string or a script file.
-- It knows a request command by its words: `pr` or `mr`, then `create` or `new`. It does not see a command that opens a request in other words.
+- It knows a request command by its words: `pr` or `mr`, then `create` or `new`. So another command with those words, such as `ls pr new`, also asks. It does not see a command that opens a request in other words.
 - With no saved verdict and no base branch that it can name, it asks when this repo holds a branch of a remote. The first push of a new repo is let through as not checked.
 - It compares the current branch, not another branch named in the push. On the base branch, it compares with the remote copy.
 - When the command hides the folder, such as `cd` into a shell variable, the push is let through as not checked.

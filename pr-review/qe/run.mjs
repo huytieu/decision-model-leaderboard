@@ -124,7 +124,7 @@ const readEnv = file => (file && fs.existsSync(file) ? parseEnvLines(fs.readFile
 // A runbook the agent drafted. A flag on the command line still wins.
 function adoptDrafted(file) {
   for (const [k, v] of Object.entries(parseEnvLines(fs.readFileSync(file, 'utf8')))) if (!(k in args)) args[k] = v;
-  HEALTH = appPath('health');
+  HEALTH = healthPath();
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
 // default every tool sh() starts). Untrusted: a short list plus the names that child needs.
@@ -313,7 +313,9 @@ const appPath = k => {
   console.log(`[runbook] ignored ${k}: it must be a path that starts with / and holds no host`);
   return '';
 };
-let HEALTH = appPath('health');
+// "/" is the start page, which may lead to a sign-in or a language, so it asks no more than having no health path.
+function healthPath() { const p = appPath('health'); return p === '/' ? '' : p; }
+let HEALTH = healthPath();
 const VERSION = appPath('version');
 // --as-of <file>: test an earlier commit with the pull request text of that time. The file holds that text. A first line
 // "Title: ..." is its title; without one the title is the first line of the commit message.

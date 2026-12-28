@@ -262,6 +262,7 @@ jobs:
           if (!Array.isArray(rows)) rows = null;
           const own = (rows || []).filter(r => r && ours.test(r.title));
           for (const f of fs.readdirSync(root)) if (f.startsWith('base-')) fs.rmSync(at(f), { recursive: true, force: true }); // raw output of the tests on the base commit
+          fs.rmSync(at('evidence', 'test-results', 'qe-report.json'), { force: true }); // Playwright writes its settings there, and they can hold the cookies of a sign-in
           if (!rows || own.length < rows.length) {
             const files = own.flatMap(r => (r.attachments || []).map(a => at('evidence', String(a.path))));
             // A test has a folder of its own, with files that its row does not name. A folder that tests share keeps only named files.
