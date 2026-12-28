@@ -255,14 +255,23 @@ jobs:
           # A failure here fails the step, and the upload below only runs after a good scrub.
           node - "$dst" <<'JS'
           const fs = require('node:fs'), path = require('node:path');
-          // A setup step of the repo's own tests, such as a sign-in, can show an account. Its row has no scenario id, so it stays
-          // out of the artifact, with the files that only such rows name.
-          const list = path.join(process.argv[2], 'results.json');
-          if (fs.existsSync(list)) {
-            const rows = JSON.parse(fs.readFileSync(list, 'utf8')), own = rows.filter(r => /^(P\d+-)?[SQ]\d+\b/.test(r.title));
-            const filesOf = rs => rs.flatMap(r => (r.attachments || []).map(a => path.resolve(process.argv[2], 'evidence', String(a.path)))), keep = new Set(filesOf(own));
-            for (const f of filesOf(rows.filter(r => !own.includes(r)))) if (!keep.has(f) && f.startsWith(path.resolve(process.argv[2]) + path.sep)) fs.rmSync(f, { force: true });
-            fs.writeFileSync(list, JSON.stringify(own, null, 2));
+          // A test of the repo itself, such as a sign-in, can show an account. Its row has no scenario id. When there is one, or when
+          // no result list can say so, only the files of our own scenarios go up. The logs and reports of the runner hold every test.
+          const root = path.resolve(process.argv[2]), at = (...p) => path.resolve(root, ...p), ours = /^(P\d+-)?[SQ]\d+\b/;
+          let rows = null; try { rows = JSON.parse(fs.readFileSync(at('results.json'), 'utf8')); } catch {}
+          if (!Array.isArray(rows)) rows = null;
+          const own = (rows || []).filter(r => r && ours.test(r.title));
+          for (const f of ['base-results', 'base-results.tgz']) fs.rmSync(at(f), { recursive: true, force: true });
+          if (!rows || own.length < rows.length) {
+            const files = own.flatMap(r => (r.attachments || []).map(a => at('evidence', String(a.path))));
+            // A test has a folder of its own, with files that its row does not name. A folder that tests share keeps only named files.
+            const shared = new Set([at('evidence'), at('evidence', 'test-results')]), dirs = files.map(f => path.dirname(f)).filter(d => !shared.has(d));
+            const keep = new Set([at('evidence', 'env-setup.log'), ...files]);
+            const all = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? all(path.join(d, e.name)) : [path.join(d, e.name)]) : [];
+            for (const f of all(at('evidence'))) if (!keep.has(f) && !dirs.some(d => f.startsWith(d + path.sep))) fs.rmSync(f);
+            for (const f of all(at('frames'))) if (!ours.test(path.basename(f))) fs.rmSync(f);
+            fs.writeFileSync(at('results.json'), JSON.stringify(own, null, 2));
+            console.log('::notice::only the files of the scenarios are in the evidence, because the run also holds other tests or has no result list');
           }
           // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
           // The runner's package name also counts without its version, and so do the names and values of its settings.
