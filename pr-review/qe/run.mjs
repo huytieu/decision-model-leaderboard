@@ -1008,20 +1008,26 @@ function allResults(tests = true, screens = true) {
   return results;
 }
 
-// The tests to look at, one group per screen width: projects that differ only in the browser show the same layout. The project
-// names and folders come from Playwright's report, and the width from the picture that Playwright takes at the end of a test.
-function lookGroups(root, results) {
+// The tests to look at, one group per screen width and sign-in: projects that differ only in the browser show the same layout.
+// The project names, folders and sign-in numbers come from Playwright's report, and the width from the picture that Playwright
+// takes at the end of a test. A test with no scenario id, such as the repo's own sign-in, shows nothing of the change.
+function lookGroups(root, results, signIns = {}) {
   const dirs = new Set(fs.readdirSync(root)), byProject = new Map(), byWidth = new Map();
   for (const r of results) {
+    if (!scenarioId(r.title)) continue;
     const d = r.attachments.map(a => a.path.split('/')).filter(p => p[0] === 'test-results' && p[1] === 'qe' && dirs.has(p[2])).map(p => p[2])[0];
     if (!d) continue;
-    const g = byProject.get(r.project) || { name: String(r.project || 'default').replace(/[^\w.-]+/g, '-'), width: 0, tests: [] };
+    const g = byProject.get(r.project) || { name: String(r.project || 'default').replace(/[^\w.-]+/g, '-'), signIn: signIns[r.project] ?? 0, width: 0, tests: [] };
     byProject.set(r.project, g);
-    g.tests.push({ id: `${scenarioId(r.title) || 'test'}-${g.tests.length + 1}`, dir: d });
+    g.tests.push({ id: `${scenarioId(r.title)}-${g.tests.length + 1}`, dir: d });
     const shot = r.attachments.find(a => a.name === 'screenshot' && a.type === 'image/png'), file = shot && path.join(root, d, path.basename(shot.path));
     if (!g.width && file && fs.existsSync(file)) { const b = fs.readFileSync(file); if (b.length > 24 && b.toString('latin1', 1, 4) === 'PNG') g.width = b.readUInt32BE(16); }
   }
-  for (const g of byProject.values()) if (g.width) { if (byWidth.has(g.width)) log('look', `${g.name} has the width of ${byWidth.get(g.width).name}, so its pictures get no reviewer of their own`); else byWidth.set(g.width, g); }
+  for (const g of byProject.values()) {
+    const k = `${g.width} ${g.signIn}`, same = byWidth.get(k);
+    if (g.width && same) log('look', `${g.name} has the width and the sign-in of ${same.name}, so its pictures get no reviewer of their own`);
+    else if (g.width) byWidth.set(k, g);
+  }
   return [...byWidth.values()];
 }
 
@@ -1985,7 +1991,8 @@ await b.close();\n`);
     // so motion bugs (content that moves while the page loads) are visible to a model that reads images.
     const root = path.join(RUN, 'evidence', 'test-results', 'qe');
     if (!fs.existsSync(root)) { log('look', 'no screenshots from code tests; skipped'); return; }
-    const sizes = lookGroups(root, allResults(true, false)), vps = sizes.map(s => s.name);
+    let signIns = {}; try { signIns = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(RUN, 'evidence', 'test-results', 'qe-report.json'), 'utf8')).config.projects.map(p => [p.name, (p.metadata || {}).qeSignIn])); } catch {}
+    const sizes = lookGroups(root, allResults(true, false), signIns), vps = sizes.map(s => s.name);
     if (!vps.length) { log('look', 'the code tests opened no page; skipped'); return; }
     let noFrames = 0;
     let down = null; // the first reviewer that the model turned away
