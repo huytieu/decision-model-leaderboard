@@ -178,6 +178,15 @@ function grep(names, where = EXT) {
 }
 const stem = f => f.replace(/\.[^./]+$/, '').replace(/\/(index|__init__)$/, '');
 const pkgs = new Map(), pkgOf = f => { let d = path.dirname(f); for (;;) { if (!pkgs.has(d)) { let n = ''; try { n = JSON.parse(fs.readFileSync(path.join(root, d, 'package.json'), 'utf8')).name || ''; } catch {} pkgs.set(d, n); } if (pkgs.get(d) || d === '.') return pkgs.get(d); d = path.dirname(d); } };
+// Whether an import names a package that a package.json above the file takes from outside this repo.
+function installed(user, spec) {
+  const name = spec.split('/').slice(0, spec.startsWith('@') ? 2 : 1).join('/');
+  for (let d = path.dirname(user); ; d = path.dirname(d)) {
+    let j = {}; try { j = JSON.parse(fs.readFileSync(path.join(root, d, 'package.json'), 'utf8')); } catch {}
+    const v = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].map(k => (j[k] || {})[name]).find(Boolean); if (v) return !/^(workspace|file|link|portal):/.test(v);
+    if (d === '.') return false;
+  }
+}
 // Does this file get the name from the file that defines it? true, false, or null when that cannot be told.
 function comesFrom(user, s, name) {
   if (user === s.file) return true;
@@ -192,7 +201,8 @@ function comesFrom(user, s, name) {
         const hit = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '/index.ts', '/index.tsx', '/index.js'].map(e => to + e).find(p => read(p)); if (!hit) return null;
         return !defsOf(hit, read(hit)).some(d => d.name === name) && word(name).test(read(hit).join('\n')) || /export\s*\*/.test(read(hit).join('\n'));
       }
-      const pkg = pkgOf(s.file); return !!(pkg && (bare === pkg || bare.startsWith(`${pkg}/`))) || bare.split('/').pop() === leaf || /^[@~#]?\//.test(bare) || /^(src|app)\//.test(bare);
+      const pkg = pkgOf(s.file); if ((pkg && (bare === pkg || bare.startsWith(`${pkg}/`))) || bare.split('/').pop() === leaf) return true;
+      return src.startsWith('node:') || installed(user, bare) ? false : null; // not a dependency, so it is an alias of this repo
     }
     return false;
   }
@@ -205,7 +215,13 @@ function comesFrom(user, s, name) {
     } if (word(leaf).test(m[2]) && all.includes(`${leaf}.${name}`)) return true; }
     return new RegExp(`import\\s+[\\w.]*\\b${esc(leaf)}\\b`).test(all) && all.includes(`${leaf}.${name}`);
   }
-  if (JVM.test(user)) return path.dirname(user) === path.dirname(s.file) || new RegExp(`^import\\s+(static\\s+)?[\\w.]+\\.(${esc(name)}|\\*)`, 'm').test(all);
+  if (JVM.test(user)) {
+    const own = t => (/^\s*(?:package|namespace)\s+([\w.]+)/m.exec(t) || [])[1] || '', pkg = own((read(s.file) || []).join('\n'));
+    if (path.dirname(user) === path.dirname(s.file) || (pkg && (own(all) === pkg || own(all).startsWith(`${pkg}.`)))) return true;
+    // import a.b.Name, a.b.*, a.b._ or a.b.{Name}, using a.b; or the full name in the code.
+    if (pkg ? new RegExp(`(?<![\\w.])${esc(pkg)}(\\.(${esc(name)}\\b|[*_]|\\{[^}]*\\b${esc(name)}\\b)|\\s*;)`).test(all) : new RegExp(`^import\\s+(static\\s+)?[\\w.]+\\.(${esc(name)}|\\*)`, 'm').test(all)) return true;
+    return /\.cs$/.test(user) ? null : false; // C# can import for the whole project in another file
+  }
   return path.dirname(user) === path.dirname(s.file) ? true : null;
 }
 const callText = (f, n) => { const ls = read(f) || [], own = indentOf(ls[n] || ''); let t = ls[n] || ''; for (let j = n + 1; j < ls.length && j - n < 14 && /[({[,<]\s*$|^\s*<[\w.]+\s*$|=>$/.test(ls[n]); j++) { t += `\n${ls[j]}`; if (ls[j].trim() && indentOf(ls[j]) <= own) break; } return t; };
