@@ -2,7 +2,7 @@
 
 One file per run, for a bot, a pipeline or another agent that started the run: `.yolo-merge/runs/<short commit>/result.json`. The QE panel and this file come from the same facts. When a number differs, fix the one that does not match the evidence.
 
-Write it after the panel. Then check it and fix each problem it lists:
+Write it before you print the last message, so that nothing comes after the panel. Then check it and fix each problem it lists:
 ```
 node <skill folder>/scripts/result.mjs <run folder>
 ```

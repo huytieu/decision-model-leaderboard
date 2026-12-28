@@ -2,10 +2,12 @@
 What happens between a printed panel and a finished change.
 
 ## 1. Decide
-Is anybody there? In Claude Code, look for a question tool. A `-p` run has none. No question tool: skip this section and go to section 7. Never print the menu there. On other hosts, section 7 says when nobody is there. With somebody there, print the findings, then ask at most one question. Ask only when a bug is confirmed, or an item under `To reach YOLO` is still open after you read it. Join two open points into that one message. Use the host's option dialog with the header `Next step` and `Leave it as it is` preselected. With no dialog, print this and change only the values:
+Is anybody there? In Claude Code, look for a question tool. A `-p` run has none. No question tool: skip this section and go to section 7. Never print the menu there. On other hosts, section 7 says when nobody is there. With somebody there, ask at most one question, as text under the panel, and end the turn there. Never open the option dialog for it: a host can replace the text before a tool call with a short summary, and then nobody sees the panel. This holds for every panel: verdict, tests, setup and the one after a fix. Finish every save and record first. Read every open item before you print. Ask only when a bug is confirmed, or an item under `To reach YOLO` is still open. Join two open points into that one message. Print this and change only the values:
 
 ```
 1 bug confirmed in src/auth/session.ts, 1 hotspot still open. What next?
+
+Reply with a number, or in your own words.
 
 1 Fix the bug, then check again     agent's pick
 2 Choose what to fix                reply with numbers from the panel
@@ -18,8 +20,8 @@ Drop a row that cannot apply and renumber. Row 3 applies only to an open item th
 | No question when | Do |
 |---|---|
 | The verdict is YOLO | Say `next: merge when you are ready` |
-| Every hotspot is disproved | Print a new panel |
-| The request already said to fix what you find | Go to section 2. That was the yes |
+| Every hotspot is disproved | Correct the panel before you print it |
+| The request already said to fix what you find | That was the yes. Keep the panel, go to section 2, and print the recheck panel last, with what you found and fixed |
 
 A finding never permits an edit. An answer in the user's own words is the next request.
 
@@ -60,7 +62,7 @@ A subagent returns findings, blocked items and open decisions to the lead. Only 
 
 ## 7. Nobody there
 
-Nobody is there in a `-p` or headless run, in CI, in a cloud task, or in Claude Code with no question tool. Leave decisions open. Do not fix beyond the request, write rules, push past a question or start anything paid. Your last message holds the whole verdict panel, the QE panel when one ran, each critical and high bug card (at most three), and then this list. The person sees nothing you printed earlier. A critical bug adds a `Q` item: `Have a different model check B1?`, with the reply `"second model"`. `Q` numbers are decisions and `B` numbers are bugs. The last line must be true: if the run sent or changed something the user had approved, name it there.
+Nobody is there in a `-p` or headless run, in CI, in a cloud task, or in Claude Code with no question tool. Leave decisions open. Do not fix beyond the request, write rules, push past a question or start anything paid. Your last message holds the whole verdict panel, each critical and high bug card (at most three), the QE panel when one ran, and then this list. The person sees nothing you printed earlier. A critical bug adds a `Q` item: `Have a different model check B1?`, with the reply `"second model"`. `Q` numbers are decisions and `B` numbers are bugs. The last line must be true: if the run sent or changed something the user had approved, name it there.
 
 ```
 ╭─ For you to decide  2 open · nobody was here to answer

@@ -202,7 +202,7 @@ Run it in these steps. Print the lines that the steps name, and never skip one.
 2. Run the code cases through `scripts/record.mjs`. It prints which case runs. With subagents, run groups that share no data and no port in parallel, one subagent a group, inside the half-of-cores limit. After each group, write its status into the plan and run `node <skill folder>/scripts/report-page.mjs <run folder>`: it writes `report.html`, a local page with each case, its state and its pictures. Give the user its path once.
 3. Run the screen cases per `references/screen-targets.md`, section 5. The command prints where they run and each case.
 4. Give the evidence to a fresh grader. Print `yolo-merge QE · Grading 7 results · step 4 of 4`.
-5. Run `report-page.mjs` once more. Print the QE panel, save it, and record the verdict again for the push check.
+5. Run `report-page.mjs` once more. Save the QE panel and record the verdict again for the push check. Then print the cards and the panel.
 
 A case that nothing here can run reads `not tested`, with the reason, and the rest go on. The whole pass can also run unattended in the factory (`references/qe-factory.md`). Before any other service sees the code, ask first and name it. If a skill that the panel names for a hotspot is not available, review those lines by reading them, and test them with the scenarios above.
 
@@ -247,7 +247,7 @@ Tell the user about a bug when it is confirmed, with its bug card. Bugs are numb
 
 Go up one level when the fault is silent (wrong data, no error), when it reaches every user on the default path, or when there is no way back. A defect that maps to no user workflow stays at medium or below, except security, data loss and money.
 
-Print a full card for critical and high, at most three, worst first. With nobody there, your last message holds these cards too. All others share one line: `4 more: 2 medium, 2 low · in bugs.md`. This holds for every reply, also when the user asks for every bug: say where the full list is. Rate by how many users meet it in normal use. A fault that needs an unusual setup or an uncommon order of calls is medium at best, except for security, data loss and money. Bugs with one cause are one bug. A bug that the base has too says `on the base too` and does not count against the change. Save the full cards of all bugs in `.yolo-merge/runs/<short commit>/bugs.md`.
+Print a full card for critical and high, at most three, worst first. Your last message holds these cards, above the QE panel. All others share one line: `4 more: 2 medium, 2 low · in bugs.md`. This holds for every reply, also when the user asks for every bug: say where the full list is. Rate by how many users meet it in normal use. A fault that needs an unusual setup or an uncommon order of calls is medium at best, except for security, data loss and money. Bugs with one cause are one bug. A bug that the base has too says `on the base too` and does not count against the change. Save the full cards of all bugs in `.yolo-merge/runs/<short commit>/bugs.md`.
 ```
 B1 · High · A viewer can invite a member
 Workflow     Team admin: invite a colleague
@@ -323,7 +323,7 @@ After the tests run, print the QE panel (not for a clean "YOLO · merge it" run)
 
 When a bot, a pipeline or another agent started the run, also write `result.json` (`references/result-file.md`).
 
-Print the panel as made, then at most one sentence, plus the question in `references/after-the-panel.md` when it applies. Never restate a number differently. Do not repeat a bug card you already printed.
+The last message holds the bug cards, the panel as made and the choices in `references/after-the-panel.md` when they apply, with no tool call after them. A host can hide text that comes before a tool call. So when the user asked for the check and the tests at once, save the verdict panel and print it here, first. Never restate a number differently.
 
 Then say whether the results change the verdict:
 - A confirmed critical or high bug that the change causes gives NO YOLO.

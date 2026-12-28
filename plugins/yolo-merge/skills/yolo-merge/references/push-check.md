@@ -23,8 +23,8 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m sample && git p
 ```
 4. In the repo, run `node "<config>/hooks/yolo-push-check.mjs" status`. It must start `yolo-merge push check: on`. Only then report it ready. No restart is needed, and `/hooks` lists the entry.
 5. Offer to run the check now, so a verdict is on file before the next push.
-## 3. After every panel
-If `<config>/hooks/yolo-push-check.mjs` exists, save the verdict you printed. A plugin update changes neither that copy nor the settings entry. When `cmp` shows that the copy differs from `scripts/push-check.mjs`, or the entry's `matcher` differs from the one in section 2, show both changes and offer to make them after one yes. Until then the old check misses the pushes and requests that only the new one knows. Run this inside the repo:
+## 3. With every panel
+If `<config>/hooks/yolo-push-check.mjs` exists, save the verdict just before you print it. A plugin update changes neither that copy nor the settings entry. When `cmp` shows that the copy differs from `scripts/push-check.mjs`, or the entry's `matcher` differs from the one in section 2, record with the copy that is there, then name the update in one line under the panel. After a yes, show both changes and make them. Until then the old check misses the pushes and requests that only the new one knows. Run this inside the repo:
 ```
 node "<config>/hooks/yolo-push-check.mjs" record <verdict> '<base>' '<bug type> <file:lines>'
 ```
@@ -40,7 +40,7 @@ Keep the single quotes: the last value is text from the repo. Leave it out when 
 
 - A panel with a `not read` row: record nothing, so the push asks. After a QE pass, record the verdict again, or the push keeps asking.
 - `<base>` is the base the panel used. Give the last value only for NO YOLO: the top open hotspot.
-- Record after rule floors, and again after a recheck. Never record a verdict you did not print. A `COULD NOT CHECK` panel has none.
+- Record after rule floors, and again after a recheck. Never record a verdict that you do not print next. A `COULD NOT CHECK` panel has none.
 - The output counts files git does not track yet. If one belongs to the change, `git add` it and check again. The push passes when the commits hold exactly what was checked.
 ## 4. When it asks
 The person answers in the permission prompt. You cannot answer it. This is what they read:
@@ -54,7 +54,7 @@ For a command or a tool that opens a request, those lines read `Yes opens the pu
 
 | Answer | You do |
 |---|---|
-| No | The push did not run and your turn stops. When the person asks, run the panel, act on it, then push again |
+| No | The push did not run and your turn stops. When the person asks, run the check. When the verdict passes, push, and print the panel last. Otherwise print the panel and stop |
 | Yes | Say in one sentence that this push went out without a passing verdict. Put that in the pull request text too, if you write one |
 | Nobody there, as in a `-p` run | The call is denied and you read the reason. Do not retry. Report the question and stop |
 | Docs-only change | It still needs a panel, which is quick |
