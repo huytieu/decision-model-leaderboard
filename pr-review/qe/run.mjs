@@ -2150,6 +2150,16 @@ const quiet = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8', timeout: 6
 const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: asksForFlow(`${r.stdout || ''}${r.stderr || ''}`), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
 const boatReady = () => { const r = quiet('boat', ['list', '--json']); if (r.status !== 0) throw notReady('boat', r.error ? 'boat is not installed' : 'boat is signed out or does not answer: run boat login'); };
 
+// Where the runner will look for Google Chrome: its own Playwright knows, on every system. "" is none there, and null is no
+// answer, such as from a runner that brings its own browser.
+function runnerChrome() {
+  const folder = RUNNER ? runnerFolder() : null;
+  if (!folder) return null;
+  const ask = "const { registry: r } = require('playwright-core/lib/coreBundle'); console.log('at=' + ((r.registry || r).findExecutable('chrome').executablePath('javascript') || ''))";
+  const r = spawnSync(process.execPath, ['-e', ask], { cwd: folder.root, encoding: 'utf8', timeout: 30000, env: childEnv() });
+  const m = /^at=(.*)$/m.exec(r.stdout || '');
+  return m ? m[1].trim() : null;
+}
 // Five rows for the setup command. No network: nothing signs in and no server is asked.
 function probeSetup() {
   const row = (name, word, why) => console.log(`${name.padEnd(9)}${word} · ${why}`);
@@ -2159,7 +2169,8 @@ function probeSetup() {
   else if (!['claude-cli', 'own-key'].includes(RUNNER_MODEL)) row('model', 'failed', 'yolo-merge.runner-model takes claude-cli or own-key');
   else if (RUNNER_MODEL === 'claude-cli' && !claudeBin()) row('model', 'missing', 'no claude command here has --safe-mode: update Claude Code');
   else row('model', 'ready', `${RUNNER_MODEL} · sign-in shows at the first case`);
-  const chrome = fs.existsSync('/Applications/Google Chrome.app') || String(process.env.PATH).split(path.delimiter).some(d => ['google-chrome', 'google-chrome-stable'].some(n => fs.existsSync(path.join(d, n))));
+  const known = runnerChrome();
+  const chrome = known !== null ? !!known : fs.existsSync('/Applications/Google Chrome.app') || String(process.env.PATH).split(path.delimiter).some(d => ['google-chrome', 'google-chrome-stable'].some(n => fs.existsSync(path.join(d, n))));
   row('browser', chrome ? 'ready' : 'missing', chrome ? 'Google Chrome' : 'no Google Chrome here');
   if (args.start && appPort()) row('here', 'ready', `${String(args.start).replace(/\s+/g, ' ').slice(0, 80)} · port ${appPort()}`);
   else row('here', 'missing', 'no start command and port known');
