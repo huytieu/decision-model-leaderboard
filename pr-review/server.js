@@ -147,22 +147,30 @@ async function judge(call, { repo, number, title, body, base, isPrivate }, { env
   return { result, out, notes, files, handoff: learned.handoff };
 }
 
-// Two quick pushes give two reviews of one pull request at the same time. Only the review that started last writes to the
-// conversation, and writes go one after another, so there is one summary comment and it shows the newest verdict.
-const newest = new Map(), writing = new Map(); // repo#number -> the last review started, the last write
-function writeInTurn(key, me, write) {
-  const p = (writing.get(key) || Promise.resolve()).then(() => (newest.get(key) === me ? write() : { skipped: 'a newer review writes' }))
-    .catch(e => ({ error: String(e.message).slice(0, 120) }))
-    .finally(() => { if (writing.get(key) === p) writing.delete(key); });
-  writing.set(key, p);
-  return p;
+// Two quick pushes give two reviews of one pull request at the same time. There is one summary comment, and the newest review that
+// finishes writes it: a review waits for each later one, and writes only when all of them failed. Writes go one after another.
+const lines = new Map(); // repo#number -> { last, running, writing }
+async function writeInTurn(line, me, write) {
+  let failed = false;
+  for (let n = me.next; n; n = n.next) { if (await n.finished) return { skipped: 'a newer review writes' }; failed = true; }
+  line.writing = line.writing.then(() => write(failed)).catch(e => ({ error: String(e.message).slice(0, 120) }));
+  return line.writing;
 }
 
 const STRICT = { success: 0, neutral: 1, failure: 2 };
 async function reviewAndReport(call, pr, deps) {
-  const key = `${pr.repo}#${pr.number}`, me = {};
-  newest.set(key, me);
-  try { return await runReview(call, pr, deps, write => writeInTurn(key, me, write)); } finally { if (newest.get(key) === me) newest.delete(key); }
+  const key = `${pr.repo}#${pr.number}`, line = lines.get(key) || { last: null, running: 0, writing: Promise.resolve() }, me = { next: null };
+  let finish; me.finished = new Promise(r => { finish = r; });
+  if (line.last) line.last.next = me;
+  line.last = me; line.running++; lines.set(key, line);
+  try {
+    const out = await runReview(call, pr, deps, write => writeInTurn(line, me, write));
+    finish(true);
+    return out;
+  } finally {
+    finish(false); // no effect after finish(true)
+    if (--line.running === 0) lines.delete(key);
+  }
 }
 
 async function runReview(call, pr, deps, inTurn) {
@@ -192,7 +200,7 @@ async function runReview(call, pr, deps, inTurn) {
     }
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: shown.conclusion, completed_at: new Date().toISOString(), output: { title: shown.title, summary: shown.summary, annotations: shown.annotations.slice(0, 50) } });
     // Conversation output is best effort: installs without pull_requests: write still get the check.
-    const convo = await inTurn(() => postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes, partly: out.title === PARTLY, app: check.app && check.app.slug }));
+    const convo = await inTurn(laterFailed => postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes: laterFailed ? [`This verdict is for commit ${code(String(sha).slice(0, 7))}. A later review did not finish. Comment \`/yolo\` to run it again.`, ...notes] : notes, partly: out.title === PARTLY, app: check.app && check.app.slug }));
     return { repo, number, conclusion: shown.conclusion, convo };
   } catch (e) {
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The review did not finish. Comment `/yolo` or push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
