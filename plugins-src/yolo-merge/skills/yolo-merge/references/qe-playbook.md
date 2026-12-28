@@ -54,7 +54,7 @@ A bug counts as confirmed only with all of these: steps to reproduce, expected a
 | Base, merge base, commit and new files | `node <skill folder>/scripts/facts.mjs`, with the base of the panel after it |
 | The same without Node | `git merge-base <base of the panel> HEAD`, `git rev-parse --short=7 HEAD`, `git ls-files --others --exclude-standard` |
 | A file as it is on the base | `git show <merge base>:<path>` |
-| Tests | `node <skill folder>/scripts/record.mjs <run folder> <case id> -- <the repo's own command>`. It saves the facts and the output itself |
+| Tests | `node <skill folder>/scripts/record.mjs <run folder> <case id> -- <the repo's own command>`. It saves the facts and the output itself. On Windows, put `cmd /c` before a command that is a `.cmd` or `.bat` file |
 | Tests, when that call is refused or Node is missing | The repo's own command alone, exactly as the repo writes it, when it is allowed. Then save the printed output with the file tool. The row says `log saved by the agent` |
 | Settings | `git config --get yolo-merge.factory`, `git config --get yolo-merge.runner-model` |
 | Evidence exists | `test -s <path>` |
@@ -332,7 +332,7 @@ Then say whether the results change the verdict:
 - The verdict goes down one step only when every behavior reads `ran`, on real parts, and none is open. Proof with mocks alone leaves it where it is.
 - Results never lower a verdict below a repo path rule, and never give YOLO · merge it.
 ## Learn from results
-Record what the tests teach in the repo rules file, with the evidence after `#`, and show the change as a diff before writing it:
+Record what the tests teach in the repo rules file, with the evidence after ` #` and quotes round a path that has a space, and show the change as a diff before writing it:
 ```
 - deep: src/admin/**            # QE product defect B1, a1b2c3d
 - seen: race condition in src/cart/**     # disproved by QE, a1b2c3d
