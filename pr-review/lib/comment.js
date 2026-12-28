@@ -58,9 +58,20 @@ function inlineComments(result, files) {
   return out;
 }
 
-async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff, notes, partly }) {
+async function listAll(call, path) {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const part = await call('GET', `${path}?per_page=100&page=${page}`);
+    rows.push(...part);
+    if (part.length < 100) return rows;
+  }
+}
+
+// app: this app's slug. Another person or app can post text that starts with the marker, and that comment is not ours to edit.
+async function postConversation(call, { repo, number, sha, result, files, checkUrl, handoff, notes, partly, app }) {
   const no = reasons(result).no;
-  const mine = (await call('GET', `/repos/${repo}/issues/${number}/comments?per_page=100`)).filter(c => c.body && c.body.startsWith(MARKER));
+  const mine = (await listAll(call, `/repos/${repo}/issues/${number}/comments`))
+    .filter(c => c.body && c.body.startsWith(MARKER) && (!app || !c.user || c.user.login === `${app}[bot]`));
   const existing = mine[mine.length - 1];
   // Tag the agent once per PR: a new comment with the tag the first time the PR is NO YOLO. Later pushes edit that comment
   // in place (edits never re-trigger agents), so the agent is not started again on every push.
@@ -71,7 +82,7 @@ async function postConversation(call, { repo, number, sha, result, files, checkU
   // Inline notes: skip a spot already noted (same file and bug type) on an earlier push.
   let comments = no ? inlineComments(result, files) : [];
   if (comments.length) {
-    const prior = await call('GET', `/repos/${repo}/pulls/${number}/comments?per_page=100`).catch(() => []);
+    const prior = await listAll(call, `/repos/${repo}/pulls/${number}/comments`).catch(() => []);
     const seen = new Set(prior.filter(c => c.body && c.body.includes('<sub>yolo-merge')).map(c => `${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
     comments = comments.filter(c => !seen.has(`${c.path}|${(c.body.match(/^\*\*Possible ([^*]+)\*\*/) || [])[1]}`));
   }
