@@ -54,7 +54,7 @@ For a command or a tool that opens a request, those lines read `Yes opens the pu
 
 | Answer | You do |
 |---|---|
-| No | The push did not run and your turn stops. When the person asks, run the check. When the verdict passes, push, and print the panel last. Otherwise print the panel and stop |
+| No | The push did not run and your turn stops. When the person asks, run the check. When the verdict passes and no bug is confirmed, record it, push, and print the panel last. Otherwise print the panel with its choices and stop: push only after the person answers |
 | Yes | Say in one sentence that this push went out without a passing verdict. Put that in the pull request text too, if you write one |
 | Nobody there, as in a `-p` run | The call is denied and you read the reason. Do not retry. Report the question and stop |
 | Docs-only change | It still needs a panel, which is quick |

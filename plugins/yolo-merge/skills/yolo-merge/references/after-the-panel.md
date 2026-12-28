@@ -20,7 +20,7 @@ Drop a row that cannot apply and renumber. Row 3 applies only to an open item th
 | No question when | Do |
 |---|---|
 | The verdict is YOLO | Say `next: merge when you are ready` |
-| Every hotspot is disproved | Correct the panel before you print it |
+| Every hotspot is disproved | Correct the panel, save it over `panel.txt`, then print it |
 | The request already said to fix what you find | That was the yes. Keep the panel, go to section 2, and print the recheck panel last, with what you found and fixed |
 
 A finding never permits an edit. An answer in the user's own words is the next request.
