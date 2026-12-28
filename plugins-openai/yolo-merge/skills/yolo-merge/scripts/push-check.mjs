@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const SAVED = '.yolo-merge/runs/last-check.json', VERDICTS = ['yolo', 'skim', 'deep', 'block', 'running'], CHECK = '/yolo-merge:yolo';
-const PUSH = /(?<![\w-])git((?:\s+(?:-[Cc]\s+\S+|--(?:git-dir|work-tree|namespace)\s+\S+|--?[\w-]+(?:=\S*)?))*?)\s+push(?![\w.-])|(?<![\w-])(?!(?:echo|printf)\s)[\w.-]+(?:\s+(?:-R|--repo)(?:\s+|=)\S+|\s+\w+)?\s+[pm]r\s+(?:create|new)(?![\w-])/dg; // gh pr create, glab mr create, az repos pr create
+const PUSH = /(?<![\w-])git((?:[^\S\n]+(?:-[Cc][^\S\n]+\S+|--(?:git-dir|work-tree|namespace)[^\S\n]+\S+|--?[\w-]+(?:=\S*)?))*?)[^\S\n]+push(?![\w.-])|(?<![\w-])(?!(?:echo|printf)[^\S\n])[\w.-]+(?:[^\S\n]+(?:-R|--repo)(?:[^\S\n]+|=)\S+|[^\S\n]+\w+)?[^\S\n]+[pm]r[^\S\n]+(?:create|new)(?![\w-])/dg; // gh pr create, glab mr create, az repos pr create. A line break ends a command, so no gap may hold one.
 const STEP = /(?<![\w-])git(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S*)?))*?\s+(add|commit|merge|rebase|cherry-pick|revert|am|pull|reset|checkout|switch|stash|apply|restore|rm|mv)(?![\w.-])([^;&|\n)]*)/g;
 const NEW_BRANCH = /^(\s+(-q|--quiet|--no-track))*\s+(-[bBcC]|--create)\s+[^\s-]\S*(\s+\d?>.*)?\s*$/; // made at HEAD: same code
 const git = (dir, args, input) => execFileSync('git', args, { cwd: dir, input, timeout: 7000, maxBuffer: 2 ** 29, stdio: 'pipe' }), text = (dir, ...args) => git(dir, args).toString().trim();
