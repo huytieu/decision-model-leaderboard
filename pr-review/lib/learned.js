@@ -15,29 +15,34 @@ const BUG_ID = { missing_authz_check: 'missing_authz', race: 'race_condition', b
 const LEARNED_FILE = '.yolo-merge.md';
 const MAX_RULES = 40;
 
+// *, **, ? and {a,b}. Square brackets stay literal, because route folders such as app/[id]/ use them.
 function globRe(glob) {
   const g = String(glob).trim().replace(/^\.?\//, '');
-  let re = '';
+  let re = '', open = 0;
   for (let i = 0; i < g.length; i++) {
     const c = g[i];
     if (c === '*' && g[i + 1] === '*') { re += '.*'; i++; if (g[i + 1] === '/') i++; }
     else if (c === '*') re += '[^/]*';
     else if (c === '?') re += '[^/]';
+    else if (c === '{' && g.indexOf('}', i) > 0) { re += '(?:'; open++; }
+    else if (c === ',' && open) re += '|';
+    else if (c === '}' && open) { re += ')'; open--; }
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
+  if (open) return globRe(g.replace(/[{}]/g, '?')); // braces that do not pair are plain characters
   return new RegExp('^' + re + (g.endsWith('/') ? '.*' : '(/.*)?') + '$');
 }
 
 function parseLearned(text) {
   const out = { handoff: null, floors: [], ignores: [] };
   if (!text) return out;
-  for (const raw of String(text).split('\n')) {
+  for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.replace(/\s+#.*$/, '').trim();
     let m = line.match(/^handoff:\s*([a-z-]+)$/i);
     if (m) { const h = m[1].toLowerCase(); out.handoff = ['claude', 'codex'].includes(h) ? h : null; continue; }
-    m = line.match(/^[-*]\s*(yolo|skim|light|deep|block):\s*(\S+)$/i);
+    m = line.match(/^[-*]\s*(yolo|skim|light|deep|block):\s*(.+)$/i);
     if (m && out.floors.length + out.ignores.length < MAX_RULES) { out.floors.push({ level: ALIAS[m[1].toLowerCase()], rule: `${m[1].toLowerCase()}: ${m[2]}`, glob: m[2], re: globRe(m[2]), note: (raw.match(/#\s*(.*)$/) || [])[1] || '' }); continue; }
-    m = line.match(/^[-*]\s*ignore:\s*([a-z_ ]+?)\s+in\s+(\S+)$/i);
+    m = line.match(/^[-*]\s*ignore:\s*([a-z_ ]+?)\s+in\s+(.+)$/i);
     if (m && out.floors.length + out.ignores.length < MAX_RULES) { const bug = m[1].trim().toLowerCase().replace(/\s+/g, '_'); out.ignores.push({ bug: BUG_ID[bug] || bug, glob: m[2], re: globRe(m[2]) }); }
   }
   return out;

@@ -2,6 +2,7 @@
 // Principle rule packs: yes/no questions a decision model answers per hunk. Packs live in ../rules/<pack>.json.
 const fs = require('fs');
 const path = require('path');
+const { globRe } = require('./learned.js');
 
 const RULES_DIR = path.join(__dirname, '..', 'rules');
 const SEVERITIES = ['high', 'medium', 'low'];
@@ -122,23 +123,7 @@ function parseConfig(text, name = '.decision-land.yaml') {
   return cfg;
 }
 
-function globToRegex(g) {
-  let re = '';
-  for (let i = 0; i < g.length; i++) {
-    const c = g[i];
-    if (c === '*') { if (g[i + 1] === '*') { re += '.*'; i++; if (g[i + 1] === '/') i++; } else re += '[^/]*'; }
-    else if (c === '?') re += '[^/]';
-    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  }
-  return new RegExp('^' + re + '$');
-}
-function isIgnored(file, ignore = []) {
-  return ignore.some(g => {
-    const p = g.replace(/^\.?\//, '');
-    if (p.endsWith('/')) return file.startsWith(p);
-    return globToRegex(p).test(file) || file.startsWith(p + '/');
-  });
-}
+const isIgnored = (file, ignore = []) => ignore.some(g => globRe(g).test(file));
 
 // Resolve the rule list for a review: packs (cli override wins over config) plus custom rules.
 function resolveRules({ config, packs, experimental } = {}) {
