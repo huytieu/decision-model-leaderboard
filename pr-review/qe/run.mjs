@@ -2211,9 +2211,9 @@ async function freeChecks() {
     state.skipped = (Array.isArray(last.skipped) ? last.skipped : []).filter(x => x && !ONLY.includes(x.id));
     // A preview and a cloud rebuild hold the commit, so a rerun there would test the code without the fix.
     const { changed: open, added } = ON === 'preview' || ON === 'cloud' ? uncommitted(DIR) : { changed: [], added: [] };
-    // Notes, logs and pictures are no source. Any other new file can be a part of the fix, so the user reads its name.
-    const maybe = added.filter(f => !/\.(md|txt|log|csv|tmp|bak|orig|pdf|zip|png|jpe?g|gif|webp|mp4|DS_Store)$/i.test(f)), some = l => `${l.slice(0, 3).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
-    if (maybe.length) log('cases', `${some(maybe)} new and not in git, so not in ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'}. Commit first if the fix needs it`);
+    // Any new file can be a part of the fix, a page or a picture too, so the user reads its name.
+    const some = l => `${l.slice(0, 3).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
+    if (added.length) log('cases', `${some(added)} new and not in git, so not in ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'}. Commit first if the fix needs it`);
     if (open.length) throw notReady('uncommitted', `${some(open)} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
   }
   const { list, skipped } = planCases();
