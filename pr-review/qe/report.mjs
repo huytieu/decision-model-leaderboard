@@ -190,7 +190,9 @@ export function groupCauses(grades) {
 export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN }) {
   const { UNTRUSTED, PREVIEW, EVIDENCE_URL } = mode();
   const plan = planOf(RUN);
-  const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8'));
+  // A test with no scenario id, such as the sign-in step of the repo's own setup project, is no check: it gets no column, and its
+  // pictures and trace can show an account. A Playwright config without project names gives an empty one.
+  const results = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')).filter(r => scenarioId(r.title)).map(r => ({ ...r, project: String(r.project || 'default') }));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
   // The base commit builds and this one does not, twice, and a compiler or a tool says why: that is a bug of this change, and
@@ -208,8 +210,8 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const dst = path.join(ev, rel);
   fs.mkdirSync(dst, { recursive: true });
   const files = {};
-  results.forEach((r, i) => {
-    const id = scenarioId(r.title) || `R${i}`;
+  results.forEach(r => {
+    const id = scenarioId(r.title);
     const key = `${id}-${r.project}`, fkey = safe(key);
     // One check can have several results at one size: a second try, or two tests. The pictures of a failure are the evidence.
     const bad = r.status !== 'passed' && r.status !== 'skipped';
