@@ -30,9 +30,14 @@ const require = createRequire(import.meta.url);
 const { qeRoute } = require('../lib/qe-route.js');
 
 const args = Object.fromEntries(process.argv.slice(3).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]]] : a), []));
-// The words that say "nothing" for a runbook key, in a file or as a flag.
+// Runbook keys a repo file may set under QE_UNTRUSTED. Each one runs inside the sandbox only. Anything else is dropped.
+const RUNBOOK_KEYS = new Set(['setup', 'build', 'check', 'start', 'port', 'health', 'version', 'level', 'viewports', 'covered', 'fullapp_scenarios', 'fullapp_start', 'fullapp_ready', 'fullapp_wait', 'fullapp_cwd', 'fullapp_logs']);
+// The keys that a trusted runbook can hold as well.
+const TRUSTED_KEYS = ['node_dirs', 'legacy_peer_deps', 'model', 'tools', 'also', 'related', 'track', 'crossreview', 'fullapp_driver', 'fullapp_with'];
+// The words that say "nothing" for a runbook key, in a file or as a flag. The flags that are no runbook key keep their word:
+// "--accounts no" is an answer.
 const UNSET = /^(none|n\/a|-|\[\]|false|no|off|0)$/i;
-for (const k of ['setup', 'build', 'health']) if (UNSET.test(args[k] ?? '')) args[k] = '';
+for (const k of [...RUNBOOK_KEYS, ...TRUSTED_KEYS]) if (UNSET.test(args[k] ?? '')) args[k] = '';
 const STAGE = process.argv[2] || 'all';
 // cases takes its own flags from the command line only, so they are kept here before a repo file adds keys to args.
 const CASES = STAGE === 'cases';
@@ -56,7 +61,7 @@ if (CASES) {
   for (const k of ['accounts', 'fork']) if (cli[k] !== undefined && !['yes', 'no'].includes(cli[k])) usage(`--${k} takes yes or no`);
   if (cli.whose !== undefined && !['yours', 'other'].includes(cli.whose)) usage('--whose takes yours or other');
   if (cli.fork === 'yes' && cli.whose === 'yours') usage('--fork yes and --whose yours do not go together');
-  if (cli.port !== undefined && !/^\d{2,5}$/.test(cli.port)) usage('--port takes a port number');
+  if (cli.port && !/^\d{2,5}$/.test(cli.port)) usage('--port takes a port number');
   if (ON === 'preview' && cli['app-url'] === undefined) usage('--on preview needs --app-url');
 }
 if (cli['app-url'] !== undefined && ON !== 'preview') usage('--app-url works with cases --on preview only');
@@ -95,8 +100,6 @@ function inRepo(p) {
   if ((real !== root && !real.startsWith(root + path.sep)) || real === git || real.startsWith(git + path.sep)) throw new Error(`path leaves the repo: ${path.relative(DIR, abs)}`);
   return real;
 }
-// Runbook keys a repo file may set under QE_UNTRUSTED. Each one runs inside the sandbox only. Anything else is dropped.
-const RUNBOOK_KEYS = new Set(['setup', 'build', 'check', 'start', 'port', 'health', 'version', 'level', 'viewports', 'covered', 'fullapp_scenarios', 'fullapp_start', 'fullapp_ready', 'fullapp_wait', 'fullapp_cwd', 'fullapp_logs']);
 const dropped = new Set();
 const allowed = k => { if (!UNTRUSTED || RUNBOOK_KEYS.has(k)) return true; if (!dropped.has(k)) { dropped.add(k); console.log(`[runbook] ignored the key ${k} from a repo file (QE_UNTRUSTED)`); } return false; };
 // .yolo-merge/env.yml in the repo under test: flat `key: value` lines (setup, build, check, start, port, secrets).
