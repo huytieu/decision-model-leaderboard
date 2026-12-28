@@ -52,7 +52,13 @@ export function resolveModel(requested, cfg) {
 function claudeModel(id) {
   const key = String(id ?? '').trim().replace(/^[\w-]+\/(?=claude-)/i, '');
   if (CLI_ALIASES.includes(key.toLowerCase())) return key.toLowerCase();
-  if (!/(^|[./])claude-/i.test(key)) return '';
-  const alias = /^claude-([a-z]+)$/i.exec(key);
+  if (!/(^|[./])claude[-_ ]/i.test(key)) return '';
+  const alias = /^claude[-_ ]([a-z]+)$/i.exec(key);
   return alias ? alias[1].toLowerCase() : key;
+}
+
+/** The CLI alias of the family that a full model name belongs to, or ''. For a name that the CLI does not take. */
+export function familyAlias(model) {
+  const words = String(model).toLowerCase().split(/[^a-z]+/);
+  return CLI_ALIASES.includes(String(model).toLowerCase()) ? '' : CLI_ALIASES.find((a) => words.includes(a)) ?? '';
 }
