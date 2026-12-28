@@ -1,6 +1,6 @@
 # Push check
 ## 1. What it is
-A Claude Code hook that asks the person before an agent pushes a change that has no passing verdict. It is off until the user turns it on. It asks and never forbids. It watches `git push`, `gh pr create` and tools that create a pull request. A saved YOLO or skim verdict for the same diff leaves the normal permission rules in charge. Otherwise a Yes or No prompt names the case: no verdict, a moved diff, NO YOLO with the open hotspot, or a command that changes the code or adds files before its push. Yes runs it this once and No stops it. A check that fails prints "not checked".
+A Claude Code hook that asks the person before an agent pushes a change that has no passing verdict. It is off until the user turns it on. It asks and never forbids. It watches `git push`, `gh pr create` and tools whose name ends in `create_pull_request`. A saved YOLO or skim verdict for the same diff leaves the normal permission rules in charge. Otherwise a Yes or No prompt names the case: no verdict, a moved diff, NO YOLO with the open hotspot, or a command that changes the code or adds files before its push. Yes runs it this once and No stops it. A check that fails prints "not checked".
 
 On a host without the hook, when the diff has no passing verdict, ask the same Yes or No question before your own push or pull request. Name the action and show the exact command in the question.
 ## 2. Turn it on
@@ -73,6 +73,7 @@ When the user says "remove the push check", show the settings diff and get one y
 - Git's no-verify flag does not affect this check, and is no way around it.
 ## 10. Limits
 - It reads command text, so an unusual push can pass unseen, such as one inside a quoted string or a script file.
+- On a code host that says merge request, it sees the push. It does not see the command or the tool that opens the request.
 - It compares the current branch, not another branch named in the push. On the base branch, it compares with the remote copy.
 - When the command hides the folder, such as `cd` into a shell variable, the push is let through as not checked.
 - It runs before the whole command. With a commit before the push it judges the working tree, so a commit that leaves checked edits out still passes. Another program that edits files in that same command is not seen.

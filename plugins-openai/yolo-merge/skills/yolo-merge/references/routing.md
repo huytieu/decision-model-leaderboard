@@ -14,7 +14,7 @@ Test the set as one change. A front end tested against the old back end proves n
 
 ## Classify each file by rules first
 
-Rules are fast and never wrong about what they cover. Use them before any model call. Drop generated, vendored and lock files first (`*.lock`, `dist/`, snapshots, files marked `linguist-generated`).
+Path rules are fast. They say where a file sits, not what it does. Use them before any model call. Drop generated and vendored files first (`dist/`, snapshots, files marked `linguist-generated`). Keep a lock file, as a backend file: a dependency change reaches every caller.
 
 | Lane | Path and content rules |
 |---|---|
@@ -25,6 +25,8 @@ Rules are fast and never wrong about what they cover. Use them before any model 
 | config | feature flags, `application.*`, environment files, Helm, Terraform, CI |
 | test only | files under `test/`, `tests/`, `__tests__/`, `*.test.*`, `*.spec.*` |
 | docs only | `*.md`, `docs/` |
+
+The patterns are examples, not a full list. A file in any other language, or a file that fits no row, is backend, as in the GitHub check.
 
 A file can carry two lanes, such as a typed API client in the front end (frontend and contract).
 

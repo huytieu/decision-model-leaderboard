@@ -25,9 +25,10 @@ The copy is fixed. A cloud task never fetches instructions at run time. It holds
 ## Base branch in the cloud
 A cloud clone can be shallow and hold one branch only. In the cloud task, run checks 1 and 2 from `references/setup.md`. With no merge base, ask before you fetch. With nobody there, fetch only if the task or the committed copy's instructions allow it, else print "could not check".
 
-1. Shallow: `git fetch --unshallow origin`
-2. Base still not there: `git fetch origin <base>:refs/remotes/origin/<base>`
-3. Use `origin/<base>` as the base. Still no merge base, or no network: print "could not check" with the reason. Never print a verdict.
+`<remote>` is the name that `git remote` prints.
+1. Shallow: `git fetch --unshallow <remote>`
+2. Base still not there: `git fetch <remote> <base>:refs/remotes/<remote>/<base>`
+3. Use `<remote>/<base>` as the base. Still no merge base, or no network: print "could not check" with the reason. Never print a verdict.
 ## Prove it
 The user starts one cloud task and asks "can I yolo merge this". That task runs checks 1 and 2, then prints the panel with no further prompt. Then print this, with one row from the table:
 
