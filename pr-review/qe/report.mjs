@@ -247,7 +247,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   let cases = []; try { cases = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); } catch {}
   cases = (Array.isArray(cases) ? cases : []).filter(c => c && /^S\d{1,3}$/.test(String(c.id)) && Array.isArray(c.steps));
   for (const c of cases) { const src = path.join(RUN, 'evidence', 'runner', c.id, 'inputs', 'flow.json'); if (fs.existsSync(src) && (!UNTRUSTED || inside(path.join(RUN, 'evidence'), src))) { fs.mkdirSync(path.join(dst, 'cases'), { recursive: true }); fs.copyFileSync(src, path.join(dst, 'cases', `${c.id}.flow.json`)); c.file = `cases/${c.id}.flow.json`; } }
-  for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', 'look-mobile.json', 'look-tablet.json', 'look-desktop.json', 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
+  // One look file per project, whatever its name. The transcripts beside them stay on this machine, and so does what a link points at.
+  const looks = fs.readdirSync(RUN, { withFileTypes: true }).filter(f => f.isFile() && /^look-.*\.json$/.test(f.name) && !f.name.endsWith('-agent.json')).map(f => f.name);
+  for (const f of ['plan.json', 'results.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   // The remote that the checkout already uses for this repo, so an SSH key or a host alias works too. An address with a
   // password in it is not used: it would show in the message of a failed command.
   let remote = `https://github.com/${state.repo}.git`;
