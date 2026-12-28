@@ -58,9 +58,11 @@ function addRemote({ sh, DIR, ev, repo }) {
   }
   // An address with a password is not used: it would show in the message of a failed command.
   const own = [...urls.values()].flatMap(r => (r.push.length ? r.push : r.url)).filter(u => !u.startsWith('-') && !/^https?:\/\/[^/]*@/i.test(u));
-  // The host that ssh connects to, asked from the ssh command that git uses. Empty when that command cannot tell.
+  // The host that ssh connects to, asked from the ssh command that git uses. Empty when that command cannot tell. "printenv"
+  // reads the environment that sh gives git, which can be smaller than the one of this process.
+  const env = k => run('printenv', [k]).trim();
   const sshHost = (host, port) => {
-    const cmd = process.env.GIT_SSH_COMMAND || git('config', 'core.sshCommand') || (process.env.GIT_SSH ? '"$GIT_SSH"' : 'ssh');
+    const cmd = env('GIT_SSH_COMMAND') || git('config', 'core.sshCommand') || (env('GIT_SSH') ? '"$GIT_SSH"' : 'ssh');
     return (/^hostname (\S+)$/m.exec(run('sh', ['-c', `${cmd} -G "$@"`, 'ssh', ...(port ? ['-p', port] : []), host], { timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] })) || [])[1] || '';
   };
   const leadsHome = u => {
