@@ -49,12 +49,13 @@ function readJson(dir, name) {
   } catch { return undefined; }
 }
 
-// An unclosed comment or code fence in the summary would swallow the footer, so both are closed.
+// An unclosed comment, code fence or fold in the summary would swallow the footer, so each is closed.
 function fitSummary(s, max) {
   s = clip(s.replace(CTRL, '').toWellFormed(), max);
   const open = s.lastIndexOf('<!--');
   if (open > s.lastIndexOf('-->')) s = s.slice(0, open);
   if ((s.match(/^```/gm) || []).length % 2) s += '\n```';
+  if ((s.match(/^<details>/gm) || []).length > (s.match(/^<\/details>/gm) || []).length) s += '\n\n</details>';
   return s;
 }
 
