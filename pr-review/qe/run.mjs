@@ -741,10 +741,10 @@ function commitClone() {
 }
 // Private packages for an install inside the sandbox. A relay on this machine holds the token and serves only the files
 // that the lock files name. The sandbox's lock files point at the relay during setup, and get their own text back after.
-function packageRelay(id, dir, dest, stage, skip) {
+function packageRelay(id, dir, stage, skip, tracked) {
   const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token'), host = 'https://npm.pkg.github.com/';
   if (!HOST_INSTALL || !fs.existsSync(tokFile)) return null;
-  const locks = sh('git', ['-C', dir, ...PLAIN, 'ls-files', '--', ...['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].flatMap(n => [n, `*/${n}`])]).split('\n').filter(Boolean)
+  const locks = (tracked || sh('git', ['-C', dir, ...PLAIN, 'ls-files', '-z']).split('\0')).filter(f => ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].includes(path.basename(f)) && fs.existsSync(path.join(dir, f)))
     .filter(f => !skip.includes(path.dirname(f))).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]).filter(([, text]) => text.includes(host));
   if (!locks.length) return null;
   const files = [...new Set(locks.flatMap(([, text]) => [...text.matchAll(/https:\/\/npm\.pkg\.github\.com(\/[^\s"'#,}]+)/g)].map(m => decodeURIComponent(m[1]))))];
@@ -801,6 +801,53 @@ allprojects { p -> viaRelay(p.buildscript.repositories); viaRelay(p.repositories
   log(stage, r.code === 0 ? `private Java packages of ${repos.join(', ')} come through this computer; the token stays here` : 'the relay for private Java packages did not answer');
 }
 const npmLock = dir => ['package-lock.json', 'npm-shrinkwrap.json'].some(f => fs.existsSync(path.join(dir, f)));
+// Runs the setup command at dest, after "first". dir holds the same files on this computer, and tracked names them when dir is
+// no git checkout.
+function install(id, first, dir, dest, cfg, stage, skip, tracked) {
+  // With no setup key, the lock file of npm asks for npm ci. "setup: none" installs nothing, and so does a repo with neither.
+  const command = cfg.setup || (cfg.setup === undefined && npmLock(dir) ? 'npm ci --no-audit --no-fund 2>&1 | tail -3' : 'true');
+  if (command === 'true' && cfg.setup === undefined) log(stage, 'no setup command and no npm lock file: nothing is installed. Set setup in .yolo-merge/env.yml if the app needs packages');
+  const relay = packageRelay(id, dir, stage, skip, tracked);
+  // The sandbox is thrown away, so pip may install into its system Python. Debian refuses that by default.
+  try { return bexec(id, `set -o pipefail; ${first} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; ( ${command} ); code=$?; ${relay.after}; exit $code` : `( ${command} )`}`, 1800); }
+  finally { if (relay) relay.stop(); }
+}
+// The packages that this machine installed for node_dirs, unpacked in the folder of the app.
+const hostPackages = (dest, dirs) => `tar -xzf ${dest}-nm.tgz && ${dirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}`;
+
+// ---- the base commit in the sandbox. A virtual environment, a build folder or a package link can hold the full path of the
+// app, so the base commit takes the place of the head at APP_AT while it is set up, built and tested. The head waits at
+// HEAD_AT. That folder exists only as the result of one rename, so it always holds the whole head. state.sandbox.base_at_app
+// is set from before the first move until the head is back.
+const APP_AT = '/home/user/app', HEAD_AT = '/home/user/head';
+// Ends every process that works in APP_AT or runs a program from there, by its process id: a server that one commit left
+// running would answer the tests of the other.
+const stopInApp = `ids() { for d in /proc/[0-9]*; do p=\${d#/proc/}; [ "$p" = "$$" ] && continue; for l in cwd exe; do case "$(readlink "$d/$l" 2>/dev/null)/" in ${APP_AT}/*) echo "$p"; break;; esac; done; done; }; a=$(ids); if [ -n "$a" ]; then echo "stopped processes in the app folder:" $a; kill $a 2>/dev/null; for i in 1 2 3 4 5; do [ -z "$(ids)" ] && break; sleep 1; done; a=$(ids); [ -n "$a" ] && kill -9 $a 2>/dev/null; fi; true`;
+const envLog = (title, text) => fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- ${title}\n` + text);
+function headBack(id) {
+  if (!state.sandbox || !state.sandbox.base_at_app) return;
+  // Renames only, so a file that cannot be deleted never keeps the head away.
+  const r = bexec(id, `cd /home/user; if [ -d ${HEAD_AT} ]; then ${stopInApp}; old=$(mktemp -d /home/user/old-XXXXXX) && { [ ! -e ${APP_AT} ] || mv ${APP_AT} "$old/"; } && mv ${HEAD_AT} ${APP_AT} || exit 1; rm -rf "$old" 2>/dev/null; fi; [ -d ${APP_AT} ]`, 600);
+  if (r.code !== 0) throw new Error(`the code of this pull request could not be put back at ${APP_AT}: ${firstLine(r.out).slice(0, 160)}`);
+  delete state.sandbox.base_at_app; save();
+}
+// For a stage that works on the head after failfirst. The setup and the build of the base can also change what is outside the
+// app folder, such as a system-wide package, so the head's own run once more, and only when a stage needs them.
+function headReady(id) {
+  headBack(id);
+  if (!state.sandbox || !state.sandbox.base_installed) return;
+  log('env', 'setting this pull request up again, because the base commit was set up in the same sandbox');
+  const r = install(id, 'true', DIR, APP_AT, args, 'env', HOST_INSTALL ? listOf(args.node_dirs) : []);
+  envLog('setup of this commit again', r.out);
+  if (r.code !== 0) throw new Error('this pull request could not be set up again after the base commit, see evidence/env-setup.log');
+  if (args.build && !(state.build_failed && !state.build_failed.repaired)) {
+    const b = bexec(id, buildIn(APP_AT, args.build), 1800);
+    envLog('build of this commit again', b.out);
+    if (b.code !== 0) throw new Error('this pull request could not be built again after the base commit, see evidence/env-setup.log');
+  }
+  delete state.sandbox.base_installed; save();
+}
+
 function shipTree(id, dir, dest, cfg, stage) {
   const tag = `${SHA.slice(0, 7)}-${path.basename(dest)}`;
   const tar = path.join(os.tmpdir(), `qe-${tag}.tgz`);
@@ -836,16 +883,9 @@ function shipTree(id, dir, dest, cfg, stage) {
     log(stage, `shipping ${mods.length} node_modules folders (${Math.round(fs.statSync(nm).size / 1e6)} MB)`);
     sh('boat', ['scp', nm, `${id}:${dest}-nm.tgz`], { timeout: 1_800_000 });
   }
-  const unpack = `set -o pipefail; rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz` + (mods.length ? ` && tar -xzf ${dest}-nm.tgz && ${nodeDirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
-  // The sandbox is thrown away, so pip may install into its system Python. Debian refuses that by default.
+  const unpack = `rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz${mods.length ? ` && ${hostPackages(dest, nodeDirs)}` : ''}`;
   mavenRelay(id, dir, stage);
-  // With no setup key, the lock file of npm asks for npm ci. "setup: none" installs nothing, and so does a repo with neither.
-  const install = cfg.setup || (cfg.setup === undefined && npmLock(dir) ? 'npm ci --no-audit --no-fund 2>&1 | tail -3' : 'true');
-  if (install === 'true' && cfg.setup === undefined) log(stage, 'no setup command and no npm lock file: nothing is installed. Set setup in .yolo-merge/env.yml if the app needs packages');
-  const relay = packageRelay(id, dir, dest, stage, nodeDirs);
-  let setup;
-  try { setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; ( ${install} ); code=$?; ${relay.after}; exit $code` : `( ${install} )`}`, 1800); }
-  finally { if (relay) relay.stop(); }
+  const setup = install(id, unpack, dir, dest, cfg, stage, nodeDirs);
   fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- setup ${dest}\n` + setup.out);
   if (setup.code !== 0) {
     if (cfg === args && !state.setup_repaired && setupAgain(id, setup.out)) return shipTree(id, dir, dest, cfg, stage);
@@ -865,6 +905,8 @@ const toolsIn = id => {
   const named = ['setup', 'build', 'check', 'start'].map(k => String(args[k] || '')).concat(String(readPlan().run_command || '')).join(' ').match(/(?<![\w./-])[A-Za-z][\w.+-]*(?![\w./])/g) || [];
   return bexec(id, `for t in ${[...new Set(['node', 'npm', 'pnpm', 'yarn', 'python3', 'uv', 'java', 'mvn', 'go', ...named])].map(q).join(' ')}; do p=$(command -v "$t") && [ -x "$p" ] && echo "$t: $(timeout 10 "$t" --version </dev/null 2>&1 | head -1)"; done; true`, 90).out;
 };
+// Playwright's test runner, from the repo or in the folder above it.
+const PLAYWRIGHT = '{ [ -d node_modules/@playwright/test ] || [ -d ../node_modules/@playwright/test ] || npm install --prefix /home/user --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }';
 // What the app folder holds that was not sent: packages, build output, environments. Only the top of each such folder.
 const BUILT = `tar -tzf /home/user/app.tgz | awk -F/ 'NR==FNR { p=$1; for (i=2; i<=NF; i++) { p=p "/" $i; sent[p]=1 }; next } { d=$0; sub(/\\/[^\\/]*$/, "", d); if ($0 != "." && !($0 in sent) && (d == "." || d in sent)) print }' - <(find . -name node_modules -prune -print -o -print) | head -150`;
 // A drafted setup line nobody has run before gets one repair too. Code-level tests rarely need the whole app installed.
@@ -1004,6 +1046,73 @@ function markBase(grades, results) {
   }
 }
 
+// The base commit at APP_AT: laid out, set up, built and tested. Fills state.failfirst, and returns how its build ended. The
+// caller puts the head back. old: the files of the base commit on this computer, and files their names.
+function baseRun(id, old, files, broke) {
+  const plan = readPlan(), specs = plan.run_command ? [] : QE_SPECS(), notes = [];
+  const skip = reason => { log('failfirst', `${reason}; fail-first skipped`); state.failfirst_note = reason; };
+  headBack(id); // a run that was stopped in the middle of this stage
+  state.sandbox.base_at_app = true; save();
+  const moved = bexec(id, `cd /home/user; ${stopInApp}; mv ${APP_AT} ${HEAD_AT}`, 120);
+  envLog(`base ${state.base.slice(0, 7)}`, moved.out);
+  if (moved.code !== 0) return skip('the base commit could not take the place of the head');
+  if (args.start && appPort() && bexec(id, `curl -s -o /dev/null --max-time 5 http://127.0.0.1:${appPort()}/; case $? in 7|127) ;; *) echo busy;; esac`, 30).out.includes('busy')) return skip(`something still answers on port ${appPort()}, so the tests could reach the code of this pull request`);
+  // A folder of its own, set up like the head, with nothing in it that the head made. When the setup command does not work on
+  // the base commit, or a second time, the base gets a copy of the head's folder, packages included. tar -m then makes every
+  // source file newer than what the head built, so a build tool that compares times builds again.
+  const dirs = HOST_INSTALL ? listOf(args.node_dirs) : [], text = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+  state.sandbox.base_installed = true; save();
+  const setup = install(id, `mkdir ${APP_AT} && cd ${APP_AT} && tar -xzf ../base.tgz${dirs.length ? ` && if [ -f ${APP_AT}-nm.tgz ]; then ${hostPackages(APP_AT, dirs)}; fi` : ''}`, old, APP_AT, args, 'failfirst', dirs, files);
+  envLog('setup of the base commit', setup.out);
+  const changed = dirs.filter(d => text(path.join(old, d, 'package-lock.json')) !== text(path.join(DIR, d, 'package-lock.json')));
+  if (setup.code !== 0) {
+    notes.push('the setup command failed on the base commit, so the base ran with the packages of this pull request');
+    const copy = bexec(id, `${stopInApp}; rm -rf ${APP_AT} && cp -a ${HEAD_AT} ${APP_AT} && cd ${APP_AT} && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzmf ../base.tgz`, 1800);
+    envLog('the base commit in a copy of the head', copy.out);
+    if (copy.code !== 0) return skip('the base commit could not be set up');
+  } else if (changed.length) notes.push(`the base ran with the packages of this pull request in ${changed.join(', ')}, where it changes the lock file`);
+  let baseBuild = '';
+  if (args.build) {
+    const b = bexec(id, buildIn(APP_AT, args.build), 1800);
+    envLog('build of the base commit', b.out);
+    baseBuild = b.code === 0 ? 'ok' : 'failed';
+    if (b.code !== 0 && !broke && !plan.run_command) { skip('the base commit did not build'); return baseBuild; }
+    if (b.code !== 0) notes.push('the base commit did not build, so the tests ran there without a build');
+  }
+  const own = `ls playwright.config.* >/dev/null 2>&1`;
+  const prep = bexec(id, `set -o pipefail; cd ${APP_AT} && ${plan.run_command ? testFiles().map(f => `mkdir -p ${q(path.dirname(f))} && cp ${q(`${HEAD_AT}/${f}`)} ${q(f)}`).join(' && ')
+    : `mkdir -p e2e && { ${own} || cp ${HEAD_AT}/playwright.config.* .; } && cp ${HEAD_AT}/playwright.qe.config.ts . && ${specs.map(f => `cp ${HEAD_AT}/e2e/${f} e2e/`).join(' && ')} && ${PLAYWRIGHT} && { npx playwright install 2>&1 | tail -1; }`}${args.build && plan.run_command || broke ? '' : ` && ${args.check || 'true'}`}`, 1800);
+  envLog('tests on the base commit', prep.out);
+  if (prep.code !== 0) { skip('the base commit is not ready for the tests'); return baseBuild; }
+  for (const n of notes) log('failfirst', n);
+  const onBase = {}, baseError = {};
+  if (plan.run_command) {
+    bexec(id, `cd ${APP_AT} && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
+    const tgz = path.join(RUN, 'base-results.tgz'), out = path.join(RUN, 'base-results');
+    sh('boat', ['scp', `${id}:/home/user/base-results.tgz`, tgz]); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out); untar(tgz, out); dropLinks(out);
+    for (const r of parseJUnit(path.join(out, 'test-results'))) { const k = scenarioId(r.title); if (!k || r.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(r.status); if (r.error) baseError[`${k}:${r.project}`] = failureText(r.error); }
+    if (!Object.keys(onBase).length) notes.push('the tests did not run on base (they use code this PR adds), so they count as failing there');
+  }
+  for (const f of specs) {
+    bexec(id, `cd ${APP_AT} && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`, 1800);
+    const local = path.join(RUN, `base-${f}.json`);
+    sh('boat', ['scp', `${id}:/home/user/base-${f}.json`, local]);
+    const rep = JSON.parse(fs.readFileSync(local, 'utf8'));
+    const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const x of t.results) { const k = scenarioId(specTitle(sp)); if (!k || x.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(x.status); if (x.error) baseError[`${k}:${t.projectName}`] = failureText(x.error.message); } for (const c of s.suites || []) walk(c); };
+    for (const s of rep.suites || []) walk(s);
+    if (!(rep.suites || []).length && (rep.errors || []).length) notes.push(`${f} cannot load on base (${firstLine(rep.errors[0].message).slice(0, 160)}), so its tests count as failing there`);
+  }
+  for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id] && !runnerRows().some(r => r.id === sc.id)) onBase[sc.id] = ['load error'];
+  state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
+  // Without a build of its own, the base can fail for that reason alone, or hold build output of the head. The same failure
+  // there then does not show that the base commit has the fault.
+  state.failfirst_error = baseBuild === 'failed' ? {} : baseError;
+  state.failfirst_note = notes.join('; ');
+  const weak = Object.entries(state.failfirst).filter(([, v]) => v === 'passes on base').map(([k]) => k);
+  log('failfirst', `${Object.keys(onBase).length} tests on base; also pass on base: ${weak.join(', ') || 'none'}`);
+  return baseBuild;
+}
+
 const stages = {
   detect() {
     // With --as-of nothing newer is asked for: no title, text, branch name or file list of today.
@@ -1118,7 +1227,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (left.length) { state.left_out = left; save(); log('env', `not sent, looks like a secret: ${left.join(', ')}`); }
     // --sandbox reuses one this run started.
     let id = CASES ? null : args.sandbox;
-    if (id) { state.sandbox = { id, started: new Date().toISOString() }; save(); log('env', `sandbox ${id}`); }
+    if (id) { state.sandbox = { id, started: new Date().toISOString() }; save(); log('env', `sandbox ${id}`); bexec(id, `rm -rf ${HEAD_AT}`); }
     else {
       delete state.sandbox;
       id = await newSandbox();
@@ -1175,11 +1284,12 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
     }
     // A repo without Playwright gets it in the folder above, where Node looks next. An npm install inside the repo would fail on,
     // or change, the packages of another package manager.
-    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --prefix /home/user --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
+    const boot = bexec(id, `set -o pipefail; cd /home/user/app && ${PLAYWRIGHT}`, 900);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright packages\n' + boot.out);
     if (boot.code !== 0) throw new Error('playwright setup failed, see evidence/env-setup.log');
     // The repo's own projects can name any browser, so with its config all of Playwright's browsers are installed.
-    const pw = bexec(id, `set -o pipefail; cd /home/user/app && npx playwright install --with-deps${ownConfig && !readPlan().run_command ? '' : ' chromium'} 2>&1 | tail -1`, 1800);
+    const browsers = ownConfig && !readPlan().run_command ? '' : ' chromium';
+    const pw = bexec(id, `set -o pipefail; cd /home/user/app && npx playwright install --with-deps${browsers} 2>&1 | tail -1`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
     if (pw.code !== 0) throw new Error('playwright install failed, see evidence/env-setup.log');
     // A server can answer and still serve an empty page, when the app needs a backend that is not in the sandbox.
@@ -1261,6 +1371,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     }
     // Where the app runs: preview, here, cloud or tunnel. The factory's own run is a cloud run.
     const target = CASES ? ON : 'cloud';
+    if (!CASES) headReady(state.sandbox.id);
     const id = state.sandbox && state.sandbox.id, port = appPort(), shots = freshShots(), root = path.join(RUN, 'evidence', shots), page = HEALTH || cases[0].at;
     if (!rows.length) fs.rmSync(root, { recursive: true, force: true });
     fs.mkdirSync(root, { recursive: true });
@@ -1534,6 +1645,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
 
   run() {
     const id = state.sandbox.id;
+    headReady(id);
     const plan = readPlan();
     if (codeless(plan)) { bexec(id, 'cd /home/user/app && rm -rf test-results && mkdir -p test-results'); log('run', 'no code scenarios'); return; }
     mavenRelay(id, DIR, 'run');
@@ -1582,6 +1694,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
 
   collect() {
     const id = state.sandbox.id;
+    headBack(id);
     bexec(id, 'cd /home/user/app && tar -czf /home/user/results.tgz test-results $(ls -d test-results-again 2>/dev/null)');
     const tgz = path.join(RUN, 'results.tgz');
     sh('boat', ['scp', `${id}:/home/user/results.tgz`, tgz]);
@@ -1661,55 +1774,28 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const { files, left } = shipCommit(DIR, state.base, old, SHIP_ALLOW);
     if (left.length) log('failfirst', `not sent, looks like a secret: ${left.join(', ')}`);
     sh('tar', ['--no-xattrs', '-czf', tar, '-C', old, '--null', '--no-recursion', '-T', '-'], { input: files.map(f => `./${f}\0`).join('') });
-    fs.rmSync(old, { recursive: true, force: true });
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
-    const plan = readPlan();
-    const specs = plan.run_command ? [] : QE_SPECS();
+    fs.rmSync(tar, { force: true });
     // The head did not build. The same command on the base commit tells whether this change broke it. Code tests often need no
     // build, so with a run_command a base commit that does not build still runs them.
-    const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null, soft = !!(broke || (args.build && plan.run_command));
-    const build = args.build ? (soft ? `if ${buildIn('/home/user/base', args.build)}; then echo base-build=ok; else echo base-build=failed; fi` : buildIn('/home/user/base', args.build)) : 'true';
-    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p ${q(path.dirname(f))} && cp ${q(`../app/${f}`)} ${q(f)}`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
-    fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- base ${state.base.slice(0, 7)}\n` + prep.out);
-    const baseBuild = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
-    if (broke) {
-      const onBase = baseBuild;
-      // One failure can be bad luck, so the head builds once more before this change gets the blame. It gets none when a file
-      // that only this commit has was kept out of the sandbox.
-      const second = onBase === 'ok' && (state.left_out || []).every(f => left.includes(f)) ? bexec(id, `if ${buildIn('/home/user/app', args.build)}; then echo head-build=ok; else echo head-build=failed; fi`, 1800).out : '';
-      const again = (/^head-build=(ok|failed)$/m.exec(second) || [])[1] || '';
-      if (second) fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- build of this commit, second time\n' + second);
-      if (again === 'failed' && !broke.error) broke.error = toolError(second).replace(/[`<>|]/g, ' ');
-      broke.base = onBase === 'failed' ? 'fails' : again === 'failed' ? 'builds' : 'unknown';
-      log('failfirst', `the build on the base commit: ${onBase || 'not run'}${again ? `, on this commit again: ${again}` : ''}`);
+    const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null;
+    Object.assign(state, { failfirst: {}, failfirst_error: {}, failfirst_note: 'the base commit was not tested to the end' });
+    let onBase;
+    try { onBase = baseRun(id, old, files, broke); }
+    finally {
+      fs.rmSync(old, { recursive: true, force: true });
+      try { headBack(id); } catch (e) { log('failfirst', e.message); } // the next stage that needs the head tries again, and stops when it cannot
     }
-    if (prep.code !== 0) { log('failfirst', 'base did not build; fail-first skipped'); state.failfirst = {}; state.failfirst_error = {}; state.failfirst_note = 'the base commit did not build'; return; }
-    const onBase = {}, baseError = {}, notes = [];
-    if (baseBuild === 'failed') { notes.push('the base commit did not build, so the tests ran there without a build'); log('failfirst', 'base did not build; the code tests run there without it'); }
-    if (plan.run_command) {
-      bexec(id, `cd /home/user/base && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; tar -czf /home/user/base-results.tgz test-results`, 1800);
-      const tgz = path.join(RUN, 'base-results.tgz'), out = path.join(RUN, 'base-results');
-      sh('boat', ['scp', `${id}:/home/user/base-results.tgz`, tgz]); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out); untar(tgz, out); dropLinks(out);
-      for (const r of parseJUnit(path.join(out, 'test-results'))) { const k = scenarioId(r.title); if (!k || r.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(r.status); if (r.error) baseError[`${k}:${r.project}`] = failureText(r.error); }
-      if (!Object.keys(onBase).length) notes.push('the tests did not run on base (they use code this PR adds), so they count as failing there');
-    }
-    for (const f of specs) {
-      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`, 1800);
-      const local = path.join(RUN, `base-${f}.json`);
-      sh('boat', ['scp', `${id}:/home/user/base-${f}.json`, local]);
-      const rep = JSON.parse(fs.readFileSync(local, 'utf8'));
-      const walk = s => { for (const sp of s.specs || []) for (const t of sp.tests) for (const x of t.results) { const k = scenarioId(specTitle(sp)); if (!k || x.status === 'skipped') continue; (onBase[k] = onBase[k] || []).push(x.status); if (x.error) baseError[`${k}:${t.projectName}`] = failureText(x.error.message); } for (const c of s.suites || []) walk(c); };
-      for (const s of rep.suites || []) walk(s);
-      if (!(rep.suites || []).length && (rep.errors || []).length) notes.push(`${f} cannot load on base (${firstLine(rep.errors[0].message).slice(0, 160)}), so its tests count as failing there`);
-    }
-    for (const sc of JSON.parse(fs.readFileSync(path.join(RUN, 'plan.json'), 'utf8')).scenarios || []) if (!onBase[sc.id] && !runnerRows().some(r => r.id === sc.id)) onBase[sc.id] = ['load error'];
-    state.failfirst = Object.fromEntries(Object.entries(onBase).map(([k, v]) => [k, v.every(x => x === 'passed') ? 'passes on base' : 'fails on base']));
-    // /home/user/base starts as a copy of the head, so without a build of its own it can hold build output of the head. The
-    // same failure there then does not show that the base commit has the fault.
-    state.failfirst_error = baseBuild === 'failed' ? {} : baseError;
-    state.failfirst_note = notes.join('; ');
-    const weak = Object.entries(state.failfirst).filter(([, v]) => v === 'passes on base').map(([k]) => k);
-    log('failfirst', `${Object.keys(onBase).length} tests on base; also pass on base: ${weak.join(', ') || 'none'}`);
+    if (!broke) return;
+    // One failure can be bad luck, so the head builds once more before this change gets the blame. It gets none when a file
+    // that only this commit has was kept out of the sandbox.
+    let second = '';
+    if (onBase === 'ok' && (state.left_out || []).every(f => left.includes(f))) { headReady(id); second = bexec(id, `if ${buildIn(APP_AT, args.build)}; then echo head-build=ok; else echo head-build=failed; fi`, 1800).out; }
+    const again = (/^head-build=(ok|failed)$/m.exec(second) || [])[1] || '';
+    if (second) envLog('build of this commit, second time', second);
+    if (again === 'failed' && !broke.error) broke.error = toolError(second).replace(/[`<>|]/g, ' ');
+    broke.base = onBase === 'failed' ? 'fails' : again === 'failed' ? 'builds' : 'unknown';
+    log('failfirst', `the build on the base commit: ${onBase || 'not run'}${again ? `, on this commit again: ${again}` : ''}`);
   },
 
   fullapp() {
@@ -1719,6 +1805,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     // screenshots and marks.json (the element boxes per screenshot) into the folder it is given.
     if (!args.fullapp_scenarios) { log('fullapp', 'no fullapp_scenarios in the runbook; skipped'); return; }
     const id = state.sandbox.id;
+    headReady(id);
     for (const w of listOf(args.fullapp_with)) {
       const eq = w.indexOf('='), name = w.slice(0, eq), rel = w.slice(eq + 1);
       if (eq <= 0 || !rel) throw new Error(`fullapp_with ${w}: want name=path to a worktree`);
@@ -1948,6 +2035,7 @@ Each test asserts the correct behavior from a source (docs, spec, the PR's own t
     // What the sandbox really has: a program that imports a build output nobody made proves nothing.
     const inside = () => (state.sandbox && state.sandbox.id && !state.sandbox.deleted ? `${toolsIn(state.sandbox.id).trim()}\n${bexec(state.sandbox.id, `cd /home/user/app && ${BUILT}; true`, 60).out.trim()}`.trim() : '');
     const HOW = `An optional "run" in probes.json is the shell line that starts the program, from /home/user/app, for code that needs the repo's own environment (its virtual environment, a TypeScript loader, a build of one package first).`;
+    if (state.sandbox && state.sandbox.id && !state.sandbox.deleted) headReady(state.sandbox.id);
     const here = again ? '' : inside();
     if (!again) claude(`Tests with mocked parts found possible bugs in ${REPO} pull request #${PR}. ${what} lists them. "unproved" names what nobody has shown. Code: this checkout.
 For each entry, write one small Node or Python program that shows how the REAL dependency behaves: a real Chromium through Playwright, the real library, a real server that you start inside the program on 127.0.0.1. Mock nothing that the question is about. The programs run in /home/user/probes, and the built repo is at /home/user/app: import the project's own code from there by absolute path when it loads without the platform, else copy its exact calls, order, waits and patterns, with their file and line in a comment. Settle only the mechanics: "can the real browser give this error, and does the code then do this". How often it happens in the field is no question for a probe.
