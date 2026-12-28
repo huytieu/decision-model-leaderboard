@@ -980,7 +980,11 @@ function onceOnly(grades, results) {
 function markBase(grades, results) {
   // A test of something that the pull request itself promises is expected to fail on the base commit. The same failure on both
   // sides then means "still not there": no regression, and no old bug either, so the owner decides.
-  const plan = readPlan(), promised = id => { const sc = (Array.isArray(plan.scenarios) ? plan.scenarios : []).find(x => x && x.id === id), q = sc && sc.requirement && (Array.isArray(plan.requirements) ? plan.requirements : []).find(x => x && x.id === sc.requirement); return !!q && /pull request|\bPR\b|\bpr\.json\b|\/pull\/\d+/i.test(String(q.source || '')); };
+  // Its requirement quotes the text word for word, whatever the plan calls the source.
+  const flat = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  let text = ''; try { const pr = JSON.parse(fs.readFileSync(path.join(RUN, 'pr.json'), 'utf8')); text = flat(`${pr.title}\n${pr.body}`); } catch {}
+  const inText = quote => { const w = flat(quote); return w.length > 0 && ` ${text} `.includes(` ${w} `); };
+  const plan = readPlan(), promised = id => { const sc = (Array.isArray(plan.scenarios) ? plan.scenarios : []).find(x => x && x.id === id), q = sc && sc.requirement && (Array.isArray(plan.requirements) ? plan.requirements : []).find(x => x && x.id === sc.requirement); return !!q && (inText(q.quote) || /pull request|\bPR\b|\bpr\.json\b|\/pull\/\d+/i.test(String(q.source || ''))); };
   for (const g of grades.filter(x => x.class === 'product defect')) {
     // Already on base only when every size that fails on the head fails on base with the same full message
     // (assertion, locator and received values), so a missing feature and a broken feature never look alike.
