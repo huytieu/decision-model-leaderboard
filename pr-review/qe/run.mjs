@@ -1096,7 +1096,8 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
     }
     // A repo with no Playwright setup still gets its scenarios run: a one-project config and the test runner, in the sandbox only.
     // With a start command and a port in the runbook, that config also starts the app and sets baseURL.
-    if (bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code !== 0) {
+    const ownConfig = bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code === 0;
+    if (!ownConfig) {
       const port = appPort(), web = args.start && port ? `webServer: { command: ${JSON.stringify(String(args.start))}, url: 'http://127.0.0.1:${port}', reuseExistingServer: true, timeout: 120000 }, use: { baseURL: 'http://127.0.0.1:${port}' }, ` : '';
       const local = path.join(RUN, 'playwright.default.config.ts');
       fs.writeFileSync(local, `export default { testDir: './e2e', workers: 1, ${web}projects: [{ name: 'desktop', use: { browserName: 'chromium' } }] };\n`);
@@ -1104,10 +1105,13 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       sh('boat', ['scp', local, `${id}:/home/user/app/playwright.config.ts`]);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- playwright setup\nwrote a default playwright.config.ts${web ? ' that starts the app' : ''}\n`);
     }
-    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
+    // A repo without Playwright gets it in the folder above, where Node looks next. An npm install inside the repo would fail on,
+    // or change, the packages of another package manager.
+    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --prefix /home/user --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright packages\n' + boot.out);
     if (boot.code !== 0) throw new Error('playwright setup failed, see evidence/env-setup.log');
-    const pw = bexec(id, 'set -o pipefail; cd /home/user/app && npx playwright install --with-deps chromium 2>&1 | tail -1', 1800);
+    // The repo's own projects can name any browser, so with its config all of Playwright's browsers are installed.
+    const pw = bexec(id, `set -o pipefail; cd /home/user/app && npx playwright install --with-deps${ownConfig && !readPlan().run_command ? '' : ' chromium'} 2>&1 | tail -1`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
     if (pw.code !== 0) throw new Error('playwright install failed, see evidence/env-setup.log');
     // A server can answer and still serve an empty page, when the app needs a backend that is not in the sandbox.
@@ -1459,7 +1463,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     if (plan.run_command) {
       const once = () => {
         const files = testFiles();
-        for (const f of files) { bexec(id, `mkdir -p "/home/user/app/${path.dirname(f)}"`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
+        for (const f of files) { bexec(id, `mkdir -p ${q(`/home/user/app/${path.dirname(f)}`)}`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
         log('run', `running ${files.length} test files: ${plan.run_command.slice(0, 120)}`);
         const x = bexec(id, `cd /home/user/app && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; echo exit=$?; grep -rl --include='*.xml' '<testcase' test-results >/dev/null 2>&1 || echo no-results; tail -40 test-results/run.log`, 1800);
         fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), x.out);
@@ -1492,7 +1496,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
     for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
-    const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results test-results-again && npx playwright test -c playwright.qe.config.ts --retries=1 2>&1 | tail -40');
+    const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results test-results-again && npx playwright test -c playwright.qe.config.ts --retries=1 2>&1 | tail -40', 1800);
     fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
     log('run', `exit ${r.code}`);
   },
@@ -1586,7 +1590,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     // build, so with a run_command a base commit that does not build still runs them.
     const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null, soft = !!(broke || (args.build && plan.run_command));
     const build = args.build ? (soft ? `if ${buildIn('/home/user/base', args.build)}; then echo base-build=ok; else echo base-build=failed; fi` : buildIn('/home/user/base', args.build)) : 'true';
-    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
+    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p ${q(path.dirname(f))} && cp ${q(`../app/${f}`)} ${q(f)}`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- base ${state.base.slice(0, 7)}\n` + prep.out);
     const baseBuild = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
     if (broke) {
@@ -1611,7 +1615,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
       if (!Object.keys(onBase).length) notes.push('the tests did not run on base (they use code this PR adds), so they count as failing there');
     }
     for (const f of specs) {
-      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`);
+      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`, 1800);
       const local = path.join(RUN, `base-${f}.json`);
       sh('boat', ['scp', `${id}:/home/user/base-${f}.json`, local]);
       const rep = JSON.parse(fs.readFileSync(local, 'utf8'));
