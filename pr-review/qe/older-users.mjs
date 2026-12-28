@@ -66,7 +66,7 @@ function defsOf(file, lines, key = file) {
       const block = /^\s*(async\s+def|def|class)\b/.test(line); let sig = block && !/:$/.test(last);
       for (let j = i + 1; j < lines.length; j++) { const l = lines[j]; if (!l.trim()) continue; if (indentOf(l) <= own && !closer(l) && !/^\s*#/.test(l)) break; end = j; if (sig) { head = j; if (/:$/.test(code(l))) sig = false; } }
     } else {
-      opened = /\{$/.test(last); let wait = more(last);
+      opened = /\{$/.test(last); let wait = more(last) || /^\s*\{\s*$/.test(lines[i + 1] || ''); // the brace may have its own line
       for (let j = i + 1; wait && j < lines.length && j - i < 6000; j++) {
         const l = lines[j]; if (!l.trim() || indentOf(l) > own) { end = j; continue; }
         if (indentOf(l) < own && !closer(l)) continue; // text that starts at the margin
@@ -86,7 +86,7 @@ function reach(d) { const chain = []; for (let x = d; x; x = x.up) chain.unshift
 
 // The diff: for each file, the new lines at the head and the old lines at the base.
 const files = []; let cur = null, a = 0, b = 0, left = 0, right = 0;
-for (const l of git('-C', root, 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '-U0', '--src-prefix=a/', '--dst-prefix=b/', base).split('\n')) {
+for (const l of git('-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '-U0', '--src-prefix=a/', '--dst-prefix=b/', base).split('\n')) {
   if (left > 0 && l.startsWith('-')) { cur.gone.set(a++, l.slice(1)); left--; continue; }
   if (right > 0 && l.startsWith('+')) { cur.fresh.set(b++, l.slice(1)); right--; continue; }
   if (l.startsWith('diff --git ')) { cur = { was: null, now: null, gone: new Map(), fresh: new Map() }; files.push(cur); left = right = 0; continue; }
@@ -215,7 +215,7 @@ const touched = (f, d) => { const c = changed.get(f); if (!c || !d) return false
 let unread = 0; const vague = new Set();
 function usersOf(s, hits) {
   const { name } = s, w = word(name), method = s.kind === 'method' || (s.kind === 'function' && !!s.inClass), out = [], through = new Map(), seen = new Map();
-  const near = method && new RegExp(`(\\.|::)\\s*${esc(name)}(?![\\w$])|\\b(def|fun|func|fn)\\s+${esc(name)}\\b|^\\s+[^=.]*\\b${esc(name)}\\s*\\(`), mine = hits.filter(h => family(h.file) === family(s.file) && (h.file === s.file || !near || near.test(h.text)) && w.test(h.text)); if (mine.length > HITS) { unread += mine.length - HITS; mine.sort((x, y) => (path.dirname(y.file) === path.dirname(s.file)) - (path.dirname(x.file) === path.dirname(s.file))); }
+  const near = method && new RegExp(`(\\.|::|->)\\s*${esc(name)}(?![\\w$])|\\b(def|fun|func|fn)\\s+${esc(name)}\\b|^\\s+[^=.]*\\b${esc(name)}\\s*\\(`), mine = hits.filter(h => family(h.file) === family(s.file) && (h.file === s.file || !near || near.test(h.text)) && w.test(h.text)); if (mine.length > HITS) { unread += mine.length - HITS; mine.sort((x, y) => (path.dirname(y.file) === path.dirname(s.file)) - (path.dirname(x.file) === path.dirname(s.file))); }
   const rivals = new Set(); let weak = 0;
   if (method) for (const h of mine) if (h.file !== s.file && new RegExp(`\\b(def|fun|func|fn)\\s+${esc(name)}\\s*\\(|^\\s+(?:async\\s+|public\\s+|private\\s+|static\\s+)*${esc(name)}\\s*\\([^)]*\\)\\s*(:.*)?\\{`).test(h.text)) rivals.add(h.file);
   for (const h of mine.slice(0, HITS)) {
@@ -229,7 +229,7 @@ function usersOf(s, hits) {
     if ((pre.match(/["'`]/g) || []).length % 2 && !/\$\{[^}]*$/.test(pre)) continue; // inside a text
     const call = /^\s*(<[^>]*>)?\s*(\?\.)?\(/.test(post) || /<$/.test(pre); let score = 0;
     if (method) {
-      if (!/(\.|::)\s*$/.test(pre) && !(JVM.test(h.file) && home && call)) continue; if (/^\s*(\??:|=(?!=))/.test(post) || (!call && !(/::\s*$/.test(pre) || (s.inClass && !/^\s*[.[?]/.test(post))))) continue; // a field with the same name
+      if (!/(\.|::|->)\s*$/.test(pre) && !(JVM.test(h.file) && home && call)) continue; if (/^\s*(\??:|=(?!=))/.test(post) || (!call && !(/::\s*$/.test(pre) || (s.inClass && !/^\s*[.[?]/.test(post))))) continue; // a field with the same name
       const sure = home || (s.owner && ls.some(l => word(s.owner).test(l) || word(s.owner[0].toLowerCase() + s.owner.slice(1)).test(l))) || ls.some(l => /\b(import|from|require)\b/.test(l) && l.includes(`/${path.basename(stem(s.file))}`));
       if (!sure) { weak++; if (rivals.size || name.length < 8 || !/_|[a-z][A-Z]/.test(name)) continue; score -= 2; }
       if (home && !/\b(this|self|cls|super)\s*\??\.\s*$/.test(pre) && JS.test(h.file) && COMMON.has(name)) continue;
