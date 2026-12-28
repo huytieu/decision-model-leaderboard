@@ -112,6 +112,7 @@ function adoptDrafted(file) {
     const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
     if (m && !(m[1] in args) && allowed(m[1])) args[m[1]] = /^(none|n\/a|-|\[\])$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
+  HEALTH = appPath('health');
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
 // default every tool sh() starts). Untrusted: a short list plus the names that child needs.
@@ -262,7 +263,8 @@ const appPath = k => {
   console.log(`[runbook] ignored ${k}: it must be a path that starts with / and holds no host`);
   return '';
 };
-const HEALTH = appPath('health'), VERSION = appPath('version');
+let HEALTH = appPath('health');
+const VERSION = appPath('version');
 // --as-of <file>: test an earlier commit with the pull request text of that time. The file holds that text. A first line
 // "Title: ..." is its title; without one the title is the first line of the commit message.
 const AS_OF = args['as-of'] ? path.resolve(args['as-of']) : '';
@@ -280,7 +282,7 @@ const RUN = path.join(DIR, '.yolo-merge', 'runs', headShort());
 if (UNTRUSTED) { inRepo(RUN); if (STAGE === 'all') fs.rmSync(RUN, { recursive: true, force: true }); }
 if (PROBE !== 'setup') {
   // A runs folder this run creates ignores itself, so case files and evidence never reach a commit.
-  const runs = path.dirname(RUN), fresh = CASES && !fs.existsSync(runs);
+  const runs = path.dirname(RUN), fresh = !fs.existsSync(runs);
   fs.mkdirSync(path.join(RUN, 'evidence'), { recursive: true });
   if (fresh) fs.writeFileSync(path.join(runs, '.gitignore'), '*\n');
 }
@@ -521,7 +523,7 @@ async function ready(urls, seconds, ended) {
 const usable = r => r.ok || (!CASES && !HEALTH && r.status >= 401 && r.status < 500 && r.status !== 403);
 // The same rule asked with curl inside the sandbox, before any page of a case is known: 200 on the health path, or with
 // no health path any answer below 500.
-const UP = HEALTH ? '[ "$c" = 200 ]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
+const UP = () => HEALTH ? '[ "$c" = 200 ]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
 const upUrl = port => `http://127.0.0.1:${port}${HEALTH || '/'}`;
 // Processes this run started here (the port forward, the model endpoint, a runner). Each has its own process group, and
 // each group is stopped by its id when the stage ends or this process exits.
@@ -1038,7 +1040,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
         const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${q(upUrl(port))})`;
         const r = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh || exit 1
 setsid timeout -k 5 230 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
-ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; ${UP} && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done; last=$c
+ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; ${UP()} && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done; last=$c
 kill -- -$pid 2>/dev/null; kill $pid 2>/dev/null
 end=$((SECONDS+20)); while [ $SECONDS -lt $end ]; do c=${code}; kill -0 -- -$pid 2>/dev/null || [[ "$c" =~ ^[1-5][0-9][0-9]$ ]] || break; sleep 1; done
 kill -9 -- -$pid 2>/dev/null; kill -9 $pid 2>/dev/null; sleep 1
@@ -1178,7 +1180,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       stopApp();
       const ended = `/tmp/qe-app.ended.${++starts}`;
       app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && ( ${args.start} ) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
-      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${q(upUrl(port))}); ${UP} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
+      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${q(upUrl(port))}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
       if (r.code === 0) return;
       const last = +((/last=(\d+)/.exec(r.out) || [])[1] || 0), over = /ended=\d+/.test(r.out);
       const tail = (bexec(id, 'tail -5 /tmp/qe-app.log').out.trim().split('\n').pop() || 'no output').slice(0, 200);

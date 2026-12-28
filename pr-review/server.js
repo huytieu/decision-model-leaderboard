@@ -144,10 +144,20 @@ async function reviewAndReport(call, pr, deps) {
   const { repo, number, sha, base, isPrivate } = pr;
   const check = await call('POST', `/repos/${repo}/check-runs`, { name: CHECK_NAME, head_sha: sha, status: 'in_progress', started_at: new Date().toISOString(), output: { title: 'Reviewing', summary: 'A decision model is reading the diff.' } });
   try {
-    const [{ result, out, notes, files, handoff }, others] = await Promise.all([judge(call, pr, deps), sameCommit(call, repo, sha, base)]);
+    const [{ result, out, notes, files, handoff }, others] = await Promise.all([judge(call, pr, deps), sameCommit(call, repo, sha, base).catch(e => {
+      console.log(`same commit lookup failed ${repo}#${number}: ${String(e.message).slice(0, 200)}`);
+      return null;
+    })]);
+    // Without that list a stricter verdict can stay hidden, so the check never claims a clean pass.
+    if (!others) {
+      const why = 'GitHub did not list the other pull requests at this commit, so the review did not check them. Comment `/yolo` to run it again.';
+      notes.push(why);
+      out.summary = `${why}\n\n${out.summary}`;
+      if (out.conclusion === 'success') { out.conclusion = 'neutral'; out.title = PARTLY; }
+    }
     // GitHub shows one check per commit, on every pull request at that commit, so the check carries the strictest verdict.
     let shown = out;
-    for (const p of others) {
+    for (const p of others || []) {
       const other = (await judge(call, { repo, number: p.number, title: p.title, body: p.body, base: p.base.ref, isPrivate }, deps)).out;
       if (STRICT[other.conclusion] <= STRICT[shown.conclusion]) continue;
       const why = `Pull request #${p.number} has the same commit and a stricter verdict. GitHub shows one check per commit, so the check shows that verdict. When #${p.number} closes, comment \`/yolo\` to run it again.`;
@@ -160,7 +170,7 @@ async function reviewAndReport(call, pr, deps) {
       .catch(e => ({ error: String(e.message).slice(0, 120) }));
     return { repo, number, conclusion: shown.conclusion, convo };
   } catch (e) {
-    await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The decision model call failed. Push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
+    await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The review did not finish. Comment `/yolo` or push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
     throw e;
   }
 }
