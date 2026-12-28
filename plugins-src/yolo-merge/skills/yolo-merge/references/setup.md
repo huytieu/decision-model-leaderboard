@@ -12,7 +12,7 @@ Run all seven, in order, every time, with no question and no network. Only a fai
 | 4 | rules file | Read `.yolo-merge.md` at the repo root | Each line starting with `-` or `handoff:` is `handoff: claude`, `codex` or `none`; `- yolo`, `skim`, `light`, `deep` or `block: <glob>`; or `- ignore`, `seen` or `declined: <type> in <glob>`. Text after ` #` and a `test:` line are fine. No space in a glob, 40 rules at most | No file: `-`, offered now or after the first confirmed bug. `!` Bad line or a rule past 40: quote it, say the GitHub check skips it without a warning, reply "fix it" to see a diff |
 | 5 | review skills | Look for `/security-review` and `/code-review` among this session's skills | Both are there | `-` Name what is missing; you read those lines yourself. Install nothing |
 | 6 | test command | The first of these that names a command: a `test:` line in `.yolo-merge.md`, `scripts.test` in `package.json` (not a placeholder), a `test:` target in `Makefile`, a CI workflow step, the README, the contributing guide. Do not run it | One command. Name its source | `!` None names one: reply with the command, or "none" |
-| 7 | screen tests | The steps below | No screens, or a start command and something to drive a browser | The row table below |
+| 7 | screen tests | The steps below | No web pages, or a start command and something to drive a browser | The row table below |
 ```
 ╭─ yolo-merge setup  <folder>
 │ ? COULD NOT CHECK · this folder is not a git repo
@@ -23,14 +23,14 @@ Run all seven, in order, every time, with no question and no network. Only a fai
 After a reply, run that check again. Offer to keep a test command as a line `test: <command>` in `.yolo-merge.md`: show the diff, write on a yes. The verdict ignores it. Do not create `.yolo-merge/env.yml` for it; the QE factory reads that file as its runbook.
 
 Check 7, screen tests. AI Runner is a command that takes a plain-language case and drives a browser.
-1. `git ls-files '*.html' '*.jsx' '*.tsx' '*.vue' '*.svelte' '*.erb'` prints nothing: `- screen tests   not needed · no screens`. Stop here.
+1. Does a person open this product in a browser? Decide from the README, the start command, the manifest or compose file, and the files that hold page markup, in any language. A page that only documents the code does not count. No: `- screen tests   not needed · no web pages`, and stop here. Not clear: go on, and say in the row what is not known.
 2. `git config --get yolo-merge.factory`, then `git config --get yolo-merge.runner-model`. Both print a value: run `node <clone>/pr-review/qe/run.mjs cases --probe setup --dir <repo>`, where `<clone>` is the first value. It answers `no stage cases` or a usage line: the clone is too old, so reply "update", for `git -C <clone> pull --ff-only`.
 3. Start command and port: `start:` and `port:` in `.yolo-merge/env.yml` first, then the `dev` or `start` script in `package.json`, a `Makefile` or compose target, the README.
 4. Ready when a start command is known and AI Runner or a browser or computer use tool is here. Never install one to get there.
 
 | Row | `✓` | `!` | `-` | `?` |
 |---|---|---|---|---|
-| screen tests | `AI Runner · model sign-in shows at the first case` when the probe's `runner`, `model` and `browser` lines read `ready`. With a browser tool here: `this agent's browser · no AI Runner set` (a config key is not set), or `this agent's browser · AI Runner failed: <reason>` (a line reads `missing` or `failed`, or the probe did not run) | One reply, the first that applies. No start command or port: `reply with it, such as "make dev"`. No browser here at all: `no browser tool here · screen cases stay not tested`, then `reply "add AI Runner"` if the user has it, or "none" | `not needed · no screens` | |
+| screen tests | `AI Runner · model sign-in shows at the first case` when the probe's `runner`, `model` and `browser` lines read `ready`. With a browser tool here: `this agent's browser · no AI Runner set` (a config key is not set), or `this agent's browser · AI Runner failed: <reason>` (a line reads `missing` or `failed`, or the probe did not run) | One reply, the first that applies. No start command or port: `reply with it, such as "make dev"`. No browser here at all: `no browser tool here · screen cases stay not tested`, then `reply "add AI Runner"` if the user has it, or "none" | `not needed · no web pages` | |
 | preview | Never in setup | | `no open pull request`, after section 8 looked | `looked up for each pull request` |
 | this computer | `make dev · port 3000` | | `start command missing, named above` | |
 | cloud | Never in setup | | `off · asks first, costs money` | |
@@ -138,7 +138,7 @@ On a surface that redraws, show a live form: the same header, `│ > checking   
 ╰─ next: /yolo-merge:yolo
 ```
 - Change only the values. Each `!` check moves from `Checks` to a section `Needs you  <count>` above it; with none, leave that section out. Example row: `! screen tests   no command found that starts the app`, then `reply with it, such as "make dev"` under it.
-- Second line: `✓ ready` with `7 of 7 checks done`, `! ready` with `after 1 step from you` (count the rows), or the block in section 2. Marks: `✓` ready, `!` needs you, `-` off, `?` could not check. 78 characters a line at most; continue a long value on a `│` line under it. `next:` and `do:` name the command this host lists, or "ask: can I yolo merge this". AI Runner not set: add the extra `- AI Runner      off · not public · if you have it, say "add AI Runner"`. Set and failed: `- AI Runner      not running · say "add AI Runner"`. No screens: leave the target section out.
+- Second line: `✓ ready` with `7 of 7 checks done`, `! ready` with `after 1 step from you` (count the rows), or the block in section 2. Marks: `✓` ready, `!` needs you, `-` off, `?` could not check. 78 characters a line at most; continue a long value on a `│` line under it. `next:` and `do:` name the command this host lists, or "ask: can I yolo merge this". AI Runner not set: add the extra `- AI Runner      off · not public · if you have it, say "add AI Runner"`. Set and failed: `- AI Runner      not running · say "add AI Runner"`. No web pages: leave the target section out.
 - Push check is on when `grep -q yolo-push-check .claude/settings.local.json` and `test -f <config>/hooks/yolo-push-check.mjs` pass (`<config>` as in `references/push-check.md`) and `git config --get yolo-merge.pushcheck` is not `off`. An entry with no script: `! push check`, `reply "turn on the push check"`.
 - Cloud agents: one row per `skills/yolo-merge` folder under `.claude`, `.agents` or `.cursor`, such as `? cloud agents   .claude · added, not proved`, never on until you saw a cloud panel. If `git diff --no-index <folder> <this skill's folder>` prints anything, add `differs from the installed skill`.
 ## 8. After setup
