@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout
 
 PRIVACY = f"""<h1>Privacy</h1>
-<p class="lede">Last updated 2026-12-23. Contact: <a href="mailto:{layout.CONTACT}">{layout.CONTACT}</a>.</p>
+<p class="lede">Last updated 2026-12-28. Contact: <a href="mailto:{layout.CONTACT}">{layout.CONTACT}</a>.</p>
 <h2>Website</h2>
 <p>decision.land counts page views and button clicks without cookies and without personal identifiers. Emails you send to us are kept to answer you and are never sold.</p>
 <h2>PR review GitHub App</h2>

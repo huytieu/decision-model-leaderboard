@@ -1,6 +1,6 @@
 # Changelog
 
-## yolo-merge plugin 0.8.0 (2026-12-23)
+## yolo-merge plugin 0.8.0 (2026-12-28)
 
 - The check is simpler: a fresh reviewer on Opus looks for bugs with a short, open prompt. Your session then opens each line it cites and decides the verdict. The fixed questions and the list of left-out places are gone.
 - A fault that the code proves reads as a fault. A question is only for what the repo cannot show. Missing test runs alone never hold a clean change back.
