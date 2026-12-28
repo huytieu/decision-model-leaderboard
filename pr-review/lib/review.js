@@ -88,6 +88,15 @@ function parseHunks(files) {
   return hunks;
 }
 
+// Up to `max` hunks: the largest hunk of each file first, then the second largest, so one file with many hunks cannot use every place.
+function pickHunks(all, max = MAX_HUNKS) {
+  const bySize = [...all].sort((a, b) => b.size - a.size);
+  if (bySize.length <= max) return bySize;
+  const taken = new Map();
+  const turn = new Map(bySize.map(h => { const n = taken.get(h.file) || 0; taken.set(h.file, n + 1); return [h, n]; }));
+  return bySize.sort((a, b) => turn.get(a) - turn.get(b)).slice(0, max);
+}
+
 function truncateDiff(files, cap = MAX_DIFF_CHARS) {
   const parts = []; let used = 0;
   const sorted = [...(files || [])].filter(f => f.patch);
@@ -215,7 +224,7 @@ async function reviewPR(pr, opts = {}) {
   const route = routeModel(pr, env);
   if (route.via === 'subq' && pr.private !== false) throw new Error('refusing to send non-public code to SubQ');
   const files = pr.files || [];
-  const hunks = parseHunks(files).sort((a, b) => b.size - a.size).slice(0, MAX_HUNKS);
+  const allHunks = parseHunks(files), hunks = pickHunks(allHunks);
 
   const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
   const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
@@ -275,6 +284,7 @@ async function reviewPR(pr, opts = {}) {
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
     qe_route: qeRoute(files),
     hunks_scanned: hunks.length,
+    hunks_total: allHunks.length,
     latency_ms: Date.now() - t0,
     cost_usd: +(usageCost(prOut, route.id) + usageCost(hunkOut, route.id) + ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0)).toFixed(6),
     model: route.id,
