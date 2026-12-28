@@ -63,7 +63,7 @@ jobs:
           #   curl -fsSL https://boat.dev/install | sha256sum
           #   curl -fsSL 'https://boat.dev/api/boat/cli/download?platform=linux-x64&channel=prod&integrity=sha256' | grep ' boat-linux-x64$'
           BOAT_INSTALLER_SHA256: 3760d700dc8dc063a25f4f84e0886bd9bf1eb8eecac9a893c5d9b145c1f9e52a
-          BOAT_BIN_SHA256: 880c6b8846f76436f423aa522488a5273a54ed98213d3870c079a5bddc5f4be0
+          BOAT_BIN_SHA256: b40042292ea4d78021fc82b95d9575bb25a455c5c74aa9c0acdb110722be5c0a
         run: |
           set -eu
           npm install -g --no-audit --no-fund @anthropic-ai/claude-code@2.1.353
