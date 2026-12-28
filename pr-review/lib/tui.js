@@ -2,7 +2,7 @@
 // Terminal panel for a reviewPR result: verdict, risk bars by area, hotspots with the skill to run, tests.
 // Colour only on a TTY and without NO_COLOR. Width follows the terminal, capped at 100.
 
-const { hunkCount } = require('./render.js');
+const { hunkCount, EMPTY_PACK } = require('./render.js');
 
 const tty = (process.stdout.isTTY || process.env.FORCE_COLOR === '1') && !process.env.NO_COLOR;
 const c = (code, s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -48,7 +48,9 @@ function tui(r, { repo = '', number = 0, title = '', areaMin = 0.3 } = {}) {
   const packs = (r.rules && r.rules.packs) || [];
   if (vs.length || packs.length) {
     L.push(dim('│ ') + bold('Rules'));
-    if (!vs.length) L.push(dim('│ ') + dim(`no rule broken (${r.rules.rules} rules from ${packs.join(', ') || 'config'})`));
+    if (!vs.length && r.rules.rules) L.push(dim('│ ') + dim(`no rule broken (${r.rules.rules} rules from ${packs.join(', ') || 'config'})`));
+    const empty = (r.rules && r.rules.empty) || [];
+    if (empty.length) L.push(dim('│ ') + dim(`no rule ran from ${empty.join(', ')}: ${EMPTY_PACK}`));
     for (const v of vs) {
       const p = v.severity === 'high' && v.p >= 0.7 ? red(v.p.toFixed(2)) : yellow(v.p.toFixed(2));
       const name = `${v.title} (${v.pack})${v.status === 'experimental' ? ' [experimental]' : ''}`;

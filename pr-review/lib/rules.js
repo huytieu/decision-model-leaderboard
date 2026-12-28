@@ -115,7 +115,7 @@ function parseConfig(text, name = '.decision-land.yaml') {
   text = String(text).replace(/^\uFEFF/, '');
   const raw = name.endsWith('.json') ? JSON.parse(text) : parseYaml(text);
   const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
-  const cfg = { packs: asList(raw.packs).map(String), ignore: asList(raw.ignore).map(String), rules: [] };
+  const cfg = { packs: asList(raw.packs).map(String), ignore: asList(raw.ignore).map(String), rules: [], experimental: raw.experimental === true };
   for (const r of asList(raw.rules)) {
     const rule = { severity: 'medium', ...r, pack: 'custom' };
     validateRule(rule, 'custom rule');
@@ -137,7 +137,7 @@ function resolveRules({ config, packs, experimental } = {}) {
   const withExp = experimental || (cfg && cfg.experimental === true) || process.env.PR_REVIEW_EXPERIMENTAL === '1';
   for (const n of names) for (const r of loadPack(n).rules) if (withExp || r.status !== 'experimental') add(r);
   for (const r of cfg.rules || []) add(r);
-  return { rules, ignore: cfg.ignore || [], packs: names };
+  return { rules, ignore: cfg.ignore || [], packs: names, empty: names.filter(n => !rules.some(r => r.pack === n)) };
 }
 
 // Find and parse the repo config. getText(name) resolves to the file text or null when absent.

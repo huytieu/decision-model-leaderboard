@@ -228,7 +228,7 @@ async function reviewPR(pr, opts = {}) {
   const files = pr.files || [];
   const allHunks = parseHunks(files), hunks = pickHunks(allHunks);
 
-  const { rules, ignore, packs } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
+  const { rules, ignore, packs, empty } = resolveRules({ config: opts.config || pr.config, packs: opts.packs || pr.packs, experimental: opts.experimental });
   const plan = planRuleCalls(hunks, rules, ignore, RULE_BATCH(env));
   const calls = [callModel(route, prState(pr), prQuestions(), { fetchImpl, env })];
   if (hunks.length) calls.push(callModel(route, hunkState(hunks), hunkQuestions(hunks), { fetchImpl, env }));
@@ -282,7 +282,7 @@ async function reviewPR(pr, opts = {}) {
     verdict: { label, p, dist, ...(bumped_by ? { bumped_by } : {}) },
     areas, hotspots,
     violations,
-    rules: { packs, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
+    rules: { packs, empty, rules: rules.length, questions: plan.pairs, requests: plan.calls.length, failed: ruleOuts.length - ruleDone.length, latency_ms: ruleDone.length ? Math.max(...ruleDone.map(r => r.ms)) : 0, cost_usd: +ruleDone.reduce((s, r) => s + usageCost(r.out, route.id), 0).toFixed(6) },
     tests_needed: +noulP(pa.tests_needed).toFixed(3),
     qe_route: qeRoute(files),
     hunks_scanned: hunks.length,
