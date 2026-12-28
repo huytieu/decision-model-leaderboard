@@ -67,6 +67,7 @@ The flag is off by default. With `QE_ENABLED` unset, the comment is ignored and 
 | `QE_DISPATCH_TOKEN` | none | Fine-grained token with Actions write on the dispatch repo only. |
 | `QE_DISPATCH_REPO` | `huytieu/decision-model-leaderboard` | Repo that holds the workflow. |
 | `QE_WORKFLOW` | `qe.yml` | Workflow file name. |
+| `QE_DISPATCH_REF` | `main` | Branch of that repo the workflow runs from. Allow the same branch in the environment `qe`. |
 | `QE_DAILY_CAP` | 3 | Runs per repo per UTC day. |
 | `QE_MAX_PARALLEL` | 2 | Active runs across all repos. |
 | `QE_STALE_MINUTES` | 105 | A run older than this stops blocking a new one. The workflow allows 90 minutes for the factory job and 10 for the report job. |

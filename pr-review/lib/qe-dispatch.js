@@ -16,6 +16,7 @@ function config(env) {
     repos: String(env.QE_ALLOWED_REPOS || '').split(/[,\s]+/).map(s => s.toLowerCase()).filter(Boolean),
     dispatchRepo: env.QE_DISPATCH_REPO || 'huytieu/decision-model-leaderboard',
     workflow: env.QE_WORKFLOW || 'qe.yml',
+    ref: env.QE_DISPATCH_REF || 'main',
     daily: int(env.QE_DAILY_CAP, 3, 0),
     parallel: int(env.QE_MAX_PARALLEL, 2, 0),
     staleMin: int(env.QE_STALE_MINUTES, 105, 1), // qe.yml budget: factory job 90 minutes plus report job 10
@@ -123,7 +124,7 @@ async function qeDispatch(payload, { env = process.env, fetchImpl: realFetch = f
     d.entry.checkRunId = check.id;
     try {
       if (!env.QE_DISPATCH_TOKEN) throw new Error('QE_DISPATCH_TOKEN is not set');
-      await gh(env.QE_DISPATCH_TOKEN, fetchImpl)('POST', `/repos/${cfg.dispatchRepo}/actions/workflows/${encodeURIComponent(cfg.workflow)}/dispatches`, { ref: 'main', inputs: { repo, pr: String(number), sha, check_run_id: String(check.id) } });
+      await gh(env.QE_DISPATCH_TOKEN, fetchImpl)('POST', `/repos/${cfg.dispatchRepo}/actions/workflows/${encodeURIComponent(cfg.workflow)}/dispatches`, { ref: cfg.ref, inputs: { repo, pr: String(number), sha, check_run_id: String(check.id) } });
     } catch (e) {
       log(`qe dispatch failed ${key}: ${String(e.message).slice(0, 120)}`);
       release(state, key, d); held = null;
