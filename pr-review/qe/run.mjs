@@ -1851,6 +1851,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     }
     const driver = args.fullapp_driver || '.yolo-merge/fullapp.mjs';
     if (!fs.existsSync(inRepo(driver))) throw new Error(`no driver at ${driver}`);
+    if ((state.left_out || []).includes(path.posix.normalize(driver))) throw new Error(`the driver ${driver} looks like a secret file, so it stays on this machine`);
     if (UNTRUSTED) inRepo(args.fullapp_cwd || '.');
     // The files of .yolo-merge that git tracks went over with the app. The runbook's fullapp* files go over again, because they
     // can be new here and not in git yet. One that was kept out as a secret stays out. Node resolves @playwright/test from the

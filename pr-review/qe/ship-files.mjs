@@ -51,7 +51,7 @@ function unpack(repo, commit, dir, under = '') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qe-index-')), env = { ...process.env, GIT_INDEX_FILE: path.join(tmp, 'index') };
   try {
     execFileSync('git', ['-C', repo, 'read-tree', commit], { env });
-    execFileSync('git', ['-C', repo, 'checkout-index', '--all', '--quiet', `--prefix=${path.join(dir, under)}/`], { env });
+    execFileSync('git', ['-C', repo, 'checkout-index', '--all', '--force', '--quiet', `--prefix=${path.join(dir, under)}/`], { env });
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   const names = [], missing = [];
   for (const row of git(repo, 'ls-tree', '-r', '-z', '--full-tree', commit)) {
