@@ -239,6 +239,8 @@ const SKILL = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../
 // Untrusted: tar, ffmpeg, find and git open bytes from the sandbox or the PR, so they get the small env too. gh keeps only its
 // token, and boat keeps its own sign-in and settings.
 const shEnv = cmd => (!UNTRUSTED || cmd === 'boat' ? process.env : cmd === 'gh' ? { ...childEnv(), ...(process.env.GH_TOKEN ? { GH_TOKEN: process.env.GH_TOKEN } : {}) } : childEnv());
+// git writes a path with an accent as "p\303\241gina" unless it is told not to. For calls whose output holds paths.
+const PLAIN = ['-c', 'core.quotePath=false'];
 const sh = (cmd, a, o = {}) => {
   // A copy to or from the sandbox can lose its connection. It is safe to repeat, so it gets two more tries.
   for (let left = cmd === 'boat' && a[0] === 'scp' ? 2 : 0; ; left--) {
@@ -739,7 +741,7 @@ function commitClone() {
 function packageRelay(id, dir, dest, stage, skip) {
   const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token'), host = 'https://npm.pkg.github.com/';
   if (!HOST_INSTALL || !fs.existsSync(tokFile)) return null;
-  const locks = sh('git', ['-C', dir, 'ls-files', '--', ...['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].flatMap(n => [n, `*/${n}`])]).split('\n').filter(Boolean)
+  const locks = sh('git', ['-C', dir, ...PLAIN, 'ls-files', '--', ...['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock'].flatMap(n => [n, `*/${n}`])]).split('\n').filter(Boolean)
     .filter(f => !skip.includes(path.dirname(f))).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]).filter(([, text]) => text.includes(host));
   if (!locks.length) return null;
   const files = [...new Set(locks.flatMap(([, text]) => [...text.matchAll(/https:\/\/npm\.pkg\.github\.com(\/[^\s"'#,}]+)/g)].map(m => decodeURIComponent(m[1]))))];
@@ -768,7 +770,7 @@ let javaRelay = '';
 function mavenRelay(id, dir, stage) {
   const tokFile = path.join(os.homedir(), '.config', 'yolo-merge', 'gh-packages-token');
   if (!HOST_INSTALL || javaRelay === id || !fs.existsSync(tokFile)) return;
-  const texts = sh('git', ['-C', dir, 'ls-files', '--', ...['*.gradle', '*.gradle.kts', 'pom.xml', '*/pom.xml']]).split('\n').filter(Boolean).map(f => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return ''; } });
+  const texts = sh('git', ['-C', dir, ...PLAIN, 'ls-files', '--', ...['*.gradle', '*.gradle.kts', 'pom.xml', '*/pom.xml']]).split('\n').filter(Boolean).map(f => { try { return fs.readFileSync(path.join(dir, f), 'utf8'); } catch { return ''; } });
   const repos = [...new Set(texts.flatMap(x => [...x.matchAll(/https:\/\/maven\.pkg\.github\.com\/([\w.-]+\/[\w.-]+)/g)].map(m => m[1])))];
   if (!repos.length) return;
   const mirrors = [...new Set(texts.flatMap(x => [...x.matchAll(/<(?:repository|pluginRepository)>([\s\S]*?)<\/(?:repository|pluginRepository)>/g)].map(m => [/<id>\s*([\w.-]+)\s*<\/id>/.exec(m[1]), /https:\/\/maven\.pkg\.github\.com\/([\w.-]+\/[\w.-]+)/.exec(m[1])]).filter(([a, b]) => a && b).map(([a, b]) => `${a[1]} ${b[1]}`)))].map(x => x.split(' '));
@@ -1025,7 +1027,7 @@ const stages = {
       base = git('merge-base', 'HEAD', has() ? tip : `${remote()}/${pr.baseRefName}`);
       if (base === SHA) throw new Error('this commit is already on the base branch, so there is no change to test');
       const title = /^Title:[ \t]*(\S.*)\r?\n\s*/.exec(AS_TEXT);
-      const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean).map(f => ({ path: f }));
+      const files = git(...PLAIN, 'diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean).map(f => ({ path: f }));
       // Only this goes to the agents. A base branch can be renamed or changed later, so its name stays out.
       for (const k of Object.keys(pr)) if (k !== 'url') delete pr[k];
       Object.assign(pr, { title: title ? title[1].trim() : git('log', '-1', '--format=%s'), body: title ? AS_TEXT.slice(title[0].length) : AS_TEXT, headRefOid: SHA, files });
@@ -1033,13 +1035,13 @@ const stages = {
       try { sh('git', ['-C', DIR, 'fetch', '-q', remote(), `${pr.baseRefName}:refs/remotes/${remote()}/${pr.baseRefName}`]); } catch {}
       base = git('merge-base', 'HEAD', `${remote()}/${pr.baseRefName}`);
     }
-    const diff = sh('git', ['-C', DIR, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
+    const diff = sh('git', ['-C', DIR, ...PLAIN, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
     const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8', env: shEnv('git') }).stdout || '').split(' ')[0];
     const route = qeRoute(pr.files.map(f => f.path));
     goOn({ title: pr.title, text: hash(String(pr.body || '')), as_of: AS_HASH, leads: LEADS ? hash(LEADS) : '', url: pr.url, base, trunk, stack, patch_id: patchId, route: { route: route.route, label: route.label, reason: route.reason, playbook: route.playbook } });
     fs.writeFileSync(path.join(RUN, 'diff.patch'), diff);
     // Untrusted: the agents get no shell, so the history they would ask git for is written here, as data to read.
-    if (UNTRUSTED) fs.writeFileSync(path.join(RUN, 'history.txt'), sh('git', ['-C', DIR, 'log', '-n', '40', '--no-color', '--date=short', '--format=%h %ad %s%n%b', '--stat', 'HEAD', '--', ...pr.files.map(f => f.path).slice(0, 200)]).slice(0, 300000));
+    if (UNTRUSTED) fs.writeFileSync(path.join(RUN, 'history.txt'), sh('git', ['-C', DIR, ...PLAIN, 'log', '-n', '40', '--no-color', '--date=short', '--format=%h %ad %s%n%b', '--stat', 'HEAD', '--', ...pr.files.map(f => f.path).slice(0, 200)]).slice(0, 300000));
     fs.writeFileSync(path.join(RUN, 'pr.json'), JSON.stringify({ ...pr, base }, null, 2));
     log('detect', `${route.label} (${route.reason}) · base ${base.slice(0, 7)}${stack.length ? ` · stacked on ${stack.map(x => '#' + x.pr).join(' <- ')}` : ''}`);
     // The same change on another commit (a re-push or a restack) lends its plan and tests, and they run again here.
@@ -2416,7 +2418,7 @@ function asOfClean() {
     .filter(d => fs.statSync(d).isDirectory() && !named(d));
   if (folders.length) throw new Error(`--as-of needs a checkout without runs on another pull request text. Move these out of it first: ${folders.map(d => path.relative(DIR, d)).join(', ')}`);
   const same = state.as_of === AS_HASH; // the tests of this same run may be there
-  const extra = sh('git', ['-C', DIR, 'status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude).yolo-merge']).split('\n').filter(Boolean).map(l => l.slice(3)).filter(f => !(same && (/yolo-merge-qe/.test(f) || testFiles().includes(f))));
+  const extra = sh('git', ['-C', DIR, ...PLAIN, 'status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude).yolo-merge']).split('\n').filter(Boolean).map(l => l.slice(3)).filter(f => !(same && (/yolo-merge-qe/.test(f) || testFiles().includes(f))));
   if (extra.length) throw new Error(`--as-of needs a clean checkout of the commit. Not in it: ${extra.slice(0, 5).join(', ')}${extra.length > 5 ? ` and ${extra.length - 5} more` : ''}`);
 }
 // A stage that finished, with what plan was made from.
