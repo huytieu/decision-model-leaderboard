@@ -749,6 +749,7 @@ allprojects { p -> viaRelay(p.buildscript.repositories); viaRelay(p.repositories
   javaRelay = id;
   log(stage, r.code === 0 ? `private Java packages of ${repos.join(', ')} come through this computer; the token stays here` : 'the relay for private Java packages did not answer');
 }
+const npmLock = dir => ['package-lock.json', 'npm-shrinkwrap.json'].some(f => fs.existsSync(path.join(dir, f)));
 function shipTree(id, dir, dest, cfg, stage) {
   const tag = `${SHA.slice(0, 7)}-${path.basename(dest)}`;
   const tar = path.join(os.tmpdir(), `qe-${tag}.tgz`);
@@ -787,7 +788,10 @@ function shipTree(id, dir, dest, cfg, stage) {
   const unpack = `set -o pipefail; rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz` + (mods.length ? ` && tar -xzf ${dest}-nm.tgz && ${nodeDirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
   // The sandbox is thrown away, so pip may install into its system Python. Debian refuses that by default.
   mavenRelay(id, dir, stage);
-  const relay = packageRelay(id, dir, dest, stage, nodeDirs), install = cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3';
+  // With no setup key, the lock file of npm asks for npm ci. "setup: none" installs nothing, and so does a repo with neither.
+  const install = cfg.setup || (cfg.setup === undefined && npmLock(dir) ? 'npm ci --no-audit --no-fund 2>&1 | tail -3' : 'true');
+  if (install === 'true' && cfg.setup === undefined) log(stage, 'no setup command and no npm lock file: nothing is installed. Set setup in .yolo-merge/env.yml if the app needs packages');
+  const relay = packageRelay(id, dir, dest, stage, nodeDirs);
   let setup;
   try { setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; ( ${install} ); code=$?; ${relay.after}; exit $code` : `( ${install} )`}`, 1800); }
   finally { if (relay) relay.stop(); }
@@ -2179,7 +2183,7 @@ async function freeChecks() {
     return boatReady();
   }
   const tree = commitClone();
-  if (!args.setup && !['package-lock.json', 'npm-shrinkwrap.json'].some(f => fs.existsSync(path.join(tree, f)))) throw notReady('start-failed', 'no setup command and no lock file for the default install: pass --setup');
+  if (args.setup === undefined && !npmLock(tree)) throw notReady('start-failed', 'no setup command and no lock file for the default install: pass --setup');
   boatReady();
 }
 
