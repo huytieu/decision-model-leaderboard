@@ -1,6 +1,6 @@
 # Related lists & discussions
 
-Awesome lists, articles, threads and talks. 134 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Awesome lists, articles, threads and talks. 135 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [yibie/awesome-jev](https://github.com/yibie/awesome-jev), High-signal field guide organized by decision domain. [![Code](https://img.shields.io/github/stars/yibie/awesome-jev?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/yibie/awesome-jev)
 - [awesome-decision-models](https://github.com/AnotiaWang/awesome-decision-models), Community curated list of decision models: hosted APIs, open weights, runtimes, SDKs, applications, benchmarks and papers. [![Code](https://img.shields.io/github/stars/AnotiaWang/awesome-decision-models?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/AnotiaWang/awesome-decision-models)
@@ -56,6 +56,7 @@ Awesome lists, articles, threads and talks. 134 entries, sorted by GitHub stars.
 - [Every: Mini-Vibe Check](https://every.to/also-true-for-humans/mini-vibe-check-typesafe-s-jev-judged-everything-i-ve-written-in-0-7-seconds), Caught six of seven planted defects, Fable seven. [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://every.to/also-true-for-humans/mini-vibe-check-typesafe-s-jev-judged-everything-i-ve-written-in-0-7-seconds)
 - [Five open Jev replicas worth trying](https://x.com/xiaomovps/status/2100923960493818177), X (Chinese): rounds up Laya 421M, Decider-2B, NanoJev 0.6B, Reflex, and System-One 4B as the most promising open decision models, two of which are Mac-friendly.
 - [Full Jev tutorial](https://x.com/moritzkremb/status/2100715237267660873), X: a walkthrough covering the API, then three demos, voice-controlled browsing, AI memory, and YouTube preprocessing.
+- [Glean: the return of the zero-shot classifier](https://glean.com/blog/jev-zero-shot-classifier), Glean tested a decision model on four enterprise tasks. It was strong for model routing and citation judging, weaker than fine-tuned models for query classification and reranking.
 - [Halv cut AI agent cost by 57.1% using Jev](https://halv.ai/blog/halv-swe-rebench-astra-42-pairs), Reports a measured cost reduction from putting Jev in the agent loop, on the SWE-rebench Astra pair set.
 - [Has anyone tried Jev as a relevance filter for RAG?](https://reddit.com/r/AI_Agents/comments/1wjpgbx/has_anyone_tried_jev_as_a_relevance), Builders ask whether Jev works as a retrieval relevance filter and reranker, probing the boundary the reported negative reranking result already hinted.
 - [How does Jev work? RLCD and parallel inference](https://explainx.ai/blog/how-does-jev-work-rlcd-system-one-model-explained-2026), Explainer reconstructing the RLCD objective and the parallel sampler from public statements. [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://www.explainx.ai/blog/how-does-jev-work-rlcd-system-one-model-explained-2026)

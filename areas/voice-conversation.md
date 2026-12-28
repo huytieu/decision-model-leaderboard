@@ -1,6 +1,6 @@
 # Voice & conversation
 
-Speech, calls and dialogue. 12 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
+Speech, calls and dialogue. 13 entries, sorted by GitHub stars. [Back to the catalog](../README.md#browse-by-area).
 
 - [minutes](https://github.com/silverstein/minutes), Local-first transcription app whose live voice path runs its evaluations through Jev. [![Code](https://img.shields.io/github/stars/silverstein/minutes?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/silverstein/minutes) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://useminutes.app)
 - [aiavatarkit](https://github.com/uezo/aiavatarkit), An optional AIAvatarKit component uses Jev to judge turn endings from speech transcripts. [![Code](https://img.shields.io/github/stars/uezo/aiavatarkit?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/uezo/aiavatarkit)
@@ -11,6 +11,7 @@ Speech, calls and dialogue. 12 entries, sorted by GitHub stars. [Back to the cat
 - [voicevox-jev-proxy](https://github.com/nemalabs/voicevox-jev-proxy), This project integrates Jev to provide structured decisions for its workflow. [![Code](https://img.shields.io/github/stars/nemalabs/voicevox-jev-proxy?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/nemalabs/voicevox-jev-proxy)
 - [jevspeak](https://github.com/MM-sheng/jevspeak), Jev can't generate text. So I made it talk anyway. [![Code](https://img.shields.io/github/stars/MM-sheng/jevspeak?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/MM-sheng/jevspeak) [![Website](https://img.shields.io/badge/Website-2EA44F?style=flat-square&logo=googlechrome&logoColor=white)](https://jevspeak.org)
 - [typesafe-assist](https://github.com/JanOstrowka/typesafe-assist), Home Assistant conversation agent where Jev maps spoken commands onto built-in intents; free-text intents fall back to another agent. [![Code](https://img.shields.io/github/stars/JanOstrowka/typesafe-assist?style=flat-square&logo=github&label=Code&color=181717)](https://github.com/JanOstrowka/typesafe-assist)
+- [Decibel 30B A3B](https://huggingface.co/decagon-ai/Decibel-30B-A3B-v0), A 30B mixture-of-experts decision model on Qwen3-Omni that takes audio and speech input.
 - [Jev for voice agent turn detection](https://veris.ai/blog/jev-turn-detection), Has Jev decide when a caller has finished talking.
 - [TypeSafe Conversation](https://reddit.com/r/homeassistant/comments/1wtbrz4/typesafe_conversation_a_home_assistant_voice), A Reddit post that presents a Home Assistant voice agent built on Jev.
 - [Yappy](https://yappy.biz/jev), MacOS voice agent (closed source, public write-up with measurements).
