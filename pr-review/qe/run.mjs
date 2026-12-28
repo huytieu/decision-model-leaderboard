@@ -908,6 +908,23 @@ function allResults(tests = true, screens = true) {
   return results;
 }
 
+// The tests to look at, one group per screen width: projects that differ only in the browser show the same layout. The project
+// names and folders come from Playwright's report, and the width from the picture that Playwright takes at the end of a test.
+function lookGroups(root, results) {
+  const dirs = new Set(fs.readdirSync(root)), byProject = new Map(), byWidth = new Map();
+  for (const r of results) {
+    const d = r.attachments.map(a => a.path.split('/')).filter(p => p[0] === 'test-results' && p[1] === 'qe' && dirs.has(p[2])).map(p => p[2])[0];
+    if (!d) continue;
+    const g = byProject.get(r.project) || { name: String(r.project || 'default').replace(/[^\w.-]+/g, '-'), width: 0, tests: [] };
+    byProject.set(r.project, g);
+    g.tests.push({ id: `${scenarioId(r.title) || 'test'}-${g.tests.length + 1}`, dir: d });
+    const shot = r.attachments.find(a => a.name === 'screenshot' && a.type === 'image/png'), file = shot && path.join(root, d, path.basename(shot.path));
+    if (!g.width && file && fs.existsSync(file)) { const b = fs.readFileSync(file); if (b.length > 24 && b.toString('latin1', 1, 4) === 'PNG') g.width = b.readUInt32BE(16); }
+  }
+  for (const g of byProject.values()) if (g.width) { if (byWidth.has(g.width)) log('look', `${g.name} has the width of ${byWidth.get(g.width).name}, so its pictures get no reviewer of their own`); else byWidth.set(g.width, g); }
+  return [...byWidth.values()];
+}
+
 // What happens to every product in normal use needs no proof that it happens. Without this line, each fault in the
 // handling of a failed call stays a question for ever, because no code or document shows that a service was ever down.
 const ORDINARY = `Ordinary conditions are never an assumed link: a remote service that is slow, hangs, refuses the connection or answers 401, 403, 404, 429 or 5xx; an expired sign-in; two users or two requests at the same time; a repeated click, a reload, an empty or long list. The code must survive them. How seldom one happens lowers the severity, not the class. These stay assumed links: a reply in a shape that nobody has seen the real service send, an order of events inside the product that no code path leads to, an input that the interface refuses or that nothing can produce, and what a second service, a proxy or the platform would do about it when this code relies on that by design.`;
@@ -1799,29 +1816,30 @@ await b.close();\n`);
   },
 
   async look() {
-    // One reviewer per viewport, in parallel. Each sees its screenshots and frames cut from its videos,
-    // so motion bugs (layout shift, blocks jumping as they stream in) are visible to a model that reads images.
+    // One reviewer per screen width, in parallel. Each sees its screenshots and frames cut from its videos,
+    // so motion bugs (content that moves while the page loads) are visible to a model that reads images.
     const root = path.join(RUN, 'evidence', 'test-results', 'qe');
     if (!fs.existsSync(root)) { log('look', 'no screenshots from code tests; skipped'); return; }
-    const dirs = fs.readdirSync(root);
-    const vps = ['mobile', 'tablet', 'desktop'].filter(v => dirs.some(d => d.endsWith('-' + v)));
-    const { spawn } = await import('node:child_process');
+    const sizes = lookGroups(root, allResults(true, false)), vps = sizes.map(s => s.name);
+    if (!vps.length) { log('look', 'the code tests opened no page; skipped'); return; }
+    let noFrames = 0;
     let down = null; // the first reviewer that the model turned away
-    await Promise.all(vps.map(vp => new Promise(done => {
+    await Promise.all(sizes.map(({ name: vp, tests }) => new Promise(done => {
       const frames = path.join(RUN, 'frames', vp);
       fs.mkdirSync(frames, { recursive: true });
-      for (const d of dirs.filter(x => x.endsWith('-' + vp))) {
+      for (const { id, dir: d } of tests) {
         const v = fs.readdirSync(path.join(root, d)).find(f => f.endsWith('.webm'));
-        if (v) try { sh('ffmpeg', ['-loglevel', 'error', '-y', ...(UNTRUSTED ? ['-protocol_whitelist', 'file', '-f', 'matroska,webm'] : []), '-i', path.join(root, d, v), '-vf', 'fps=2,scale=640:-1', path.join(frames, `${d.slice(26, 60)}-%03d.png`)]); } catch {}
+        if (v) try { sh('ffmpeg', ['-loglevel', 'error', '-y', ...(UNTRUSTED ? ['-protocol_whitelist', 'file', '-f', 'matroska,webm'] : []), '-i', path.join(root, d, v), '-vf', 'fps=2,scale=640:-1', path.join(frames, `${id}-%03d.png`)]); } catch { noFrames++; }
       }
       agentFile(`look-${vp}.json`);
-      const prompt = `You review the ${vp} viewport of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Open with the Read tool every screenshot in ${root}/*-${vp}/attachments/ and the video frames in ${frames}/ (2 per second, in order per test; compare neighbours to see motion). Judge against ${SKILL}/references/playbook-frontend.md steps 6 and 7. Report only what a user at this width would notice: clipped or overlapping text, content that jumps, unreadable contrast, controls out of reach, numbers that disagree, wrong states. Each issue names the file you saw it in.
+      const prompt = `You review the ${vp} viewport of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Open with the Read tool every .png file in these folders and their attachments folders, all under ${root}/: ${tests.map(t => t.dir).join(', ')}. Open also the video frames in ${frames}/ (2 per second, in order per test; compare neighbours to see motion). Judge against ${SKILL}/references/playbook-frontend.md steps 6 and 7. Report only what a user at this width would notice: clipped or overlapping text, content that jumps, unreadable contrast, controls out of reach, numbers that disagree, wrong states. Each issue names the file you saw it in.
 Write ${RUN}/look-${vp}.json and nothing else: {"viewport":"${vp}","issues":[{"id","screenshot","element","what","grade":"broken|ugly|fragile","cause","suspect_file"}]}`;
       const c = spawn(claudeBin() || 'claude', claudeArgv(prompt, 'Read,Grep,Glob,Write'), { cwd: DIR, env: claudeEnv(), timeout: Math.min(2_400_000, timeLeft()) });
       let out = ''; c.stdout.on('data', b => out += b); c.on('error', e => { log('look', `${vp}: ${e.message}`); done(); });
       c.on('close', () => { fs.writeFileSync(path.join(RUN, `look-${vp}-agent.json`), out); try { saidWhy({ stdout: out }); } catch (e) { down = down || e; } done(); });
     })));
     const n = vps.map(v => { try { return `${v} ${JSON.parse(fs.readFileSync(path.join(RUN, `look-${v}.json`), 'utf8')).issues.length}`; } catch { return `${v} none`; } });
+    if (noFrames) log('look', `${noFrames} videos gave no frames (is ffmpeg installed?): motion was not reviewed there`);
     log('look', `issues by viewport: ${n.join(', ')}`);
     if (down) throw down;
   },
