@@ -13,7 +13,7 @@ const ALIAS = { yolo: 'yolo_merge', skim: 'light_review', light: 'light_review',
 // The panel's bug names, and short forms, as the check's own ids. A name that is already an id needs no entry.
 const BUG_ID = { missing_authz_check: 'missing_authz', race: 'race_condition', breaking_api_change: 'breaking_api', swallowed_error: 'error_swallowed', performance_regression: 'perf_regression' };
 const LEARNED_FILE = '.yolo-merge.md';
-const MAX_RULES = 40;
+const MAX_RULES = 500; // a limit on work per review: 500 rules on 600 file names take about 25 ms
 
 // *, **, ? and {a,b}. Square brackets stay literal, because route folders such as app/[id]/ use them.
 function globRe(glob) {
@@ -34,16 +34,17 @@ function globRe(glob) {
 }
 
 function parseLearned(text) {
-  const out = { handoff: null, floors: [], ignores: [] };
+  const out = { handoff: null, floors: [], ignores: [], dropped: 0 };
+  const full = () => out.floors.length + out.ignores.length >= MAX_RULES && ++out.dropped;
   if (!text) return out;
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.replace(/\s+#.*$/, '').trim();
     let m = line.match(/^handoff:\s*([a-z-]+)$/i);
     if (m) { const h = m[1].toLowerCase(); out.handoff = ['claude', 'codex'].includes(h) ? h : null; continue; }
     m = line.match(/^[-*]\s*(yolo|skim|light|deep|block):\s*(.+)$/i);
-    if (m && out.floors.length + out.ignores.length < MAX_RULES) { out.floors.push({ level: ALIAS[m[1].toLowerCase()], rule: `${m[1].toLowerCase()}: ${m[2]}`, glob: m[2], re: globRe(m[2]), note: (raw.match(/#\s*(.*)$/) || [])[1] || '' }); continue; }
+    if (m) { if (!full()) out.floors.push({ level: ALIAS[m[1].toLowerCase()], rule: `${m[1].toLowerCase()}: ${m[2]}`, glob: m[2], re: globRe(m[2]), note: (raw.match(/#\s*(.*)$/) || [])[1] || '' }); continue; }
     m = line.match(/^[-*]\s*ignore:\s*([a-z_ ]+?)\s+in\s+(.+)$/i);
-    if (m && out.floors.length + out.ignores.length < MAX_RULES) { const bug = m[1].trim().toLowerCase().replace(/\s+/g, '_'); out.ignores.push({ bug: BUG_ID[bug] || bug, glob: m[2], re: globRe(m[2]) }); }
+    if (m && !full()) { const bug = m[1].trim().toLowerCase().replace(/\s+/g, '_'); out.ignores.push({ bug: BUG_ID[bug] || bug, glob: m[2], re: globRe(m[2]) }); }
   }
   return out;
 }
@@ -71,4 +72,4 @@ function applyLearned(result, files, learned) {
   return { ...result, verdict, hotspots, learned: applied };
 }
 
-module.exports = { parseLearned, applyLearned, globRe, LEARNED_FILE };
+module.exports = { parseLearned, applyLearned, globRe, LEARNED_FILE, MAX_RULES };

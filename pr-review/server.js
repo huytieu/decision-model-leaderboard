@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const { reviewPR } = require('./lib/review.js');
 const { render } = require('./lib/render.js');
 const { loadRepoConfig, resolveRules, CONFIG_NAMES } = require('./lib/rules.js');
-const { parseLearned, applyLearned, LEARNED_FILE } = require('./lib/learned.js');
+const { parseLearned, applyLearned, LEARNED_FILE, MAX_RULES } = require('./lib/learned.js');
 const { postConversation, PARTLY } = require('./lib/comment.js');
 const { qeDispatch } = require('./lib/qe-dispatch.js');
 
@@ -82,7 +82,7 @@ async function sameCommit(call, repo, sha, base) {
 
 const code = s => `\`${String(s).replace(/[`\r\n]/g, ' ').slice(0, 200)}\``;
 // What the review did not cover, for the check and the comment. `partly` means a green check would claim too much.
-function coverage(files, { hasRules, readFailed, badConfig, tooBig }) {
+function coverage(files, { hasRules, readFailed, badConfig, tooBig, dropped }) {
   const names = [LEARNED_FILE, ...CONFIG_NAMES];
   // A rename lists the old name in previous_filename.
   const edited = [...new Set(files.flatMap(f => [f.filename, f.previous_filename]).filter(n => names.includes(n)))];
@@ -99,9 +99,10 @@ function coverage(files, { hasRules, readFailed, badConfig, tooBig }) {
   if (badConfig) notes.push(`${code(badConfig.name)} on the base branch is not valid, so the review ignored it: ${code(badConfig.error)}. Fix that file on the base branch.`);
   if (readFailed) notes.push('The review could not read all rules on the base branch, so some may not have applied. Comment `/yolo` to run it again.');
   if (tooBig.length) notes.push(`GitHub sends no text for a file over 1 MB, so the review did not use ${tooBig.map(code).join(', ')} on the base branch. Make that file smaller.`);
+  if (dropped) notes.push(`${code(LEARNED_FILE)} on the base branch has more than ${MAX_RULES} rules, so the review did not use the last ${dropped}.`);
   if (full) notes.push(`The review reads ${MAX_FILES} files at most, and this pull request reached that limit. It did not check any later file, rules files included.`);
   if (unread.length) notes.push(`GitHub sent no diff for ${unread.length} changed file${unread.length > 1 ? 's' : ''}, so the review did not read ${unread.slice(0, 3).map(code).join(', ')}${unread.length > 3 ? ' and more' : ''}.`);
-  return { notes, partly: !!(readFailed || badConfig || tooBig.length || full || unread.length) };
+  return { notes, partly: !!(readFailed || badConfig || tooBig.length || dropped || full || unread.length) };
 }
 
 async function judge(call, { repo, number, title, body, base, isPrivate }, { env, fetchImpl }) {
@@ -133,7 +134,7 @@ async function judge(call, { repo, number, title, body, base, isPrivate }, { env
   const learned = parseLearned(await getText(LEARNED_FILE));
   const result = applyLearned(await reviewPR({ repo, number, title, body, files, private: isPrivate, config }, { env, fetchImpl }), files, learned);
   const out = render(result, { repo, number });
-  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, badConfig: error ? { name, error } : null });
+  const { notes, partly } = coverage(files, { hasRules, readFailed, tooBig, dropped: learned.dropped, badConfig: error ? { name, error } : null });
   if (partly && out.conclusion === 'success') { out.conclusion = 'neutral'; out.title = PARTLY; }
   if (notes.length) out.summary = `${notes.join('\n\n')}\n\n${out.summary}`;
   return { result, out, notes, files, handoff: learned.handoff };
