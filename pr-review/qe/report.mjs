@@ -351,6 +351,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     : `${unsettled.length ? 'Not settled' : ok ? 'No bugs found' : 'No check passed'} · ${count}`;
   const L = [];
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s${state.sandbox.start_ok ? ', the app started there' : ''}`);
+  // A change shows an effect when at least one scenario ends differently on the two commits.
+  const onBoth = Object.entries(state.failfirst || {}).filter(([id]) => !NO_RUN.includes(statusOf(id))), failBoth = onBoth.filter(([, v]) => v !== 'passes on base').length;
+  if (onBoth.length && onBoth.every(([id, v]) => (v !== 'passes on base') === failedCheck(statusOf(id)))) L.push('', `**Effect of the change:** not shown. ${failBoth ? `All ${onBoth.length} scenarios end the same way with and without this change: ${onBoth.length - failBoth} pass and ${failBoth} fail on both commits` : `No scenario fails on the base commit, so all ${onBoth.length} pass with and without this change`}.`);
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
   if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
