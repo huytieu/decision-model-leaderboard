@@ -41,13 +41,13 @@ The bar comes from the base commit and the build from the head. Read the base fi
 
 ### Known traps in a cloud sandbox
 
-These came up on a first cloud sandbox run. Expect them on any vendor.
+Expect these on any vendor and with any language.
 
-- **Dev-server host check.** Vite answers 403 to an unknown host. Add the sandbox domain to `server.allowedHosts`, for example `[".<sandbox domain>"]`. Other dev servers have the same check under another name. Changing the repo's dev-server config needs the user's yes, and the change stays out of the pull request.
-- **Native binaries per OS.** `node_modules` copied from a Mac lacks Linux builds of rollup and esbuild. Install the Linux packages in the sandbox, or install dependencies there. The factory installs the Linux packages on this machine with scripts off, ships them, and rebuilds native parts in the sandbox.
+- **Host check.** A dev server or a web framework can refuse a host name that it does not know, often with 400 or 403. Allow the sandbox domain in its own setting for allowed hosts, or reach the app through a port forward. Changing the repo's config needs the user's yes, and the change stays out of the pull request.
+- **Native parts.** Installed packages, virtual environments and build output fit one operating system and one processor type. Install and build in the sandbox, and copy none of them from this machine. The factory has one exception: for the folders in `node_dirs` it installs the Linux packages on this machine with scripts off, ships them, and rebuilds native parts in the sandbox.
 - **Private registry.** Packages from a private scope need a registry token in the sandbox. Pass it as a secret name. Without one, upload the installed dependencies instead.
 - **Absolute paths.** Harness files that name the local checkout break in the sandbox. Use paths relative to the repo root.
-- **Command timeouts.** Remote exec often stops a command after about 30 seconds. Start long steps in the background or raise the timeout. The factory sets a timeout on every command it runs in the sandbox and starts servers detached, then stops them by process id.
+- **Command timeouts.** Remote exec can stop a long command. Start long steps in the background or raise the timeout. The factory sets a timeout on every command it runs in the sandbox and starts servers detached, then stops them by process id.
 - **Stop by process id.** A name-pattern kill can also stop the shell that runs it.
 
 ## 3. Check it before testing
