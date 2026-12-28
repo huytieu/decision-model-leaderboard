@@ -116,7 +116,7 @@ Example: `node pr-review/qe/run.mjs cases --on here --dir ~/code/shop-web --star
 |---|---|
 | `--on` | `preview`, `here`, `cloud` or `tunnel` |
 | `--app-url` | Preview only: the full secure address. A base path is kept |
-| `--start`, `--port`, `--setup`, `--build`, `--health`, `--version` | Same names as in `env.yml`. A flag wins. The words for unset, such as `none`, work in the file only: to install nothing, pass `--setup true` |
+| `--start`, `--port`, `--setup`, `--build`, `--health`, `--version` | Same names as in `env.yml`. A flag wins. `none` means nothing to run, in the file and as a flag |
 | `--allow` | `reads`, `own` (default) or `shared`. A case above it is skipped |
 | `--only` | Case ids with commas, such as `S1,S3`. Runs those again and keeps the results of the others |
 | `--whose yours` | Mark the code as the user's own. Without it, `cases` installs no `node_dirs` package on this computer |

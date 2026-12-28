@@ -30,6 +30,9 @@ const require = createRequire(import.meta.url);
 const { qeRoute } = require('../lib/qe-route.js');
 
 const args = Object.fromEntries(process.argv.slice(3).reduce((a, v, i, all) => (v.startsWith('--') ? [...a, [v.slice(2), all[i + 1]]] : a), []));
+// The words that say "nothing" for a runbook key, in a file or as a flag.
+const UNSET = /^(none|n\/a|-|\[\]|false|no|off|0)$/i;
+for (const k of ['setup', 'build', 'health']) if (UNSET.test(args[k] ?? '')) args[k] = '';
 const STAGE = process.argv[2] || 'all';
 // cases takes its own flags from the command line only, so they are kept here before a repo file adds keys to args.
 const CASES = STAGE === 'cases';
@@ -108,7 +111,7 @@ function parseEnvLines(text, ok = allowed) {
     const [, k, rest] = /^([a-z_]+):(.*)$/.exec(line) || [];
     if (!k || k in out) continue;
     const m = /^(?:(['"])(.*?)\1|(.*?))(?:(?:^|\s+)#.*)?$/.exec(rest.trim()), v = m[1] ? m[2] : m[3];
-    if (v && ok(k)) out[k] = !m[1] && /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(v) ? '' : v;
+    if (v && ok(k)) out[k] = !m[1] && UNSET.test(v) ? '' : v;
   }
   return out;
 }

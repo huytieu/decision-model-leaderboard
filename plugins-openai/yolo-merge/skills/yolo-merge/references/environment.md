@@ -21,7 +21,7 @@ setup: make setup          # from the head: runs once in a new sandbox
 build: make build          # from the head
 start: make dev            # from the head: starts the app
 port: 3000                 # from the head
-health: /api/health        # from the base: answers 200 when the app is ready
+health: /api/health        # from the base: answers 2xx when the app is ready
 version: /api/version      # from the base: returns the commit, preview only
 accounts: [owner=TEST_OWNER, viewer=TEST_VIEWER]   # base: names only
 backend: local             # base: what start talks to: local, shared, production
@@ -52,7 +52,7 @@ Expect these on any vendor and with any language.
 
 ## 3. Check it before testing
 
-Before the first scenario: the app is ready (`references/screen-targets.md`, section 6: `health` answers 200, or with no health path the start page answers; a 5xx answer is not ready), the build reports the expected commits, flags are set as planned, seed data exists, and sign-in works. If any check fails, every scenario is "blocked: environment not ready". Do not report those as test failures. In the factory, the `check` key in `env.yml` is this check. It runs right after the build and before any app starts, so it must not call the app: test for the built files and the test runner. A nonzero exit stops the run, and the report says it is blocked.
+Before the first scenario: the app is ready (`references/screen-targets.md`, section 6: `health` answers 2xx, or with no health path the start page answers; a 5xx answer is not ready), the build reports the expected commits, flags are set as planned, seed data exists, and sign-in works. If any check fails, every scenario is "blocked: environment not ready". Do not report those as test failures. In the factory, the `check` key in `env.yml` is this check. It runs right after the build and before any app starts, so it must not call the app: test for the built files and the test runner. A nonzero exit stops the run, and the report says it is blocked.
 
 ## 4. Say what was real
 

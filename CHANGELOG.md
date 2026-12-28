@@ -1,5 +1,20 @@
 # Changelog
 
+## yolo-merge plugin 0.9.0 (2026-12-28)
+
+Many parts fitted only the kind of repo that yolo-merge was built on. This release replaces lists of names with what git, the repo and its tools say themselves.
+
+- **Base branch:** the check asks git which branch is the default, on any remote. A copy that is only behind another copy no longer counts. When git cannot tell, the check says that the base is a guess.
+- **Setup:** it finds web pages, test commands and start commands in any language and build tool, and in a repo with several apps.
+- **Push check:** it also asks before a pull or merge request on GitLab, Azure and Gitea. If you turned it on, run setup again to copy the new script and setting.
+- **Previews:** a commit status from any service counts when its address names the pull request. A live site such as `reviews.example.com` no longer passes as a preview, and `product-catalog` no longer reads as production.
+- **Results:** a change in a submodule marks an older result. `report.html` shows evidence with any file name.
+- **QE run:** it works with any Playwright setup, in pnpm and Yarn workspaces, and in repos that serve no app, which get tests in their own test runner. A result finds its scenario in Python, Go, Rust and Java test names. The picture review covers every project of the repo.
+- **Older users:** it finds the callers of changed code in any language, and of a changed database column in the usual migration tools. It names a changed code file that it cannot read.
+- **QE report:** it shows the picture of the failure and never of a passing retry. A failed sign-in and its recording stay out of the published evidence. Your git hooks run on the evidence push.
+- **GitHub App:** a `block` rule with Windows line ends, spaces, `{a,b}` or after the 40th line now applies. A path with a space needs quotes. A rule line that the check cannot read is named. One large file no longer hides the others, and an older review no longer replaces a newer one. A slow pattern in a repo's rules cannot stop the server.
+- **Model endpoint:** it runs the Claude model that you ask for. Before, `fable` or a full version name could run Sonnet.
+
 ## yolo-merge plugin 0.8.2 (2026-12-28)
 
 - A rerun with `--only` on a preview or in the cloud no longer stops because of an untracked file. It names a new file that can be a part of the fix. A changed tracked file still stops it.

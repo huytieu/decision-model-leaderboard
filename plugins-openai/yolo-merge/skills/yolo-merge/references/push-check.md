@@ -1,6 +1,6 @@
 # Push check
 ## 1. What it is
-A Claude Code hook that asks the person before an agent pushes a change that has no passing verdict. It is off until the user turns it on. It asks and never forbids. It watches `git push`, `gh pr create` and tools whose name ends in `create_pull_request`. A saved YOLO or skim verdict for the same diff leaves the normal permission rules in charge. Otherwise a Yes or No prompt names the case: no verdict, a moved diff, NO YOLO with the open hotspot, or a command that changes the code or adds files before its push. Yes runs it this once and No stops it. A check that fails prints "not checked".
+A Claude Code hook that asks the person before an agent pushes a change that has no passing verdict. It is off until the user turns it on. It asks and never forbids. It watches `git push`, a command that opens a pull or merge request, such as `gh pr create` or `glab mr create`, and tools whose name ends in `create_pull_request` or `create_merge_request`. A saved YOLO or skim verdict for the same diff leaves the normal permission rules in charge. Otherwise a Yes or No prompt names the case: no verdict, a moved diff, NO YOLO with the open hotspot, or a command that changes the code or adds files before its push. Yes runs it this once and No stops it. A check that fails prints "not checked".
 
 On a host without the hook, when the diff has no passing verdict, ask the same Yes or No question before your own push or pull request. Name the action and show the exact command in the question.
 ## 2. Turn it on
@@ -10,7 +10,7 @@ Only when the user asks, or picks it in setup. Say once: it asks about unchecked
 2. Show the writes and get one yes. First, copy `scripts/push-check.mjs` from this skill to `<config>/hooks/yolo-push-check.mjs`. Second, merge this entry into `.claude/settings.local.json` at the repo root. An existing file is copied to `settings.local.json.bak` beside it first: name that backup in the same approval.
 
 ```json
-{"hooks":{"PreToolUse":[{"matcher":"Bash|mcp__.*__create_pull_request","hooks":[{"type":"command","command":"node \"<config>/hooks/yolo-push-check.mjs\"","timeout":10}]}]}}
+{"hooks":{"PreToolUse":[{"matcher":"Bash|mcp__.*__create_(pull|merge)_request","hooks":[{"type":"command","command":"node \"<config>/hooks/yolo-push-check.mjs\"","timeout":10}]}]}}
 ```
    If that file is not valid JSON, say so and stop. For the file and its backup: if `git check-ignore -q <path>` fails, offer to add the path to `.git/info/exclude`. Leave the team's `.gitignore` alone.
 3. Prove it with a commit and push in one command, in a new empty folder, `<tmp>`. The last line must print `"permissionDecision":"ask"`. Then delete `<tmp>`.
@@ -24,7 +24,7 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git commit -m sample && git p
 4. In the repo, run `node "<config>/hooks/yolo-push-check.mjs" status`. It must start `yolo-merge push check: on`. Only then report it ready. No restart is needed, and `/hooks` lists the entry.
 5. Offer to run the check now, so a verdict is on file before the next push.
 ## 3. After every panel
-If `<config>/hooks/yolo-push-check.mjs` exists, save the verdict you printed. A plugin update does not change that copy: when `cmp` shows it differs from `scripts/push-check.mjs`, offer to copy it again. Run this inside the repo:
+If `<config>/hooks/yolo-push-check.mjs` exists, save the verdict you printed. A plugin update changes neither that copy nor the settings entry. When `cmp` shows that the copy differs from `scripts/push-check.mjs`, or the entry's `matcher` differs from the one in section 2, show both changes and offer to make them after one yes. Until then the old check misses the pushes and requests that only the new one knows. Run this inside the repo:
 ```
 node "<config>/hooks/yolo-push-check.mjs" record <verdict> '<base>' '<bug type> <file:lines>'
 ```
@@ -50,7 +50,7 @@ Open: <bug type, file:lines>                          (NO YOLO only)
 Yes pushes it as it is, this one time. Others can then pull it.
 No stops the push. Then type /yolo-merge:yolo to check it.
 ```
-For `gh pr create` or a pull request tool, those lines read `Yes opens the pull request as it is, this one time. Others can then see it.` and `No stops it.` The prompt shows the command above this text. For a command that changes the code or adds files first, the last two lines read `Yes runs it as written, this one time. Others can then pull it.` and `No stops it. Run the steps before the push, then type /yolo-merge:yolo.`
+For a command or a tool that opens a request, those lines read `Yes opens the pull request as it is, this one time. Others can then see it.` and `No stops it.` The prompt shows the command above this text. For a command that changes the code or adds files first, the last two lines read `Yes runs it as written, this one time. Others can then pull it.` and `No stops it. Run the steps before the push, then type /yolo-merge:yolo.`
 
 | Answer | You do |
 |---|---|
@@ -73,7 +73,8 @@ When the user says "remove the push check", show the settings diff and get one y
 - Git's no-verify flag does not affect this check, and is no way around it.
 ## 10. Limits
 - It reads command text, so an unusual push can pass unseen, such as one inside a quoted string or a script file.
-- On a code host that says merge request, it sees the push. It does not see the command or the tool that opens the request.
+- It knows a request command by its words: `pr` or `mr`, then `create` or `new`. It does not see a command that opens a request in other words.
+- With no saved verdict and no base branch that it can name, it asks when this repo holds a branch of a remote. The first push of a new repo is let through as not checked.
 - It compares the current branch, not another branch named in the push. On the base branch, it compares with the remote copy.
 - When the command hides the folder, such as `cd` into a shell variable, the push is let through as not checked.
 - It runs before the whole command. With a commit before the push it judges the working tree, so a commit that leaves checked edits out still passes. Another program that edits files in that same command is not seen.

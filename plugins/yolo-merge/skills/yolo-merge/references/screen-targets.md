@@ -40,19 +40,20 @@ A target that needs a yes is asked about first. Offer only words that can work: 
 
 ## 3. Prove a preview
 
-One read-only command: `node <skill folder>/scripts/find-preview.mjs <repo>`. It prints JSON and always exits 0. Without Node, print `? preview not looked at`, take the next row, and treat the code as `not proved yours`.
+One read-only command: `node <skill folder>/scripts/find-preview.mjs <repo>`. It prints JSON and always exits 0. When this checkout is on no branch, add the number of the pull request after `<repo>`. Without Node, print `? preview not looked at`, take the next row, and treat the code as `not proved yours`.
 
-Fields: `state` (`proved`, `pending`, `none`, or `unknown` when it could not look), `previews` (`url`, `source`, `name`, `built_from`; several: ask which one), `refused` (every address it dropped, with `why`), `whose` (`yours`, `another author`, `fork`, `not proved yours`) and `why` (one line for the panel).
+Fields: `state` (`proved`, `pending`, `none`, or `unknown` when it could not look: `gh` is missing, cannot read this repo, or has no sign-in on its host), `previews` (`url`, `source`, `name`, `built_from`; several: ask which one), `refused` (every address it dropped, with `why`), `whose` (`yours`, `another author`, `fork`, `not proved yours`) and `why` (one line for the panel).
 
 | Proof it accepts | Condition |
 |---|---|
 | Deployment | `sha` equals the head commit, the newest state is `success`, and the name or address carries a preview mark |
-| Netlify commit status | On the head commit, state `success`, and the address starts with `deploy-preview-<this pull request>--` |
+| Commit status, from any service | On the head commit, state `success`, and the host name holds this pull request's number after `pr`, `pull`, `preview` or `review`, such as `pr-42.` or `deploy-preview-42--` |
 | Cloudflare comment | Written by the exact bot account, names the head commit, says success and says no failure |
 | Railway comment | Exactly one successful Railway deployment of the head commit and exactly one address in the bot's comment |
 
-It refuses uncommitted files, a checkout that is not at the head commit, another commit, a build that failed or still runs, any name or address with `prod` or `live`, `github-pages`, the repo's homepage host, a host's dashboard, a name with no preview mark, and any comment from another account.
+It refuses uncommitted files, a checkout that is not at the head commit, another commit, a build that failed or still runs, any name or host with `production`, or with a word that ends in `prod` or `live`, `github-pages`, the repo's homepage host, a host's dashboard, a name with no preview mark, and any comment from another account. A preview mark is `preview`, the whole word `review`, or `pr` with this pull request's number.
 
+- `unknown`: print `? preview not looked at` with `why`, then take the next row. It does not mean that there is no pull request.
 - `pending`: run the code cases first, look once more, then take the next row. Do not poll.
 - After the last case on a preview, run the finder again. If the state is not `proved` with the same address, print `? OUTDATED · the pull request moved during the run` and count no result.
 
@@ -152,7 +153,7 @@ After the last case, say `you can close the tunnel now`. The same task goes on: 
 
 ## 6. Not ready
 
-Ready means that the health path answers 200, or, with no health path, the start page of the first case answers below 400 on the same host. A 5xx answer is not ready. Free checks run first, then the sandbox, then the probe, then the first model call.
+Ready means that the health path answers with a 2xx status, after redirects on the same host, or, with no health path, the start page of the first case answers below 400 on the same host. A 5xx answer is not ready. Free checks run first, then the sandbox, then the probe, then the first model call.
 
 | Cause | Seen | Looked for | One remedy |
 |---|---|---|---|

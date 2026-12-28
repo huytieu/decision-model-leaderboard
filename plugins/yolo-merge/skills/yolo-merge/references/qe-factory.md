@@ -29,7 +29,7 @@ Run these probes before every factory run. When setup asks about the factory, ru
 | The `claude` command line, for the plan, runbook, look, critique and grade stages | `command -v claude`, then `claude --version` | Not found: the user installs it. A version does not prove a sign-in, so report "sign-in unknown" |
 | Optional: a cross-review script, for `confirm` | `test -f <script>` | Run without it. Bugs then stay single-family |
 | Optional: AI Runner, a command that takes a plain-language case and drives a browser, for `runner` and `cases` | The factory reads `QE_RUNNER`. `cases` looks there, then in `yolo-merge.runner`, then in `~/.config/yolo-merge/runner/`. Say missing only after all three | Run without it. The stage skips |
-| A worktree at the PR head, passed as `--dir` | `git -C <dir> rev-parse HEAD` equals `headRefOid` from `gh pr view <n> --repo <owner/name> --json headRefOid` | After a yes: `git -C <repo> fetch origin pull/<n>/head`, then `git -C <repo> worktree add --detach <dir> FETCH_HEAD` |
+| A worktree at the PR head, passed as `--dir` | `git -C <dir> rev-parse HEAD` equals `headRefOid` from `gh pr view <n> --repo <owner/name> --json headRefOid` | After a yes: `git -C <repo> fetch <remote> pull/<n>/head`, where `<remote>` is the one whose address names `<owner/name>`, then `git -C <repo> worktree add --detach <dir> FETCH_HEAD` |
 | Files that look like secrets | No probe. The run sends tracked files, and untracked files that git does not ignore | None needed. The run leaves such a file here and names it: `not sent, looks like a secret`. If the build needs a committed one, show its name, get a yes, and set `QE_SHIP_ALLOW` to its path |
 | Private packages, from GitHub Packages only | `test -f ~/.config/yolo-merge/gh-packages-token` | The user saves a token with package read access in that file. A package from another private registry cannot be installed (section 5) |
 | A real check run | `test -f ~/.config/yolo-merge/app.json`, which holds `id` and `pem` for an app installed on the repo, and `gh api repos/<owner/name> --jq .permissions.push` prints `true` | Tell the user the run posts no check. You set `QE_PREVIEW=1` |
@@ -67,7 +67,7 @@ Every flag takes the next word as its value. There are no bare flags.
 | `--repo`, `--pr`, `--dir` | Required. A missing one prints usage and exits 2 |
 | `--sandbox <id>` | Reuse a sandbox a run started |
 | `--model <name>` | Model for the `claude` stages. Default `sonnet` |
-| `--level self-contained` | Plan unit or component tests plus one `run_command`, not Playwright specs. These tests still run when the build fails (section 5) |
+| `--level self-contained` | Plan unit or component tests plus one `run_command`, not Playwright specs. These tests still run when the build fails (section 5). With no level set, the run takes this one when `start` or `port` is missing and the repo root has no Playwright config |
 | `--check_result <file>` | The panel of a check of this same commit. The plan takes its points as leads that may be wrong: each point about behavior gets a scenario, or a line in `not_tested` with the reason. With `QE_UNTRUSTED=1` the file must be inside `--dir` |
 | `--related <pr>` | Sibling pull requests to test against |
 | `--tools <list>` | With `self-contained`: the tools the sandbox has. The plan agent assumes no others |
@@ -116,7 +116,7 @@ Example: `node pr-review/qe/run.mjs cases --on here --dir ~/code/shop-web --star
 |---|---|
 | `--on` | `preview`, `here`, `cloud` or `tunnel` |
 | `--app-url` | Preview only: the full secure address. A base path is kept |
-| `--start`, `--port`, `--setup`, `--build`, `--health`, `--version` | Same names as in `env.yml`. A flag wins |
+| `--start`, `--port`, `--setup`, `--build`, `--health`, `--version` | Same names as in `env.yml`. A flag wins. `none` means nothing to run, in the file and as a flag |
 | `--allow` | `reads`, `own` (default) or `shared`. A case above it is skipped |
 | `--only` | Case ids with commas, such as `S1,S3`. Runs those again and keeps the results of the others |
 | `--whose yours` | Mark the code as the user's own. Without it, `cases` installs no `node_dirs` package on this computer |
@@ -135,11 +135,11 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 | `detect` | Reads the pull request, walks stacked bases, routes by file path. Finds the run that stopped on this commit, or a run with the same patch on another commit |
 | `runbook` | Uses `.yolo-merge/env.yml`, or drafts `env.yml` and `QE.md` from the repo's own files |
 | `plan` | Writes 8 to 14 scenarios and their tests |
-| `env` | Builds the PR head in a fresh sandbox, starts the app once to prove the `start` command, and runs the `check` command |
+| `env` | Builds the PR head in a fresh sandbox, starts the app once to prove the `start` command, and runs the `check` command. For Playwright specs on the repo's own Playwright config, it installs every browser of Playwright. In every other case it installs Chromium only |
 | `runner` | AI Runner drives the plan's natural-language cases against the app in the sandbox (section 6) |
 | `run` | Runs the plan with video, trace and screenshots. A `run_command` that gives no result gets one repair, and one that fails runs again |
 | `collect` | Copies results back into `evidence/` |
-| `look` | One reviewer per size reads every screenshot and frame. It finds sizes only in Playwright projects whose names end in `-mobile`, `-tablet` or `-desktop` |
+| `look` | One reviewer for each screen width reads the screenshots and frames, whatever the Playwright projects are called. Of two projects with the same width, only the first is read, and the log names the other. No page opened: it skips |
 | `critique` | A coordinator keeps issues that two sizes report, or that it confirms on the screenshot, and writes round-2 tests for suspects. With `self-contained` it also fixes our own tests that were wrong |
 | `run2` | Runs round 2 |
 | `collect2` | Copies round 2 back |
@@ -156,24 +156,24 @@ It reads `yolo-merge.runner`, `yolo-merge.runner-model` and `yolo-merge.runner-v
 
 ## 5. The runbook
 
-`.yolo-merge/env.yml` holds flat `key: value` lines at column 0. Indented lines are ignored, so nested lists do not work. Lists are written `[a, b]`. A `#` comment needs a space before it. The values `none`, `n/a`, `-`, `[]`, `false`, `no`, `off` and `0` mean unset.
+`.yolo-merge/env.yml` holds flat `key: value` lines at column 0. Indented lines are ignored, so nested lists do not work. Lists are written `[a, b]`. A `#` comment needs a space before it, and inside quotes a `#` is part of the value. The first line of a key wins. The values `none`, `n/a`, `-`, `[]`, `false`, `no`, `off` and `0`, without quotes, mean that the key is off. For `setup` that differs from no key at all.
 
 | Key | Meaning |
 |---|---|
-| `setup` | Install command in the sandbox. Without it, the run installs from `package-lock.json` at the repo root, so every other repo needs this key. A drafted command that fails gets one repair, which may change only the `setup`, `build` and `check` lines. After that, a failure stops `env` |
+| `setup` | Install command in the sandbox. Without the key, the run installs from `package-lock.json`, or the shrinkwrap file, at the repo root. With no such file it installs nothing, and the log says so: set the key when the app needs packages. `cases --on cloud` stops there instead. `setup: none` installs nothing. A drafted command that fails gets one repair, which may change only the `setup`, `build` and `check` lines. After that, a failure stops `env` |
 | `build` | Build command. Also builds the base for `failfirst`. A drafted command that fails gets one repair. After that, a failure stops `env`, except at level `self-contained` (see below) |
 | `check` | Pre-test command. It runs after the build and before any app starts, so it must not need a running server. A nonzero exit stops the run and posts a blocked report |
-| `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. The `env` stage starts the app once and waits up to 180 seconds for an answer below 500 on that port, or 200 on `health`. If a drafted runbook fails this, the agent repairs its `start` and `port` lines once from the app's output. If the app still does not answer, or its first page is empty, the `runner` stage skips and the log gives the reason. A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |
-| `health`, `version` | The path that answers 200 when the app is ready, and the path that returns the commit (preview only). Each starts with `/` and holds no host. `cases` reads both from the base commit. A 5xx answer is never ready |
+| `start`, `port` | Command that starts the app in the sandbox, and the port it listens on. The `runner` stage needs both. The `env` stage starts the app once and waits up to 180 seconds for an answer below 500 on that port, or a 2xx status on `health`. If a drafted runbook fails this, the agent repairs its `start` and `port` lines once from the app's output. If the app still does not answer, or its first page is empty, the `runner` stage skips and the log gives the reason. With neither key and no Playwright config at the repo root, the plan writes tests for the repo's own runner (`--level`, section 3). A repo with no Playwright config also gets one that starts the app with `start` and sets the base address to that port |
+| `health`, `version` | The path that answers with a 2xx status, after redirects, when the app is ready, and the path that returns the commit (preview only). Each starts with `/` and holds no host. `cases` reads both from the base commit. A 5xx answer is never ready |
 | `node_dirs` | Folders whose packages install on this machine for Linux and ship to the sandbox |
 | `legacy_peer_deps` | Any real value adds the legacy peer-dependency flag to that install |
-| `viewports`, `covered` | Sizes the product supports (`phone`, `tablet`, `laptop`), and sizes the repo's own tests already run. The repo's own Playwright projects always run. The factory adds a project for each size in `viewports` that `covered` does not list. `covered` defaults to `phone,laptop`. The added projects are named `phone`, `tablet` and `laptop`, so only `tablet` gets a `look` reviewer |
+| `viewports`, `covered` | `viewports` lists the sizes the product supports: `phone`, `tablet`, `laptop`. The repo's own Playwright projects run, and two that open the browser in the same way count once. The factory reads their widths: under 600 is `phone`, under 1024 is `tablet`, the rest is `laptop`. It adds a project for each size in `viewports` that none of them has. `covered` is optional and has no default: a size in it is never added |
 | `level`, `tools`, `model`, `also`, `related` | Same as the flags of that name |
 | `fullapp_scenarios` | Scenario names, one driver run each. Letters, digits, `_` and `-` only. Required for `fullapp` |
 | `fullapp_driver` | Driver path. Default `.yolo-merge/fullapp.mjs` |
 | `fullapp_cwd` | Folder in the app where the driver runs. Default `.` |
 | `fullapp_start` | Command that starts every dev server. It runs detached |
-| `fullapp_ready` | Addresses that must answer 200. Write each with the http scheme, host and port |
+| `fullapp_ready` | Addresses that must answer with a 2xx status, with no redirect. Write each with the http scheme, host and port |
 | `fullapp_wait` | Seconds to wait per `fullapp_ready` address. Default 1200, minimum 60. Without `fullapp_ready`, the factory does not wait and runs the driver at once |
 | `fullapp_logs` | Sandbox log files whose last 60 lines go into the evidence |
 | `fullapp_with` | `[name=path]`: extra worktrees, shipped to the sandbox and set up by their own `env.yml` |
@@ -202,13 +202,12 @@ With `QE_UNTRUSTED=1` the repo cannot widen what the factory does on this machin
 A small example:
 
 ```yaml
-setup: true
+setup: none
 build: none
 check: test -d frontend/node_modules/.bin
 level: self-contained
 node_dirs: [frontend]
 viewports: laptop
-covered: laptop
 fullapp_scenarios: [checkout-total, checkout-empty]
 fullapp_cwd: frontend/shop-web
 fullapp_start: bash .yolo-merge/fullapp-start.sh
