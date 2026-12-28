@@ -39,12 +39,46 @@ const fit = (t, n) => {
   if (t.length > n) t = closed(t.slice(0, n - 80)) + ((t.slice(0, n - 80).match(/^<details>/gm) || []).length > (t.slice(0, n - 80).match(/^<\/details>/gm) || []).length ? '\n\n</details>' : '') + '\n\nThe report was cut here.';
   return t.toWellFormed();
 };
-// What a report says about a failed step without a scenario id, such as the sign-in of the repo's own setup project. Only the
-// name of its project: the title and the error can hold an account. A step that passed on its last try did not fail.
-function failedSetup(rows) {
+// What a report says about failed tests without a scenario id: the repo's own tests, or a setup step such as a sign-in. Only the
+// names of their projects: a title or an error can hold an account. A test that passed on its last try did not fail.
+function failedOthers(rows) {
   const last = new Map(); for (const r of rows) if (!scenarioId(r.title)) last.set(`${r.project}\0${r.title}`, r);
-  const bad = [...new Set([...last.values()].filter(r => failedCheck(r.status)).map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
-  return bad.length ? `A setup step of the repo's own tests failed, such as the sign-in (project ${bad.join(', ')}). Tests that need it could not run. Its error is only in results.json in the run folder.` : '';
+  const bad = [...last.values()].filter(r => failedCheck(r.status)), n = bad.length, where = [...new Set(bad.map(r => String(r.project || 'default').replace(/[^\w .-]/g, '_').slice(0, 60)))];
+  return n ? { short: `${n} other test${n > 1 ? 's' : ''} failed`, text: `${n} test${n > 1 ? 's' : ''} without a scenario id failed (project ${where.join(', ')}). It can be a test of the repo or a setup step, such as a sign-in, that other tests need. The errors are only in results.json in the run folder.` } : null;
+}
+// Where the evidence goes: only to this repo on GitHub. A push address of the checkout is used when it surely leads there, so an
+// SSH key or a host alias works; else the HTTPS address. git can still rewrite an address (url.<base>.insteadOf and pushInsteadOf),
+// so git itself says where each one leads before anything is sent. Returns the name of the remote to push to.
+function addRemote({ sh, DIR, ev, repo }) {
+  const run = (cmd, a, o) => { try { return sh(cmd, a, o); } catch { return ''; } }, git = (...a) => run('git', ['-C', ev, ...a]).trim(), name = 'evidence';
+  const urls = new Map();
+  for (const l of run('git', ['-C', DIR, 'config', '--get-regexp', '^remote\\..*\\.(push)?url$']).split('\n')) {
+    const m = /^remote\.(.*)\.(push)?url (.*)$/i.exec(l); if (!m) continue;
+    const r = urls.get(m[1]) || urls.set(m[1], { url: [], push: [] }).get(m[1]); (m[2] ? r.push : r.url).push(m[3]);
+  }
+  // An address with a password is not used: it would show in the message of a failed command.
+  const own = [...urls.values()].flatMap(r => (r.push.length ? r.push : r.url)).filter(u => !u.startsWith('-') && !/^https?:\/\/[^/]*@/i.test(u));
+  // The host that ssh connects to, asked from the ssh command that git uses. Empty when that command cannot tell. "printenv"
+  // reads the environment that sh gives git, which can be smaller than the one of this process.
+  const env = k => run('printenv', [k]).trim();
+  const sshHost = (host, port) => {
+    const cmd = env('GIT_SSH_COMMAND') || git('config', 'core.sshCommand') || (env('GIT_SSH') ? '"$GIT_SSH"' : 'ssh');
+    return (/^hostname (\S+)$/m.exec(run('sh', ['-c', `${cmd} -G "$@"`, 'ssh', ...(port ? ['-p', port] : []), host], { timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] })) || [])[1] || '';
+  };
+  const leadsHome = u => {
+    const web = /^(https|ssh):\/\/(?:([^/@]*)@)?([\w.-]+)(?::(\d+))?\/(.*)$/i.exec(u), scp = web ? null : /^(?:([^/@:]+)@)?([\w.-]+):(?!\/\/)(.*)$/.exec(u);
+    const [host, port, at] = web ? [web[3], web[4], web[5]] : scp ? [scp[2], '', scp[3]] : [];
+    if (!host || host.startsWith('-') || at.replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.git$/i, '').toLowerCase() !== repo.toLowerCase()) return false;
+    if (web && /^https$/i.test(web[1])) return host.toLowerCase() === 'github.com' && (!port || port === '443');
+    return ['github.com', 'ssh.github.com'].includes(sshHost(host, port).toLowerCase());
+  };
+  git('remote', 'add', name, `https://github.com/${repo}.git`);
+  for (const u of [...own, `https://github.com/${repo}.git`]) {
+    git('remote', 'set-url', name, u);
+    const ends = [git('remote', 'get-url', '--all', name), git('remote', 'get-url', '--push', '--all', name)].flatMap(t => t.split('\n'));
+    if (ends.every(leadsHome)) return name;
+  }
+  throw new Error(`the git settings of this computer send https://github.com/${repo} to another place, so nothing was sent`);
 }
 // The hook that ended a git command, from git's own trace, or ''.
 function refusedBy(trace) {
@@ -84,14 +118,16 @@ export function cleanGrades(list) {
 // say nothing about the change. Empty when the output holds no such line.
 export function toolError(output) {
   const WRAP = /npm (error|ERR!)(?!.*missing script)|ELIFECYCLE|Lerna|Nx\)|running target|failed tasks|command failed|exit(ed)?( with)?( exit)? (code|status)|^Hint:|make(\[\d+\])?: \*\*\*|execution failed for task|build failed with an exception|^error Command/i;
-  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|i\/o timeout/i;
+  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|i\/o timeout|connection refused|no such host|could not resolve host/i;
   const SAYS = /\berror\b\s*([A-Z]+\d+|\[|:|,)|\d\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\])]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script/i;
-  // A compiler of any language, in any human language, names the place: file.ext:12: or file.ext(12,5).
-  const PLACE = /[\w)\]-]\.[a-z]\w{0,11}(?::\d+[:,)]|\(\d+[,)])/i;
+  // A compiler of any language, in any human language, names the place: file.ext:12:5, dir/file.ext:12: or file.ext(12,5).
+  // A bare name.ext:443 can be a host with its port, so it is no place.
+  const PLACE = /[\w)\]-]\.[a-z]\w{0,11}(?::\d+:\d|\(\d+[,)])|[\\/][^\s:]*[\w)\]-]\.[a-z]\w{0,11}:\d+[:,)]/i;
+  const placed = l => !/^at /.test(l) && PLACE.test(l.replace(/\b(?!file:)\w+:\/\/[^\s"']+/gi, ' '));
   const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(l => l && !WRAP.test(l) && !/\bwarning\b|^w: |\b0 errors?\b/i.test(l));
   // A word in quotes is code, such as the type "unauthorized", and says nothing about the network.
   const outside = l => OUTSIDE.test(l.replace(/(["'`])[^"'`]*\1/g, ''));
-  const said = lines.find(l => (SAYS.test(l) || (PLACE.test(l) && /: /.test(l) && !/^at /.test(l))) && !outside(l)) || (lines.some(outside) ? '' : lines.find(l => PLACE.test(l) && !/^at /.test(l)));
+  const said = lines.find(l => (SAYS.test(l) || (placed(l) && /: /.test(l))) && !outside(l)) || (lines.some(outside) ? '' : lines.find(placed));
   return (said || '').slice(0, 300);
 }
 
@@ -205,7 +241,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const plan = planOf(RUN);
   // A test with no scenario id, such as the sign-in step of the repo's own setup project, is no check: it gets no column, and its
   // pictures and trace can show an account. A Playwright config without project names gives an empty one.
-  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), setupFailed = failedSetup(rows);
+  const rows = JSON.parse(fs.readFileSync(path.join(RUN, 'results.json'), 'utf8')), own = rows.filter(r => scenarioId(r.title)), others = failedOthers(rows);
   const results = own.map(r => ({ ...r, project: String(r.project || 'default') }));
   const graded = cleanGrades(JSON.parse(fs.readFileSync(path.join(RUN, 'grades.json'), 'utf8')));
   settleCause(graded, { RUN, state });
@@ -268,10 +304,6 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   for (const f of ['plan.json', 'runner-results.json', 'grades.json', 'critique.json', ...looks, 'markup.json', 'timeline.jsonl']) if (fs.existsSync(path.join(RUN, f))) fs.copyFileSync(path.join(RUN, f), path.join(dst, f));
   // The full file stays in the run folder: the error of a failed sign-in can print an account.
   fs.writeFileSync(path.join(dst, 'results.json'), JSON.stringify(own, null, 2));
-  // The remote that the checkout already uses for this repo, so an SSH key or a host alias works too. An address with a
-  // password in it is not used: it would show in the message of a failed command.
-  let remote = `https://github.com/${state.repo}.git`;
-  try { remote = sh('git', ['-C', DIR, 'remote', '-v']).split('\n').filter(l => l.endsWith('(push)')).map(l => l.split(/\s+/)[1]).find(u => !/^https?:\/\/[^/]*@/i.test(u) && u.replace(/(\.git)?\/?$/, '').toLowerCase().split(/[:/]/).slice(-2).join('/') === state.repo.toLowerCase()) || remote; } catch {}
   const branch = 'yolo-merge-qe';
   // The factory's writes list decides what leaves the machine. QE_PREVIEW=1 or an empty list writes the report locally only.
   const writes = new Set(PREVIEW ? [] : (state.writes || ['check_run', 'evidence_branch']));
@@ -285,9 +317,11 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   if (writes.has('evidence_branch')) {
     // The user's own hooks run on this commit and push: one can be a secret scanner or a rule of the company. Git itself says in
     // its trace whether a hook refused. Then the evidence stays here, and the report still comes out.
-    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('git', ['-C', ev, ...a], { env: { ...process.env, GIT_TRACE2_EVENT: trace } });
+    // "env" adds the trace to the environment that sh gives a command, so git gets no more than that.
+    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('env', [`GIT_TRACE2_EVENT=${trace}`, 'git', '-C', ev, ...a]);
     try {
       sh('git', ['init', '-q', '-b', branch, ev]);
+      const remote = addRemote({ sh, DIR, ev, repo: state.repo });
       let hasBranch = false; try { git('fetch', '-q', '--depth', '1', remote, branch); hasBranch = true; } catch {}
       if (hasBranch) git('reset', '-q', '--soft', 'FETCH_HEAD');
       git('add', '-f', rel); // -f: the user's own ignore rules say nothing about evidence
@@ -334,6 +368,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const asks = confirm.filter(g => g.class === 'needs confirmation').sort((a, b) => rank(a) - rank(b)), env = confirm.length - asks.length;
   // Everything that keeps a run from being clean, in the words of the title.
   const unsettled = [
+    others && others.short,
     ungraded.length && `${ungraded.length} failed, not graded`,
     asks.length && `${asks.length} need${asks.length > 1 ? '' : 's'} a decision${asks[0].severity.toLowerCase() in RANK ? ` (${asks[0].severity.toLowerCase()})` : ''}`,
     env && `${env} stopped by the environment`,
@@ -357,7 +392,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
   if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
-  if (setupFailed) L.push('', `**Setup:** ${setupFailed}`);
+  if (others) L.push('', `**Other tests:** ${others.text}`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
@@ -626,7 +661,7 @@ export async function postBlocked({ RUN, state, stage, reason, results = [], gra
   const plain = (t, n) => clip(String(t ?? '').replace(/\u001b\[[0-9;]*m/g, '').replace(/`/g, "'"), n);
   const w = Math.max(60, ...checks.map(c => 8 + Math.min(70, c.behavior.length)));
   const P = [`yolo-merge QE  ${state.repo}#${state.pr} @ ${sha7}${state.route ? `  route: ${state.route.label}` : ''}`, '='.repeat(w + 14),
-    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedSetup(results) ? [`SETUP    ${failedSetup(results)}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
+    `VERDICT  ${outcome.toUpperCase()}: ${verdict}`, `STOPPED  ${stage}: ${why}`, ...(state.build_failed && !state.build_failed.repaired ? [`BUILD    failed: ${plain(state.build_failed.command, 160)}`] : []), ...(failedOthers(results) ? [`OTHER    ${failedOthers(results).text}`] : []), ...(next.length ? [`TO RUN   ${next.join(', ')}`] : []), ''];
   const row = (c, end) => `  ${c.id.padEnd(5)} ${plain(c.behavior, w - 10).padEnd(w - 8)}${end}`;
   const WORD = { passed: 'PASS', unproven: 'CANNOT FAIL', failed: 'FAIL', timedOut: 'TIMED OUT', interrupted: 'NO VERDICT', skipped: 'SKIP', 'not tested': 'not run' }, ff = state.failfirst || {};
   if (did) {

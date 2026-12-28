@@ -179,7 +179,10 @@ function attempt({ cfg, call, model, signal, timeoutMs, systemFile, schema }) {
           e.schemaProblem = true;
           return done(reject, e);
         }
-        return done(reject, classifyFailure(why, result.api_error_status));
+        const e = classifyFailure(why, result.api_error_status);
+        // The API does not know the model, or the message names it. A limit or a busy service says nothing about the name.
+        e.modelRefused = !e.retryable && e.type !== 'insufficient_quota' && (result.api_error_status === 404 || why.toLowerCase().includes(model.toLowerCase()));
+        return done(reject, e);
       }
       done(resolve, { result, init });
     });
