@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SKIP = /(^|\/)(node_modules|\.git|\.yolo-merge|test-results)(\/|$)/;
+// The run folder and the runbook of this tool. Packages and test output that git tracks are part of the repo, so they ship.
+const OURS = /(^|\/)\.yolo-merge(\/|$)/, LEFTOVER = /(^|\/)(node_modules|test-results)(\/|$)/;
 const TEMPLATE = /\.(example|sample|template|dist|defaults?)$/i;
 const SECRET = /^\.env([._-].+)?$|\.env$|\.(pem|key|p12|pfx|jks|keystore|tfvars|tfvars\.json|tfstate|tfstate\.backup)$|^id_(rsa|dsa|ecdsa|ed25519)|^\.(netrc|pgpass|pypirc|envrc|git-credentials)$|service[-_]?account[\w.-]*\.json$/i;
 // "tokens.css" and "secret-manager.ts" are code. A data file named after a secret stays here whatever it holds. One named after
@@ -34,17 +35,17 @@ export function looksSecret(dir, file) {
 // `files` ship. `left` looks like a secret and stays here, committed or not. `allowed` holds committed paths the user
 // said yes to; an untracked match never ships.
 export function shipFiles(dir, allowed = []) {
-  const keep = f => !SKIP.test(f) && present(path.join(dir, f));
+  const keep = f => !OURS.test(f) && present(path.join(dir, f));
   // --recurse-submodules lists the files of each checked-out submodule, which the app may need to build.
   const tracked = git(dir, 'ls-files', '-z', '--cached', '--recurse-submodules').filter(keep);
-  const untracked = git(dir, 'ls-files', '-z', '--others', '--exclude-standard').filter(keep);
+  const untracked = git(dir, 'ls-files', '-z', '--others', '--exclude-standard').filter(f => keep(f) && !LEFTOVER.test(f));
   const left = [...tracked.filter(f => looksSecret(dir, f) && !allowed.includes(f)), ...untracked.filter(f => looksSecret(dir, f))];
   return { files: [...new Set([...tracked, ...untracked])].filter(f => !left.includes(f)), left };
 }
 
 // The same check for a commit that is already unpacked in `dir`. The names come from git, the contents from `dir`.
 export function shipCommit(repo, commit, dir, allowed = []) {
-  const all = git(repo, 'ls-tree', '-r', '-z', '--name-only', commit).filter(f => !SKIP.test(f) && present(path.join(dir, f)));
+  const all = git(repo, 'ls-tree', '-r', '-z', '--name-only', commit).filter(f => !OURS.test(f) && present(path.join(dir, f)));
   const left = all.filter(f => looksSecret(dir, f) && !allowed.includes(f));
   return { files: all.filter(f => !left.includes(f)), left };
 }
