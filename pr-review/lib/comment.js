@@ -41,7 +41,7 @@ function inlineComments(result, files) {
     for (const row of String(f.patch || '').split('\n')) {
       const h = row.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
       if (h) { n = +h[1]; continue; }
-      if (row.startsWith('-')) continue;
+      if (row.startsWith('-') || row.startsWith('\\')) continue; // "\ No newline at end of file" is not a line of the file
       if (row.startsWith('+')) lines.add(n);
       n++;
     }
