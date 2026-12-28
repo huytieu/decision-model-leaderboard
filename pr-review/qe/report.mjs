@@ -194,12 +194,15 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   results.forEach((r, i) => {
     const id = scenarioId(r.title) || `R${i}`;
     const key = `${id}-${r.project}`, fkey = safe(key);
-    files[key] = { shots: [], gif: null, trace: null };
-    for (const a of r.attachments) {
+    // One check can have several results at one size: a second try, or two tests. The pictures of a failure are the evidence.
+    const bad = r.status !== 'passed' && r.status !== 'skipped';
+    if (!files[key] || (bad && !files[key].bad)) files[key] = { shots: [], gif: null, trace: null, bad };
+    if (!bad && files[key].bad) return;
+    for (const a of (Array.isArray(r.attachments) ? r.attachments : []).filter(x => x && x.path && x.type)) {
       const src = path.join(RUN, 'evidence', a.path);
       if (!fs.existsSync(src) || (UNTRUSTED && !inside(path.join(RUN, 'evidence'), src))) continue;
-      if (a.type === 'image/png') {
-        const n = `${fkey}-${files[key].shots.length + 1}.png`;
+      if (a.type.startsWith('image/')) {
+        const n = `${fkey}-${files[key].shots.length + 1}${safe(path.extname(a.path)) || '.png'}`;
         if (!within(dst, n)) continue;
         fs.copyFileSync(src, path.join(dst, n)); files[key].shots.push(n);
       } else if (a.type.startsWith('video/') && r.status !== 'passed') {
@@ -248,6 +251,9 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
 
   log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
   }
+
+  // The pictures of one check: a size where it failed comes first.
+  const evidenceOf = id => { const all = Object.keys(files).filter(k => k.startsWith(`${id}-`) && (files[k].gif || files[k].shots.length)).map(k => files[k]); return all.find(f => f.bad) || all[0]; };
 
   // 2. Check run text.
   const { byId, statusOf } = statuses(results);
@@ -302,7 +308,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push('');
   const sameCause = d => grades.filter(g => g.same_as === d.id && g.class === d.class);
   const bug = d => {
-      const f = Object.entries(files).find(([k]) => k.startsWith(d.id + '-') && (files[k].gif || files[k].shots.length));
+      const e = evidenceOf(d.id);
       L.push(`### ${d.id}: ${d.title}`);
       if (d.severity) L.push(`**Severity:** ${d.severity}  `);
       if (d.workflow) L.push(`**Workflow:** ${d.workflow}  `);
@@ -320,8 +326,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       L.push(`**Actual:** ${d.actual}  `);
       L.push(`**Source of the expectation:** ${d.source || 'not given'}`);
       if (d.fix) L.push(`**Likely fix:** ${d.fix}`);
-      if (f) {
-        const [, e] = f;
+      if (e) {
         L.push('');
         if (e.gif) L.push(embed(`${d.id} recording`, e.gif));
         else L.push(embed(`${d.id} screenshot`, e.shots[e.shots.length - 1]));
@@ -427,9 +432,8 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     const g = grades.find(x => x.id === c.id);
     c.verdict = g ? VERDICT[g.class] || g.class : (Object.values(c.sizes).includes('FAIL') ? 'not graded' : statusOf(c.id) === 'unproven' ? 'cannot fail' : Object.values(c.sizes).includes('PASS') ? 'ok' : 'not tested');
     if (g && g.file) c.where = placeOf(g);
-    const keys = Object.keys(files).filter(k => k.startsWith(c.id + '-') && (files[k].shots.length || files[k].gif));
-    const ek = keys.find(k => c.sizes[k.slice(c.id.length + 1)] === 'FAIL') || keys[0];
-    if (ek) c.evidence = url(files[ek].gif || files[ek].shots[files[ek].shots.length - 1]);
+    const e = evidenceOf(c.id);
+    if (e) c.evidence = url(e.gif || e.shots[e.shots.length - 1]);
   }
   const pad = (t, n) => { t = String(t).replace(/\s+/g, ' '); return (t.length > n ? t.slice(0, n - 2) + '..' : t).padEnd(n); };
   const idW = Math.max(4, ...checks.map(c => c.id.length)) + 2, vpW = Math.max(7, ...viewports.map(v => v.length)) + 2;
