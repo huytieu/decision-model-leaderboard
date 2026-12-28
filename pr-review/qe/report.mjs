@@ -61,10 +61,15 @@ export function cleanGrades(list) {
 // say nothing about the change. Empty when the output holds no such line.
 export function toolError(output) {
   const WRAP = /npm (error|ERR!)(?!.*missing script)|ELIFECYCLE|Lerna|Nx\)|running target|failed tasks|command failed|exit(ed)?( with)?( exit)? (code|status)|^Hint:|make(\[\d+\])?: \*\*\*|execution failed for task|build failed with an exception|^error Command/i;
-  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|\bwarning\b/i;
-  const SAYS = /\berror\b\s*(TS\d+|\[|:)|:\d+\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\]]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script|\.\w{1,5}:\d+:\d+: /i;
-  const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(Boolean);
-  return (lines.find(l => SAYS.test(l) && !WRAP.test(l) && !OUTSIDE.test(l) && !/\b0 errors?\b/i.test(l)) || '').slice(0, 300);
+  const OUTSIDE = /ENOSPC|no space left|out of memory|heap limit|\bKilled\b|\b(?:ETIMEDOUT|ECONNRE\w*|ENOTFOUND|EAI_AGAIN)\b|\b(?:HTTP|status|code)[ :/]*(?:401|403|429|50[234])\b|\bE(?:401|403|429)\b|unauthorized|timed out|i\/o timeout/i;
+  const SAYS = /\berror\b\s*([A-Z]+\d+|\[|:|,)|\d\s+error\s|\b(\w*Error|ERROR|FATAL)\b\s*[:\])]|\bERROR in\b|cannot (find|resolve|import|use)\b|(could not|failed to) (find|resolve|compile)|module not found|unresolved (import|reference)|is not exported by|command not found|\bundefined: |missing script/i;
+  // A compiler of any language, in any human language, names the place: file.ext:12: or file.ext(12,5).
+  const PLACE = /[\w)\]-]\.[a-z]\w{0,11}(?::\d+[:,)]|\(\d+[,)])/i;
+  const lines = String(output || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).filter(l => l && !WRAP.test(l) && !/\bwarning\b|^w: |\b0 errors?\b/i.test(l));
+  // A word in quotes is code, such as the type "unauthorized", and says nothing about the network.
+  const outside = l => OUTSIDE.test(l.replace(/(["'`])[^"'`]*\1/g, ''));
+  const said = lines.find(l => (SAYS.test(l) || (PLACE.test(l) && /: /.test(l) && !/^at /.test(l))) && !outside(l)) || (lines.some(outside) ? '' : lines.find(l => PLACE.test(l) && !/^at /.test(l)));
+  return (said || '').slice(0, 300);
 }
 
 // The lines that a diff adds, and the lines beside a pure removal, as file -> set of line numbers after the change.
