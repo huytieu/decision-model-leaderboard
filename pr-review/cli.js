@@ -37,11 +37,18 @@ const packs = packsFlag ? packsFlag.split(',').map(s => s.trim()).filter(Boolean
 const pos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--packs');
 const sh = (c, a) => execFileSync(c, a, { encoding: 'utf8', maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
+// The name git printed: a tab ends a name with a space, and quotes surround a name with special characters.
+function gitName(s) {
+  s = s.replace(/\t$/, '');
+  if (s[0] === '"') { try { s = JSON.parse(s); } catch { s = s.slice(1, -1); } }
+  return s === '/dev/null' ? null : s.slice(2);
+}
 // Split a unified diff into [{filename, patch}].
 function splitDiff(diff) {
   const out = [];
   for (const part of diff.split(/^diff --git /m).slice(1)) {
-    const name = (/^\+\+\+ b\/(.+)$/m.exec(part) || /^a\/\S+ b\/(\S+)/.exec(part) || [])[1];
+    const side = re => { const m = re.exec(part); return m && gitName(m[1]); };
+    const name = side(/^\+\+\+ (.+)$/m) || side(/^--- (.+)$/m);
     const at = part.indexOf('\n@@');
     if (name && at >= 0) out.push({ filename: name, patch: part.slice(at + 1) });
   }
@@ -50,12 +57,17 @@ function splitDiff(diff) {
 
 async function local(base) {
   if (!base) {
-    for (const b of ['origin/HEAD', 'origin/main', 'origin/master', 'main', 'master']) {
+    // The default branch as each remote names it, then as this git is set up, then the two usual names.
+    const ask = a => { try { return sh('git', a).split('\n').filter(Boolean); } catch { return []; } };
+    const names = [...ask(['config', 'init.defaultBranch']), 'main', 'master'];
+    for (const b of [...ask(['for-each-ref', '--format=%(refname)', 'refs/remotes/*/HEAD']), ...names.map(n => 'origin/' + n), ...names]) {
       try { base = sh('git', ['merge-base', b, 'HEAD']); break; } catch { /* next */ }
     }
-  }
+  } else { try { base = sh('git', ['merge-base', base, 'HEAD']); } catch { /* no common commit: compare with the base itself */ } }
   if (!base) throw new Error('no base branch found; pass one: --local <base>');
-  const files = splitDiff(sh('git', ['diff', '--unified=3', base])).slice(0, 300);
+  const files = splitDiff(sh('git', ['-c', 'core.quotePath=false', 'diff', '--unified=3', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', base])).slice(0, 300);
+  const untracked = sh('git', ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean).length;
+  if (untracked) console.error(`${untracked} untracked file${untracked > 1 ? 's' : ''} not read. To include ${untracked > 1 ? 'them' : 'it'}, run: git add -N <file>`);
   if (!files.length) throw new Error('no changes against ' + base.slice(0, 12));
   let title = '';
   // Title: branch commits since base, else the branch name (never the base's last commit).
