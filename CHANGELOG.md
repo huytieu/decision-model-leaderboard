@@ -4,6 +4,7 @@
 
 - The check cites the right lines. It could give a line number counted in the diff output, past the end of the file. Before the panel prints, a small script now shows the code at each cited place and marks a place that does not exist. Your session corrects it.
 - The bug finder takes its line numbers from the file, no longer from the diff.
+- The bug finder is told to send no request to another computer. In one of our test runs it had looked up a public file.
 
 ## yolo-merge plugin 0.8.0 (2026-12-28)
 
