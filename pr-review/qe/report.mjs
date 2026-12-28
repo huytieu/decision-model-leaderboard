@@ -288,11 +288,15 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
       log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
     } catch (e) {
-      const said = String(e.stderr || e.message || '').split('\n').map(l => l.trim()).find(Boolean) || 'no reason given';
+      // A scanner can print the very secret that it found. So the words go into a file that no run ever pushes, and into a report
+      // on this computer, never into the timeline or a posted report.
+      const all = [e.stderr, e.stdout].filter(Boolean).join('\n') || String(e.message || ''), lines = all.split('\n').map(l => l.trim()).filter(Boolean);
+      const said = lines.find(l => !/^error: failed to push/.test(l)) || lines[0] || 'no reason given';
+      fs.writeFileSync(path.join(RUN, 'evidence-push.log'), all);
       kept = { hook: refusedBy(trace), said: said.replace(/`/g, "'").slice(0, 300) };
       fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
       if (writes.has('check_run')) url = () => '';
-      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}: ${kept.said}. It is in ${path.join(RUN, 'report-evidence')}`);
+      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}. See ${path.join(RUN, 'evidence-push.log')}. The files are in ${path.join(RUN, 'report-evidence')}`);
     }
   }
 
@@ -339,8 +343,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s${state.sandbox.start_ok ? ', the app started there' : ''}`);
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
-  // A scanner can print the very secret that it found, so its words go into a report on this computer and never into a posted one.
-  if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `timeline.jsonl`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
+  if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `evidence-push.log`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
