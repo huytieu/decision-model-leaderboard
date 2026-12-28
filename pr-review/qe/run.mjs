@@ -221,8 +221,9 @@ function extraProjects() {
 // The config that runs our tests on top of the repo's own. Our tests sit in e2e/, wherever the repo keeps its own, so each
 // project gets our folder and file names. Two projects that open the browser the same way count once. A project that others
 // depend on, such as a sign-in, keeps its own tests.
-const qeConfig = also => `import base from './playwright.config';
+const qeConfig = also => `import loaded from './playwright.config';
 import { devices } from '@playwright/test';
+const base = loaded.default || loaded; // a .cjs or .cts config in an ES module repo arrives inside "default"
 const repo = base.projects?.length ? base.projects : [{ name: 'desktop' }], record = { video: 'on', trace: 'on', screenshot: 'on' };
 const helps = new Set(repo.flatMap(p => [...(p.dependencies || []), p.teardown]));
 const how = p => JSON.stringify({ ...p.use, storageState: undefined });
