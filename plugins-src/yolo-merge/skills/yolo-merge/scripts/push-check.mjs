@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 const SAVED = '.yolo-merge/runs/last-check.json', VERDICTS = ['yolo', 'skim', 'deep', 'block', 'running'], CHECK = '/yolo-merge:yolo';
-const PUSH = /(?<![\w-])git((?:\s+(?:-[Cc]\s+\S+|--(?:git-dir|work-tree|namespace)\s+\S+|--?[\w-]+(?:=\S*)?))*?)\s+push(?![\w.-])|(?<![\w-])gh(?:\s+(?:-R|--repo)(?:\s+|=)\S+)?\s+pr\s+(?:create|new)(?![\w-])/dg;
+const PUSH = /(?<![\w-])git((?:\s+(?:-[Cc]\s+\S+|--(?:git-dir|work-tree|namespace)\s+\S+|--?[\w-]+(?:=\S*)?))*?)\s+push(?![\w.-])|(?<![\w-])(?!(?:echo|printf)\s)[\w.-]+(?:\s+(?:-R|--repo)(?:\s+|=)\S+|\s+\w+)?\s+[pm]r\s+(?:create|new)(?![\w-])/dg; // gh pr create, glab mr create, az repos pr create
 const STEP = /(?<![\w-])git(?:\s+(?:-[Cc]\s+\S+|--?[\w-]+(?:=\S*)?))*?\s+(add|commit|merge|rebase|cherry-pick|revert|am|pull|reset|checkout|switch|stash|apply|restore|rm|mv)(?![\w.-])([^;&|\n)]*)/g;
 const NEW_BRANCH = /^(\s+(-q|--quiet|--no-track))*\s+(-[bBcC]|--create)\s+[^\s-]\S*(\s+\d?>.*)?\s*$/; // made at HEAD: same code
 const git = (dir, args, input) => execFileSync('git', args, { cwd: dir, input, timeout: 7000, maxBuffer: 2 ** 29, stdio: 'pipe' }), text = (dir, ...args) => git(dir, args).toString().trim();
@@ -19,11 +19,11 @@ const closed = (s) => { let depth = 0; for (const c of s) { if (c === '(') depth
 function pushes(command, masked = mask(command)) { // every push: the folders it moves through (cd, git -C) and what runs before it
   return [...masked.matchAll(PUSH)].flatMap((m) => {
     const before = masked.slice(0, m.index), args = masked.slice(m.index + m[0].length).split(/[;|\n)]|(?<![<>])&(?!>)/)[0];
-    const dry = m[0].startsWith('git') ? /\s(--dry-run|--delete|--help|-[fquv46]*[dhn][fquv46dhn]*)(?=\s|$)/ : /\s(--dry-run|--help|-h)(?=\s|$)/; // gh -d: draft
+    const pr = m[1] === undefined, dry = !pr ? /\s(--dry-run|--delete|--help|-[fquv46]*[dhn][fquv46dhn]*)(?=\s|$)/ : /\s(--dry-run|--help|-h)(?=\s|$)/; // gh -d: draft
     if (dry.test(args) || /^\s*(echo|printf)\s/.test(before.split(/[;&|\n({`]/).pop())) return []; // pushes nothing, or only prints the words
     const dirs = [...before.matchAll(/(?<=(?:^|[;&|\n({])\s*)cd\s+(?:(?:--|-[LP])\s+)*([^\s;&|)]+)/dg)].filter((c) => !closed(before.slice(c.index))).map((c) => command.slice(...c.indices[1]));
     if (m.indices[1]) for (const c of masked.slice(...m.indices[1]).matchAll(/-C\s+(\S+)/dg)) dirs.push(command.slice(...c.indices[1].map((i) => i + m.indices[1][0])));
-    return [{ dirs, before, pr: !m[0].startsWith('git') }]; });
+    return [{ dirs, before, pr }]; });
 }
 function steps(before) { // the hook runs before the whole command, so read what the command will do before the push
   const does = new Set([...before.matchAll(STEP)].map(([, v, rest]) => ['add', 'commit'].includes(v) ? v : ['stash', 'apply', 'restore', 'rm', 'mv'].includes(v) ? 'tree' : ['checkout', 'switch'].includes(v) && NEW_BRANCH.test(rest) ? 'same' : 'head'));
@@ -74,7 +74,7 @@ function ask({ first, open = '', chained, pr }) {
 }
 function decide({ tool_name: tool, tool_input: args, cwd }) { // returns nothing to leave the normal permission rules in charge; never "allow"
   let failed; // one push that cannot be checked never hides another that needs the person
-  for (const push of tool === 'Bash' ? pushes(String(args?.command ?? '')) : String(tool).endsWith('create_pull_request') ? [{ dirs: [], before: '', pr: true }] : []) { try { const why = check(push, cwd); if (why) return ask({ ...why, pr: push.pr }); } catch (e) { failed ??= e; } }
+  for (const push of tool === 'Bash' ? pushes(String(args?.command ?? '')) : /create_(pull|merge)_request$/.test(tool) ? [{ dirs: [], before: '', pr: true }] : []) { try { const why = check(push, cwd); if (why) return ask({ ...why, pr: push.pr }); } catch (e) { failed ??= e; } }
   if (failed) throw failed;
 }
 function record(root, [verdict, base, top]) {
