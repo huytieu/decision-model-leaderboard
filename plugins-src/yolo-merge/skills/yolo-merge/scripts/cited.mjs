@@ -7,11 +7,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+const inSubmodules = () => { try { return git('-C', root, 'ls-files', '-z', '--recurse-submodules').split('\0'); } catch { return []; } };
 let panel, root, files;
 try {
   panel = fs.readFileSync(process.argv[2], 'utf8');
   root = git('rev-parse', '--show-toplevel').trimEnd();
-  files = [...new Set(git('-C', root, 'ls-files', '-z', '-co', '--exclude-standard').split('\0').filter(Boolean))];
+  files = [...new Set([...git('-C', root, 'ls-files', '-z', '-co', '--exclude-standard').split('\0'), ...inSubmodules()].filter(Boolean))];
 } catch (e) { console.log(`not checked: ${String(e.message).split('\n')[0]}`); process.exit(0); }
 
 // Never printed: env files, keys, certificates, and files that hold tokens or credentials. Source code with such a word in
@@ -29,17 +30,20 @@ for (const { 0: all, 1: raw, 2: spans, index } of text.matchAll(/([^\s:]+):(\d+(
   const known = n => files.includes(n) ? [n] : files.filter(f => f.endsWith(`/${n}`));
   const bare = raw.replace(/^[('"`]+/, ''), before = text.slice(0, index + raw.length);
   const name = spaced.find(f => before.endsWith(f) && /^$|[\s('"`[]/.test(before.at(-f.length - 1) || '')) || (known(raw).length ? raw : bare);
-  if (!known(name).length && (text[index + all.length] === '/' || /^[\w.-]+\.(com|net|org|io|dev|app|local|internal|test)$/i.test(name))) continue; // a host and its port
+  if (!known(name).length && text[index + all.length] === '/') continue; // a host, its port and a path
   if (!name.includes('/') && !/\.[a-z]\w*$/i.test(name) && !known(name).length) continue; // a time or a ratio
   for (const span of spans.split(',')) {
     const place = `${name}:${span}`;
     if (seen.has(place)) continue;
     seen.add(place);
     const found = known(name);
+    if (!found.length && !name.includes('/') && !files.some(f => path.extname(f) === path.extname(name))) { console.log(`\n? ${place}  no file here has such an ending: a host and its port, or a wrong name`); continue; }
     if (found.length > 1) { mark(place, `${found.length} files have this name. Write the full path`); continue; }
-    const full = found.length && path.join(root, found[0]);
-    if (!full || !fs.lstatSync(full, { throwIfNoEntry: false })?.isFile()) { mark(place, 'no such file. Right only for a file that this branch deletes'); continue; }
-    let body; try { body = fs.readFileSync(full, 'utf8'); } catch { mark(place, 'this file cannot be read here'); continue; }
+    const full = found.length && path.join(root, found[0]), on = full && fs.lstatSync(full, { throwIfNoEntry: false });
+    // A sparse checkout leaves files out of the folder. Git marks them with S and still holds them.
+    const sparse = full && !on && git('-C', root, 'ls-files', '-t', '--', `:(literal)${found[0]}`).startsWith('S ');
+    if (!sparse && !(on && on.isFile())) { mark(place, 'no such file. Right only for a file that this branch deletes'); continue; }
+    let body; try { body = sparse ? git('-C', root, 'show', `:${found[0]}`) : fs.readFileSync(full, 'utf8'); } catch { mark(place, 'this file cannot be read here'); continue; }
     const lines = body ? body.replace(/\n$/, '').split('\n') : [];
     const [from, to = from] = span.split('-').map(Number);
     if (from < 1 || to < from || to > lines.length) { mark(place, `outside the file, which has ${lines.length} lines`); continue; }
