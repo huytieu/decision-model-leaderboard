@@ -296,7 +296,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
       kept = { hook: refusedBy(trace), said: said.replace(/`/g, "'").slice(0, 300) };
       fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
       if (writes.has('check_run')) url = () => '';
-      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}. See ${path.join(RUN, 'evidence-push.log')}. The files are in ${path.join(RUN, 'report-evidence')}`);
+      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}. In the run folder: evidence-push.log has the reason, report-evidence/ has the files`);
     }
   }
 
