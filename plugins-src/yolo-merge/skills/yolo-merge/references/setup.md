@@ -11,7 +11,7 @@ Run all seven, in order, every time, with no question and no network. Only a fai
 | 3 | /yolo command | Read this session's command and skill names | One name is `yolo` or ends `:yolo`, or the host has no commands and plain words work | `!` None listed: type `/reload-plugins`. Two: say this one works locally and the `decision-models` one sends the diff to a model provider under the user's key; the user removes one on the `/plugin` screen |
 | 4 | rules file | Read `.yolo-merge.md` at the repo root | Each line starting with `-` or `handoff:` is `handoff: claude`, `codex` or `none`; `- yolo`, `skim`, `light`, `deep` or `block: <glob>`; or `- ignore`, `seen` or `declined: <type> in <glob>`. Text after ` #` and a `test:` line are fine. No space in a glob, 40 rules at most | No file: `-`, offered now or after the first confirmed bug. `!` Bad line or a rule past 40: quote it, say the GitHub check skips it without a warning, reply "fix it" to see a diff |
 | 5 | review skills | Look for `/security-review` and `/code-review` among this session's skills | Both are there | `-` Name what is missing; you read those lines yourself. Install nothing |
-| 6 | test command | The first of these that names a command: a `test:` line in `.yolo-merge.md`, `scripts.test` in `package.json` (not a placeholder), a `test:` target in `Makefile`, a CI workflow step, the README, the contributing guide. Do not run it | One command. Name its source | `!` None names one: reply with the command, or "none" |
+| 6 | test command | The first of these that names a command: a `test:` line in `.yolo-merge.md`, the repo's task file or manifest (not a placeholder), a CI step, the README, the contributing guide, the standard test command of the build tool. Do not run it | One command, or one for each part of the repo that has its own. Name each source | `!` None names one: reply with the command, or "none" |
 | 7 | screen tests | The steps below | No web pages, or a start command and something to drive a browser | The row table below |
 ```
 ╭─ yolo-merge setup  <folder>
@@ -25,7 +25,7 @@ After a reply, run that check again. Offer to keep a test command as a line `tes
 Check 7, screen tests. AI Runner is a command that takes a plain-language case and drives a browser.
 1. Does a person open this product in a browser? Decide from the README, the start command, the manifest or compose file, and the files that hold page markup, in any language. A page that only documents the code does not count. No: `- screen tests   not needed · no web pages`, and stop here. Not clear: go on, and say in the row what is not known.
 2. `git config --get yolo-merge.factory`, then `git config --get yolo-merge.runner-model`. Both print a value: run `node <clone>/pr-review/qe/run.mjs cases --probe setup --dir <repo>`, where `<clone>` is the first value. It answers `no stage cases` or a usage line: the clone is too old, so reply "update", for `git -C <clone> pull --ff-only`.
-3. Start command and port: `start:` and `port:` in `.yolo-merge/env.yml` first, then the `dev` or `start` script in `package.json`, a `Makefile` or compose target, the README.
+3. Start command and port: `start:` and `port:` in `.yolo-merge/env.yml` first, then the repo's task file, manifest or compose file, the README. Several apps: take the one that the change touches, and name it.
 4. Ready when a start command is known and AI Runner or a browser or computer use tool is here. Never install one to get there.
 
 | Row | `✓` | `!` | `-` | `?` |
