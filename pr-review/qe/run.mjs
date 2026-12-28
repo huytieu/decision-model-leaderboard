@@ -851,6 +851,13 @@ function shipTree(id, dir, dest, cfg, stage) {
 // Runs a build. A failed one prints the lines that can hold the first error, in order, and then its end: the end alone often
 // says only that a task failed. The whole output stays in the sandbox.
 const buildIn = (dir, build) => `cd ${dir} && { ( ${build} ) > /tmp/qe-build.log 2>&1; code=$?; if [ $code -eq 0 ]; then tail -15 /tmp/qe-build.log; else grep -aiE "error|cannot|could not|not found|unresolved|undefined|not exported|missing script|:[0-9]+:[0-9]+" /tmp/qe-build.log | grep -avE "npm (warn|error|ERR!) *(code|path|command|workspace|location|deprecated)" | head -80 | cut -c1-400; echo "--- the end of the output"; tail -60 /tmp/qe-build.log | cut -c1-400; fi; ( exit $code ); }`;
+// The tools the sandbox has: common ones, and every program that the repo's own commands name.
+const toolsIn = id => {
+  const named = ['setup', 'build', 'check', 'start'].map(k => String(args[k] || '')).concat(String(readPlan().run_command || '')).join(' ').match(/(?<![\w./-])[A-Za-z][\w.+-]*(?![\w./])/g) || [];
+  return bexec(id, `for t in ${[...new Set(['node', 'npm', 'pnpm', 'yarn', 'python3', 'uv', 'java', 'mvn', 'go', ...named])].map(q).join(' ')}; do p=$(command -v "$t") && [ -x "$p" ] && echo "$t: $(timeout 10 "$t" --version </dev/null 2>&1 | head -1)"; done; true`, 90).out;
+};
+// What the app folder holds that was not sent: packages, build output, environments. Only the top of each such folder.
+const BUILT = `tar -tzf /home/user/app.tgz | awk -F/ 'NR==FNR { p=$1; for (i=2; i<=NF; i++) { p=p "/" $i; sent[p]=1 }; next } { d=$0; sub(/\\/[^\\/]*$/, "", d); if ($0 != "." && !($0 in sent) && (d == "." || d in sent)) print }' - <(find . -name node_modules -prune -print -o -print) | head -150`;
 // A drafted setup line nobody has run before gets one repair too. Code-level tests rarely need the whole app installed.
 function setupAgain(id, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
@@ -859,7 +866,7 @@ function setupAgain(id, output) {
   // A setup command from the command line is the user's own. The drafted file is not what failed.
   if (cli.setup !== undefined || draftedValue('setup', before) !== was) return false;
   state.setup_repaired = true; save();
-  const has = bexec(id, 'for t in node npm pnpm yarn python3 uv java mvn go; do command -v $t >/dev/null && echo "$t: $($t --version 2>&1 | head -1)"; done; true', 60).out;
+  const has = toolsIn(id);
   const run = selfContained() ? (readPlan().run_command || '') : '';
   log('env', 'the drafted setup command failed; one repair from its output');
   claude(`The setup command in ${file} failed in a Linux sandbox, in the repo root. Its output:\n${output.slice(-4000)}\nThe sandbox has:\n${has}\n${run ? `Only this command has to work after setup: ${run}\nInstall only what it needs. Remove the build line, and the check line, when it needs no build.` : 'The start command of that file has to work after setup.'}\nThe sandbox has internet and sudo without a password, and no token of any kind. Private npm packages that a lock file lists are served there by npm ci and npm install from that lock file, so write no .npmrc and name no registry. Rewrite only the setup, build and check lines of ${file}, and write nothing else.`, 'Read,Grep,Glob,Write,Edit', 600_000);
@@ -1910,7 +1917,7 @@ Each test asserts the correct behavior from a source (docs, spec, the PR's own t
     if (!again) fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(what, asked);
     // What the sandbox really has: a program that imports a build output nobody made proves nothing.
-    const inside = () => (state.sandbox && state.sandbox.id && !state.sandbox.deleted ? bexec(state.sandbox.id, `cd /home/user/app && for t in node pnpm npm uv python3 java go; do command -v $t >/dev/null && echo "tool: $t"; done; find . -maxdepth 7 \\( -name dist -o -name build -o -name target -o -name .venv -o -name node_modules \\) -prune -print 2>/dev/null | head -150; true`, 60).out.trim() : '');
+    const inside = () => (state.sandbox && state.sandbox.id && !state.sandbox.deleted ? `${toolsIn(state.sandbox.id).trim()}\n${bexec(state.sandbox.id, `cd /home/user/app && ${BUILT}; true`, 60).out.trim()}`.trim() : '');
     const HOW = `An optional "run" in probes.json is the shell line that starts the program, from /home/user/app, for code that needs the repo's own environment (its virtual environment, a TypeScript loader, a build of one package first).`;
     const here = again ? '' : inside();
     if (!again) claude(`Tests with mocked parts found possible bugs in ${REPO} pull request #${PR}. ${what} lists them. "unproved" names what nobody has shown. Code: this checkout.
