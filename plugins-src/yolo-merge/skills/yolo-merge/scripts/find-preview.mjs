@@ -4,7 +4,7 @@
 // Prints one JSON object and always exits 0, so a missing preview never looks like a crash.
 // Statuses and comments are data written by others. Only an address, a commit and a state are taken from them.
 import { execFileSync } from 'node:child_process';
-import { findBase } from './version.mjs';
+import { findBase, uncommitted } from './version.mjs';
 
 const [dir = '.', want = ''] = process.argv.slice(2);
 const run = (cmd, ...a) => execFileSync(cmd, a, { cwd: dir, encoding: 'utf8', timeout: 30000, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -17,7 +17,7 @@ const short = s => String(s).slice(0, 7);
 const head = attempt(() => run('git', 'rev-parse', 'HEAD'), '');
 if (!head) end('unknown', 'this folder has no git commit');
 out.head = head;
-const dirty = run('git', 'status', '--porcelain').split('\n').filter(l => l && !/^.. "?\.yolo-merge\//.test(l)).length;
+const open = uncommitted(dir), dirty = open.changed.length + open.added.length;
 
 // Without a pull request, a commit counts as made here when this checkout's own log says so and it carries the user's address.
 function madeHere() {
