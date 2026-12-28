@@ -5,7 +5,7 @@ The directory version carries only the yolo-merge skill and the /yolo command: n
 The skill, the command, the agent and SECURITY.md are copied from plugins-src/yolo-merge/ and the plugin README is written below;
 a test checks that the built skill and command match the source.
 """
-import json, os, shutil
+import json, os, shutil, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'plugins', 'yolo-merge')
 PLUGIN_VERSION = '0.8.2'  # bump for every directory resubmission
@@ -28,15 +28,22 @@ def dump(path, d):
     with open(path, 'w') as f:
         json.dump(d, f, indent=2); f.write('\n')
 
+def copy_tracked(src, out):
+    """Copy the files that git tracks. A Finder file or an editor's swap file never ships. A new file ships after git add."""
+    for rel in filter(None, subprocess.run(['git', 'ls-files', '-z'], cwd=src, capture_output=True, check=True).stdout.decode().split('\0')):
+        to = os.path.join(out, rel)
+        os.makedirs(os.path.dirname(to), exist_ok=True)
+        shutil.copy(os.path.join(src, rel), to)
+
 def sync():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     # Directory build: local-only skill (git diff + Claude's own review), no package, no network.
     SRC = os.path.join(ROOT, 'plugins-src', 'yolo-merge')
-    shutil.copytree(os.path.join(SRC, 'skills'), os.path.join(OUT, 'skills'))
-    shutil.copytree(os.path.join(SRC, 'commands'), os.path.join(OUT, 'commands'))
-    shutil.copytree(os.path.join(SRC, 'agents'), os.path.join(OUT, 'agents'))
+    copy_tracked(os.path.join(SRC, 'skills'), os.path.join(OUT, 'skills'))
+    copy_tracked(os.path.join(SRC, 'commands'), os.path.join(OUT, 'commands'))
+    copy_tracked(os.path.join(SRC, 'agents'), os.path.join(OUT, 'agents'))
     # No image files: the directory refuses images it cannot check. The README links to them in the repo.
     shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OUT, 'LICENSE'))
     shutil.copy(os.path.join(SRC, 'SECURITY.md'), os.path.join(OUT, 'SECURITY.md'))
@@ -158,7 +165,7 @@ def sync_openai():
         shutil.rmtree(OPENAI_OUT)
     os.makedirs(OPENAI_OUT)
     SRC = os.path.join(ROOT, 'plugins-src', 'yolo-merge')
-    shutil.copytree(os.path.join(SRC, 'skills'), os.path.join(OPENAI_OUT, 'skills'))
+    copy_tracked(os.path.join(SRC, 'skills'), os.path.join(OPENAI_OUT, 'skills'))
     shutil.copy(os.path.join(ROOT, 'LICENSE'), os.path.join(OPENAI_OUT, 'LICENSE'))
     os.makedirs(os.path.join(OPENAI_OUT, 'assets'))
     shutil.copy(os.path.join(ROOT, 'assets', 'logo.png'), os.path.join(OPENAI_OUT, 'assets', 'logo.png'))
