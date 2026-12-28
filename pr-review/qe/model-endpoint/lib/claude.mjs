@@ -45,6 +45,7 @@ export class GatewayError extends Error {
 }
 
 const NON_RETRYABLE = /hit your limit|usage limit|weekly limit|credit balance|not logged in|please run \/login|invalid api key|authentication_error|permission_error|invalid_request_error/i;
+// Without a status from the API, only the text can tell.
 const RETRYABLE = /overloaded|rate[ _-]?limit|too many requests|\b429\b|\b529\b|\b503\b|\b502\b|\b500\b|econnreset|etimedout|socket hang up|fetch failed|temporarily|try again|api_error|internal server error/i;
 
 export function classifyFailure(text, apiStatus) {
@@ -57,7 +58,7 @@ export function classifyFailure(text, apiStatus) {
       retryable: false,
     });
   }
-  if (apiStatus === 429 || apiStatus === 529 || apiStatus === 503 || apiStatus === 502 || apiStatus === 500 || RETRYABLE.test(t)) {
+  if (apiStatus ? apiStatus >= 500 || apiStatus === 429 || apiStatus === 408 : RETRYABLE.test(t)) {
     return new GatewayError(`Claude Code CLI upstream busy: ${t.slice(0, 300)}`, {
       status: apiStatus === 429 ? 429 : 503,
       type: apiStatus === 429 ? 'rate_limit_exceeded' : 'overloaded',
@@ -165,13 +166,11 @@ function attempt({ cfg, call, model, signal, timeoutMs, systemFile, schema }) {
       }
       if (!result) {
         const why = (stderr || stdout || `exit code ${code}`).trim();
-        // The CLI refuses some tool schemas before it starts, such as one with a $ref into $defs. The looser shape has none.
-        if (/json-schema is not a valid JSON Schema/i.test(why)) {
-          const e = new GatewayError(`the CLI refused the output schema: ${why.slice(0, 300)}`, { status: 502, type: 'upstream_error', retryable: false });
-          e.schemaProblem = true;
-          return done(reject, e);
-        }
-        return done(reject, classifyFailure(why, undefined));
+        const e = classifyFailure(why, undefined);
+        // The CLI ended before its session began, so it refused its arguments. The one that differs per request is the schema,
+        // such as one with a $ref into $defs. The looser shape has none.
+        if (!init && code && schema && !e.retryable) e.schemaProblem = true;
+        return done(reject, e);
       }
       if (result.is_error || (result.subtype && result.subtype !== 'success')) {
         const why = `${result.subtype ?? ''} ${typeof result.result === 'string' ? result.result : ''} ${stderr}`.trim();
