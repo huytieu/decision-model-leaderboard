@@ -547,10 +547,12 @@ const portTaken = port => Promise.all(['127.0.0.1', '::1'].map(host => new Promi
   s.setTimeout(1000, () => end(false)); s.once('connect', () => end(true)); s.once('error', () => end(false));
 }))).then(a => a.some(Boolean));
 
-// ---- readiness. "Ready": the health path answers 2xx, or, with no health path, the start page of a case answers below
+// ---- readiness. "Ready": the health path itself answers 2xx, or, with no health path, the start page of a case answers below
 // 400 on the same host. 5xx and no answer are tried again until the time ends. Everything else ends at once.
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const sameHost = (a, b) => a.host === b.host || (LOOPBACK.has(a.hostname) && LOOPBACK.has(b.hostname));
+// A redirect may add or drop a slash at the end. A health path that ends on another path, such as a sign-in page, says nothing.
+const samePath = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
 // One look at a page, following redirects on the same host with the cookies they set. Status 0 is no answer.
 async function look(url, wantBody) {
   const first = new URL(url), jar = new Map();
@@ -560,7 +562,7 @@ async function look(url, wantBody) {
       const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(10000), headers: jar.size ? { cookie: [...jar].map(c => c.join('=')).join('; ') } : {} });
       for (const c of r.headers.getSetCookie()) { const kv = c.split(';')[0], i = kv.indexOf('='); if (i > 0) jar.set(kv.slice(0, i).trim(), kv.slice(i + 1).trim()); }
       const to = r.status >= 300 && r.status < 400 && r.headers.get('location');
-      if (!to) { const body = wantBody ? (await r.text()).slice(0, 100000) : ''; if (!wantBody) await r.body?.cancel(); return { status: r.status, body }; }
+      if (!to) { const body = wantBody ? (await r.text()).slice(0, 100000) : ''; if (!wantBody) await r.body?.cancel(); return { status: r.status, body, at: u.pathname }; }
       await r.body?.cancel();
       const next = new URL(to, u);
       if (!sameHost(next, first)) return { status: r.status, away: next.host };
@@ -577,6 +579,7 @@ async function ready(urls, seconds, ended) {
       const r = await look(url), where = new URL(url).pathname, fail = (why, detail) => ({ ok: false, why, detail, status: r.status, url });
       if (r.away) return fail('sign-in', `${where} sends the browser to ${r.away}`);
       if (r.loop) return fail('not-found', `${where} redirects without an end`);
+      if (HEALTH && r.at && r.status < 400 && !samePath(r.at, where)) return fail('sign-in', `${where} sends the browser to ${r.at}`);
       if (HEALTH ? r.status >= 200 && r.status < 300 : r.status > 0 && r.status < 400) return { ok: true, status: r.status, url };
       if (r.status === 401 || r.status === 403) return fail('sign-in', `${r.status} from ${where}`);
       if (r.status >= 400 && r.status < 500) return fail('not-found', `${r.status} from ${where}`);
@@ -590,10 +593,13 @@ async function ready(urls, seconds, ended) {
 // The factory's plan may start a case on a page that answers 4xx on purpose, so its own runs accept that. 400 and 403
 // stay a refusal there, because a hosted address answers them when the app does not know its name.
 const usable = r => r.ok || (!CASES && !HEALTH && r.status >= 401 && r.status < 500 && r.status !== 403);
-// The same rule asked with curl inside the sandbox, before any page of a case is known: 2xx on the health path, after its
-// redirects, or with no health path any answer below 500.
+// The same rule asked with curl inside the sandbox, before any page of a case is known: 2xx on the health path, or with no
+// health path any answer below 500. A health path that ends on another path counts as the redirect that it is, 302.
 const UP = () => HEALTH ? '[[ "$c" =~ ^2[0-9][0-9]$ ]]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
-const upUrl = port => `${HEALTH ? '-L --max-redirs 5 ' : ''}${q(`http://127.0.0.1:${port}${HEALTH || '/'}`)}`;
+const appUrl = port => q(`http://127.0.0.1:${port}${HEALTH || '/'}`);
+const upCode = port => HEALTH
+  ? `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -L --max-redirs 5 -w '%{http_code} %{url_effective}' ${appUrl(port)} | { read -r code at; at=\${at%%[?#]*}; at=/\${at#*://*/}; want=${q(HEALTH.replace(/[?#].*$/, '').replace(/\/+$/, ''))}; [[ "$code" != 2* || "\${at%/}" = "$want" ]] && echo "$code" || echo 302; })`
+  : `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${appUrl(port)})`;
 // Processes this run started here (the port forward, the model endpoint, a runner). Each has its own process group, and
 // each group is stopped by its id when the stage ends or this process exits.
 const started = new Set();
@@ -724,8 +730,10 @@ function runInside(id, rel, name, file, logFile, out, seconds) {
 function insideApp(id, port, page) {
   const out = bexec(id, `curl -s -o /dev/null --connect-timeout 2 --max-time 5 -L --max-redirs 5 -w '%{http_code} %{url_effective}' ${q(`http://127.0.0.1:${port}${page}`)}`, 30).out.trim();
   const status = +out.split(' ')[0] || 0;
-  let away = false; try { away = !LOOPBACK.has(new URL(out.split(' ')[1]).hostname); } catch {}
+  let end = null; try { end = new URL(out.split(' ')[1]); } catch {}
+  const away = !!end && !LOOPBACK.has(end.hostname);
   if (away) return { status, why: 'sign-in', detail: 'the app sends the browser to another host' };
+  if (HEALTH && end && status > 0 && status < 400 && !samePath(end.pathname, new URL(page, end).pathname)) return { status, why: 'sign-in', detail: `${page} sends the browser to ${end.pathname}` };
   if (HEALTH ? status >= 200 && status < 300 : status > 0 && status < 400) return { status, ok: true };
   if (status === 401 || status === 403) return { status, why: 'sign-in', detail: `${status} from ${page}` };
   if (status >= 400 && status < 500) return { status, why: 'not-found', detail: `${status} from ${page}` };
@@ -1253,14 +1261,14 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (args.start && appPort()) {
       const probe = () => {
         const port = appPort(), b64 = Buffer.from(String(args.start)).toString('base64');
-        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${upUrl(port)})`;
+        const code = upCode(port);
         const r = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh || exit 1
 setsid timeout -k 5 230 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
 ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; ${UP()} && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done; last=$c
 kill -- -$pid 2>/dev/null; kill $pid 2>/dev/null
 end=$((SECONDS+20)); while [ $SECONDS -lt $end ]; do c=${code}; kill -0 -- -$pid 2>/dev/null || [[ "$c" =~ ^[1-5][0-9][0-9]$ ]] || break; sleep 1; done
 kill -9 -- -$pid 2>/dev/null; kill -9 $pid 2>/dev/null; sleep 1
-tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
+tail -30 /tmp/qe-start.log; echo "last answer: $last${HEALTH ? ` on ${HEALTH.replace(/["$`\\]/g, '')} (302: it leads to another path)` : ''}"; exit $ok`, 300);
         fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- start check (port ${port}): ${r.code === 0 ? 'the app answered' : 'not ready'}\n` + r.out);
         return r;
       };
@@ -1307,7 +1315,7 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       const first = (readPlan().scenarios || []).filter(s => s.engine === 'runner').map(s => { try { return JSON.parse(fs.readFileSync(path.join(RUN, 'flows', `${s.id}.flow.json`), 'utf8')).context.application_url; } catch { return ''; } }).find(Boolean) || '/';
       const look = `const { chromium } = require('@playwright/test'); (async () => { const b = await chromium.launch(); const p = await b.newPage(); await p.goto(process.argv[1], { waitUntil: 'load', timeout: 60000 }).catch(() => {}); let n = 0; for (let i = 0; i < 20 && !n; i++) { await p.waitForTimeout(1000); n = await p.evaluate(() => (document.body ? document.body.innerText.trim().length + document.querySelectorAll('button,input,a,img,svg,canvas').length : 0)).catch(() => 0); } console.log('seen=' + n); await b.close(); })();`;
       const c = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh; setsid timeout -k 5 200 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
-end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${upUrl(port)} && break; sleep 2; done
+end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${appUrl(port)} && break; sleep 2; done
 cd /home/user/app; timeout 100 node -e ${q(look)} ${q(new URL(first, `http://127.0.0.1:${port}`).href)} 2>&1 | tail -5
 kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- first page\n' + c.out);
@@ -1406,13 +1414,13 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       stopApp();
       const ended = `/tmp/qe-app.ended.${++starts}`;
       app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && ( ${args.start} ) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
-      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${upUrl(port)}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
+      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=${upCode(port)}; ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
       if (r.code === 0) return;
       const last = +((/last=(\d+)/.exec(r.out) || [])[1] || 0), over = /ended=\d+/.test(r.out);
       const tail = (bexec(id, 'tail -5 /tmp/qe-app.log').out.trim().split('\n').pop() || 'no output').slice(0, 200);
       if (!CASES) throw new Error(`the app did not come up on port ${port} in the sandbox within 180 seconds${last ? ` (last answer ${last})` : ''}: ${tail}`);
-      const why = last >= 500 ? 'server-error' : last === 401 || last === 403 ? 'sign-in' : last ? 'not-found' : over ? 'start-failed' : 'no-answer';
-      throw notReady(why, `${last ? `${last} inside the sandbox` : 'no answer inside the sandbox'}: ${tail}`);
+      const why = last >= 500 ? 'server-error' : last === 401 || last === 403 || (HEALTH && last === 302) ? 'sign-in' : last ? 'not-found' : over ? 'start-failed' : 'no-answer';
+      throw notReady(why, `${last ? `${last}${HEALTH && last === 302 ? `, ${HEALTH} leads to another page,` : ''} inside the sandbox` : 'no answer inside the sandbox'}: ${tail}`);
     };
     const stopLocal = async () => {
       if (!local) return;
