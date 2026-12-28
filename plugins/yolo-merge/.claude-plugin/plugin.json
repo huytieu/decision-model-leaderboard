@@ -1,7 +1,7 @@
 {
   "name": "yolo-merge",
   "displayName": "yolo-merge",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "YOLO or no YOLO? A fresh reviewer on Opus looks for the bugs that your branch introduces. Claude then checks each one in the code and prints the verdict, risk by area, and the bugs with file and line. When you ask for tests, it acts as the QE: it decides what to test, runs a test plan through AI Runner (a browser test command) or its own browser, on a preview, this computer or a cloud sandbox, and reports bugs and coverage with proof. The panel runs locally with git. The plugin also describes a QE factory that lives in the repository: it builds the product in a cloud sandbox, runs the plan and posts a check run. Say \"set up yolo-merge\" to see what works here and what needs you. A skill and a /yolo command.",
   "author": {
     "name": "Huy Tieu"

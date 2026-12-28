@@ -1,4 +1,4 @@
-# yolo-merge (v0.8.1)
+# yolo-merge (v0.8.2)
 
 YOLO or no YOLO? Run /yolo on a branch. A fresh reviewer, which did not write the change, looks for the bugs that it introduces. Claude opens each line that the reviewer cites, drops what the code disproves, and prints one panel with the verdict, risk by area, and the bugs with file and line.
 

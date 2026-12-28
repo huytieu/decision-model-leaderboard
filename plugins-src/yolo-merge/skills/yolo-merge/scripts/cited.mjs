@@ -39,7 +39,8 @@ for (const { 0: all, 1: raw, 2: spans, index } of text.matchAll(/([^\s:]+):(\d+(
     if (found.length > 1) { mark(place, `${found.length} files have this name. Write the full path`); continue; }
     const full = found.length && path.join(root, found[0]);
     if (!full || !fs.lstatSync(full, { throwIfNoEntry: false })?.isFile()) { mark(place, 'no such file. Right only for a file that this branch deletes'); continue; }
-    const body = fs.readFileSync(full, 'utf8'), lines = body ? body.replace(/\n$/, '').split('\n') : [];
+    let body; try { body = fs.readFileSync(full, 'utf8'); } catch { mark(place, 'this file cannot be read here'); continue; }
+    const lines = body ? body.replace(/\n$/, '').split('\n') : [];
     const [from, to = from] = span.split('-').map(Number);
     if (from < 1 || to < from || to > lines.length) { mark(place, `outside the file, which has ${lines.length} lines`); continue; }
     console.log(`\n${found[0]}:${span}`);

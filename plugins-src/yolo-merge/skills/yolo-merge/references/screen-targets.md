@@ -118,7 +118,7 @@ and let it reach your app through a tunnel?
 3. Ask what section 4 requires, or nothing.
 4. Run the `cases` command in the foreground with the longest timeout of the host (in Claude Code `timeout: 600000`), so the user sees its lines while it runs. In the background nobody sees them. A full plan can take longer than that. Claude Code then moves the command to the background: wait for its end. Another host may stop it. The finished cases stay, so go on with `--only` and the ids that the last line names. With no such line, take each id with no row in `runner-results.json`, or with both `second` and `control` null. Name the call for its target, such as `Running 5 screen cases on this computer`.
 5. Print one line per confirmed bug. The command prints the rest.
-6. On `waiting for the tunnel`, print the step card at once.
+6. A tunnel only: run the command in the background and read its output until `waiting for the tunnel`. Print the step card at once. In the foreground you see that line only after the wait has ended.
 7. Exit 0: read `runner-results.json` and `cases.json`. Exit 1: read the last line, apply its one remedy (section 6), and keep any row the file already holds. Exit 2: the flags were refused, often by an older clone, so reply "update", for `git -C <clone> pull --ff-only`, and run it again.
 8. Preview only: run the finder again. On `here` and `cloud` the command restarts the app before every case, so no case sees another's data in memory. A database keeps its rows.
 9. Hand the results to the grader (`references/qe-playbook.md`, "The grader").
@@ -184,7 +184,7 @@ Ready means that the health path answers 200, or, with no health path, the start
 | Skipped by `--allow`, by the limit or by a bad file | not tested | `-`, with the reason and the reply that runs it |
 
 At most 12 cases, riskiest first. Each runs at most twice: a second run after a failure, or a control run after a pass. A full plan takes about 8 to 16 minutes.
-Each row names its `code`: the commit, with a short code after `+` for uncommitted changes. `report.html` marks a result `older code` when the content of the code changed after it. A commit of the same content changes nothing, and a new file counts once it is committed. Such a result says nothing about the new code: say so when you cite it.
+Each row names its `code`: the commit, with a short code after `+` for uncommitted changes. `report.html` marks a result `older code` when the content of the code changed after it. A commit of the same content changes nothing, and a new file counts once it is committed. A result from this agent's own browser reads `code version not recorded`: after a change, run it again (section 8) before you cite it. Such a result says nothing about the new code: say so when you cite it.
 Open every picture before you cite it. A spinner, a sign-in page or an error page proves nothing. `test -s <path>` must pass on each path you cite.
 
 ## 8. No AI Runner
