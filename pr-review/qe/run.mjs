@@ -37,7 +37,7 @@ const cli = { ...args };
 const ON = CASES ? String(cli.on || '') : '';
 const PROBE = CASES ? cli.probe : undefined;
 // cases --only S1,S3 runs those cases again and keeps every other result of this run folder.
-const ONLY = CASES && cli.only ? cli.only.split(',') : [];
+const ONLY = CASES && cli.only !== undefined ? cli.only.split(',') : [];
 const ALLOW = CASES ? cli.allow || 'own' : '';
 const DATA_RANK = { reads: 0, own: 1, shared: 2 };
 const CASE_USAGE = 'usage: run.mjs cases --on preview|here|cloud|tunnel --dir <repo> [--app-url <https address>] [--start <command>] [--port N] [--setup <command>] [--build <command>] [--health <path>] [--version <path>] [--allow reads|own|shared] [--only S1,S3] [--accounts yes] [--fork yes] [--whose yours|other] [--ship-allow <paths>] [--model <name>] [--probe only|setup]';
@@ -417,7 +417,9 @@ const runnerOn = () => !!(RUNNER && args.start && appPort() && args.level !== 's
 const runnerIds = () => { const seen = new Set(); return (Array.isArray(readPlan().scenarios) ? readPlan().scenarios : []).filter(x => x && x.engine === 'runner' && /^S\d{1,3}$/.test(String(x.id)) && !seen.has(x.id) && seen.add(x.id)); };
 const runnerRows = () => { try { const r = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); return Array.isArray(r) ? r : []; } catch { return []; } };
 const inRun = r => caseList.some(c => c.id === r.id);
-const caseLine = x => ({ id: x.id, behavior: x.behavior, result: x.result, code: x.code, confirmed: x.confirmed, can_fail: x.can_fail, ms: x.ms });
+const caseLine = x => ({ id: x.id, behavior: x.behavior, result: x.result, code: x.code, confirmed: x.confirmed, can_fail: x.can_fail, ms: x.ms, outdated: x.outdated });
+// What a stopped run still has to do: each case leaves this list when its last run ends.
+let unfinished = [];
 // --only puts its pictures in a new folder, so a path that an earlier panel or bug card names still shows the same picture.
 const freshShots = () => { let n = 1; if (ONLY.length) while (fs.existsSync(path.join(RUN, 'evidence', n === 1 ? 'runner' : `runner-${n}`))) n++; return n === 1 ? 'runner' : `runner-${n}`; };
 const TOKEN = /\{\{(?:secret|variable):([A-Z][A-Z0-9_]*)\}\}/g;
@@ -1144,12 +1146,12 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     // stop (see goOn) keeps the rows that have a verdict, and none that a cases run on another target wrote.
     const verdictOf = r => !!r && r.result !== 'NO_RESULT', rows = !CASES && keep.size ? runnerRows().filter(r => verdictOf(r) && r.target === 'cloud') : [];
     // --only: the rows of the last run. A case that runs again takes its own row's place, and the old row goes under earlier.
-    const old = ONLY.length ? runnerRows() : [], allRows = () => [...old.map(o => { const r = rows.find(x => x.id === o.id), { earlier = [], ...last } = o; return r ? { ...r, earlier: [...earlier, last] } : o; }), ...rows.filter(r => !old.some(o => o.id === r.id))];
+    const old = ONLY.length ? runnerRows() : [], allRows = () => [...old.map(o => { const r = rows.find(x => x.id === o.id), { earlier = [], ...last } = o; return r === o ? o : r ? { ...r, earlier: [...earlier, last] } : o; }), ...rows.filter(r => !old.some(o => o.id === r.id))];
     if (rows.length) fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(rows)); else if (!old.length) fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
     if (!RUNNER) { log('runner', 'no external runner is set on this machine (QE_RUNNER); skipped'); return; }
-    let cases = caseList, code = '';
+    let cases = caseList, code = {};
     // A preview and a cloud rebuild hold the commit, without the uncommitted changes.
-    if (CASES) { code = ON === 'here' || ON === 'tunnel' ? (await skillScript('version')).codeVersion(DIR) : SHA.slice(0, 7); await reportPage(); }
+    if (CASES) { code = (await skillScript('version')).codeNow(DIR, ON === 'preview' || ON === 'cloud'); await reportPage(); }
     if (!CASES) {
       if (!runnerOn()) { log('runner', 'the runbook has no start command and port, or the level is self-contained; skipped'); return; }
       cases = [];
@@ -1310,7 +1312,10 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         if (row.result !== 'FLOW_PASSED') return verdictOf(row.second) ? [] : [{ c, kind: 'again', name: `${c.id}-again` }];
         return c.control && !verdictOf(row.control) ? [{ c, kind: 'control', name: `${c.id}-control` }] : [];
       };
+      // --only after a stop: a case that has its first result on this code needs only its second or control run.
+      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.code === code.code && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
       const queue = cases.flatMap(next);
+      unfinished = cases.map(c => c.id);
       if (rows.length) log('runner', `${rows.length} cases keep their verdict from the run that stopped`);
       for (const [i, job] of queue.entries()) {
         if (stopping) break;
@@ -1384,7 +1389,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         const ms = Date.now() - t0, secs = `${Math.round(ms / 1000)} s`;
         let said = `${c.id} ${WORD[result]} · ${secs} · ${i + 1} of ${cases.length}`;
         if (job.kind === 'first') {
-          rows.push({ id: c.id, behavior: c.behavior, target, result, ...(CASES ? { code } : {}), confirmed: false, can_fail: null, ms, steps, second: null, control: null });
+          rows.push({ id: c.id, behavior: c.behavior, target, result, ...code, confirmed: false, can_fail: null, ms, steps, second: null, control: null });
           queue.push(...next(c));
         } else {
           const row = rows.find(x => x.id === c.id);
@@ -1401,6 +1406,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
             said = `${c.id} control run ${WORD[result]} · ${secs} · ${row.can_fail === true ? 'the check can fail' : 'the check was not shown able to fail'}`;
           }
         }
+        if (job.kind !== 'first' || !next(c).length) unfinished = unfinished.filter(x => x !== c.id);
         fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(allRows()));
         if (CASES) await reportPage();
         if (CASES) { state.cases = allRows().map(caseLine); state.sessions = sessions; save(); }
@@ -2083,7 +2089,7 @@ function probeSetup() {
 
 // The cases that may run, riskiest first. Every other one goes to "skipped" with its reason.
 function planCases() {
-  if (!fs.existsSync(path.join(RUN, 'plan.json'))) throw notReady('cases', `no plan.json in ${path.relative(DIR, RUN)}`);
+  if (!fs.existsSync(path.join(RUN, 'plan.json'))) throw notReady('cases', `no plan.json in ${path.relative(DIR, RUN)}${ONLY.length ? ', and no earlier run of this branch holds these cases' : ''}`);
   const all = runnerIds(), gone = ONLY.find(id => !all.some(x => x.id === id));
   if (gone) throw notReady('cases', `plan.json holds no screen case ${gone}`);
   const scenarios = ONLY.length ? all.filter(x => ONLY.includes(x.id)) : all, list = [], skipped = [];
@@ -2121,8 +2127,20 @@ async function sameCommit() {
 
 // Everything that costs nothing, in order. No model call and no sandbox comes before these pass.
 async function freeChecks() {
+  if (ONLY.length) {
+    const { codeNow, takeEarlierRun } = await skillScript('version');
+    // Never for a fork: a pull request could commit a run folder of its own.
+    const from = UNTRUSTED ? '' : takeEarlierRun(RUN, ONLY);
+    if (from) log('cases', `the plan and the earlier results come from the run of ${from}`);
+    let last = {}; try { last = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
+    state.cases = runnerRows().map(caseLine);
+    state.skipped = (Array.isArray(last.skipped) ? last.skipped : []).filter(x => x && !ONLY.includes(x.id));
+    // A preview and a cloud rebuild hold the commit, so a rerun there would test the code without the fix.
+    const open = ON === 'preview' || ON === 'cloud' ? Object.keys(codeNow(DIR).code_files) : [];
+    if (open.length) throw notReady('uncommitted', `${open.slice(0, 3).join(', ')}${open.length > 3 ? ` and ${open.length - 3} more` : ''} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
+  }
   const { list, skipped } = planCases();
-  caseList = list; state.skipped = skipped;
+  caseList = list; state.skipped = [...state.skipped, ...skipped];
   for (const s of skipped) log('runner', `${s.id} not run · ${s.why}`);
   if (!list.length) throw notReady('cases', skipped.length ? 'no case may run with these flags' : 'plan.json holds no screen case');
   if (!RUNNER || !fs.existsSync(RUNNER)) throw notReady('runner', 'AI Runner is missing: not at QE_RUNNER, yolo-merge.runner or the standard folder');
@@ -2168,8 +2186,8 @@ async function runCases() {
   }
   const status = spawnSync('git', ['-C', DIR, 'status', '--porcelain', '--', '.', ':(exclude).yolo-merge/runs'], { encoding: 'utf8', env: shEnv('git') });
   Object.assign(state, { target: ON, app: null, via: null, sha: SHA, dirty: !!(status.stdout || '').trim(), started: new Date(began).toISOString(), finished: null, seconds: null, cases: [], skipped: [], sessions: 0, model: null, sandbox: null });
-  if (ONLY.length) state.cases = runnerRows().map(caseLine);
   const sandboxText = () => { const s = state.sandbox; return !s ? 'none' : !s.deleted ? `${s.id} not deleted: run boat delete ${s.id} --yes` : `${s.id} deleted, ${typeof s.dollars !== 'number' ? 'cost not reported' : s.dollars > 0 && s.dollars < 0.01 ? 'under 0.01 USD' : `${s.dollars.toFixed(2)} USD`}`; };
+  const goOn = () => (unfinished.length ? ` · go on with --only ${unfinished.join(',')}` : '');
   const finish = (code, last) => {
     Object.assign(state, { finished: new Date().toISOString(), seconds: Math.round((Date.now() - began) / 1000) });
     save(); log('cases', last); process.exit(code);
@@ -2182,7 +2200,7 @@ async function runCases() {
     if (creating) await creating.catch(() => {});
     await sleep(1500);
     try { stages.cleanup(); } catch (e) { log('cases', `clean-up failed: ${firstLine(e.message)}`); }
-    finish(130, `stopped · ${sig} · sandbox ${sandboxText()}`);
+    finish(130, `stopped · ${sig} · sandbox ${sandboxText()}${goOn()}`);
   });
   let failed = null;
   try {
@@ -2210,7 +2228,7 @@ async function runCases() {
   await sleep(50);
   if (stopping) await new Promise(() => {}); // the signal handler ends the process after its clean-up
   try { stages.cleanup(); } catch (e) { failed = failed || e; }
-  if (failed) finish(1, `${failed instanceof NotReady ? failed.message : `stopped · ${firstLine(failed.message).slice(0, 300)}`}${state.sandbox ? ` · sandbox ${sandboxText()}` : ''}`);
+  if (failed) finish(1, `${failed instanceof NotReady ? failed.message : `stopped · ${firstLine(failed.message).slice(0, 300)}`}${state.sandbox ? ` · sandbox ${sandboxText()}` : ''}${goOn()}`);
   const count = f => state.cases.filter(c => inRun(c) && f(c.result)).length, s = Math.round((Date.now() - began) / 1000), cost = state.model && state.model.cost_usd;
   finish(0, `done · ${count(r => r === 'FLOW_PASSED')} passed · ${count(r => r === 'FLOW_FAILED')} failed · ${count(r => r === 'UNSTABLE')} unstable · ${count(r => !['FLOW_PASSED', 'FLOW_FAILED', 'UNSTABLE'].includes(r))} not judged · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${typeof cost === 'number' ? `model ${cost.toFixed(2)} USD` : 'model cost not reported'} · sandbox ${sandboxText()}`);
 }

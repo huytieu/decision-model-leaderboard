@@ -7,7 +7,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { codeVersion } from './version.mjs';
+import { codeNow, takeEarlierRun } from './version.mjs';
 
 const [dir, id, dash, cmd, ...args] = process.argv.slice(2);
 if (!dir || !/^[A-Za-z0-9][\w.-]*$/.test(id || '') || dash !== '--' || !cmd) {
@@ -18,13 +18,15 @@ const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', 
 const status = () => git('status', '--porcelain');
 const changed = s => s === null ? null : s.split('\n').filter(l => l && !/^.. "?\.yolo-merge\//.test(l)).length;
 
+const from = takeEarlierRun(dir, [id]);
+if (from) console.log(`yolo-merge QE · the plan and the earlier results come from the run of ${from}`);
 const out = path.join(dir, 'evidence');
 fs.mkdirSync(out, { recursive: true });
 // An earlier record of the same case stays, under the next free number.
 let n = '';
 while (fs.existsSync(path.join(out, `${id}${n}.json`))) n = n ? `-${Number(n.slice(1)) + 1}` : '-2';
 const name = `${id}${n}`, logFile = path.join(out, `${name}.log`);
-const facts = { id, command: [cmd, ...args], folder: process.cwd(), commit: git('rev-parse', 'HEAD'), uncommitted_files: changed(status()), code: codeVersion(process.cwd()), started: new Date().toISOString() };
+const facts = { id, command: [cmd, ...args], folder: process.cwd(), commit: git('rev-parse', 'HEAD'), uncommitted_files: changed(status()), ...codeNow(process.cwd()), started: new Date().toISOString() };
 
 // The user reads this line while the command runs. It is not part of the log.
 console.log(`yolo-merge QE · Code case ${id} runs on this computer · ${[cmd, ...args].join(' ').slice(0, 120)}`);

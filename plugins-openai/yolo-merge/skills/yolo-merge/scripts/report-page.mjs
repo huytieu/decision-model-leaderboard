@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeVersion } from './version.mjs';
+import { madeOnOlderCode } from './version.mjs';
 
 // Everything in a run folder can hold page text, so each value is escaped.
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -29,8 +29,8 @@ const records = (dir, id) => {
 };
 
 export function writeReport(dir) {
-  // A result whose code differs from the code here now was made before a change, so it is marked.
-  const now = codeVersion(dir), isOld = x => !!(now && x?.code && x.code !== now), mark = x => (isOld(x) ? ' · older code' : '');
+  // Each version of the code is compared once with the code here now.
+  const seen = {}, isOld = x => !!x && (seen[x.code || x.commit] ??= madeOnOlderCode(dir, x)), mark = x => (isOld(x) ? ' · older code' : '');
   const plan = list(json(path.join(dir, 'plan.json'))?.scenarios), rows = list(json(path.join(dir, 'runner-results.json')));
   const ids = [...new Set([...plan, ...rows].map(x => String(x.id)))];
   let waiting = 0, older = 0;
@@ -40,9 +40,9 @@ export function writeReport(dir) {
     if (state === 'planned') { state = 'not run yet'; waiting++; }
     else if (!r && state === 'failed' && p.class) state = `failed · ${p.class}`;
     if (isOld(last)) older++;
-    // A case that ran again after a change keeps its earlier results, each with its own pictures or log.
+    // A case that ran again keeps its earlier results, each with its own pictures or log.
     const before = r ? list(r.earlier).map(x => ({ x, said: runnerState(x), files: list(x.steps).map(s => s.shot) }))
-      : runs.filter(x => x.code !== last.code).map(x => ({ x, said: `exit ${x.exit ?? 'none'}`, files: [x.log] }));
+      : runs.slice(0, -1).map(x => ({ x, said: `exit ${x.exit ?? 'none'}`, files: [x.log] }));
     const link = f => `<a href="${esc(f)}">${esc(path.basename(f))}</a>`, past = before.map(b => b.files.map(inside).filter(Boolean));
     const history = before.map((b, i) => `<br>before: ${esc(b.said + mark(b.x))} ${past[i].map(link).join(' ')}`).join('');
     const files = [...(Array.isArray(p.evidence) ? p.evidence : []), ...list(r?.steps).map(s => s.shot)].map(inside).filter(f => f && !past.flat().includes(f));
