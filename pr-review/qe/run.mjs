@@ -100,21 +100,24 @@ const allowed = k => { if (!UNTRUSTED || RUNBOOK_KEYS.has(k)) return true; if (!
 // Flags on the command line win, so a first run works before the file exists.
 // Untrusted: the repo's env.yml only. A drafted runbook left in the run folder could have been committed with the PR.
 const ENV_FILE = [path.join(DIR, '.yolo-merge', 'env.yml'), ...(UNTRUSTED ? [] : [path.join(DIR, '.yolo-merge', 'runs', headShort(), 'runbook', 'env.yml')])].find(f => fs.existsSync(f));
-function parseEnvLines(text) {
+// As in YAML, a # starts a comment only after a space, and never inside a quoted value. The first line of a key wins. A key
+// with nothing after it is not set; a value that says none is set to "".
+function parseEnvLines(text, ok = allowed) {
   const out = {};
-  for (const line of text.split('\n')) {
-    const m = /^([a-z_]+):\s*(.+?)\s*(\s#.*)?$/.exec(line);
-    if (m && allowed(m[1])) out[m[1]] = /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
+  for (const line of text.split(/\r?\n/)) {
+    const [, k, rest] = /^([a-z_]+):(.*)$/.exec(line) || [];
+    if (!k || k in out) continue;
+    const m = /^(?:(['"])(.*?)\1|(.*?))(?:(?:^|\s+)#.*)?$/.exec(rest.trim()), v = m[1] ? m[2] : m[3];
+    if (v && ok(k)) out[k] = !m[1] && /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(v) ? '' : v;
   }
   return out;
 }
+// One key of a runbook the agent drafted, "" when it is not there.
+const draftedValue = (k, text) => parseEnvLines(text, () => true)[k] || '';
 const readEnv = file => (file && fs.existsSync(file) ? parseEnvLines(fs.readFileSync(UNTRUSTED ? inRepo(file) : file, 'utf8')) : {});
-// A runbook the agent drafted. The first line of a key wins, and a flag on the command line still wins.
+// A runbook the agent drafted. A flag on the command line still wins.
 function adoptDrafted(file) {
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
-    if (m && !(m[1] in args) && allowed(m[1])) args[m[1]] = /^(none|n\/a|-|\[\])$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
+  for (const [k, v] of Object.entries(parseEnvLines(fs.readFileSync(file, 'utf8')))) if (!(k in args)) args[k] = v;
   HEALTH = appPath('health');
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
@@ -208,13 +211,30 @@ const listOf = v => (v ? String(v).replace(/^\[|\]$/g, '').split(',').map(x => x
 // One shell word, single-quoted, for anything from a runbook that goes into a sandbox command.
 const q = v => `'${String(v).replace(/'/g, `'\\''`)}'`;
 // Viewports come from the runbook (env.yml "viewports:"), which cites what the product supports.
-// The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it.
+// The repo's own Playwright projects always run; a size is added only when the product claims it and no project covers it. The
+// config reads the sizes off the projects themselves. "covered:" can still name a size as covered.
 const DEVICE = { phone: "devices['Pixel 7']", tablet: "devices['iPad Mini']", laptop: "devices['Desktop Chrome']" };
 function extraProjects() {
-  const want = String(args.viewports || '').split(/[,\s]+/).filter(v => DEVICE[v]);
-  const have = String(args.covered || 'phone,laptop').split(',');
-  return want.filter(v => !have.includes(v)).map(v => `, { name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join('');
+  const have = listOf(args.covered);
+  return listOf(args.viewports).filter(v => Object.hasOwn(DEVICE, v) && !have.includes(v)).map(v => `{ name: '${v}', use: { ...${DEVICE[v]}, browserName: 'chromium' } }`).join(', ');
 }
+// The config that runs our tests on top of the repo's own. Our tests sit in e2e/, wherever the repo keeps its own, so each
+// project gets our folder and file names. Two projects that open the browser the same way count once. A project that others
+// depend on, such as a sign-in, keeps its own tests.
+const qeConfig = also => `import loaded from './playwright.config';
+import { devices } from '@playwright/test';
+const base = loaded.default || loaded; // a .cjs or .cts config in an ES module repo arrives inside "default"
+const repo = base.projects?.length ? base.projects : [{ name: 'desktop' }], record = { video: 'on', trace: 'on', screenshot: 'on' };
+const helps = new Set(repo.flatMap(p => [...(p.dependencies || []), p.teardown]));
+const how = p => JSON.stringify({ ...p.use, storageState: undefined });
+const main = repo.filter(p => !helps.has(p.name)), first = main.filter((p, i) => main.findIndex(o => how(o) === how(p)) === i);
+const viewport = p => (p.use && 'viewport' in p.use ? p.use.viewport : base.use?.viewport);
+const size = p => { const w = viewport(p)?.width ?? 1280; return w < 600 ? 'phone' : w < 1024 ? 'tablet' : 'laptop'; };
+const added = [${extraProjects()}].filter(x => !first.some(p => size(p) === x.name));
+const ours = p => ({ ...p, testDir: '.', testMatch: ${JSON.stringify(['e2e/yolo-merge-qe*.spec.ts', ...also])}, testIgnore: [], grep: /(?:)/, grepInvert: [], use: { ...p.use, ...record } });
+export default { ...base, reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
+  projects: [...repo.filter(p => helps.has(p.name)), ...[...first, ...added].map(ours)] };
+`;
 const SKILL = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../plugins-src/yolo-merge/skills/yolo-merge');
 // Untrusted: tar, ffmpeg, find and git open bytes from the sandbox or the PR, so they get the small env too. gh keeps only its
 // token, and boat keeps its own sign-in and settings.
@@ -235,13 +255,29 @@ const toJson = o => JSON.stringify(o, (k, v) => (typeof v === 'string' ? scrub(v
 // A setting of this machine. The environment wins. cases also reads the global git config, which no repo can set; the
 // factory's own stages read the environment only.
 const setting = (env, key, isPath) => process.env[env] || (CASES ? (spawnSync('git', ['config', '--global', ...(isPath ? ['--path'] : []), '--get', `yolo-merge.${key}`], { encoding: 'utf8' }).stdout || '').trim() : '');
-// The commit this change started from: the run's own base, else the merge base with the default branch.
+// The git remote of the repository under test. In a clone of a fork, "origin" is the fork.
+let remoteFound;
+function remote() {
+  if (remoteFound) return remoteFound;
+  const rows = (spawnSync('git', ['-C', DIR, 'remote', '-v'], { encoding: 'utf8', env: shEnv('git') }).stdout || '').split('\n').map(l => l.split(/\s+/)).filter(x => x[1]);
+  const same = u => `/${u.replace(/\/+$/, '').replace(/\.git$/, '').replace(/:/g, '/')}`.toLowerCase().endsWith(`/${REPO.toLowerCase()}`);
+  const hits = rows.filter(([, u]) => same(u)).map(([n]) => n);
+  return (remoteFound = hits.includes('origin') ? 'origin' : hits[0] || 'origin');
+}
+// The branch that the remote itself calls its default. Asked over the network, for a clone that did not record it.
+function askedDefault() {
+  const r = spawnSync('git', ['-C', DIR, 'ls-remote', '--symref', remote(), 'HEAD'], { encoding: 'utf8', timeout: 20_000, env: { ...shEnv('git'), GIT_TERMINAL_PROMPT: '0' } });
+  return (/^ref: refs\/heads\/(\S+)\s+HEAD$/m.exec(r.stdout || '') || [])[1] || '';
+}
+// The commit this change started from: the run's own base, else the merge base with the default branch. main and master are
+// tried only when the remote cannot be asked.
 function baseCommit(known, locals) {
   if (/^[0-9a-f]{40}$/.test(String(known || ''))) return known;
-  for (const ref of ['origin/HEAD', 'origin/main', 'origin/master', ...(locals ? ['main', 'master'] : [])]) {
-    const r = spawnSync('git', ['-C', DIR, 'merge-base', 'HEAD', ref], { encoding: 'utf8', env: shEnv('git') });
-    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
-  }
+  const from = remote(), meet = ref => { const r = spawnSync('git', ['-C', DIR, 'merge-base', 'HEAD', ref], { encoding: 'utf8', env: shEnv('git') }); return r.status === 0 ? r.stdout.trim() : ''; };
+  const recorded = meet(`${from}/HEAD`);
+  if (recorded) return recorded;
+  const name = askedDefault();
+  for (const b of name ? [name] : ['main', 'master']) { const at = meet(`${from}/${b}`) || (locals && meet(b)); if (at) return at; }
   return '';
 }
 // Older users of the shared code that this change edits, and older producers of the values its new conditions read. A lead for the plan, so a failure here stops nothing.
@@ -365,8 +401,16 @@ function untarStrict(tgz, dest) {
 const dropLinks = d => { if (UNTRUSTED) sh('find', [d, '-type', 'l', '-delete']); };
 // A failure's full text without colours, durations and the run folder, for comparing base and head.
 const failureText = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').replace(/\/home\/user\/(app|base)\//g, '').replace(/\b\d+(\.\d+)?m?s\b/g, 'N').replace(/\b0x[0-9a-f]{6,}\b/gi, '0xN').replace(/\s+/g, ' ').trim().slice(0, 1500);
-// JUnit XML from any runner (Vitest, Jest, Surefire) into the same result rows the Playwright report gives.
-const xmlText = t => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
+// JUnit XML from any runner into the same result rows the Playwright report gives.
+const xmlText = t => String(t || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(x?)([0-9a-f]+);/gi, (all, x, n) => { const c = parseInt(n, x ? 16 : 10); return c <= 0x10ffff ? String.fromCodePoint(c) : all; }).replace(/&amp;/g, '&');
+// A test's name with its scenario id in front. Where a test is a function, the id is a part of its name: test_S1_empty_cart,
+// TestS1EmptyCart, s1_empty_cart.
+function idFirst(name) {
+  const at = name.search(/\b(?:P\d+-)?[SQ]\d+:/);
+  if (at >= 0) return name.slice(at);
+  const m = /^(?:.*[^\w])?(?:[Tt]ests?_?)?([SsQq]\d+)(?![a-z0-9])[\s_:-]*(.*)$/.exec(name);
+  return m ? `${m[1].toUpperCase()}: ${m[2].replace(/_/g, ' ')}` : name;
+}
 function parseJUnit(dir) {
   const rows = [];
   const files = fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).filter(f => String(f).endsWith('.xml')) : [];
@@ -375,9 +419,8 @@ function parseJUnit(dir) {
     for (const m of x.matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
       const attr = k => xmlText((new RegExp(`\\b${k}="([^"]*)"`).exec(m[1]) || [])[1]);
       const name = attr('name'), body = m[3] || '';
-      const at = name.search(/\b(?:P\d+-)?[SQ]\d+:/);
       const fail = /<(failure|error)\b([^>]*)>([\s\S]*?)<\/\1>|<(failure|error)\b([^>]*)\/>/.exec(body);
-      rows.push({ title: at >= 0 ? name.slice(at) : name, project: 'unit', status: /<skipped\b/.test(body) ? 'skipped' : fail ? 'failed' : 'passed', ms: Math.round(parseFloat(attr('time') || '0') * 1000),
+      rows.push({ title: idFirst(name), project: 'unit', status: /<skipped\b/.test(body) ? 'skipped' : fail ? 'failed' : 'passed', ms: Math.round(parseFloat(attr('time') || '0') * 1000),
         error: fail ? xmlText(((/message="([^"]*)"/.exec(fail[2] || fail[5] || '') || [])[1] || '') + '\n' + (fail[3] || '')).slice(0, 1500) : undefined, attachments: [] });
     }
   }
@@ -413,7 +456,10 @@ const RUNNER_MAX = Math.min(12, Math.max(1, +process.env.QE_RUNNER_MAX || 12));
 // Never for a fork. cases also needs --accounts yes.
 const VALUES = !UNTRUSTED && (!CASES || cli.accounts === 'yes') ? setting('QE_RUNNER_VALUES', 'runner-values', true) : '';
 const appPort = () => (/^\d{2,5}$/.test(String(args.port || '')) && +args.port > 0 && +args.port < 65536 ? +args.port : 0);
-const runnerOn = () => !!(RUNNER && args.start && appPort() && args.level !== 'self-contained');
+// A browser test needs an app to open. A repo with no start command, no port and no Playwright config of its own (a library, a
+// command-line tool, a set of modules) gets tests in its own runner, unless the level says otherwise.
+const selfContained = () => (args.level ? args.level === 'self-contained' : !(args.start && appPort()) && !fs.readdirSync(DIR).some(f => /^playwright\.config\./.test(f)));
+const runnerOn = () => !!(RUNNER && args.start && appPort() && !selfContained());
 const runnerIds = () => { const seen = new Set(); return (Array.isArray(readPlan().scenarios) ? readPlan().scenarios : []).filter(x => x && x.engine === 'runner' && /^S\d{1,3}$/.test(String(x.id)) && !seen.has(x.id) && seen.add(x.id)); };
 const runnerRows = () => { try { const r = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); return Array.isArray(r) ? r : []; } catch { return []; } };
 const inRun = r => caseList.some(c => c.id === r.id);
@@ -487,7 +533,7 @@ const portTaken = port => Promise.all(['127.0.0.1', '::1'].map(host => new Promi
   s.setTimeout(1000, () => end(false)); s.once('connect', () => end(true)); s.once('error', () => end(false));
 }))).then(a => a.some(Boolean));
 
-// ---- readiness. "Ready": the health path answers 200, or, with no health path, the start page of a case answers below
+// ---- readiness. "Ready": the health path answers 2xx, or, with no health path, the start page of a case answers below
 // 400 on the same host. 5xx and no answer are tried again until the time ends. Everything else ends at once.
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const sameHost = (a, b) => a.host === b.host || (LOOPBACK.has(a.hostname) && LOOPBACK.has(b.hostname));
@@ -517,7 +563,7 @@ async function ready(urls, seconds, ended) {
       const r = await look(url), where = new URL(url).pathname, fail = (why, detail) => ({ ok: false, why, detail, status: r.status, url });
       if (r.away) return fail('sign-in', `${where} sends the browser to ${r.away}`);
       if (r.loop) return fail('not-found', `${where} redirects without an end`);
-      if (HEALTH ? r.status === 200 : r.status > 0 && r.status < 400) return { ok: true, status: r.status, url };
+      if (HEALTH ? r.status >= 200 && r.status < 300 : r.status > 0 && r.status < 400) return { ok: true, status: r.status, url };
       if (r.status === 401 || r.status === 403) return fail('sign-in', `${r.status} from ${where}`);
       if (r.status >= 400 && r.status < 500) return fail('not-found', `${r.status} from ${where}`);
       if (r.status || !last.status) last = { status: r.status, where, url };
@@ -530,10 +576,10 @@ async function ready(urls, seconds, ended) {
 // The factory's plan may start a case on a page that answers 4xx on purpose, so its own runs accept that. 400 and 403
 // stay a refusal there, because a hosted address answers them when the app does not know its name.
 const usable = r => r.ok || (!CASES && !HEALTH && r.status >= 401 && r.status < 500 && r.status !== 403);
-// The same rule asked with curl inside the sandbox, before any page of a case is known: 200 on the health path, or with
-// no health path any answer below 500.
-const UP = () => HEALTH ? '[ "$c" = 200 ]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
-const upUrl = port => `http://127.0.0.1:${port}${HEALTH || '/'}`;
+// The same rule asked with curl inside the sandbox, before any page of a case is known: 2xx on the health path, after its
+// redirects, or with no health path any answer below 500.
+const UP = () => HEALTH ? '[[ "$c" =~ ^2[0-9][0-9]$ ]]' : '[[ "$c" =~ ^[1-4][0-9][0-9]$ ]]';
+const upUrl = port => `${HEALTH ? '-L --max-redirs 5 ' : ''}${q(`http://127.0.0.1:${port}${HEALTH || '/'}`)}`;
 // Processes this run started here (the port forward, the model endpoint, a runner). Each has its own process group, and
 // each group is stopped by its id when the stage ends or this process exits.
 const started = new Set();
@@ -638,6 +684,8 @@ function startLocal(logFile) {
   fs.closeSync(out); c.on('error', () => {}); started.add(c);
   return c;
 }
+// A runner that starts with no arguments asks for --flow, the one option that its contract names, in words of its own.
+const asksForFlow = text => /(^|[^\w-])--flow\b(?!-)/.test(text);
 // tunnel: where the runner's own folder is, the one that holds its node_modules.
 function runnerFolder() {
   let real; try { real = fs.realpathSync(RUNNER); } catch { return null; }
@@ -664,7 +712,7 @@ function insideApp(id, port, page) {
   const status = +out.split(' ')[0] || 0;
   let away = false; try { away = !LOOPBACK.has(new URL(out.split(' ')[1]).hostname); } catch {}
   if (away) return { status, why: 'sign-in', detail: 'the app sends the browser to another host' };
-  if (HEALTH ? status === 200 : status > 0 && status < 400) return { status, ok: true };
+  if (HEALTH ? status >= 200 && status < 300 : status > 0 && status < 400) return { status, ok: true };
   if (status === 401 || status === 403) return { status, why: 'sign-in', detail: `${status} from ${page}` };
   if (status >= 400 && status < 500) return { status, why: 'not-found', detail: `${status} from ${page}` };
   return { status };
@@ -746,6 +794,7 @@ allprojects { p -> viaRelay(p.buildscript.repositories); viaRelay(p.repositories
   javaRelay = id;
   log(stage, r.code === 0 ? `private Java packages of ${repos.join(', ')} come through this computer; the token stays here` : 'the relay for private Java packages did not answer');
 }
+const npmLock = dir => ['package-lock.json', 'npm-shrinkwrap.json'].some(f => fs.existsSync(path.join(dir, f)));
 function shipTree(id, dir, dest, cfg, stage) {
   const tag = `${SHA.slice(0, 7)}-${path.basename(dest)}`;
   const tar = path.join(os.tmpdir(), `qe-${tag}.tgz`);
@@ -784,7 +833,10 @@ function shipTree(id, dir, dest, cfg, stage) {
   const unpack = `set -o pipefail; rm -rf ${dest} && mkdir -p ${dest} && cd ${dest} && tar -xzf ${dest}.tgz` + (mods.length ? ` && tar -xzf ${dest}-nm.tgz && ${nodeDirs.map(d => `(cd ${q(d)} && npm rebuild 2>&1 | tail -2)`).join(' && ')}` : '');
   // The sandbox is thrown away, so pip may install into its system Python. Debian refuses that by default.
   mavenRelay(id, dir, stage);
-  const relay = packageRelay(id, dir, dest, stage, nodeDirs), install = cfg.setup || 'npm ci --no-audit --no-fund 2>&1 | tail -3';
+  // With no setup key, the lock file of npm asks for npm ci. "setup: none" installs nothing, and so does a repo with neither.
+  const install = cfg.setup || (cfg.setup === undefined && npmLock(dir) ? 'npm ci --no-audit --no-fund 2>&1 | tail -3' : 'true');
+  if (install === 'true' && cfg.setup === undefined) log(stage, 'no setup command and no npm lock file: nothing is installed. Set setup in .yolo-merge/env.yml if the app needs packages');
+  const relay = packageRelay(id, dir, dest, stage, nodeDirs);
   let setup;
   try { setup = bexec(id, `${unpack} && cd ${dest} && export PIP_BREAK_SYSTEM_PACKAGES=1 && ${relay ? `${relay.before}; ( ${install} ); code=$?; ${relay.after}; exit $code` : `( ${install} )`}`, 1800); }
   finally { if (relay) relay.stop(); }
@@ -802,23 +854,29 @@ function shipTree(id, dir, dest, cfg, stage) {
 // Runs a build. A failed one prints the lines that can hold the first error, in order, and then its end: the end alone often
 // says only that a task failed. The whole output stays in the sandbox.
 const buildIn = (dir, build) => `cd ${dir} && { ( ${build} ) > /tmp/qe-build.log 2>&1; code=$?; if [ $code -eq 0 ]; then tail -15 /tmp/qe-build.log; else grep -aiE "error|cannot|could not|not found|unresolved|undefined|not exported|missing script|:[0-9]+:[0-9]+" /tmp/qe-build.log | grep -avE "npm (warn|error|ERR!) *(code|path|command|workspace|location|deprecated)" | head -80 | cut -c1-400; echo "--- the end of the output"; tail -60 /tmp/qe-build.log | cut -c1-400; fi; ( exit $code ); }`;
+// The tools the sandbox has: common ones, and every program that the repo's own commands name.
+const toolsIn = id => {
+  const named = ['setup', 'build', 'check', 'start'].map(k => String(args[k] || '')).concat(String(readPlan().run_command || '')).join(' ').match(/(?<![\w./-])[A-Za-z][\w.+-]*(?![\w./])/g) || [];
+  return bexec(id, `for t in ${[...new Set(['node', 'npm', 'pnpm', 'yarn', 'python3', 'uv', 'java', 'mvn', 'go', ...named])].map(q).join(' ')}; do p=$(command -v "$t") && [ -x "$p" ] && echo "$t: $(timeout 10 "$t" --version </dev/null 2>&1 | head -1)"; done; true`, 90).out;
+};
+// What the app folder holds that was not sent: packages, build output, environments. Only the top of each such folder.
+const BUILT = `tar -tzf /home/user/app.tgz | awk -F/ 'NR==FNR { p=$1; for (i=2; i<=NF; i++) { p=p "/" $i; sent[p]=1 }; next } { d=$0; sub(/\\/[^\\/]*$/, "", d); if ($0 != "." && !($0 in sent) && (d == "." || d in sent)) print }' - <(find . -name node_modules -prune -print -o -print) | head -150`;
 // A drafted setup line nobody has run before gets one repair too. Code-level tests rarely need the whole app installed.
 function setupAgain(id, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-  const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text), v = m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; return /^(none|n\/a|-|\[\])$/i.test(v) ? '' : v; };
   if (!file) return false;
   const before = fs.readFileSync(file, 'utf8'), was = String(args.setup || '');
   // A setup command from the command line is the user's own. The drafted file is not what failed.
-  if (cli.setup !== undefined || line('setup', before) !== was) return false;
+  if (cli.setup !== undefined || draftedValue('setup', before) !== was) return false;
   state.setup_repaired = true; save();
-  const has = bexec(id, 'for t in node npm pnpm yarn python3 uv java mvn go; do command -v $t >/dev/null && echo "$t: $($t --version 2>&1 | head -1)"; done; true', 60).out;
-  const run = args.level === 'self-contained' ? (readPlan().run_command || '') : '';
+  const has = toolsIn(id);
+  const run = selfContained() ? (readPlan().run_command || '') : '';
   log('env', 'the drafted setup command failed; one repair from its output');
   claude(`The setup command in ${file} failed in a Linux sandbox, in the repo root. Its output:\n${output.slice(-4000)}\nThe sandbox has:\n${has}\n${run ? `Only this command has to work after setup: ${run}\nInstall only what it needs. Remove the build line, and the check line, when it needs no build.` : 'The start command of that file has to work after setup.'}\nThe sandbox has internet and sudo without a password, and no token of any kind. Private npm packages that a lock file lists are served there by npm ci and npm install from that lock file, so write no .npmrc and name no registry. Rewrite only the setup, build and check lines of ${file}, and write nothing else.`, 'Read,Grep,Glob,Write,Edit', 600_000);
   const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(setup|build|check):/.test(l)).join('\n');
-  if (rest(after) !== rest(before) || !line('setup', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the setup, build and check lines; dropped'); return false; }
-  if (line('setup', after) === was) return false;
-  for (const k of ['setup', 'build', 'check'].filter(x => cli[x] === undefined)) { const v = line(k, after); if (v) args[k] = v; else delete args[k]; }
+  if (rest(after) !== rest(before) || !draftedValue('setup', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the setup, build and check lines; dropped'); return false; }
+  if (draftedValue('setup', after) === was) return false;
+  for (const k of ['setup', 'build', 'check'].filter(x => cli[x] === undefined)) { const v = draftedValue(k, after); if (v) args[k] = v; else delete args[k]; }
   log('env', `trying a smaller setup: ${args.setup.slice(0, 160)}`);
   return true;
 }
@@ -827,22 +885,21 @@ function setupAgain(id, output) {
 // by this change or before it. Then code-level tests still run without a build, and the report says the build failed.
 function buildAgain(id, dest, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-  const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text); return m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; };
   const before = file ? fs.readFileSync(file, 'utf8') : '', was = String(args.build);
-  if (file && line('build', before) === was) {
+  if (file && draftedValue('build', before) === was) {
     log('env', 'the drafted build command failed; one repair from its output');
     claude(`The build command in ${file} failed. It ran in a Linux sandbox, in the repo root, after the setup command of that file. Its output, first the lines that name an error:\n${output.length > 6000 ? `${output.slice(0, 3000)}\n...\n${output.slice(-3000)}` : output}\nThe pull request diff is ${path.join(RUN, 'diff.patch')}. If a changed file caused this failure, write nothing: the failure is a finding. If not, find the smallest build the tests and the start command need, for example only the changed packages and the ones they import, in the order the repo's CI uses. Then rewrite only the build and check lines of ${file}. Never skip type checks or ignore errors to make a build pass. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
     const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(build|check):/.test(l)).join('\n');
-    if (rest(after) !== rest(before) || !line('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
-    else if (line('build', after) !== was) {
-      const r = bexec(id, buildIn(dest, line('build', after)), 1800);
+    if (rest(after) !== rest(before) || !draftedValue('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
+    else if (draftedValue('build', after) !== was) {
+      const r = bexec(id, buildIn(dest, draftedValue('build', after)), 1800);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build again ${dest}\n` + r.out);
-      if (r.code === 0) { args.build = line('build', after); args.check = line('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
+      if (r.code === 0) { args.build = draftedValue('build', after); args.check = draftedValue('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
     }
   }
   // failfirst may be a stage that this run keeps, so what it found out about the base commit stays.
   state.build_failed = { command: was, repaired: false, base: (state.build_failed || {}).base, error: toolError(output).replace(/[`<>|]/g, ' ') }; save();
-  if (args.level !== 'self-contained') return false;
+  if (!selfContained()) return false;
   delete args.check;
   log('env', 'the build failed, see evidence/env-setup.log; code-level tests go on without it');
   return true;
@@ -887,6 +944,23 @@ function allResults(tests = true, screens = true) {
   return results;
 }
 
+// The tests to look at, one group per screen width: projects that differ only in the browser show the same layout. The project
+// names and folders come from Playwright's report, and the width from the picture that Playwright takes at the end of a test.
+function lookGroups(root, results) {
+  const dirs = new Set(fs.readdirSync(root)), byProject = new Map(), byWidth = new Map();
+  for (const r of results) {
+    const d = r.attachments.map(a => a.path.split('/')).filter(p => p[0] === 'test-results' && p[1] === 'qe' && dirs.has(p[2])).map(p => p[2])[0];
+    if (!d) continue;
+    const g = byProject.get(r.project) || { name: String(r.project || 'default').replace(/[^\w.-]+/g, '-'), width: 0, tests: [] };
+    byProject.set(r.project, g);
+    g.tests.push({ id: `${scenarioId(r.title) || 'test'}-${g.tests.length + 1}`, dir: d });
+    const shot = r.attachments.find(a => a.name === 'screenshot' && a.type === 'image/png'), file = shot && path.join(root, d, path.basename(shot.path));
+    if (!g.width && file && fs.existsSync(file)) { const b = fs.readFileSync(file); if (b.length > 24 && b.toString('latin1', 1, 4) === 'PNG') g.width = b.readUInt32BE(16); }
+  }
+  for (const g of byProject.values()) if (g.width) { if (byWidth.has(g.width)) log('look', `${g.name} has the width of ${byWidth.get(g.width).name}, so its pictures get no reviewer of their own`); else byWidth.set(g.width, g); }
+  return [...byWidth.values()];
+}
+
 // What happens to every product in normal use needs no proof that it happens. Without this line, each fault in the
 // handling of a failed call stays a question for ever, because no code or document shows that a service was ever down.
 const ORDINARY = `Ordinary conditions are never an assumed link: a remote service that is slow, hangs, refuses the connection or answers 401, 403, 404, 429 or 5xx; an expired sign-in; two users or two requests at the same time; a repeated click, a reload, an empty or long list. The code must survive them. How seldom one happens lowers the severity, not the class. These stay assumed links: a reply in a shape that nobody has seen the real service send, an order of events inside the product that no code path leads to, an input that the interface refuses or that nothing can produce, and what a second service, a proxy or the platform would do about it when this code relies on that by design.`;
@@ -907,7 +981,11 @@ function onceOnly(grades, results) {
 function markBase(grades, results) {
   // A test of something that the pull request itself promises is expected to fail on the base commit. The same failure on both
   // sides then means "still not there": no regression, and no old bug either, so the owner decides.
-  const plan = readPlan(), promised = id => { const sc = (Array.isArray(plan.scenarios) ? plan.scenarios : []).find(x => x && x.id === id), q = sc && sc.requirement && (Array.isArray(plan.requirements) ? plan.requirements : []).find(x => x && x.id === sc.requirement); return !!q && /pull request|\bPR\b|\bpr\.json\b|\/pull\/\d+/i.test(String(q.source || '')); };
+  // Its requirement quotes the text word for word, whatever the plan calls the source.
+  const flat = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  let text = ''; try { const pr = JSON.parse(fs.readFileSync(path.join(RUN, 'pr.json'), 'utf8')); text = flat(`${pr.title}\n${pr.body}`); } catch {}
+  const inText = quote => { const w = flat(quote); return w.length > 0 && ` ${text} `.includes(` ${w} `); };
+  const plan = readPlan(), promised = id => { const sc = (Array.isArray(plan.scenarios) ? plan.scenarios : []).find(x => x && x.id === id), q = sc && sc.requirement && (Array.isArray(plan.requirements) ? plan.requirements : []).find(x => x && x.id === sc.requirement); return !!q && (inText(q.quote) || /pull request|\bPR\b|\bpr\.json\b|\/pull\/\d+/i.test(String(q.source || ''))); };
   for (const g of grades.filter(x => x.class === 'product defect')) {
     // Already on base only when every size that fails on the head fails on base with the same full message
     // (assertion, locator and received values), so a missing feature and a broken feature never look alike.
@@ -942,8 +1020,8 @@ const stages = {
       // GitHub keeps the tip that the base branch had for this pull request. It gives the right base after a merge too,
       // when the base branch of today already holds this commit. It comes without a new ref in the clone.
       const tip = pr.baseRefOid, has = () => { try { git('cat-file', '-e', `${tip}^{commit}`); return true; } catch { return false; } };
-      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', 'origin', tip); } catch {}
-      base = git('merge-base', 'HEAD', has() ? tip : `origin/${pr.baseRefName}`);
+      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', remote(), tip); } catch {}
+      base = git('merge-base', 'HEAD', has() ? tip : `${remote()}/${pr.baseRefName}`);
       if (base === SHA) throw new Error('this commit is already on the base branch, so there is no change to test');
       const title = /^Title:[ \t]*(\S.*)\r?\n\s*/.exec(AS_TEXT);
       const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean).map(f => ({ path: f }));
@@ -951,8 +1029,8 @@ const stages = {
       for (const k of Object.keys(pr)) if (k !== 'url') delete pr[k];
       Object.assign(pr, { title: title ? title[1].trim() : git('log', '-1', '--format=%s'), body: title ? AS_TEXT.slice(title[0].length) : AS_TEXT, headRefOid: SHA, files });
     } else {
-      try { sh('git', ['-C', DIR, 'fetch', '-q', 'origin', `${pr.baseRefName}:refs/remotes/origin/${pr.baseRefName}`]); } catch {}
-      base = git('merge-base', 'HEAD', `origin/${pr.baseRefName}`);
+      try { sh('git', ['-C', DIR, 'fetch', '-q', remote(), `${pr.baseRefName}:refs/remotes/${remote()}/${pr.baseRefName}`]); } catch {}
+      base = git('merge-base', 'HEAD', `${remote()}/${pr.baseRefName}`);
     }
     const diff = sh('git', ['-C', DIR, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
     const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8', env: shEnv('git') }).stdout || '').split(' ')[0];
@@ -969,7 +1047,7 @@ const stages = {
     // Never with --as-of, and never from such a run: its plan was written from another pull request text.
     const runs = path.join(DIR, '.yolo-merge', 'runs');
     for (const d of STAGE === 'all' && !keep.size && !AS_OF && !UNTRUSTED && fs.existsSync(runs) ? fs.readdirSync(runs) : []) {
-      if (d === SHA.slice(0, 7)) continue;
+      if (d === path.basename(RUN)) continue;
       let old; try { old = JSON.parse(fs.readFileSync(path.join(runs, d, 'state.json'), 'utf8')); } catch { continue; }
       if (old.pr !== +PR || old.patch_id !== patchId || old.as_of || (old.leads || '') !== (LEADS ? hash(LEADS) : '') || !old.stages || !old.stages.grade) continue;
       for (const f of ['plan.json', 'critique.json', 'specs', 'flows', 'runbook']) if (fs.existsSync(path.join(runs, d, f))) fs.cpSync(path.join(runs, d, f), path.join(RUN, f), { recursive: true });
@@ -981,8 +1059,8 @@ const stages = {
     // Parent layers' QE tests, from the evidence branch, run again here as regression.
     for (const up of stack) {
       for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) {
-        const r = spawnSync('git', ['-C', DIR, 'show', `origin/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8', env: shEnv('git') });
-        if (r.status === 0) { fs.writeFileSync(inRepo(path.join('e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`))), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
+        const r = spawnSync('git', ['-C', DIR, 'show', `${remote()}/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8', env: shEnv('git') });
+        if (r.status === 0) { fs.mkdirSync(inRepo('e2e'), { recursive: true }); fs.writeFileSync(inRepo(path.join('e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`))), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
       }
     }
   },
@@ -1003,13 +1081,13 @@ Four places hide the bugs that a careful author misses, so each gets a scenario 
 - A doubt of your own. An "unknown" in the points above, or a value whose source you could not find, becomes a scenario with that value. It never ends as a remark.
 Write two files and nothing else:
 1. ${RUN}/plan.json: {"route","route_reason","requirements":[{"id":"R1","quote","source","date"}],"behaviors":[{"id":"B1","behavior","files":[...]}],"scenarios":[...]} with 8 to 14 scenarios in the plan.json shape of the playbook. Every scenario has id, title, behavior, risk, breaks, requirement, start_state, data, area, hotspot, technique, level, steps, check, source and status "planned". title is the user goal. behavior is the text of its entry in behaviors, word for word, risk is High, Medium or Low with the reason, and breaks is what a user loses when it fails. requirement is the id of the requirement the scenario checks, or "" when none does. start_state is "normal" when a user reaches the starting state by using the product, else "seeded", "mocked" or "forced". data is "reads" when the case changes nothing, "own" when it changes only what it made, else "shared". A case makes its own data, with example.test addresses, and puts <run> in the name of anything it makes: <run> becomes a new short id in every attempt. For each changed behavior keep one scenario for a caller or user the change did not target, with a title that says what must stay the same. Aim at what the pull request's own tests do not already prove: worst-case data, empty and error states, narrow screens, keyboard use, old stored data, API edge cases.
-${args.level === 'self-contained' ? `2. Tests in the repo's own test runner that run inside one Linux sandbox holding only this repo. The deployed platform is not there: mock every other service at the network or module boundary. UI: component or unit tests with the runner the repo already uses (Vitest, Jest), rendering the real components with mocked API replies. Java: unit or service tests with JUnit and the repo's existing test setup; use a database only if the repo's tests already start one. Put the tests where the repo keeps its tests, in new files whose names contain "yolo-merge-qe". Name each test exactly "<id>: <behavior>" (the id first; describe blocks may wrap it). Every test asserts something exact.
-Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit, with the file names before any --reporters, which takes every word after it; Maven: copy target/surefire-reports/*.xml into test-results/). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario${runnerOn() ? ' whose engine is "code"' : ''}, titled "<id>: <behavior>". Reuse e2e/helpers.ts and the patterns of the existing e2e specs (demo mode server, in-memory database). Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.${args.start && appPort() ? ` If the repo has no Playwright config, the factory writes one that starts the app with the runbook's start command and sets baseURL to http://127.0.0.1:${appPort()}, so a test opens a relative path such as page.goto('/'). The tests share that one server and run one at a time, so each test first clears or creates the data it needs. Do not use serial mode: one failing test must never stop the others.` : ''}`}${runnerOn() ? `
+${selfContained() ? `2. Tests in the repo's own test runner that run inside one Linux sandbox holding only this repo. The deployed platform is not there: mock every other service at the network or module boundary. UI: component or unit tests that render the real components with mocked API replies. Any other code: unit or service tests with the repo's existing test setup; use a database only if the repo's tests already start one. Put the tests where the repo keeps its tests, in new files whose names contain "yolo-merge-qe", or yolo_merge_qe or YoloMergeQe where the language or the runner takes no hyphen, and follow the file name pattern by which the runner finds tests (such as YoloMergeQeCartTest.java or test_yolo_merge_qe_cart.py). Name each test exactly "<id>: <behavior>" (the id first; describe blocks may wrap it). In a runner whose test names are function names, the id comes first after the prefix that the runner needs, such as test_S1_<behavior> or TestS1_<Behavior>. Every test asserts something exact.
+Add to plan.json: "level" (component, unit or service), "test_files" (repo-relative paths of the files you wrote), and "run_command": one shell command, run from the repo root after setup, that runs only those files and leaves a JUnit XML report in test-results/ (Vitest: --reporter=junit --outputFile=test-results/qe-junit.xml; Jest: jest-junit, with the file names before any --reporters, which takes every word after it; Maven: copy target/surefire-reports/*.xml into test-results/; any other runner: its own JUnit option, or, when it has none, a short program at the end of the command that turns the runner's output into that XML, with one testcase for each test and a failure element that holds the message). Do not assume any tool the repo does not already have. Scenarios that need the deployed platform, a real sign-in or the other pull requests running go into not_tested with what they need.${args.tools ? ` The sandbox has only: ${args.tools}. Anything else goes into not_tested.` : ''}` : `2. ${DIR}/e2e/yolo-merge-qe.spec.ts: one Playwright test per scenario${runnerOn() ? ' whose engine is "code"' : ''}, titled "<id>: <behavior>". Reuse the helpers and patterns of the repo's own browser tests, when it has any. Every test asserts something exact, and calls page.screenshot() into test.info().outputPath() after each meaningful step and attaches it with test.info().attach(). API-only scenarios use the request fixture and attach the response body.${args.start && appPort() ? ` If the repo has no Playwright config, the factory writes one that starts the app with the runbook's start command and sets baseURL to http://127.0.0.1:${appPort()}, so a test opens a relative path such as page.goto('/'). The tests share that one server and run one at a time, so each test first clears or creates the data it needs. Do not use serial mode: one failing test must never stop the others.` : ''}`}${runnerOn() ? `
 3. Natural-language cases for an external runner, which drives a real browser from plain words. Give every scenario in plan.json an "engine": "runner" for every scenario a person can do and check on the screen at laptop size, "code" for API calls, exact data states, timing, mocked replies, keyboard-only use, and phone or tablet width. Write at most ${RUNNER_MAX} for the runner, the riskiest first. A runner scenario gets no Playwright test, and when every scenario is a runner case, write no spec file. Each runner scenario also has "control": one wrong outcome, written as an expected result, that replaces the last expected result in one more run to prove that the check can fail. For each one write ${RUN}/flows/<id>.flow.json, with the keys in the order context, steps, version: {"context":{"application_url":"/<path the case starts on>"},"steps":[{"id":"step-1","name":"<one user goal in the product's own words, with the data it needs>","context":{"metadata":{"expected_result":"<the outcome a tester would verify>"}}}],"version":"1.0.0"}. Write each case the way a QE engineer writes a manual test case for a colleague who knows the product. One behavior and one condition per case, 3 to 8 steps. A step is a user goal that names the object, the feature and the data, such as "Invite ana@example.test to the team as an Editor". A step is never a click path: no "click", "type into" or "select from the list", no place on the screen, no button or field names unless that control is what the case tests, and no step per field of one form. An expected result is one outcome the tester can observe: a name in a list, a count, a status or a message. Quote the words on the screen only when the wording itself is under test. No selectors, no code and no internal names. The app restarts with empty data before every case, so a case creates what it needs in its first steps. These files are the cases a QE team inherits after the run.` : ''}
 Do not edit any other file. Do not run anything that changes shared state.`;
     inRepo('e2e'); // untrusted: an e2e folder that links out of the repo stops here, before the agent writes into it
     const written = agentFile('plan.json');
-    log('plan', 'QE agent planning');
+    log('plan', `QE agent planning${selfContained() && !args.level ? '. The repo names no app to start, so the tests use its own test runner. For browser tests, set start and port in .yolo-merge/env.yml' : ''}`);
     const r = claude(prompt, 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*)' + (AS_OF ? '' : ',Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*)'), 1_800_000);
     fs.writeFileSync(path.join(RUN, 'plan-agent.json'), r.stdout || r.stderr || '');
     const plan = written();
@@ -1047,7 +1125,7 @@ Do not edit any other file. Do not run anything that changes shared state.`;
     if (args.start && appPort()) {
       const probe = () => {
         const port = appPort(), b64 = Buffer.from(String(args.start)).toString('base64');
-        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${q(upUrl(port))})`;
+        const code = `$(curl -s -o /dev/null --connect-timeout 2 --max-time 5 -w '%{http_code}' ${upUrl(port)})`;
         const r = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh || exit 1
 setsid timeout -k 5 230 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
 ok=1; end=$((SECONDS+180)); while [ $SECONDS -lt $end ]; do c=${code}; ${UP()} && ok=0 && break; kill -0 $pid 2>/dev/null || break; sleep 2; done; last=$c
@@ -1060,13 +1138,12 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       };
       let r = probe();
       const file = !UNTRUSTED && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-      const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text); return m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; };
       const before = file ? fs.readFileSync(file, 'utf8') : '';
-      if (r.code !== 0 && file && line('start', before) === String(args.start)) {
+      if (r.code !== 0 && file && draftedValue('start', before) === String(args.start)) {
         log('env', 'the drafted start command did not bring the app up; one repair from its output');
-        claude(`The start command in ${file} did not bring the app up on port ${appPort()}. It ran in a Linux sandbox, in the repo root, after the setup and build commands of that file. Its output:\n${r.out.slice(-3000)}\nRead the server's own code for how it picks its host and port and what it refuses. Rewrite only the start and port lines of ${file}: a foreground command that serves the app on 127.0.0.1 at that port, in demo or mock mode, with no secrets. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
+        claude(`The start command in ${file} did not bring the app up on port ${appPort()}. It ran in a Linux sandbox, in the repo root, after the setup and build commands of that file. Its output:\n${r.out.slice(-3000)}\nRead the server's own code for how it picks its host and port and what it refuses. Rewrite only the start and port lines of ${file}: a foreground command that serves the app on 127.0.0.1 at that port, with no secrets, in demo, mock or local development mode, whichever the repo has. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
         const after = fs.readFileSync(file, 'utf8'), rest = t => t.split('\n').filter(l => !/^(start|port):/.test(l)).join('\n');
-        const [start, p2] = [line('start', after), line('port', after)], okPort = /^\d{2,5}$/.test(p2) && +p2 > 0 && +p2 < 65536;
+        const [start, p2] = [draftedValue('start', after), draftedValue('port', after)], okPort = /^\d{2,5}$/.test(p2) && +p2 > 0 && +p2 < 65536;
         // The repair may change the start and port lines only. Anything else puts the file back.
         if (rest(after) !== rest(before) || !start || !okPort) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the start and port lines; dropped'); }
         else if (start !== String(args.start) || +p2 !== appPort()) { args.start = start; args.port = p2; r = probe(); }
@@ -1076,7 +1153,8 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
     }
     // A repo with no Playwright setup still gets its scenarios run: a one-project config and the test runner, in the sandbox only.
     // With a start command and a port in the runbook, that config also starts the app and sets baseURL.
-    if (bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code !== 0) {
+    const ownConfig = bexec(id, 'cd /home/user/app && ls playwright.config.* >/dev/null 2>&1').code === 0;
+    if (!ownConfig) {
       const port = appPort(), web = args.start && port ? `webServer: { command: ${JSON.stringify(String(args.start))}, url: 'http://127.0.0.1:${port}', reuseExistingServer: true, timeout: 120000 }, use: { baseURL: 'http://127.0.0.1:${port}' }, ` : '';
       const local = path.join(RUN, 'playwright.default.config.ts');
       fs.writeFileSync(local, `export default { testDir: './e2e', workers: 1, ${web}projects: [{ name: 'desktop', use: { browserName: 'chromium' } }] };\n`);
@@ -1084,20 +1162,23 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       sh('boat', ['scp', local, `${id}:/home/user/app/playwright.config.ts`]);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- playwright setup\nwrote a default playwright.config.ts${web ? ' that starts the app' : ''}\n`);
     }
-    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
+    // A repo without Playwright gets it in the folder above, where Node looks next. An npm install inside the repo would fail on,
+    // or change, the packages of another package manager.
+    const boot = bexec(id, `set -o pipefail; cd /home/user/app && { [ -d node_modules/@playwright/test ] || npm install --prefix /home/user --no-save --no-audit --no-fund @playwright/test 2>&1 | tail -2; }`, 900);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright packages\n' + boot.out);
     if (boot.code !== 0) throw new Error('playwright setup failed, see evidence/env-setup.log');
-    const pw = bexec(id, 'set -o pipefail; cd /home/user/app && npx playwright install --with-deps chromium 2>&1 | tail -1', 1800);
+    // The repo's own projects can name any browser, so with its config all of Playwright's browsers are installed.
+    const pw = bexec(id, `set -o pipefail; cd /home/user/app && npx playwright install --with-deps${ownConfig && !readPlan().run_command ? '' : ' chromium'} 2>&1 | tail -1`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- playwright\n' + pw.out);
     if (pw.code !== 0) throw new Error('playwright install failed, see evidence/env-setup.log');
     // A server can answer and still serve an empty page, when the app needs a backend that is not in the sandbox.
     // Screen cases would then all be blocked, so look once: the address the first screen case opens, or the root.
-    if (state.sandbox.start_ok && args.level !== 'self-contained') {
+    if (state.sandbox.start_ok && !selfContained()) {
       const port = appPort(), b64 = Buffer.from(String(args.start)).toString('base64');
       const first = (readPlan().scenarios || []).filter(s => s.engine === 'runner').map(s => { try { return JSON.parse(fs.readFileSync(path.join(RUN, 'flows', `${s.id}.flow.json`), 'utf8')).context.application_url; } catch { return ''; } }).find(Boolean) || '/';
       const look = `const { chromium } = require('@playwright/test'); (async () => { const b = await chromium.launch(); const p = await b.newPage(); await p.goto(process.argv[1], { waitUntil: 'load', timeout: 60000 }).catch(() => {}); let n = 0; for (let i = 0; i < 20 && !n; i++) { await p.waitForTimeout(1000); n = await p.evaluate(() => (document.body ? document.body.innerText.trim().length + document.querySelectorAll('button,input,a,img,svg,canvas').length : 0)).catch(() => 0); } console.log('seen=' + n); await b.close(); })();`;
       const c = bexec(id, `set +m; cd /home/user/app && echo ${b64} | base64 -d > /tmp/qe-start.sh; setsid timeout -k 5 200 bash /tmp/qe-start.sh > /tmp/qe-start.log 2>&1 & pid=$!
-end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${q(upUrl(port))} && break; sleep 2; done
+end=$((SECONDS+90)); while [ $SECONDS -lt $end ]; do curl -s -o /dev/null --max-time 5 ${upUrl(port)} && break; sleep 2; done
 cd /home/user/app; timeout 100 node -e ${q(look)} ${q(new URL(first, `http://127.0.0.1:${port}`).href)} 2>&1 | tail -5
 kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), '\n--- first page\n' + c.out);
@@ -1128,14 +1209,14 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     if (r.code !== 0) throw new Error(`AI Runner could not be unpacked in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     // The image library has a native part per system, so the Linux build of the same version is added.
     const img = path.join(folder.root, 'node_modules', '@img');
-    const mac = fs.existsSync(img) && fs.readdirSync(img).find(n => /^sharp-darwin-/.test(n));
-    if (mac) {
-      const version = String(JSON.parse(fs.readFileSync(path.join(img, mac, 'package.json'), 'utf8')).version);
+    const builds = fs.existsSync(img) ? fs.readdirSync(img).filter(n => /^sharp-(?!libvips)/.test(n)) : [];
+    if (builds.length && !builds.includes('sharp-linux-x64')) {
+      const version = String(JSON.parse(fs.readFileSync(path.join(img, builds[0], 'package.json'), 'utf8')).version);
       r = bexec(id, `set -o pipefail; rm -rf /home/user/sharp && mkdir -p /home/user/sharp && cd /home/user/sharp && npm install --no-save --no-audit --no-fund ${q(`@img/sharp-linux-x64@${version}`)} 2>&1 | tail -3 && cp -R node_modules/@img/. /home/user/runner/node_modules/@img/`, 600);
       if (r.code !== 0) throw new Error(`the Linux image library did not install in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     }
     r = bexec(id, `node ${q(`/home/user/runner/${folder.rel}`)} 2>&1 | head -5`, 120);
-    if (!r.out.includes('--flow <path> is required')) throw notReady('runner', `AI Runner does not start in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
+    if (!asksForFlow(r.out)) throw notReady('runner', `AI Runner does not start in the sandbox: ${firstLine(r.out).slice(0, 160)}`);
     // The runner drives Google Chrome. Its own package holds the installer that matches it.
     r = bexec(id, `command -v google-chrome >/dev/null || { set -o pipefail; cd /home/user/runner && node node_modules/playwright-core/cli.js install --with-deps chrome 2>&1 | tail -3; }`, 900);
     if (r.code !== 0) throw notReady('runner', `Google Chrome did not install in the sandbox: ${(r.out.trim().split('\n').pop() || 'no output').slice(0, 160)}`);
@@ -1195,7 +1276,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       stopApp();
       const ended = `/tmp/qe-app.ended.${++starts}`;
       app = JSON.parse(sh('boat', ['exec', id, '--detach', '--json', '--', 'bash', '-lc', `rm -f ${ended}; cd /home/user/app && ( ${args.start} ) > /tmp/qe-app.log 2>&1; echo $? > ${ended}; exec sleep infinity`]));
-      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${q(upUrl(port))}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
+      const r = bexec(id, `end=$((SECONDS+180)); c=000; e=; while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null --max-time 5 -w '%{http_code}' ${upUrl(port)}); ${UP()} && exit 0; e=$(cat ${ended} 2>/dev/null); [ -n "$e" ] && [ "$e" != 0 ] && break; sleep 2; done; echo "last=$c ended=$e"; exit 1`, 240);
       if (r.code === 0) return;
       const last = +((/last=(\d+)/.exec(r.out) || [])[1] || 0), over = /ended=\d+/.test(r.out);
       const tail = (bexec(id, 'tail -5 /tmp/qe-app.log').out.trim().split('\n').pop() || 'no output').slice(0, 200);
@@ -1439,7 +1520,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     if (plan.run_command) {
       const once = () => {
         const files = testFiles();
-        for (const f of files) { bexec(id, `mkdir -p "/home/user/app/${path.dirname(f)}"`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
+        for (const f of files) { bexec(id, `mkdir -p ${q(`/home/user/app/${path.dirname(f)}`)}`); sh('boat', ['scp', path.join(DIR, f), `${id}:/home/user/app/${f}`]); }
         log('run', `running ${files.length} test files: ${plan.run_command.slice(0, 120)}`);
         const x = bexec(id, `cd /home/user/app && rm -rf test-results && mkdir -p test-results && ( ${plan.run_command} ) > test-results/run.log 2>&1; echo exit=$?; grep -rl --include='*.xml' '<testcase' test-results >/dev/null 2>&1 || echo no-results; tail -40 test-results/run.log`, 1800);
         fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), x.out);
@@ -1468,17 +1549,13 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
       }
       return;
     }
-    const cfg = `import base from './playwright.config';\nimport { devices } from '@playwright/test';
-export default { ...base, testMatch: ['yolo-merge-qe*.spec.ts', ${JSON.stringify((args.also || '').split(',').filter(Boolean))}].flat(),
-  reporter: [['json', { outputFile: 'test-results/qe-report.json' }]], outputDir: 'test-results/qe',
-  use: { ...base.use, video: 'on', trace: 'on', screenshot: 'on' },
-  // Phone, tablet and laptop, as in Google Cloud's visual QA pattern: layout bugs often live at one width only.
-  projects: [...base.projects${extraProjects()}] };\n`;
-    fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), cfg);
+    fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), qeConfig(listOf(args.also)));
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
+    // The folder is not there yet when the repo has none and only a later round wrote a test, or when git ignores it.
+    bexec(id, 'mkdir -p /home/user/app/e2e');
     for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
-    const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results test-results-again && npx playwright test -c playwright.qe.config.ts --retries=1 2>&1 | tail -40');
+    const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results test-results-again && npx playwright test -c playwright.qe.config.ts --retries=1 2>&1 | tail -40', 1800);
     fs.writeFileSync(path.join(RUN, 'evidence', 'run.log'), r.out);
     log('run', `exit ${r.code}`);
   },
@@ -1542,8 +1619,8 @@ Write ${RUN}/grades.json: [{"id","class","severity":"Critical|High|Medium|Low","
     fs.mkdirSync(out, { recursive: true });
     const prompt = `This repository has no yolo-merge QE runbook yet. Draft one from what the repo already says: its README, AGENTS.md, CONTRIBUTING.md, package scripts, Dockerfile, compose file, CI workflows and e2e config. Follow ${SKILL}/references/environment.md for the env.yml keys.
 Write two files and nothing else:
-1. ${out}/env.yml: flat "key: value" lines: setup (install command), build (what e2e needs built, such as the client bundle), check (a shell command that exits 0 only when the build is ready to test, such as the built page and the test runner existing; it runs right after the build, before any app starts, so it must not call the app or need a running server), start (a foreground command that serves the app in demo or mock mode with no secrets; read the server's code for the host it accepts, and prefer 127.0.0.1), port, secrets (names only, never values), viewports (the sizes the product supports: any of phone, tablet, laptop, with the source after # such as a docs line, CSS breakpoints or the repo's own Playwright projects; a desktop-only product lists laptop only), covered (which of those the repo's Playwright projects already run). One line per key, a comment after # where useful.
-2. ${out}/QE.md: a short runbook for testing a pull request in this repo: how the app runs for tests (demo mode, data, mocks), the route for each top folder (frontend, backend, contract, data, config), the critical paths every run covers, known traps, and where evidence goes (.yolo-merge/runs/, ignored by git). Under 80 lines. Plain words.
+1. ${out}/env.yml: flat "key: value" lines: setup (install command), build (what the app and its tests need built), check (a shell command that exits 0 only when the build is ready to test, such as the built page and the test runner existing; it runs right after the build, before any app starts, so it must not call the app or need a running server), start (a foreground command that serves the app with no secrets, in demo, mock or local development mode, whichever the repo has; read the server's code for the host it accepts, and prefer 127.0.0.1), port (leave start and port out when the repo serves no app, such as a library or a command-line tool), secrets (names only, never values), viewports (the sizes the product supports: any of phone, tablet, laptop, with the source after # such as a docs line, CSS breakpoints or the repo's own Playwright projects; a desktop-only product lists laptop only), covered (which of those the repo's Playwright projects already run). One line per key, a comment after # where useful.
+2. ${out}/QE.md: a short runbook for testing a pull request in this repo: how the app runs for tests (mode, data, mocks), the route for each part of the repo (frontend, backend, contract, data, config), the critical paths every run covers, known traps, and where evidence goes (.yolo-merge/runs/, ignored by git). Under 80 lines. Plain words.
 Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const r = claude(prompt, 'Read,Grep,Glob,Write', 1_200_000);
     fs.writeFileSync(path.join(RUN, 'runbook-agent.json'), r.stdout || r.stderr || '');
@@ -1572,7 +1649,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     // build, so with a run_command a base commit that does not build still runs them.
     const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null, soft = !!(broke || (args.build && plan.run_command));
     const build = args.build ? (soft ? `if ${buildIn('/home/user/base', args.build)}; then echo base-build=ok; else echo base-build=failed; fi` : buildIn('/home/user/base', args.build)) : 'true';
-    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p "$(dirname '${f}')" && cp '../app/${f}' '${f}'`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
+    const prep = bexec(id, `set -o pipefail; rm -rf /home/user/base && cp -a /home/user/app /home/user/base && cd /home/user/base && tar -tzf ../app.tgz | tr '\\n' '\\0' | xargs -0 rm -f -- && tar -xzf ../base.tgz && { ${build}; } && ${plan.run_command ? testFiles().map(f => `mkdir -p ${q(path.dirname(f))} && cp ${q(`../app/${f}`)} ${q(f)}`).join(' && ') : `cp ../app/playwright.qe.config.ts . && ${specs.map(f => `cp ../app/e2e/${f} e2e/`).join(' && ')}`} && ${soft ? 'true' : args.check || 'true'}`, 1800);
     fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- base ${state.base.slice(0, 7)}\n` + prep.out);
     const baseBuild = (/^base-build=(ok|failed)$/m.exec(prep.out) || [])[1];
     if (broke) {
@@ -1597,7 +1674,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
       if (!Object.keys(onBase).length) notes.push('the tests did not run on base (they use code this PR adds), so they count as failing there');
     }
     for (const f of specs) {
-      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`);
+      bexec(id, `cd /home/user/base && rm -rf test-results && npx playwright test -c playwright.qe.config.ts e2e/${f} --reporter=json --retries=0 2>/dev/null > /home/user/base-${f}.json; echo done`, 1800);
       const local = path.join(RUN, `base-${f}.json`);
       sh('boat', ['scp', `${id}:/home/user/base-${f}.json`, local]);
       const rep = JSON.parse(fs.readFileSync(local, 'utf8'));
@@ -1660,8 +1737,8 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const wait = Math.max(60, +args.fullapp_wait || 1200);
     for (const u of listOf(args.fullapp_ready)) {
       if (!/^https?:$/.test(new URL(u).protocol)) throw new Error(`fullapp_ready ${u}: want an http URL`);
-      const r = bexec(id, `end=$((SECONDS+${wait})); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' ${q(u)}); [ "$c" = 200 ] && echo up && exit 0; sleep 5; done; echo "not up: $c"; exit 1`, wait + 60);
-      if (r.code !== 0) { fetchLog(); throw new Error(`${u} did not answer 200 in ${wait}s, see evidence/fullapp-start.log`); }
+      const r = bexec(id, `end=$((SECONDS+${wait})); while [ $SECONDS -lt $end ]; do c=$(curl -s -o /dev/null -w '%{http_code}' ${q(u)}); [[ "$c" =~ ^2[0-9][0-9]$ ]] && echo up && exit 0; sleep 5; done; echo "not up: $c"; exit 1`, wait + 60);
+      if (r.code !== 0) { fetchLog(); throw new Error(`${u} did not answer 2xx in ${wait}s, see evidence/fullapp-start.log`); }
     }
     log('fullapp', 'servers up');
     const scenarios = listOf(args.fullapp_scenarios);
@@ -1709,7 +1786,7 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
         fs.copyFileSync(path.join(dir, shot), path.join(tmp, 'shot.png'));
         const prompt = `Open the image file shot.png in this folder and look at it carefully. It is a screenshot of ${REPO}, pull request #${PR} "${state.title || ''}", taken in the running app with mocked data. ${m.note || ''}
 Changed files: ${files}
-Review it as a senior product designer for a dense B2B product. Report only what you can see that this change touches: wrong counts or content, copy and capitalization, alignment, spacing, clipping, contrast, focus, target size, affordance, hierarchy. Skip anything caused by mock data, empty fields or development-build watermarks. At most 6 issues.
+Review it as a senior designer of this kind of product. Report only what you can see that this change touches: wrong counts or content, copy and capitalization, alignment, spacing, clipping, contrast, focus, target size, affordance, hierarchy. Skip anything caused by mock data, empty fields or development-build watermarks. At most 6 issues.
 Measured elements (name: [x0,y0,x1,y1] in image pixels): ${JSON.stringify(elements)}
 For each issue, set "element" to the measured element it is about when one fits; otherwise give "box" in image pixels.
 Reply with JSON only: {"issues":[{"kind":"bug|copy|design","element":"name or empty","box":[x0,y0,x1,y1],"title":"short label","detail":"one or two sentences"}]}`;
@@ -1781,29 +1858,30 @@ await b.close();\n`);
   },
 
   async look() {
-    // One reviewer per viewport, in parallel. Each sees its screenshots and frames cut from its videos,
-    // so motion bugs (layout shift, blocks jumping as they stream in) are visible to a model that reads images.
+    // One reviewer per screen width, in parallel. Each sees its screenshots and frames cut from its videos,
+    // so motion bugs (content that moves while the page loads) are visible to a model that reads images.
     const root = path.join(RUN, 'evidence', 'test-results', 'qe');
     if (!fs.existsSync(root)) { log('look', 'no screenshots from code tests; skipped'); return; }
-    const dirs = fs.readdirSync(root);
-    const vps = ['mobile', 'tablet', 'desktop'].filter(v => dirs.some(d => d.endsWith('-' + v)));
-    const { spawn } = await import('node:child_process');
+    const sizes = lookGroups(root, allResults(true, false)), vps = sizes.map(s => s.name);
+    if (!vps.length) { log('look', 'the code tests opened no page; skipped'); return; }
+    let noFrames = 0;
     let down = null; // the first reviewer that the model turned away
-    await Promise.all(vps.map(vp => new Promise(done => {
+    await Promise.all(sizes.map(({ name: vp, tests }) => new Promise(done => {
       const frames = path.join(RUN, 'frames', vp);
       fs.mkdirSync(frames, { recursive: true });
-      for (const d of dirs.filter(x => x.endsWith('-' + vp))) {
+      for (const { id, dir: d } of tests) {
         const v = fs.readdirSync(path.join(root, d)).find(f => f.endsWith('.webm'));
-        if (v) try { sh('ffmpeg', ['-loglevel', 'error', '-y', ...(UNTRUSTED ? ['-protocol_whitelist', 'file', '-f', 'matroska,webm'] : []), '-i', path.join(root, d, v), '-vf', 'fps=2,scale=640:-1', path.join(frames, `${d.slice(26, 60)}-%03d.png`)]); } catch {}
+        if (v) try { sh('ffmpeg', ['-loglevel', 'error', '-y', ...(UNTRUSTED ? ['-protocol_whitelist', 'file', '-f', 'matroska,webm'] : []), '-i', path.join(root, d, v), '-vf', 'fps=2,scale=640:-1', path.join(frames, `${id}-%03d.png`)]); } catch { noFrames++; }
       }
       agentFile(`look-${vp}.json`);
-      const prompt = `You review the ${vp} viewport of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Open with the Read tool every screenshot in ${root}/*-${vp}/attachments/ and the video frames in ${frames}/ (2 per second, in order per test; compare neighbours to see motion). Judge against ${SKILL}/references/playbook-frontend.md steps 6 and 7. Report only what a user at this width would notice: clipped or overlapping text, content that jumps, unreadable contrast, controls out of reach, numbers that disagree, wrong states. Each issue names the file you saw it in.
+      const prompt = `You review the ${vp} viewport of ${REPO}#${PR} at ${SHA.slice(0, 7)}. Open with the Read tool every .png file in these folders and their attachments folders, all under ${root}/: ${tests.map(t => t.dir).join(', ')}. Open also the video frames in ${frames}/ (2 per second, in order per test; compare neighbours to see motion). Judge against ${SKILL}/references/playbook-frontend.md steps 6 and 7. Report only what a user at this width would notice: clipped or overlapping text, content that jumps, unreadable contrast, controls out of reach, numbers that disagree, wrong states. Each issue names the file you saw it in.
 Write ${RUN}/look-${vp}.json and nothing else: {"viewport":"${vp}","issues":[{"id","screenshot","element","what","grade":"broken|ugly|fragile","cause","suspect_file"}]}`;
       const c = spawn(claudeBin() || 'claude', claudeArgv(prompt, 'Read,Grep,Glob,Write'), { cwd: DIR, env: claudeEnv(), timeout: Math.min(2_400_000, timeLeft()) });
       let out = ''; c.stdout.on('data', b => out += b); c.on('error', e => { log('look', `${vp}: ${e.message}`); done(); });
       c.on('close', () => { fs.writeFileSync(path.join(RUN, `look-${vp}-agent.json`), out); try { saidWhy({ stdout: out }); } catch (e) { down = down || e; } done(); });
     })));
     const n = vps.map(v => { try { return `${v} ${JSON.parse(fs.readFileSync(path.join(RUN, `look-${v}.json`), 'utf8')).issues.length}`; } catch { return `${v} none`; } });
+    if (noFrames) log('look', `${noFrames} videos gave no frames (is ffmpeg installed?): motion was not reviewed there`);
     log('look', `issues by viewport: ${n.join(', ')}`);
     if (down) throw down;
   },
@@ -1816,7 +1894,7 @@ Write ${RUN}/look-${vp}.json and nothing else: {"viewport":"${vp}","issues":[{"i
     const prompt = `You are a QE reviewing the evidence of ${REPO}#${PR} at ${SHA.slice(0, 7)}. ${first}
 1. You are the coordinator. Read the viewport reports ${RUN}/look-*.json. Keep an issue only if two viewports report it, or you open its screenshot and confirm it yourself; drop the rest as false positives and count them. Also open any screenshot a scenario relies on that no report mentions. Judge each against ${SKILL}/references/playbook-frontend.md step 6 (critique) and step 7 (what counts). Note where a screenshot does not show what its scenario claims to check.
 2. Read ${RUN}/plan.json, the fail-first result ${JSON.stringify(state.failfirst || {})} (a scenario that passes on base proves nothing about the change) and the diff ${RUN}/diff.patch.
-3. Hunt for real bugs the plan missed: worst-case data from the break-ui catalog, layout shift while blocks stream in, numbers that disagree between tile, sentence and table, keyboard and screen reader paths, a narrow phone at 320 px, stored answers from older versions.
+3. Hunt for real bugs the plan missed: worst-case data from the break-ui catalog, content that moves while the page loads, the same fact shown differently in two places, keyboard and screen reader paths, a narrow phone at 320 px, data that an older version stored.
 Write these and nothing else:
 - ${RUN}/critique.json: {"dropped_false_positives":0,"ux":[{"id":"U1","screenshot","element","heuristic","grade":"broken|ugly|fragile","cause","fix"}],"weak":[{"id":"S5","why"}],"suspects":[{"id":"Q1","behavior","why","file","line"}]}
 ${code ? `- One test per suspect, titled exactly "Q<n>: <behavior>", added to these test files of ours in ${DIR}, with their runner, mocks and helpers: ${files.join(', ')}. The same command runs them again: ${own.run_command}. Write no Playwright file. A suspect that this runner cannot show, such as layout, stays in critique.json with "needs": "browser" and gets no test.
@@ -1848,7 +1926,7 @@ Each test asserts the correct behavior from a source (docs, spec, the PR's own t
     if (!again) fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(what, asked);
     // What the sandbox really has: a program that imports a build output nobody made proves nothing.
-    const inside = () => (state.sandbox && state.sandbox.id && !state.sandbox.deleted ? bexec(state.sandbox.id, `cd /home/user/app && for t in node pnpm npm uv python3 java go; do command -v $t >/dev/null && echo "tool: $t"; done; find . -maxdepth 7 \\( -name dist -o -name build -o -name target -o -name .venv -o -name node_modules \\) -prune -print 2>/dev/null | head -150; true`, 60).out.trim() : '');
+    const inside = () => (state.sandbox && state.sandbox.id && !state.sandbox.deleted ? `${toolsIn(state.sandbox.id).trim()}\n${bexec(state.sandbox.id, `cd /home/user/app && ${BUILT}; true`, 60).out.trim()}`.trim() : '');
     const HOW = `An optional "run" in probes.json is the shell line that starts the program, from /home/user/app, for code that needs the repo's own environment (its virtual environment, a TypeScript loader, a build of one package first).`;
     const here = again ? '' : inside();
     if (!again) claude(`Tests with mocked parts found possible bugs in ${REPO} pull request #${PR}. ${what} lists them. "unproved" names what nobody has shown. Code: this checkout.
@@ -1941,7 +2019,7 @@ Write ${dir}/verdicts.json: [{"id","verdict":"shown"|"not a bug"|"open","seen":"
         .filter(p => !UNTRUSTED || p.startsWith(path.join(RUN, 'evidence') + path.sep)); // untrusted: a result row from the sandbox cannot point the reviewer outside the evidence
       const pf = path.join(RUN, `confirm-${g.id}.md`), of = path.join(RUN, `confirm-${g.id}.out.md`);
       fs.writeFileSync(pf, `Blind check of one test failure in ${DIR} (read only). Do not trust any earlier verdict; there is none here.
-Test: ${runnerRows().some(r => r.id === g.id) ? `scenario ${g.id}, a natural-language case that an external runner drove in a browser. Its steps and expected results are in ${RUN}/evidence/runner/${g.id}/inputs/flow.json.` : `scenario ${g.id} in ${DIR}/e2e/ (search for "${g.id.replace(/^P\d+-/, '')}:"${/^P\d+-/.test(g.id) ? ` in yolo-merge-qe-parent${parseInt(g.id.slice(1), 10)}*.spec.ts` : ''}).`} Its failing run left these screenshots: ${shots.slice(0, 6).join(', ')}.
+Test: ${runnerRows().some(r => r.id === g.id) ? `scenario ${g.id}, a natural-language case that an external runner drove in a browser. Its steps and expected results are in ${RUN}/evidence/runner/${g.id}/inputs/flow.json.` : readPlan().run_command ? `scenario ${g.id} in ${testFiles().join(', ')} under ${DIR} (its test name holds "${g.id}").` : `scenario ${g.id} in ${DIR}/e2e/ (search for "${g.id.replace(/^P\d+-/, '')}:"${/^P\d+-/.test(g.id) ? ` in yolo-merge-qe-parent${parseInt(g.id.slice(1), 10)}*.spec.ts` : ''}).`} Its failing run left these screenshots: ${shots.slice(0, 6).join(', ')}.
 The code under test is around ${g.file}:${g.line}. The plan entry is in ${RUN}/plan.json.${g.probe ? ` A small program ran against the real dependency: the file that ${RUN}/probes/probes.json names for ${g.id}, and its output ${RUN}/probes/${g.id}.out.txt. Read both, and judge for yourself what they show.` : ''}
 Question: is this a real defect in the application, or is the test or its expectation wrong? Read the test, the code and its git history, and look at the screenshots.
 Answer with exactly one line first: "VERDICT: product defect" or "VERDICT: test defect" or "VERDICT: unsure", then at most five lines of reasons with file:line.`);
@@ -2072,9 +2150,19 @@ function loadFactory() {
 const RISK = { critical: 0, high: 1, medium: 2, low: 3 };
 const WHERE = { preview: 'on the preview', here: 'on this computer', cloud: 'in a cloud sandbox', tunnel: 'in a cloud sandbox, your app stays here' };
 const quiet = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8', timeout: 60000, env: { ...process.env, BOAT_NO_UPDATE: '1', DISABLE_AUTOUPDATER: '1' } });
-const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: `${r.stdout || ''}${r.stderr || ''}`.includes('--flow <path> is required'), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
+const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: asksForFlow(`${r.stdout || ''}${r.stderr || ''}`), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
 const boatReady = () => { const r = quiet('boat', ['list', '--json']); if (r.status !== 0) throw notReady('boat', r.error ? 'boat is not installed' : 'boat is signed out or does not answer: run boat login'); };
 
+// Where the runner will look for Google Chrome: its own Playwright knows, on every system. "" is none there, and null is no
+// answer, such as from a runner that brings its own browser.
+function runnerChrome() {
+  const folder = RUNNER ? runnerFolder() : null;
+  if (!folder) return null;
+  const ask = "const { registry: r } = require('playwright-core/lib/coreBundle'); console.log('at=' + ((r.registry || r).findExecutable('chrome').executablePath('javascript') || ''))";
+  const r = spawnSync(process.execPath, ['-e', ask], { cwd: folder.root, encoding: 'utf8', timeout: 30000, env: childEnv() });
+  const m = /^at=(.*)$/m.exec(r.stdout || '');
+  return m ? m[1].trim() : null;
+}
 // Five rows for the setup command. No network: nothing signs in and no server is asked.
 function probeSetup() {
   const row = (name, word, why) => console.log(`${name.padEnd(9)}${word} · ${why}`);
@@ -2084,7 +2172,8 @@ function probeSetup() {
   else if (!['claude-cli', 'own-key'].includes(RUNNER_MODEL)) row('model', 'failed', 'yolo-merge.runner-model takes claude-cli or own-key');
   else if (RUNNER_MODEL === 'claude-cli' && !claudeBin()) row('model', 'missing', 'no claude command here has --safe-mode: update Claude Code');
   else row('model', 'ready', `${RUNNER_MODEL} · sign-in shows at the first case`);
-  const chrome = fs.existsSync('/Applications/Google Chrome.app') || String(process.env.PATH).split(path.delimiter).some(d => ['google-chrome', 'google-chrome-stable'].some(n => fs.existsSync(path.join(d, n))));
+  const known = runnerChrome();
+  const chrome = known !== null ? !!known : fs.existsSync('/Applications/Google Chrome.app') || String(process.env.PATH).split(path.delimiter).some(d => ['google-chrome', 'google-chrome-stable'].some(n => fs.existsSync(path.join(d, n))));
   row('browser', chrome ? 'ready' : 'missing', chrome ? 'Google Chrome' : 'no Google Chrome here');
   if (args.start && appPort()) row('here', 'ready', `${String(args.start).replace(/\s+/g, ' ').slice(0, 80)} · port ${appPort()}`);
   else row('here', 'missing', 'no start command and port known');
@@ -2142,9 +2231,9 @@ async function freeChecks() {
     state.skipped = (Array.isArray(last.skipped) ? last.skipped : []).filter(x => x && !ONLY.includes(x.id));
     // A preview and a cloud rebuild hold the commit, so a rerun there would test the code without the fix.
     const { changed: open, added } = ON === 'preview' || ON === 'cloud' ? uncommitted(DIR) : { changed: [], added: [] };
-    // Notes, logs and pictures are no source. Any other new file can be a part of the fix, so the user reads its name.
-    const maybe = added.filter(f => !/\.(md|txt|log|csv|tmp|bak|orig|pdf|zip|png|jpe?g|gif|webp|mp4|DS_Store)$/i.test(f)), some = l => `${l.slice(0, 3).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
-    if (maybe.length) log('cases', `${some(maybe)} new and not in git, so not in ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'}. Commit first if the fix needs it`);
+    // Any new file can be a part of the fix, a page or a picture too, so the user reads its name.
+    const some = l => `${l.slice(0, 3).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
+    if (added.length) log('cases', `${some(added)} new and not in git, so not in ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'}. Commit first if the fix needs it`);
     if (open.length) throw notReady('uncommitted', `${some(open)} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
   }
   const { list, skipped } = planCases();
@@ -2179,7 +2268,7 @@ async function freeChecks() {
     return boatReady();
   }
   const tree = commitClone();
-  if (!args.setup && !['package-lock.json', 'npm-shrinkwrap.json'].some(f => fs.existsSync(path.join(tree, f)))) throw notReady('start-failed', 'no setup command and no lock file for the default install: pass --setup');
+  if (args.setup === undefined && !npmLock(tree)) throw notReady('start-failed', 'no setup command and no lock file for the default install: pass --setup');
   boatReady();
 }
 
@@ -2265,7 +2354,7 @@ const LOCAL = ['look', 'critique', 'grade', 'prove', 'confirm', 'report']; // th
 // What the finished stages were made from, besides the commit itself. A difference in any of it keeps nothing.
 function runKey() {
   const local = spawnSync('git', ['-C', DIR, 'diff', 'HEAD'], { encoding: 'utf8', maxBuffer: 1 << 28, env: shEnv('git') }).stdout || '';
-  return hash(JSON.stringify([factory.version, REPO, +PR, SHA, state.base, state.title, state.text, state.as_of, runnerOn(), local, LEADS, ...['level', 'tools', 'related', 'viewports', 'covered', 'also'].map(k => String(args[k] || ''))]));
+  return hash(JSON.stringify([factory.version, REPO, +PR, SHA, state.base, state.title, state.text, state.as_of, runnerOn(), local, LEADS, selfContained() ? 'self-contained' : String(args.level || ''), ...['tools', 'related', 'viewports', 'covered', 'also'].map(k => String(args[k] || ''))]));
 }
 // The finished stages from the first one on, without a gap and each with its evidence on disk. A stage that may fail and
 // did fail counts as finished, unless the model was only away for a while.
@@ -2326,7 +2415,7 @@ function asOfClean() {
     .filter(d => fs.statSync(d).isDirectory() && !named(d));
   if (folders.length) throw new Error(`--as-of needs a checkout without runs on another pull request text. Move these out of it first: ${folders.map(d => path.relative(DIR, d)).join(', ')}`);
   const same = state.as_of === AS_HASH; // the tests of this same run may be there
-  const extra = sh('git', ['-C', DIR, 'status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude).yolo-merge']).split('\n').filter(Boolean).map(l => l.slice(3)).filter(f => !(same && /yolo-merge-qe/.test(f)));
+  const extra = sh('git', ['-C', DIR, 'status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude).yolo-merge']).split('\n').filter(Boolean).map(l => l.slice(3)).filter(f => !(same && (/yolo-merge-qe/.test(f) || testFiles().includes(f))));
   if (extra.length) throw new Error(`--as-of needs a clean checkout of the commit. Not in it: ${extra.slice(0, 5).join(', ')}${extra.length > 5 ? ` and ${extra.length - 5} more` : ''}`);
 }
 // A stage that finished, with what plan was made from.
