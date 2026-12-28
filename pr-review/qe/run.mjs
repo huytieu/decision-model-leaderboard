@@ -100,21 +100,24 @@ const allowed = k => { if (!UNTRUSTED || RUNBOOK_KEYS.has(k)) return true; if (!
 // Flags on the command line win, so a first run works before the file exists.
 // Untrusted: the repo's env.yml only. A drafted runbook left in the run folder could have been committed with the PR.
 const ENV_FILE = [path.join(DIR, '.yolo-merge', 'env.yml'), ...(UNTRUSTED ? [] : [path.join(DIR, '.yolo-merge', 'runs', headShort(), 'runbook', 'env.yml')])].find(f => fs.existsSync(f));
-function parseEnvLines(text) {
+// As in YAML, a # starts a comment only after a space, and never inside a quoted value. The first line of a key wins. A key
+// with nothing after it is not set; a value that says none is set to "".
+function parseEnvLines(text, ok = allowed) {
   const out = {};
-  for (const line of text.split('\n')) {
-    const m = /^([a-z_]+):\s*(.+?)\s*(\s#.*)?$/.exec(line);
-    if (m && allowed(m[1])) out[m[1]] = /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
+  for (const line of text.split(/\r?\n/)) {
+    const [, k, rest] = /^([a-z_]+):(.*)$/.exec(line) || [];
+    if (!k || k in out) continue;
+    const m = /^(?:(['"])(.*?)\1|(.*?))(?:(?:^|\s+)#.*)?$/.exec(rest.trim()), v = m[1] ? m[2] : m[3];
+    if (v && ok(k)) out[k] = !m[1] && /^(none|n\/a|-|\[\]|false|no|off|0)$/i.test(v) ? '' : v;
   }
   return out;
 }
+// One key of a runbook the agent drafted, "" when it is not there.
+const draftedValue = (k, text) => parseEnvLines(text, () => true)[k] || '';
 const readEnv = file => (file && fs.existsSync(file) ? parseEnvLines(fs.readFileSync(UNTRUSTED ? inRepo(file) : file, 'utf8')) : {});
-// A runbook the agent drafted. The first line of a key wins, and a flag on the command line still wins.
+// A runbook the agent drafted. A flag on the command line still wins.
 function adoptDrafted(file) {
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const m = /^([a-z_]+):\s*(.+?)\s*(#.*)?$/.exec(line);
-    if (m && !(m[1] in args) && allowed(m[1])) args[m[1]] = /^(none|n\/a|-|\[\])$/i.test(m[2]) ? '' : m[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
+  for (const [k, v] of Object.entries(parseEnvLines(fs.readFileSync(file, 'utf8')))) if (!(k in args)) args[k] = v;
   HEALTH = appPath('health');
 }
 // The environment of a child that runs for the repo (claude, npm, the cross-review script, the markup command, and by
@@ -805,20 +808,19 @@ const buildIn = (dir, build) => `cd ${dir} && { ( ${build} ) > /tmp/qe-build.log
 // A drafted setup line nobody has run before gets one repair too. Code-level tests rarely need the whole app installed.
 function setupAgain(id, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-  const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text), v = m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; return /^(none|n\/a|-|\[\])$/i.test(v) ? '' : v; };
   if (!file) return false;
   const before = fs.readFileSync(file, 'utf8'), was = String(args.setup || '');
   // A setup command from the command line is the user's own. The drafted file is not what failed.
-  if (cli.setup !== undefined || line('setup', before) !== was) return false;
+  if (cli.setup !== undefined || draftedValue('setup', before) !== was) return false;
   state.setup_repaired = true; save();
   const has = bexec(id, 'for t in node npm pnpm yarn python3 uv java mvn go; do command -v $t >/dev/null && echo "$t: $($t --version 2>&1 | head -1)"; done; true', 60).out;
   const run = args.level === 'self-contained' ? (readPlan().run_command || '') : '';
   log('env', 'the drafted setup command failed; one repair from its output');
   claude(`The setup command in ${file} failed in a Linux sandbox, in the repo root. Its output:\n${output.slice(-4000)}\nThe sandbox has:\n${has}\n${run ? `Only this command has to work after setup: ${run}\nInstall only what it needs. Remove the build line, and the check line, when it needs no build.` : 'The start command of that file has to work after setup.'}\nThe sandbox has internet and sudo without a password, and no token of any kind. Private npm packages that a lock file lists are served there by npm ci and npm install from that lock file, so write no .npmrc and name no registry. Rewrite only the setup, build and check lines of ${file}, and write nothing else.`, 'Read,Grep,Glob,Write,Edit', 600_000);
   const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(setup|build|check):/.test(l)).join('\n');
-  if (rest(after) !== rest(before) || !line('setup', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the setup, build and check lines; dropped'); return false; }
-  if (line('setup', after) === was) return false;
-  for (const k of ['setup', 'build', 'check'].filter(x => cli[x] === undefined)) { const v = line(k, after); if (v) args[k] = v; else delete args[k]; }
+  if (rest(after) !== rest(before) || !draftedValue('setup', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the setup, build and check lines; dropped'); return false; }
+  if (draftedValue('setup', after) === was) return false;
+  for (const k of ['setup', 'build', 'check'].filter(x => cli[x] === undefined)) { const v = draftedValue(k, after); if (v) args[k] = v; else delete args[k]; }
   log('env', `trying a smaller setup: ${args.setup.slice(0, 160)}`);
   return true;
 }
@@ -827,17 +829,16 @@ function setupAgain(id, output) {
 // by this change or before it. Then code-level tests still run without a build, and the report says the build failed.
 function buildAgain(id, dest, output) {
   const file = !UNTRUSTED && !CASES && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-  const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text); return m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; };
   const before = file ? fs.readFileSync(file, 'utf8') : '', was = String(args.build);
-  if (file && line('build', before) === was) {
+  if (file && draftedValue('build', before) === was) {
     log('env', 'the drafted build command failed; one repair from its output');
     claude(`The build command in ${file} failed. It ran in a Linux sandbox, in the repo root, after the setup command of that file. Its output, first the lines that name an error:\n${output.length > 6000 ? `${output.slice(0, 3000)}\n...\n${output.slice(-3000)}` : output}\nThe pull request diff is ${path.join(RUN, 'diff.patch')}. If a changed file caused this failure, write nothing: the failure is a finding. If not, find the smallest build the tests and the start command need, for example only the changed packages and the ones they import, in the order the repo's CI uses. Then rewrite only the build and check lines of ${file}. Never skip type checks or ignore errors to make a build pass. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
     const after = fs.readFileSync(file, 'utf8'), rest = x => x.split('\n').filter(l => !/^(build|check):/.test(l)).join('\n');
-    if (rest(after) !== rest(before) || !line('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
-    else if (line('build', after) !== was) {
-      const r = bexec(id, buildIn(dest, line('build', after)), 1800);
+    if (rest(after) !== rest(before) || !draftedValue('build', after)) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the build and check lines; dropped'); }
+    else if (draftedValue('build', after) !== was) {
+      const r = bexec(id, buildIn(dest, draftedValue('build', after)), 1800);
       fs.appendFileSync(path.join(RUN, 'evidence', 'env-setup.log'), `\n--- build again ${dest}\n` + r.out);
-      if (r.code === 0) { args.build = line('build', after); args.check = line('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
+      if (r.code === 0) { args.build = draftedValue('build', after); args.check = draftedValue('check', after); log('env', `the repaired build works: ${args.build.slice(0, 160)}`); state.build_failed = { command: was, repaired: true }; save(); return true; }
     }
   }
   // failfirst may be a stage that this run keeps, so what it found out about the base commit stays.
@@ -1060,13 +1061,12 @@ tail -30 /tmp/qe-start.log; echo "last answer: $last"; exit $ok`, 300);
       };
       let r = probe();
       const file = !UNTRUSTED && state.runbook && /^drafted/.test(state.runbook.source || '') && state.runbook.dir ? path.join(state.runbook.dir, 'env.yml') : '';
-      const line = (k, text) => { const m = new RegExp(`^${k}:\\s*(.+?)\\s*(#.*)?$`, 'm').exec(text); return m ? m[1].replace(/^(['"])(.*)\1$/, '$2') : ''; };
       const before = file ? fs.readFileSync(file, 'utf8') : '';
-      if (r.code !== 0 && file && line('start', before) === String(args.start)) {
+      if (r.code !== 0 && file && draftedValue('start', before) === String(args.start)) {
         log('env', 'the drafted start command did not bring the app up; one repair from its output');
         claude(`The start command in ${file} did not bring the app up on port ${appPort()}. It ran in a Linux sandbox, in the repo root, after the setup and build commands of that file. Its output:\n${r.out.slice(-3000)}\nRead the server's own code for how it picks its host and port and what it refuses. Rewrite only the start and port lines of ${file}: a foreground command that serves the app on 127.0.0.1 at that port, in demo or mock mode, with no secrets. Write nothing else.`, 'Read,Grep,Glob,Write', 600_000);
         const after = fs.readFileSync(file, 'utf8'), rest = t => t.split('\n').filter(l => !/^(start|port):/.test(l)).join('\n');
-        const [start, p2] = [line('start', after), line('port', after)], okPort = /^\d{2,5}$/.test(p2) && +p2 > 0 && +p2 < 65536;
+        const [start, p2] = [draftedValue('start', after), draftedValue('port', after)], okPort = /^\d{2,5}$/.test(p2) && +p2 > 0 && +p2 < 65536;
         // The repair may change the start and port lines only. Anything else puts the file back.
         if (rest(after) !== rest(before) || !start || !okPort) { fs.writeFileSync(file, before); log('env', 'the repair changed more than the start and port lines; dropped'); }
         else if (start !== String(args.start) || +p2 !== appPort()) { args.start = start; args.port = p2; r = probe(); }
