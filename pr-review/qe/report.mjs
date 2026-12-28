@@ -39,6 +39,12 @@ const fit = (t, n) => {
   if (t.length > n) t = closed(t.slice(0, n - 80)) + ((t.slice(0, n - 80).match(/^<details>/gm) || []).length > (t.slice(0, n - 80).match(/^<\/details>/gm) || []).length ? '\n\n</details>' : '') + '\n\nThe report was cut here.';
   return t.toWellFormed();
 };
+// The hook that ended a git command, from git's own trace, or ''.
+function refusedBy(trace) {
+  const hooks = new Map(); let last = '';
+  try { for (const l of fs.readFileSync(trace, 'utf8').split('\n').filter(Boolean)) { const e = JSON.parse(l), k = `${e.sid} ${e.child_id}`; if (e.event === 'child_start' && e.child_class === 'hook') hooks.set(k, e.hook_name || 'git'); if (e.event === 'child_exit' && e.code && hooks.has(k)) last = hooks.get(k); } } catch {}
+  return last;
+}
 // A name from the sandbox's result files or from an agent's file becomes part of a file name here. Untrusted, "../" in it would
 // write outside the evidence folder, so a name keeps only safe characters, and a write must land inside the folder.
 const safe = t => String(t).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 100);
@@ -262,18 +268,32 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   let evSha = 'local', url = EVIDENCE_URL ? () => EVIDENCE_URL : n => `file://${path.join(dst, n)}`;
   const img = n => (evSha === "local" ? url(n) : `${url(n)}?raw=true`);
   // One address cannot serve a picture, so with QE_EVIDENCE_URL a picture becomes a link.
-  const embed = (alt, n) => (EVIDENCE_URL ? `[${alt}](${EVIDENCE_URL})` : `![${alt}](${img(n)})`);
+  const embed = (alt, n) => (!url(n) ? `${alt}: \`${n}\`` : EVIDENCE_URL ? `[${alt}](${EVIDENCE_URL})` : `![${alt}](${img(n)})`);
+  // A file that did not leave this computer has no address, so a posted report gives its name.
+  const link = (text, n) => (url(n) ? `[${text}](${url(n)})` : `${text}: \`${n || 'report-evidence/'}\``);
+  let kept = null; // why the evidence was not pushed
   if (writes.has('evidence_branch')) {
-  sh('git', ['init', '-q', '-b', branch, ev]);
-  let hasBranch = false; try { sh('git', ['-C', ev, 'fetch', '-q', '--depth', '1', remote, branch]); hasBranch = true; } catch {}
-  if (hasBranch) sh('git', ['-C', ev, 'reset', '-q', '--soft', 'FETCH_HEAD']);
-  sh('git', ['-C', ev, 'add', '-f', rel]); // -f: the user's own ignore rules say nothing about evidence
-  sh('git', ['-C', ev, '-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`]);
-  sh('git', ['-C', ev, '-c', 'core.hooksPath=/dev/null', 'push', '-q', remote, `HEAD:refs/heads/${branch}`]);
-  evSha = sh('git', ['-C', ev, 'rev-parse', 'HEAD']).trim();
-  url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
-
-  log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
+    // The user's own hooks run on this commit and push: one can be a secret scanner or a rule of the company. Git itself says in
+    // its trace whether a hook refused. Then the evidence stays here, and the report still comes out.
+    const trace = path.join(ev, '.git', 'qe-trace.jsonl'), git = (...a) => sh('git', ['-C', ev, ...a], { env: { ...process.env, GIT_TRACE2_EVENT: trace } });
+    try {
+      sh('git', ['init', '-q', '-b', branch, ev]);
+      let hasBranch = false; try { git('fetch', '-q', '--depth', '1', remote, branch); hasBranch = true; } catch {}
+      if (hasBranch) git('reset', '-q', '--soft', 'FETCH_HEAD');
+      git('add', '-f', rel); // -f: the user's own ignore rules say nothing about evidence
+      // Not signed: the author is "yolo-merge QE", and the user's key must not vouch for a commit that the user did not write.
+      git('-c', 'user.name=yolo-merge QE', '-c', 'user.email=qe@users.noreply.github.com', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', `QE evidence for #${state.pr} at ${sha7}`);
+      git('push', '-q', remote, `HEAD:refs/heads/${branch}`);
+      evSha = git('rev-parse', 'HEAD').trim();
+      url = n => `https://github.com/${state.repo}/blob/${evSha}/${rel}/${n}`;
+      log('report', `evidence pushed to ${branch} at ${evSha.slice(0, 7)}`);
+    } catch (e) {
+      const said = String(e.stderr || e.message || '').split('\n').map(l => l.trim()).find(Boolean) || 'no reason given';
+      kept = { hook: refusedBy(trace), said: said.replace(/`/g, "'").slice(0, 300) };
+      fs.cpSync(dst, path.join(RUN, 'report-evidence'), { recursive: true });
+      if (writes.has('check_run')) url = () => '';
+      log('report', `evidence not pushed, ${kept.hook ? `your own ${kept.hook} hook stopped it` : 'git could not push it'}: ${kept.said}. It is in ${path.join(RUN, 'report-evidence')}`);
+    }
   }
 
   // The pictures of one check: a size where it failed comes first.
@@ -319,6 +339,8 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   L.push(`**Route:** ${state.route.label} (${state.route.reason}) · **Head:** \`${sha7}\` · **Environment:** cloud sandbox, built from the PR head in ${state.sandbox.setup_s}s${state.sandbox.start_ok ? ', the app started there' : ''}`);
   if (state.build_failed) L.push('', state.build_failed.repaired ? `**Build:** the first build command failed, \`${state.build_failed.command.slice(0, 160)}\`. A smaller build worked, and the tests ran on that.` : `**Build:** the build failed, \`${state.build_failed.command.slice(0, 160)}\`. Only code-level tests ran. ${buildOpen ? `The build is not tested: ${buildOpen}.` : 'The base commit builds with the same command.'}`);
   if (state.as_of) L.push('', '**Earlier commit:** tested with the pull request text of that time. Nothing newer was read.');
+  // A scanner can print the very secret that it found, so its words go into a report on this computer and never into a posted one.
+  if (kept) L.push('', `**Evidence:** not pushed. ${kept.hook ? `Your own \`${kept.hook}\` hook stopped it` : 'Git could not push it'}${writes.has('check_run') ? '. The reason is in `timeline.jsonl`' : `: \`${kept.said}\``}. The files are in \`report-evidence/\` in the run folder.`);
   const unfinished = Object.entries(state.failed || {});
   if (unfinished.length) L.push('', `**Stages that did not finish:** ${unfinished.map(([id, f]) => `${id} (${clip(f.reason, 160)})`).join('; ')}`);
   if ((state.left_out || []).length) L.push('', `**Not sent to the sandbox, because the names or contents look like secrets:** ${state.left_out.map(f => `\`${f}\``).join(', ')}`);
@@ -356,7 +378,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
         L.push('');
         if (e.gif) L.push(embed(`${d.id} recording`, e.gif));
         else L.push(embed(`${d.id} screenshot`, e.shots[e.shots.length - 1]));
-        L.push(`[All screenshots](${url('')}) · ${e.trace ? `[Trace](${url(e.trace)}) (open with \`npx playwright show-trace\`)` : ''}`);
+        L.push(`${link('All screenshots', '')} · ${e.trace ? `${link('Trace', e.trace)} (open with \`npx playwright show-trace\`)` : ''}`);
       }
       if (d.second_opinion) L.push(`**Second opinion:** ${d.second_opinion.reviewer} says ${d.second_opinion.verdict}`);
       if (d.base) L.push(`**On the base commit:** ${d.base}`);
@@ -435,7 +457,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     L.push('Natural-language cases that an external runner drove in a real browser against this build. Each one is a file a QE team can keep and run again. The runner judges its own steps, so a failed case counts as a bug only after the grading above.');
     L.push('');
     for (const c of cases) {
-      L.push(`**${c.id}: ${one(c.behavior)}** · ${WORD[c.result] || 'no result'}${c.file ? ` · [case file](${url(c.file)})` : ''}`);
+      L.push(`**${c.id}: ${one(c.behavior)}** · ${WORD[c.result] || 'no result'}${c.file ? ` · ${link('case file', c.file)}` : ''}`);
       L.push('');
       // A passed case counts for more when the same steps with a wrong outcome were seen to fail.
       const again = c.second ? `second run: ${WORD[c.second.result] || 'no result'}${c.confirmed ? ' at the same step' : ''} · ` : '';
@@ -525,7 +547,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
     for (const g of [...testDefects, ...confirm]) L.push(`- **${g.id}** (${g.class}${g.note ? ', ' + flat(g.note, 300) : ''}): ${flat(g.title, 300)}. ${flat(g.actual, 2000)}${g.cause ? ` Not called a bug from this PR: ${flat(g.cause, 600)}.` : ''}${g.probe && g.probe.verdict === 'not a bug' ? ` A program with the real dependency showed the opposite: ${flat(g.probe.why, 300)}` : ''}`);
     L.push('');
   }
-  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : `[plan](${url('plan.json')}) · [results](${url('results.json')}) · [timeline](${url('timeline.jsonl')})`}.`);
+  L.push(`Every result carries a machine check and saved evidence: ${EVIDENCE_URL ? `[evidence artifact](${EVIDENCE_URL})` : ['plan.json', 'results.json', 'timeline.jsonl'].map(f => link(f.split('.')[0], f)).join(' · ')}.`);
   const room = 64000 - machineBlock.length;
   const summary = room > 2000 ? fit(L.join('\n'), room) + '\n' + machineBlock : fit(L.join('\n'), 64000);
 
@@ -552,7 +574,7 @@ export async function postReport({ RUN, DIR, state, sh, log, verdictDir = RUN })
   const res = await fetch(`${API}/repos/${state.repo}/check-runs`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'User-Agent': 'yolo-merge-qe' },
-    body: JSON.stringify({ name: 'yolo-merge QE', head_sha: state.sha, status: 'completed', conclusion, details_url: url(''), output: { title, summary, annotations } }),
+    body: JSON.stringify({ name: 'yolo-merge QE', head_sha: state.sha, status: 'completed', conclusion, ...(url('') ? { details_url: url('') } : {}), output: { title, summary, annotations } }),
   });
   const cr = await res.json();
   if (!res.ok) throw new Error(`check run ${res.status}: ${JSON.stringify(cr).slice(0, 300)}`);
