@@ -52,7 +52,7 @@ jobs:
           echo "sha7=${SHA:0:7}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: main, persist-credentials: false }
+        with: { ref: '${{ github.workflow_sha }}', persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
 
@@ -255,6 +255,15 @@ jobs:
           # A failure here fails the step, and the upload below only runs after a good scrub.
           node - "$dst" <<'JS'
           const fs = require('node:fs'), path = require('node:path');
+          // A setup step of the repo's own tests, such as a sign-in, can show an account. Its row has no scenario id, so it stays
+          // out of the artifact, with the files that only such rows name.
+          const list = path.join(process.argv[2], 'results.json');
+          if (fs.existsSync(list)) {
+            const rows = JSON.parse(fs.readFileSync(list, 'utf8')), own = rows.filter(r => /^(P\d+-)?[SQ]\d+\b/.test(r.title));
+            const filesOf = rs => rs.flatMap(r => (r.attachments || []).map(a => path.resolve(process.argv[2], 'evidence', String(a.path)))), keep = new Set(filesOf(own));
+            for (const f of filesOf(rows.filter(r => !own.includes(r)))) if (!keep.has(f) && f.startsWith(path.resolve(process.argv[2]) + path.sep)) fs.rmSync(f, { force: true });
+            fs.writeFileSync(list, JSON.stringify(own, null, 2));
+          }
           // Compared as bytes, so a binary file is checked like any other. A NUL byte near the top cannot hide a value.
           // The runner's package name also counts without its version, and so do the names and values of its settings.
           const pkg = process.env.QE_RUNNER_PACKAGE || '', pairs = (process.env.QE_RUNNER_ENV || '').split('\n').flatMap(l => { const i = l.indexOf('='); return i < 0 ? [l.trim()] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; });
@@ -300,7 +309,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: { ref: main, persist-credentials: false }
+        with: { ref: '${{ github.workflow_sha }}', persist-credentials: false }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - name: Name the artifact

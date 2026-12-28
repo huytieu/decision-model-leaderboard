@@ -1001,7 +1001,7 @@ function markBase(grades, results) {
 const stages = {
   detect() {
     // With --as-of nothing newer is asked for: no title, text, branch name or file list of today.
-    const pr = JSON.parse(sh('gh', ['pr', 'view', PR, '--repo', REPO, '--json', AS_OF ? 'baseRefName,baseRefOid,url' : 'title,body,baseRefName,headRefName,headRefOid,files,url']));
+    const pr = JSON.parse(sh('gh', ['pr', 'view', PR, '--repo', REPO, '--json', AS_OF ? 'baseRefName,baseRefOid,url' : 'title,body,baseRefName,headRefName,headRefOid,baseRefOid,files,url']));
     const git = (...a) => sh('git', ['-C', DIR, ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     if (!AS_OF && pr.headRefOid !== SHA) throw new Error(`worktree is at ${SHA.slice(0, 7)}, PR head is ${pr.headRefOid.slice(0, 7)}`);
     // Stacked PRs: walk base branches up to the default branch. Each layer is tested against its parent's head.
@@ -1014,14 +1014,17 @@ const stages = {
       stack.unshift({ pr: up.number, title: up.title, head: up.headRefOid, branch: b });
       b = up.baseRefName;
     }
+    // GitHub keeps the tip that the base branch had for this pull request. It gives the right base after a merge too, when the
+    // base branch of today already holds this commit. It comes without a new ref in the clone.
+    const tipBase = () => {
+      const tip = pr.baseRefOid, has = () => { try { git('cat-file', '-e', `${tip}^{commit}`); return true; } catch { return false; } };
+      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', remote(), tip); } catch {}
+      return git('merge-base', 'HEAD', has() ? tip : `${remote()}/${pr.baseRefName}`);
+    };
     let base;
     if (AS_OF) {
       asOfClean();
-      // GitHub keeps the tip that the base branch had for this pull request. It gives the right base after a merge too,
-      // when the base branch of today already holds this commit. It comes without a new ref in the clone.
-      const tip = pr.baseRefOid, has = () => { try { git('cat-file', '-e', `${tip}^{commit}`); return true; } catch { return false; } };
-      if (!has()) try { git('fetch', '-q', '--no-tags', '--no-write-fetch-head', remote(), tip); } catch {}
-      base = git('merge-base', 'HEAD', has() ? tip : `${remote()}/${pr.baseRefName}`);
+      base = tipBase();
       if (base === SHA) throw new Error('this commit is already on the base branch, so there is no change to test');
       const title = /^Title:[ \t]*(\S.*)\r?\n\s*/.exec(AS_TEXT);
       const files = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean).map(f => ({ path: f }));
@@ -1031,6 +1034,8 @@ const stages = {
     } else {
       try { sh('git', ['-C', DIR, 'fetch', '-q', remote(), `${pr.baseRefName}:refs/remotes/${remote()}/${pr.baseRefName}`]); } catch {}
       base = git('merge-base', 'HEAD', `${remote()}/${pr.baseRefName}`);
+      if (base === SHA) base = tipBase();
+      if (base === SHA) throw new Error('this commit is already on the base branch, so there is no change to test');
     }
     const diff = sh('git', ['-C', DIR, '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', 'diff', '--no-color', '--no-ext-diff', base, 'HEAD']);
     const patchId = (spawnSync('git', ['-C', DIR, 'patch-id', '--stable'], { input: diff, encoding: 'utf8', env: shEnv('git') }).stdout || '').split(' ')[0];
