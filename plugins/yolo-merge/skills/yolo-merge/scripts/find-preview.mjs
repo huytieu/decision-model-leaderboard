@@ -56,8 +56,8 @@ const home = attempt(() => hostOf(api(`repos/${repo}`).homepage), '');
 const NUMBERED = new RegExp(`(^|[^a-z])(pr|pull|preview|review)[-_ #/]*${pr.number}([^0-9]|$)`, 'i');
 const DASHBOARD = /^((www|app|dash|dashboard)[.])?(vercel|netlify|render|railway|cloudflare|github)[.](com|app)$/i;
 const refuse = (source, why, url = '') => out.refused.push({ source, why, url });
-// Cloudflare puts a version in front of the project (3f2a1b9c.shop.pages.dev, 3f2a1b9c-shop.acme.workers.dev). Without it, the
-// address can be the live site.
+// Cloudflare puts a version or a branch in front of the project name: "3f2a1b9c." on Pages, "3f2a1b9c-" on Workers. Without it,
+// the address can be the live site.
 const ownCopy = h => /^[\w-]+[.][^.]+[.]pages[.]dev$/.test(h) || /^[0-9a-f]{8}-[^.]+[.][^.]+[.]workers[.]dev$/.test(h);
 // proof: what shows that the address is for this pull request alone, or ''.
 function accept(source, name, url, proof) {
