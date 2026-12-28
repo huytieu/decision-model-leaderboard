@@ -261,7 +261,7 @@ jobs:
           let rows = null; try { rows = JSON.parse(fs.readFileSync(at('results.json'), 'utf8')); } catch {}
           if (!Array.isArray(rows)) rows = null;
           const own = (rows || []).filter(r => r && ours.test(r.title));
-          for (const f of ['base-results', 'base-results.tgz']) fs.rmSync(at(f), { recursive: true, force: true });
+          for (const f of fs.readdirSync(root)) if (f.startsWith('base-')) fs.rmSync(at(f), { recursive: true, force: true }); // raw output of the tests on the base commit
           if (!rows || own.length < rows.length) {
             const files = own.flatMap(r => (r.attachments || []).map(a => at('evidence', String(a.path))));
             // A test has a folder of its own, with files that its row does not name. A folder that tests share keeps only named files.
