@@ -1060,7 +1060,7 @@ const stages = {
     for (const up of stack) {
       for (const f of ['yolo-merge-qe.spec.ts', 'yolo-merge-qe-round2.spec.ts']) {
         const r = spawnSync('git', ['-C', DIR, 'show', `${remote()}/yolo-merge-qe:pr-${up.pr}/${up.head.slice(0, 7)}/specs/${f}`], { encoding: 'utf8', env: shEnv('git') });
-        if (r.status === 0) { fs.writeFileSync(inRepo(path.join('e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`))), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
+        if (r.status === 0) { fs.mkdirSync(inRepo('e2e'), { recursive: true }); fs.writeFileSync(inRepo(path.join('e2e', f.replace('yolo-merge-qe', `yolo-merge-qe-parent${up.pr}`))), r.stdout); log('detect', `parent #${up.pr}: ${f} added as regression`); }
       }
     }
   },
@@ -1087,7 +1087,7 @@ Add to plan.json: "level" (component, unit or service), "test_files" (repo-relat
 Do not edit any other file. Do not run anything that changes shared state.`;
     inRepo('e2e'); // untrusted: an e2e folder that links out of the repo stops here, before the agent writes into it
     const written = agentFile('plan.json');
-    log('plan', `QE agent planning${selfContained() && !args.level ? '. The repo names no app to start, so the tests use its own test runner. Set start and port in .yolo-merge/env.yml if it has an app' : ''}`);
+    log('plan', `QE agent planning${selfContained() && !args.level ? '. The repo names no app to start, so the tests use its own test runner. For browser tests, set start and port in .yolo-merge/env.yml' : ''}`);
     const r = claude(prompt, 'Read,Grep,Glob,Write,Bash(git log:*),Bash(git blame:*),Bash(git show:*),Bash(git diff:*)' + (AS_OF ? '' : ',Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh issue view:*)'), 1_800_000);
     fs.writeFileSync(path.join(RUN, 'plan-agent.json'), r.stdout || r.stderr || '');
     const plan = written();
@@ -1551,6 +1551,8 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     }
     fs.writeFileSync(path.join(RUN, 'playwright.qe.config.ts'), qeConfig(listOf(args.also)));
     sh('boat', ['scp', path.join(RUN, 'playwright.qe.config.ts'), `${id}:/home/user/app/playwright.qe.config.ts`]);
+    // The folder is not there yet when the repo has none and only a later round wrote a test, or when git ignores it.
+    bexec(id, 'mkdir -p /home/user/app/e2e');
     for (const f of QE_SPECS()) sh('boat', ['scp', path.join(DIR, 'e2e', f), `${id}:/home/user/app/e2e/${f}`]);
     log('run', 'running the plan');
     const r = bexec(id, 'set -o pipefail; cd /home/user/app && rm -rf test-results test-results-again && npx playwright test -c playwright.qe.config.ts --retries=1 2>&1 | tail -40', 1800);
