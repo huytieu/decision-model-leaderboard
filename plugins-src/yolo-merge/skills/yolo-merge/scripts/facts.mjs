@@ -5,7 +5,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { findBase } from './version.mjs';
 
-const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd(); } catch { return null; } };
+let said = ''; // git's own words about the last call that failed
+// Names print as they are, also with an accent.
+const git = (...a) => { try { return execFileSync('git', ['-c', 'core.quotePath=false', ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trimEnd(); } catch (e) { said = String(e.stderr || e.message).trim().split('\n')[0]; return null; } };
 const row = (name, value) => console.log(`${name.padEnd(14)}${value}`);
 const block = (name, text) => console.log(`\n== ${name}\n${text || 'none'}`);
 const stop = why => { row('error', why); process.exit(0); };
@@ -36,7 +38,10 @@ const mergeBase = git('merge-base', base, 'HEAD');
 if (!mergeBase) stop(`no merge base with ${base}`);
 row('merge base', mergeBase);
 
-block('git status --short', git('status', '--short'));
-block('new files', git('ls-files', '--others', '--exclude-standard'));
-block('git diff --stat', git('diff', '--stat', mergeBase));
+// Wide enough for the full path of each file: git shortens long ones, and two files can then read the same.
+const stat = git('diff', '--no-color', '--stat=1000,900', '--stat-graph-width=20', mergeBase);
+if (stat === null) stop(`git could not print the diff · ${said}`);
+block('git status --short', git('status', '--porcelain') ?? `not read: ${said}`);
+block('new files', git('ls-files', '--others', '--exclude-standard') ?? `not read: ${said}`);
+block('git diff --stat', stat);
 block('.yolo-merge.md on the base', git('show', `${mergeBase}:.yolo-merge.md`));
