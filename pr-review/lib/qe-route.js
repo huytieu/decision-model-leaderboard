@@ -18,7 +18,7 @@ const LANES = [
 ];
 
 // A diff line that starts with an HTML tag: the file draws a screen, whatever its template language (Blade, ERB, Twig, JSX in .js).
-const MARKUP = /^[ +-]\s*<\/?(html|head|body|main|nav|header|footer|section|article|aside|div|span|p|a|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|form|fieldset|input|select|textarea|button|label|img|svg|dialog)(\s|\/?>|$)/m;
+const MARKUP = /^[ +-][ \t]*<\/?(html|head|body|main|nav|header|footer|section|article|aside|div|span|p|a|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|form|fieldset|input|select|textarea|button|label|img|svg|dialog)(\s|\/?>|$)/m;
 
 function laneOf(file) {
   if (SKIP.test(file)) return null;
