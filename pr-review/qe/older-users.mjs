@@ -14,7 +14,6 @@ const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 1 <<
 let root; try { root = git('rev-parse', '--show-toplevel').trim(); git('rev-parse', '--verify', '--quiet', `${base}^{commit}`); } catch { console.error(`could not check: ${root ? `no commit ${base} here` : 'not in a git repo'}`); process.exit(2); }
 const MAX = 15, RULES = 3, HITS = 400;
 const SKIP = /(^|\/)(node_modules|dist|vendor|third_party|generated|__generated__|__snapshots__|__mocks__|mocks?|drizzle\/meta|\.yolo-merge)\/|(^|\/)\.env|\.(lock|snap|min\.js|map|svg|md|mdx|txt|csv|d\.ts)$|[._](generated|gen|pb|g)\.\w+$|_pb2(_grpc)?\.py$|(^|\/)(package-lock\.json|pnp[m]-lock\.yaml|yarn\.lock|openapi\.json)$/;
-const MADE = /@generated|\bdo not edit\b/i; // what a generator writes at the top of its file
 const TEST = /(^|\/)(tests?|__tests__|e2e|spec|fixtures|stories|benchmarks?|testing|test-utils)\/|\.(test|spec|stories)\.|_test\.|(^|\/)(test_|conftest\.)|(Tests?|IT|Spec)\.(java|kt|scala|cs)$/;
 const JS = /\.([cm]?[jt]sx?|vue|svelte)$/, PY = /\.py$/, JVM = /\.(java|kts?|scala|cs)$/, OTHER = /\.(go|rs|swift|php)$/, SQL = /\.sql$/, CONF = /\.(ya?ml|toml|properties|json|ini)$/;
 // Each group shares names. Any other text file is in the last one, -1, and is read by its indents.
@@ -56,7 +55,7 @@ const DEFS = {
 // second word. def total(x), int total(int x), sub total {, defmodule Shop.Cart do, total() {
 function header(lines, i) {
   const l = lines[i], first = (/^\s*([A-Za-z_]\w*)/.exec(l) || [])[1], next = lines.slice(i + 1, i + 6).find(x => x.trim());
-  if (!first || !next || (indentOf(next) <= indentOf(l) && !/^\s*\{/.test(next)) || NOT_A_NAME.has(first) || /^(unless|until|elsif|elseif|elif|begin|rescue|ensure|foreach|loop|repeat|case|cond|end|then|do)$/.test(first)) return null;
+  if (!first || !next || (indentOf(next) <= indentOf(l) && !/^\s*\{/.test(next)) || (NOT_A_NAME.has(first) && !/^(function|class|async|export)$/.test(first)) || /^(unless|until|elsif|elseif|elif|begin|rescue|ensure|foreach|loop|repeat|case|cond|end|then|do)$/.test(first)) return null;
   const call = /^([^=(]*?)([\w:.]+)[?!]?\s*\(/.exec(l); if (call && !call[1].trim() && !/\{\s*$/.test(l) && !/^\s*\{/.test(next)) return null; // a call over several lines
   const name = ((call ? call[2] : (/^\s*\w+\s+([\w:.]+)/.exec(l) || [])[1]) || '').split(/[:.]+/).filter(Boolean).pop();
   return !name || NOT_A_NAME.has(name) || /^(do|then|end)$/.test(name) ? null : { name, kind: /^\s*(\w+\s+)*?(class|\w*module|namespace|struct|interface|trait|protocol|enum|impl|extension|mixin|object)\s/.test(l) && !call ? 'class' : 'function' };
@@ -74,7 +73,7 @@ function defsOf(file, lines, key = file) {
     // The end comes from the indent, so a brace inside a text does no harm.
     const own = indentOf(line); let end = i, head = i, last = code(line), opened = false;
     if (py) {
-      const block = /^\s*(async\s+def|def|class)\b/.test(line); let sig = block && !/:$/.test(last);
+      const block = /^\s*(async\s+def|def|class)\b/.test(line); let sig = !any && block && !/:$/.test(last);
       for (let j = i + 1; j < lines.length; j++) { const l = lines[j]; if (!l.trim()) continue; if (indentOf(l) <= own && !closer(l) && !/^\s*[#{]/.test(l)) break; end = j; if (sig) { head = j; if (/:$/.test(code(l))) sig = false; } }
     } else {
       opened = /\{$/.test(last); let wait = more(last) || /^\s*\{\s*$/.test(lines[i + 1] || ''); // the brace may have its own line
@@ -145,13 +144,13 @@ for (const f of files) {
     const picked = named.length ? named.filter(m => table || !/table|model/i.test(m[1])).map(m => m[2]) : table ? plain.slice(0, 1) : /rename/i.test(op[1]) || /s$/i.test(op[2]) || /^\s*\(\s*\[/.test(args) ? plain.slice(0, 4) : plain.length > 1 ? [plain[1]] : plain;
     for (const name of picked) schema(f, file, name, table ? 'table' : 'column');
   }
-  if (SKIP.test(file) || (f.now && MADE.test((read(f.now) || []).slice(0, 5).join('\n')))) { if (family(file) >= 0) dark.push(file); continue; }
+  if (SKIP.test(file)) { if (family(file) >= 0) dark.push(file); continue; }
   if (CONF.test(file) && f.was && !/(^|\/)(package|tsconfig[\w.]*)\.json$|^\.github\//.test(file)) {
     const key = l => (/^\s*["']?([\w.-]{5,60})["']?\s*[:=]\s*\S/.exec(l) || [])[1], before = new Map([...f.gone.values()].map(l => [key(l), l]));
     for (const [n, l] of f.fresh) { const k = key(l); if (k && before.has(k) && /[_.-]|[a-z][A-Z]/.test(k) && before.get(k).trim() !== l.trim()) loose.push({ name: k, kind: 'config key', file, start: n, rules: [[n, l]] }); }
     continue;
   }
-  if (!f.was) continue; // a new file has no older users
+  if (!f.was || CONF.test(file)) continue; // a new file has no older users
   let old; try { old = git('-C', root, 'show', `${base}:${f.was}`).split('\n'); } catch { continue; }
   const lines = f.now ? read(f.now) || [] : [], before = defsOf(f.was, old, `base:${f.was}`), after = f.now ? defsOf(f.now, lines) : [];
   // Two functions with one name are told apart by their order in the file.
@@ -193,10 +192,13 @@ for (const [k, s] of symbols) {
   s.score = 3 * Math.min(1, 2 * s.edits / size) + (s.rules.some(([, l]) => STOP.test(l)) ? 2 : s.rules.length ? 1 : 0) + (s.cut ? 1 : 0) + (s.gone ? 3 : 0) - (s.kind === 'type' ? 3 : 0) - (s.kind === 'const' && !s.cut && !s.rules.length ? 1 : 0);
 }
 
-function grep(names, whole = false) {
+const KNOWN = ['js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs', 'mts', 'cts', 'vue', 'svelte', 'py', 'java', 'kt', 'kts', 'scala', 'cs', 'go', 'rs', 'swift', 'php'].map(e => `*.${e}`);
+// Every text file except data and prose, whose lines are dropped below anyway. Slower, so only when the names need it.
+const ALL = ['.', ...['json', 'yml', 'yaml', 'toml', 'ini', 'properties', 'lock', 'md', 'mdx', 'txt', 'csv', 'svg', 'map', 'snap', 'sql'].map(e => `:(exclude)*.${e}`)];
+function grep(names, whole = false, where = KNOWN) {
   const out = []; if (!names.length) return out;
   // One pattern is five times faster than many -e. The whole-word check follows in usersOf.
-  let text = ''; try { text = git('-C', root, '-c', 'core.quotePath=false', 'grep', '-n', '-I', ...(whole ? ['-w'] : []), '-E', '-e', names.map(esc).join('|')); } catch {}
+  let text = ''; try { text = git('-C', root, '-c', 'core.quotePath=false', 'grep', '-n', '-I', ...(whole ? ['-w'] : []), '-E', '-e', names.map(esc).join('|'), '--', ...where); } catch {}
   for (const l of text.split('\n')) { const m = /^(.+?):(\d+):(.*)$/.exec(l); if (m && m[3].length < 1000 && !SKIP.test(m[1]) && !TEST.test(m[1])) out.push({ file: m[1], n: +m[2] - 1, text: m[3] }); }
   return out;
 }
@@ -263,7 +265,7 @@ function usersOf(s, hits) {
     const ls = read(h.file); if (!ls) continue;
     const defs = defsOf(h.file, ls), home = h.file === s.file, d = around(defs, h.n);
     if (defs.some(x => x.start === h.n && x.name === name)) continue;
-    if (family(h.file) < 0 && new RegExp(`^\\s*(?!return\\b)[\\w:<>*& ]+[\\s*&]${esc(name)}\\s*\\([^()]*\\)[^{]*;\\s*$`).test(h.text)) continue; // a declaration in a header file
+    if (family(h.file) < 0 && new RegExp(`^(?!\\s*return\\b)\\s*[\\w:<>*& ]+[\\s*&]${esc(name)}\\s*\\([^()]*\\)[^{]*;\\s*$`).test(h.text)) continue; // a declaration in a header file
     if (home && s.now && h.n >= s.now.start && h.n <= s.now.end && s.kind !== 'class') continue; // itself
     const at = h.text.search(w), pre = h.text.slice(0, at), post = h.text.slice(at + name.length);
     if (/^\s*[\w$]*,?\s*$/.test(h.text) && !home && ls.slice(Math.max(0, h.n - 40), h.n).reverse().find(l => /^\s*(import|from|export)\b|[;)]\s*$/.test(l))?.match(/^\s*(import|from|export)\b/)) continue; // inside an import list
@@ -291,12 +293,12 @@ function usersOf(s, hits) {
   return { out, through: [...through.values()] };
 }
 const all = [...symbols.values()].sort((x, y) => y.score - x.score), list = all.slice(0, 60);
-const hits = grep([...new Set(list.map(s => s.name))], true);
+const where = list.some(s => family(s.file) < 0) ? ALL : KNOWN, hits = grep([...new Set(list.map(s => s.name))], true, where);
 for (const s of list) { const u = usersOf(s, hits); s.users = u.out; s.through = u.through; s.via = []; }
 // Only its own file uses a helper: go up through its callers, twice at most.
 for (let step = 0; step < 2; step++) {
   const next = list.filter(s => !s.users.some(u => !u.open && u.file !== s.file) && s.through.length && !(s.kind === 'type')).map(s => ({ s, up: s.through.filter(t => t.r.name !== s.name && !COMMON.has(t.r.name)).slice(0, 3) })).filter(x => x.up.length);
-  if (!next.length) break; const more = grep([...new Set(next.flatMap(x => x.up.map(u => u.r.name)))], true);
+  if (!next.length) break; const more = grep([...new Set(next.flatMap(x => x.up.map(u => u.r.name)))], true, where);
   for (const { s, up } of next) {
     s.through = []; for (const t of up) {
       if (list.some(o => o !== s && o.name === t.r.name && o.file === t.file && o.users.length)) continue; // listed under its own name
@@ -306,7 +308,7 @@ for (let step = 0; step < 2; step++) {
   }
 }
 // Names that live in texts.
-const texts = [...new Map(loose.map(x => [`${x.kind}\0${x.name}`, x])).values()].filter(x => { if (x.name.length > 1 && !COMMON.has(x.name)) return true; vague.add(x.name); return false; }).slice(0, 20), textHits = grep(texts.map(x => x.name), true);
+const texts = [...new Map(loose.map(x => [`${x.kind}\0${x.name}`, x])).values()].filter(x => { if (x.name.length > 1 && !COMMON.has(x.name)) return true; vague.add(x.name); return false; }).slice(0, 20), textHits = grep(texts.map(x => x.name), true, ALL);
 for (const x of texts) {
   const w = word(x.name), quoted = new RegExp(`["'\`$\\[{(]${esc(x.name)}["'\`\\]})]|\\b(from|join|into|update|table)\\s+["\`]?(\\w+\\.)?${esc(x.name)}\\b`, 'i');
   const access = new RegExp(`\\.${esc(x.name)}(?![\\w$])`), db = x.kind === 'column' || x.kind === 'table'; // older migrations lie beside this one
@@ -316,7 +318,7 @@ for (const x of texts) {
 // One row for one place: a line that uses two edited names is one question.
 const taken = new Set(); let found = 0;
 const shown = list.filter(s => s.users.length).sort((x, y) => (y.score + Math.max(...y.users.map(u => u.score))) - (x.score + Math.max(...x.users.map(u => u.score))));
-for (const s of shown) { s.users = s.users.filter(u => { const k = `${u.file}:${u.n}`; if (taken.has(k)) return false; taken.add(k); return true; }).sort((x, y) => y.score - x.score); found += s.users.length; s.pick = 0; }
+for (const s of shown) { s.users = s.users.filter(u => { const k = `${u.file}:${u.n}`; if (taken.has(k)) return false; taken.add(k); return true; }).sort((x, y) => y.score - x.score); found += s.users.length; s.pick = 0; s.taken = !s.users.length; }
 // The best places of each name first, then more of them while there is room.
 let room = MAX; for (const limit of [shown.length > 5 ? 2 : 3, 4, 6]) for (const s of shown) while (room && s.pick < Math.min(/version_*$/i.test(s.name) ? 1 : s.edits && s.edits / s.size < 0.05 ? 2 : limit, s.users.length)) { s.pick++; room--; }
 
@@ -331,13 +333,13 @@ for (const s of shown.filter(x => x.pick)) {
   if (s.users.length > s.pick) console.log(`  users of it not listed: ${s.users.length - s.pick}`);
 }
 const names = l => `${l.slice(0, 6).map(s => s.name || s).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more` : ''}`;
-const hidden = shown.filter(s => s.users.length && !s.pick), none = list.filter(s => !s.users.length && !vague.has(s.name));
+const hidden = shown.filter(s => s.users.length && !s.pick), none = list.filter(s => !s.users.length && !s.taken && !vague.has(s.name));
 if (!num) console.log(`no older user found · ${list.length ? `${list.length} edited names checked` : dark.length || vague.size ? 'no name to look for in the files that could be read' : 'the change edits no shared name that was there before'}`); else if (found > num) console.log(`${num} of ${found} places listed`);
 if (hidden.length) console.log(`edited, with users not listed: ${names(hidden)}`);
 if (none.length) console.log(`edited, no user found in this repo (a framework, a text or another repo may call it): ${names(none)}`);
 if (grown.length) console.log(`only gained members, users not listed: ${names(grown)}`);
 if (vague.size) console.log(`edited, name too common to trace: ${names([...vague])}`);
-if (dark.length) console.log(`changed, but users not looked for (generated code, or no named block around the change): ${names(dark)}`);
+if (dark.length) console.log(`changed, but users not looked for (a folder of generated or copied code, or no named block around the change): ${names(dark)}`);
 if (all.length > 60) console.log(`${all.length - 60} edited names not checked`);
 if (unread) console.log(`${unread} lines with these names not read`);
 
