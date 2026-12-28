@@ -207,7 +207,9 @@ function topFileFor(areaKey, files) {
   const all = [...(files || [])].sort((a, b) => size(b) - size(a));
   const prod = all.filter(f => !NON_PROD.test(f.filename));
   const re = AREAS[areaKey].re;
-  const pick = prod.find(f => re.test(f.filename)) || prod[0] || all.find(f => re.test(f.filename)) || all[0];
+  const named = list => list.find(f => re.test(f.filename));
+  // The model gives no file for an area. When no name fits, the largest file is only a guess, so name none.
+  const pick = named(prod) || named(all) || (all.length === 1 ? all[0] : null);
   return pick ? pick.filename : null;
 }
 
