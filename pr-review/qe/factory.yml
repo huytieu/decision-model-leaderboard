@@ -85,6 +85,10 @@ stages:
     does: a model from another family checks each product defect blind
     on_fail: continue
     reuse: full
+  # No reuse: people keep commenting, so each run reads the comments again.
+  - id: known
+    does: mark the findings that the pull request, a review or a comment already reports
+    on_fail: continue
   - id: report
     does: push evidence and post the check run
   - id: cleanup
