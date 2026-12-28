@@ -36,16 +36,19 @@ const CASES = STAGE === 'cases';
 const cli = { ...args };
 const ON = CASES ? String(cli.on || '') : '';
 const PROBE = CASES ? cli.probe : undefined;
+// cases --only S1,S3 runs those cases again and keeps every other result of this run folder.
+const ONLY = CASES && cli.only !== undefined ? cli.only.split(',') : [];
 const ALLOW = CASES ? cli.allow || 'own' : '';
 const DATA_RANK = { reads: 0, own: 1, shared: 2 };
-const CASE_USAGE = 'usage: run.mjs cases --on preview|here|cloud|tunnel --dir <repo> [--app-url <https address>] [--start <command>] [--port N] [--setup <command>] [--build <command>] [--health <path>] [--version <path>] [--allow reads|own|shared] [--accounts yes] [--fork yes] [--whose yours|other] [--ship-allow <paths>] [--model <name>] [--probe only|setup]';
+const CASE_USAGE = 'usage: run.mjs cases --on preview|here|cloud|tunnel --dir <repo> [--app-url <https address>] [--start <command>] [--port N] [--setup <command>] [--build <command>] [--health <path>] [--version <path>] [--allow reads|own|shared] [--only S1,S3] [--accounts yes] [--fork yes] [--whose yours|other] [--ship-allow <paths>] [--model <name>] [--probe only|setup]';
 const usage = msg => { if (msg) console.error(msg); console.error(CASES ? CASE_USAGE : 'usage: run.mjs <stage|all> --repo owner/name --pr N --dir <worktree> [--fresh yes] [--as-of <file>]'); process.exit(2); };
 if (CASES) {
-  const FLAGS = ['on', 'dir', 'app-url', 'start', 'port', 'setup', 'build', 'health', 'version', 'allow', 'accounts', 'fork', 'whose', 'ship-allow', 'probe', 'model', 'repo', 'pr'];
+  const FLAGS = ['on', 'dir', 'app-url', 'start', 'port', 'setup', 'build', 'health', 'version', 'allow', 'only', 'accounts', 'fork', 'whose', 'ship-allow', 'probe', 'model', 'repo', 'pr'];
   const rest = process.argv.slice(3);
   for (let i = 0; i < rest.length; i += 2) if (!rest[i].startsWith('--') || !FLAGS.includes(rest[i].slice(2)) || rest[i + 1] === undefined || rest[i + 1].startsWith('--')) usage(`unknown flag or missing value: ${rest[i]}`);
   if (PROBE !== undefined && !['only', 'setup'].includes(PROBE)) usage('--probe takes only or setup');
   if (PROBE !== 'setup' && !['preview', 'here', 'cloud', 'tunnel'].includes(ON)) usage('--on takes preview, here, cloud or tunnel');
+  if (ONLY.some(id => !/^S\d{1,3}$/.test(id))) usage('--only takes case ids with commas, such as S1,S3');
   if (!Object.hasOwn(DATA_RANK, ALLOW)) usage('--allow takes reads, own or shared');
   for (const k of ['accounts', 'fork']) if (cli[k] !== undefined && !['yes', 'no'].includes(cli[k])) usage(`--${k} takes yes or no`);
   if (cli.whose !== undefined && !['yours', 'other'].includes(cli.whose)) usage('--whose takes yours or other');
@@ -384,7 +387,7 @@ function parseJUnit(dir) {
 // count for a scenario of this one.
 const specTitle = sp => { const up = /yolo-merge-qe-parent(\d+)/.exec(sp.file || ''); return up && scenarioId(sp.title) ? `P${up[1]}-${sp.title}` : sp.title; };
 const firstLine = m => String(m || '').replace(/\u001b\[[0-9;]*m/g, '').split('\n').map(l => l.trim()).find(Boolean) || '';
-const log = (stage, msg) => { msg = scrub(msg); const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(`[${CASES ? 'cases' : stage}] ${msg}`); };
+const log = (stage, msg) => { msg = scrub(msg); const line = { t: new Date().toISOString(), stage, msg }; fs.appendFileSync(path.join(RUN, 'timeline.jsonl'), JSON.stringify(line) + '\n'); console.log(CASES ? `yolo-merge QE · ${msg}` : `[${stage}] ${msg}`); };
 // A cases run stops with one of the causes in references/screen-targets.md.
 class NotReady extends Error { constructor(why, detail) { super(`not ready · ${why} · ${detail}`); } }
 const notReady = (why, detail) => new NotReady(why, detail);
@@ -413,6 +416,12 @@ const appPort = () => (/^\d{2,5}$/.test(String(args.port || '')) && +args.port >
 const runnerOn = () => !!(RUNNER && args.start && appPort() && args.level !== 'self-contained');
 const runnerIds = () => { const seen = new Set(); return (Array.isArray(readPlan().scenarios) ? readPlan().scenarios : []).filter(x => x && x.engine === 'runner' && /^S\d{1,3}$/.test(String(x.id)) && !seen.has(x.id) && seen.add(x.id)); };
 const runnerRows = () => { try { const r = JSON.parse(fs.readFileSync(path.join(RUN, 'runner-results.json'), 'utf8')); return Array.isArray(r) ? r : []; } catch { return []; } };
+const inRun = r => caseList.some(c => c.id === r.id);
+const caseLine = x => ({ id: x.id, behavior: x.behavior, result: x.result, code: x.code, confirmed: x.confirmed, can_fail: x.can_fail, ms: x.ms, outdated: x.outdated });
+// What a stopped run still has to do: each case leaves this list when its last run ends.
+let unfinished = [];
+// --only puts its pictures in a new folder, so a path that an earlier panel or bug card names still shows the same picture.
+const freshShots = () => { let n = 1; if (ONLY.length) while (fs.existsSync(path.join(RUN, 'evidence', n === 1 ? 'runner' : `runner-${n}`))) n++; return n === 1 ? 'runner' : `runner-${n}`; };
 const TOKEN = /\{\{(?:secret|variable):([A-Z][A-Z0-9_]*)\}\}/g;
 // One line of a case. A value token passes only where the caller allows test accounts.
 function caseText(id, v, what, tokens) {
@@ -840,7 +849,8 @@ function buildAgain(id, dest, output) {
 }
 
 // report.html in the run folder, from the plugin's own script. A page that cannot be written never stops a run.
-const reportPage = async () => { try { (await import('../../plugins-src/yolo-merge/skills/yolo-merge/scripts/report-page.mjs')).writeReport(RUN); } catch {} };
+const skillScript = name => import(`../../plugins-src/yolo-merge/skills/yolo-merge/scripts/${name}.mjs`);
+const reportPage = async () => { try { (await skillScript('report-page')).writeReport(RUN); } catch {} };
 
 // cases: the list the free checks made, and whether a stop signal has arrived.
 let caseList = [], stopping = false;
@@ -1135,9 +1145,13 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     // Rows of an earlier run of this commit must not pass for this one, also when the stage skips. A run that goes on after a
     // stop (see goOn) keeps the rows that have a verdict, and none that a cases run on another target wrote.
     const verdictOf = r => !!r && r.result !== 'NO_RESULT', rows = !CASES && keep.size ? runnerRows().filter(r => verdictOf(r) && r.target === 'cloud') : [];
-    if (rows.length) fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(rows)); else fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
+    // --only: the rows of the last run. A case that runs again takes its own row's place, and the old row goes under earlier.
+    const old = ONLY.length ? runnerRows() : [], allRows = () => [...old.map(o => { const r = rows.find(x => x.id === o.id), { earlier = [], ...last } = o; return r === o ? o : r ? { ...r, earlier: [...earlier, last] } : o; }), ...rows.filter(r => !old.some(o => o.id === r.id))];
+    if (rows.length) fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(rows)); else if (!old.length) fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
     if (!RUNNER) { log('runner', 'no external runner is set on this machine (QE_RUNNER); skipped'); return; }
-    let cases = caseList;
+    let cases = caseList, code = {};
+    // A preview and a cloud rebuild hold the commit, without the uncommitted changes.
+    if (CASES) { code = (await skillScript('version')).codeNow(DIR, ON === 'preview' || ON === 'cloud'); await reportPage(); }
     if (!CASES) {
       if (!runnerOn()) { log('runner', 'the runbook has no start command and port, or the level is self-contained; skipped'); return; }
       cases = [];
@@ -1154,7 +1168,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     }
     // Where the app runs: preview, here, cloud or tunnel. The factory's own run is a cloud run.
     const target = CASES ? ON : 'cloud';
-    const id = state.sandbox && state.sandbox.id, port = appPort(), root = path.join(RUN, 'evidence', 'runner'), page = HEALTH || cases[0].at;
+    const id = state.sandbox && state.sandbox.id, port = appPort(), shots = freshShots(), root = path.join(RUN, 'evidence', shots), page = HEALTH || cases[0].at;
     if (!rows.length) fs.rmSync(root, { recursive: true, force: true });
     fs.mkdirSync(root, { recursive: true });
     // The runner writes into this folder outside the checkout. Only a case file, pictures and a replay recipe move into
@@ -1298,12 +1312,16 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         if (row.result !== 'FLOW_PASSED') return verdictOf(row.second) ? [] : [{ c, kind: 'again', name: `${c.id}-again` }];
         return c.control && !verdictOf(row.control) ? [{ c, kind: 'control', name: `${c.id}-control` }] : [];
       };
+      // --only after a stop: a case that has its first result on this code needs only its second or control run.
+      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.code === code.code && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
       const queue = cases.flatMap(next);
+      unfinished = cases.map(c => c.id);
       if (rows.length) log('runner', `${rows.length} cases keep their verdict from the run that stopped`);
       for (const [i, job] of queue.entries()) {
         if (stopping) break;
         if (i) await stillUp();
         const c = job.c;
+        if (CASES) log('runner', job.kind === 'first' ? `${c.id} runs ${WHERE[target]} · ${c.title || c.behavior}` : job.kind === 'again' ? `${c.id} runs a second time, to confirm what it showed` : `${c.id} runs with a wrong expected result, to show that the check can fail`);
         // <run> in a case becomes a short id, new in every attempt, so data a case creates never meets older data.
         const tag = crypto.randomBytes(3).toString('hex'), own = t => t.replaceAll('<run>', tag);
         const wanted = c.steps.map((x, n) => ({ ...x, name: own(x.name), context: { metadata: { expected_result: own(job.kind === 'control' && n === c.steps.length - 1 ? c.control : x.context.metadata.expected_result) } } }));
@@ -1359,7 +1377,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
           const fd = fs.openSync(src, 'r'), head = Buffer.alloc(8); fs.readSync(fd, head, 0, 8, 0); fs.closeSync(fd);
           if (head.toString('hex') !== '89504e470d0a1a0a') return '';
           fs.copyFileSync(src, path.join(dir, `step-${n}.png`));
-          return `runner/${job.name}/step-${n}.png`;
+          return `${shots}/${job.name}/step-${n}.png`;
         };
         const steps = wanted.map((x, n) => ({ name: x.name, expected: x.context.metadata.expected_result, outcome: done[x.id] ? String(done[x.id].commit || 'not judged').slice(0, 40) : 'not reached', reason: why[x.id] || '', shot: keep(x.id, n + 1) }));
         // A replay recipe holds the case's inputs: only a run with no account value keeps it, and never a cloud run.
@@ -1371,7 +1389,7 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         const ms = Date.now() - t0, secs = `${Math.round(ms / 1000)} s`;
         let said = `${c.id} ${WORD[result]} · ${secs} · ${i + 1} of ${cases.length}`;
         if (job.kind === 'first') {
-          rows.push({ id: c.id, behavior: c.behavior, target, result, confirmed: false, can_fail: null, ms, steps, second: null, control: null });
+          rows.push({ id: c.id, behavior: c.behavior, target, result, ...code, confirmed: false, can_fail: null, ms, steps, second: null, control: null });
           queue.push(...next(c));
         } else {
           const row = rows.find(x => x.id === c.id);
@@ -1388,9 +1406,10 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
             said = `${c.id} control run ${WORD[result]} · ${secs} · ${row.can_fail === true ? 'the check can fail' : 'the check was not shown able to fail'}`;
           }
         }
-        fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(rows));
+        if (job.kind !== 'first' || !next(c).length) unfinished = unfinished.filter(x => x !== c.id);
+        fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(allRows()));
         if (CASES) await reportPage();
-        if (CASES) { state.cases = rows.map(x => ({ id: x.id, behavior: x.behavior, result: x.result, confirmed: x.confirmed, can_fail: x.can_fail, ms: x.ms })); state.sessions = sessions; save(); }
+        if (CASES) { state.cases = allRows().map(caseLine); state.sessions = sessions; save(); }
         log('runner', CASES ? said : `${job.name}: ${result} in ${Math.round(ms / 1000)}s`);
       }
     } finally {
@@ -2046,7 +2065,7 @@ function loadFactory() {
 // ---- cases: the screen cases of one plan on one target. Free checks, then the stages, then one last line. No check run
 // and no factory.yml, and nothing of an earlier run is read back.
 const RISK = { critical: 0, high: 1, medium: 2, low: 3 };
-const TARGET_WORD = { preview: 'preview', here: 'this computer', cloud: 'cloud sandbox', tunnel: 'this computer, runner in a cloud sandbox' };
+const WHERE = { preview: 'on the preview', here: 'on this computer', cloud: 'in a cloud sandbox', tunnel: 'in a cloud sandbox, your app stays here' };
 const quiet = (cmd, argv) => spawnSync(cmd, argv, { encoding: 'utf8', timeout: 60000, env: { ...process.env, BOAT_NO_UPDATE: '1', DISABLE_AUTOUPDATER: '1' } });
 const startsRunner = () => { const r = quiet(RUNNER, []); return { ok: `${r.stdout || ''}${r.stderr || ''}`.includes('--flow <path> is required'), said: firstLine(r.error ? r.error.message : r.stderr || r.stdout) }; };
 const boatReady = () => { const r = quiet('boat', ['list', '--json']); if (r.status !== 0) throw notReady('boat', r.error ? 'boat is not installed' : 'boat is signed out or does not answer: run boat login'); };
@@ -2070,8 +2089,10 @@ function probeSetup() {
 
 // The cases that may run, riskiest first. Every other one goes to "skipped" with its reason.
 function planCases() {
-  if (!fs.existsSync(path.join(RUN, 'plan.json'))) throw notReady('cases', `no plan.json in ${path.relative(DIR, RUN)}`);
-  const scenarios = runnerIds(), list = [], skipped = [];
+  if (!fs.existsSync(path.join(RUN, 'plan.json'))) throw notReady('cases', `no plan.json in ${path.relative(DIR, RUN)}${ONLY.length ? ', and no earlier run of this branch holds these cases' : ''}`);
+  const all = runnerIds(), gone = ONLY.find(id => !all.some(x => x.id === id));
+  if (gone) throw notReady('cases', `plan.json holds no screen case ${gone}`);
+  const scenarios = ONLY.length ? all.filter(x => ONLY.includes(x.id)) : all, list = [], skipped = [];
   const rank = sc => RISK[String(sc.risk || '').trim().toLowerCase().split(/\W/)[0]] ?? 2;
   for (const sc of [...scenarios].sort((a, b) => rank(a) - rank(b))) {
     const data = Object.hasOwn(DATA_RANK, sc.data) ? sc.data : 'shared';
@@ -2106,8 +2127,20 @@ async function sameCommit() {
 
 // Everything that costs nothing, in order. No model call and no sandbox comes before these pass.
 async function freeChecks() {
+  if (ONLY.length) {
+    const { codeNow, takeEarlierRun } = await skillScript('version');
+    // Never for a fork: a pull request could commit a run folder of its own.
+    const from = UNTRUSTED ? '' : takeEarlierRun(RUN, ONLY);
+    if (from) log('cases', `the plan and the earlier results come from the run of ${from}`);
+    let last = {}; try { last = JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch {}
+    state.cases = runnerRows().map(caseLine);
+    state.skipped = (Array.isArray(last.skipped) ? last.skipped : []).filter(x => x && !ONLY.includes(x.id));
+    // A preview and a cloud rebuild hold the commit, so a rerun there would test the code without the fix.
+    const open = ON === 'preview' || ON === 'cloud' ? Object.keys(codeNow(DIR).code_files) : [];
+    if (open.length) throw notReady('uncommitted', `${open.slice(0, 3).join(', ')}${open.length > 3 ? ` and ${open.length - 3} more` : ''} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
+  }
   const { list, skipped } = planCases();
-  caseList = list; state.skipped = skipped;
+  caseList = list; state.skipped = [...state.skipped, ...skipped];
   for (const s of skipped) log('runner', `${s.id} not run · ${s.why}`);
   if (!list.length) throw notReady('cases', skipped.length ? 'no case may run with these flags' : 'plan.json holds no screen case');
   if (!RUNNER || !fs.existsSync(RUNNER)) throw notReady('runner', 'AI Runner is missing: not at QE_RUNNER, yolo-merge.runner or the standard folder');
@@ -2145,7 +2178,7 @@ async function freeChecks() {
 async function runCases() {
   if (PROBE === 'setup') { probeSetup(); process.exit(0); }
   const began = Date.now();
-  if (!PROBE) {
+  if (!PROBE && !ONLY.length) {
     // Every result of this run is new: an earlier row or picture can never pass for one of these.
     fs.rmSync(path.join(RUN, 'runner-results.json'), { force: true });
     const old = path.join(RUN, 'evidence', 'runner');
@@ -2154,6 +2187,7 @@ async function runCases() {
   const status = spawnSync('git', ['-C', DIR, 'status', '--porcelain', '--', '.', ':(exclude).yolo-merge/runs'], { encoding: 'utf8', env: shEnv('git') });
   Object.assign(state, { target: ON, app: null, via: null, sha: SHA, dirty: !!(status.stdout || '').trim(), started: new Date(began).toISOString(), finished: null, seconds: null, cases: [], skipped: [], sessions: 0, model: null, sandbox: null });
   const sandboxText = () => { const s = state.sandbox; return !s ? 'none' : !s.deleted ? `${s.id} not deleted: run boat delete ${s.id} --yes` : `${s.id} deleted, ${typeof s.dollars !== 'number' ? 'cost not reported' : s.dollars > 0 && s.dollars < 0.01 ? 'under 0.01 USD' : `${s.dollars.toFixed(2)} USD`}`; };
+  const goOn = () => (unfinished.length ? ` · go on with --only ${unfinished.join(',')}` : '');
   const finish = (code, last) => {
     Object.assign(state, { finished: new Date().toISOString(), seconds: Math.round((Date.now() - began) / 1000) });
     save(); log('cases', last); process.exit(code);
@@ -2166,14 +2200,17 @@ async function runCases() {
     if (creating) await creating.catch(() => {});
     await sleep(1500);
     try { stages.cleanup(); } catch (e) { log('cases', `clean-up failed: ${firstLine(e.message)}`); }
-    finish(130, `stopped · ${sig} · sandbox ${sandboxText()}`);
+    finish(130, `stopped · ${sig} · sandbox ${sandboxText()}${goOn()}`);
   });
   let failed = null;
   try {
     await freeChecks();
     const count = `${caseList.length} ${caseList.length === 1 ? 'case' : 'cases'}`;
     if (PROBE === 'only') finish(0, `ready · free checks passed · ${count} would run`);
-    log('cases', `target ${TARGET_WORD[ON]} · ${ON === 'preview' ? new URL(APP).host : `port ${appPort()}`} · ${count} · ${SHA.slice(0, 7)}${!state.dirty ? '' : ON === 'here' || ON === 'tunnel' ? ' + uncommitted changes' : ' · uncommitted changes are not in it'}`);
+    log('cases', `Screen cases run ${WHERE[ON]} · ${ON === 'preview' ? new URL(APP).host : `port ${appPort()}`} · ${count} · ${SHA.slice(0, 7)}${!state.dirty ? '' : ON === 'here' || ON === 'tunnel' ? ' + uncommitted changes' : ' · uncommitted changes are not in it'}${ONLY.length ? '' : ' · step 3 of 4'}`);
+    const others = state.cases.filter(c => !inRun(c)).length;
+    if (others) log('cases', `${others} other ${others === 1 ? 'case keeps its result' : 'cases keep their results'}`);
+    log('cases', `each result shows in ${path.relative(DIR, path.join(RUN, 'report.html'))}, also while they run`);
     save();
     for (const name of { preview: ['runner'], here: ['runner'], cloud: ['env', 'runner'], tunnel: ['tunnel', 'runner'] }[ON]) {
       await sleep(20); // a waiting signal is handled before the next stage starts
@@ -2182,8 +2219,8 @@ async function runCases() {
     }
     if (!stopping && ON === 'preview') {
       try { await sameCommit(); } catch (e) {
-        fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(runnerRows().map(r => ({ ...r, outdated: true }))));
-        state.cases = state.cases.map(r => ({ ...r, outdated: true }));
+        fs.writeFileSync(path.join(RUN, 'runner-results.json'), toJson(runnerRows().map(r => (inRun(r) ? { ...r, outdated: true } : r))));
+        state.cases = state.cases.map(r => (inRun(r) ? { ...r, outdated: true } : r));
         throw e;
       }
     }
@@ -2191,8 +2228,8 @@ async function runCases() {
   await sleep(50);
   if (stopping) await new Promise(() => {}); // the signal handler ends the process after its clean-up
   try { stages.cleanup(); } catch (e) { failed = failed || e; }
-  if (failed) finish(1, `${failed instanceof NotReady ? failed.message : `stopped · ${firstLine(failed.message).slice(0, 300)}`}${state.sandbox ? ` · sandbox ${sandboxText()}` : ''}`);
-  const count = f => state.cases.filter(c => f(c.result)).length, s = Math.round((Date.now() - began) / 1000), cost = state.model && state.model.cost_usd;
+  if (failed) finish(1, `${failed instanceof NotReady ? failed.message : `stopped · ${firstLine(failed.message).slice(0, 300)}`}${state.sandbox ? ` · sandbox ${sandboxText()}` : ''}${goOn()}`);
+  const count = f => state.cases.filter(c => inRun(c) && f(c.result)).length, s = Math.round((Date.now() - began) / 1000), cost = state.model && state.model.cost_usd;
   finish(0, `done · ${count(r => r === 'FLOW_PASSED')} passed · ${count(r => r === 'FLOW_FAILED')} failed · ${count(r => r === 'UNSTABLE')} unstable · ${count(r => !['FLOW_PASSED', 'FLOW_FAILED', 'UNSTABLE'].includes(r))} not judged · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${typeof cost === 'number' ? `model ${cost.toFixed(2)} USD` : 'model cost not reported'} · sandbox ${sandboxText()}`);
 }
 

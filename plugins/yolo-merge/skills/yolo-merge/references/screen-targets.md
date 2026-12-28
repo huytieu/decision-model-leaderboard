@@ -35,13 +35,8 @@ Take the first row that holds. One run uses one target.
 - Uncommitted changes rule out a preview and a cloud rebuild, because both hold a commit. Only a user who names `cloud` gets it anyway, and the question says which files are left out.
 - A preview that is proved but does not answer: take the next row and print why. The user named it: stop.
 
-Print the reason line before the first case, as normal text. A target that needs a yes is asked about first. The middle part gives the real reason, such as `3 uncommitted files are in no preview`. Offer only words that can work: never `here` for a fork, no `cloud` without AI Runner.
-```
-yolo-merge QE · Screen cases run on the preview · built from a1b2c3d, deployment state success · say "here" or "cloud" to change
-yolo-merge QE · Screen cases run on this computer · no preview for a1b2c3d · say "cloud" to change
-yolo-merge QE · Screen cases run in a cloud sandbox · no preview, nothing here starts the app · you said yes
-yolo-merge QE · Screen cases run in the cloud, your app stays here · AI Runner needs a newer Node · you said yes
-```
+A target that needs a yes is asked about first. Offer only words that can work: never `here` for a fork, no `cloud` without AI Runner. The `cases` command prints where the cases run, then a line for each case. Without AI Runner, print that line yourself: `yolo-merge QE · Screen cases run on this computer · this agent's browser · 3 cases`. The `because` row of the QE panel gives the real reason for the target, such as `3 uncommitted files are in no preview`.
+
 ## 3. Prove a preview
 
 One read-only command: `node <skill folder>/scripts/find-preview.mjs <repo>`. It prints JSON and always exits 0. Without Node, print `? preview not looked at`, take the next row, and treat the code as `not proved yours`.
@@ -120,9 +115,9 @@ and let it reach your app through a tunnel?
 
 1. Write `plan.json`, `cases.md` and `flows/<id>.flow.json` in `.yolo-merge/runs/<short commit>/`. If you create `runs/`, also write its `.gitignore` with the single line `*`.
 2. Run the finder. Pick the target.
-3. Ask what section 4 requires, or nothing. Then print the reason line.
-4. Start the `cases` command in the background when the host can. Name the call for its target, such as `Running 5 screen cases on this computer`.
-5. Print one progress line when it starts (the `step 3 of 4` line of the playbook), one per confirmed bug, and one at the end.
+3. Ask what section 4 requires, or nothing.
+4. Run the `cases` command in the foreground with the longest timeout of the host (in Claude Code `timeout: 600000`), so the user sees its lines while it runs. In the background nobody sees them. A full plan can take longer than that. Claude Code then moves the command to the background: wait for its end. Another host may stop it. The finished cases stay, so go on with `--only` and the ids that the last line names. With no such line, take each id with no row in `runner-results.json`, or with both `second` and `control` null. Name the call for its target, such as `Running 5 screen cases on this computer`.
+5. Print one line per confirmed bug. The command prints the rest.
 6. On `waiting for the tunnel`, print the step card at once.
 7. Exit 0: read `runner-results.json` and `cases.json`. Exit 1: read the last line, apply its one remedy (section 6), and keep any row the file already holds. Exit 2: the flags were refused, often by an older clone, so reply "update", for `git -C <clone> pull --ff-only`, and run it again.
 8. Preview only: run the finder again. On `here` and `cloud` the command restarts the app before every case, so no case sees another's data in memory. A database keeps its rows.
@@ -135,7 +130,7 @@ node <clone>/pr-review/qe/run.mjs cases --on here --dir <repo> --start "<command
 node <clone>/pr-review/qe/run.mjs cases --on cloud --dir <repo> --start "<command>" --port <port> --setup "<command>" --allow <level>
 node <clone>/pr-review/qe/run.mjs cases --on tunnel --dir <repo> --port <port> --allow <level>
 ```
-`<address>` is `previews[0].url` from the finder. `<level>` comes from section 4. The command reads `health` and `version` from the base `env.yml` itself. Add `--build "<command>"` from the head one to the `cloud` line when set. `--probe only` does the free checks and starts no sandbox and no model. Exit 0 means every allowed case has a result, 1 that it stopped, 2 wrong flags, 130 a signal.
+`<address>` is `previews[0].url` from the finder. `<level>` comes from section 4. The command reads `health` and `version` from the base `env.yml` itself. Add `--build "<command>"` from the head one to the `cloud` line when set. To run cases again, add `--only S1,S3` with their ids. On a new commit it first takes the plan and the results from the newest earlier run of this branch. A preview or a cloud rebuild needs the fix committed. It leaves the results of the other cases in place, puts the new pictures in a new folder and keeps the old result of each case under `earlier`. Never rewrite `plan.json` or the case ids for a rerun. `--probe only` does the free checks and starts no sandbox and no model. Exit 0 means every allowed case has a result, 1 that it stopped, 2 wrong flags, 130 a signal.
 When the command prints `waiting for the tunnel`, copy its `boat forward` command into this card:
 ```
 ╭─ Your step 1 of 1: open the tunnel
@@ -171,6 +166,7 @@ Ready means that the health path answers 200, or, with no health path, the start
 | `runner` | AI Runner is missing or gives no result | First case | The agent's own browser takes over, on a preview or here |
 | `model` | No model setting, or no sign-in | First case | Not set: reply "add AI Runner". `claude-cli`: reply "done" after `claude` works in a terminal. `own-key`: set OPENAI_API_KEY yourself, then reply "done" |
 | `cases` | No plan, no screen case, or none may run with these flags | Before anything | Read the `not run` lines, then fix the plan or add the flag they name, after its yes |
+| `uncommitted` | `--only` on a preview or cloud, and the fix is not committed | Before anything | Commit first, after the user's yes, or run it here |
 | `boat` | Not installed or signed out | Once | Not installed: the row `boat` in `references/qe-factory.md`, section 2. Signed out: the user runs `boat login` |
 | `moved` | The version path names another commit | Before and after | Start the run again on the new commit |
 
@@ -188,6 +184,7 @@ Ready means that the health path answers 200, or, with no health path, the start
 | Skipped by `--allow`, by the limit or by a bad file | not tested | `-`, with the reason and the reply that runs it |
 
 At most 12 cases, riskiest first. Each runs at most twice: a second run after a failure, or a control run after a pass. A full plan takes about 8 to 16 minutes.
+Each row names its `code`: the commit, with a short code after `+` for uncommitted changes. `report.html` marks a result `older code` when the content of the code changed after it. A commit of the same content changes nothing, and a new file counts once it is committed. Such a result says nothing about the new code: say so when you cite it.
 Open every picture before you cite it. A spinner, a sign-in page or an error page proves nothing. `test -s <path>` must pass on each path you cite.
 
 ## 8. No AI Runner

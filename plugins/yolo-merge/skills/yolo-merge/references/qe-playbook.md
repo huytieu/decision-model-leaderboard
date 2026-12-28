@@ -198,10 +198,10 @@ A signed-in case names its account in the first step as `{{variable:TEST_VIEWER_
 ## Running the plan
 The plan file is the contract. Whoever runs a scenario writes its status and evidence back into the same entry. Each entry names its target (the build or URL of this snapshot, and how to start it), its preconditions (accounts, roles, test data and flags, never a secret value), its steps with one exact check, and its evidence: a picture per step for screen scenarios, plus a video or trace when the tool makes one, and the log for the rest.
 
-Run it in these steps. The lines are part of the steps, so never skip one.
+Run it in these steps. Print the lines that the steps name, and never skip one.
 1. Find the intent and write the plan and `cases.md`. Your next message is every case block of the plan, screen and code, as normal text, then `yolo-merge QE · Planned 7 cases for 8 behaviors · step 1 of 4`. No case runs before that message, also with nobody there. If the push check is on, record `running` (`references/push-check.md`, section 3).
-2. Run the code cases through `scripts/record.mjs`. Print `yolo-merge QE · Running code cases · step 2 of 4`. With subagents, run groups that share no data and no port in parallel, one subagent a group, inside the half-of-cores limit. After each group, write its status into the plan and run `node <skill folder>/scripts/report-page.mjs <run folder>`: it writes `report.html`, a local page with each case, its state and its pictures. Give the user its path once.
-3. Run the screen cases per `references/screen-targets.md`, section 5. Print the reason line, then `yolo-merge QE · Running 6 screen cases · step 3 of 4`.
+2. Run the code cases through `scripts/record.mjs`. It prints which case runs. With subagents, run groups that share no data and no port in parallel, one subagent a group, inside the half-of-cores limit. After each group, write its status into the plan and run `node <skill folder>/scripts/report-page.mjs <run folder>`: it writes `report.html`, a local page with each case, its state and its pictures. Give the user its path once.
+3. Run the screen cases per `references/screen-targets.md`, section 5. The command prints where they run and each case.
 4. Give the evidence to a fresh grader. Print `yolo-merge QE · Grading 7 results · step 4 of 4`.
 5. Run `report-page.mjs` once more. Print the QE panel, save it, and record the verdict again for the push check.
 
