@@ -94,7 +94,7 @@ async function remote(spec) {
   const meta = JSON.parse(sh('gh', ['api', `repos/${repo}/pulls/${number}`]));
   const repoMeta = JSON.parse(sh('gh', ['api', `repos/${repo}`]));
   const files = gh(`repos/${repo}/pulls/${number}/files?per_page=100`).flat().slice(0, 300).map(f => ({ filename: f.filename, patch: f.patch, additions: f.additions, deletions: f.deletions }));
-  const { config, error } = await loadRepoConfig(async n => { try { return sh('gh', ['api', '-H', 'Accept: application/vnd.github.raw+json', `repos/${repo}/contents/${n}?ref=${meta.head.sha}`]); } catch { return null; } });
+  const { config, error } = await loadRepoConfig(async n => { try { return sh('gh', ['api', '-H', 'Accept: application/vnd.github.raw+json', `repos/${repo}/contents/${n}?ref=${encodeURIComponent(meta.base.ref)}`]); } catch { return null; } });
   if (error) console.error('config ignored: ' + error);
   const result = await reviewPR({ repo, number: +number, title: meta.title, body: meta.body, files, private: !!repoMeta.private, config, packs });
   return { result, repo, number: +number, title: meta.title, url: meta.html_url };
