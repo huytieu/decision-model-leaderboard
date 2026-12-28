@@ -51,9 +51,8 @@ A bug counts as confirmed only with all of these: steps to reproduce, expected a
 
 | Need | Command |
 |---|---|
-| Base branch | `git rev-parse --abbrev-ref origin/HEAD`, which prints a name such as `origin/main`. On an error: `git rev-parse --verify main`, then `master`. When that is the branch you are on, use `origin/<branch>` if it exists |
-| Commit | `git rev-parse --short=7 HEAD` |
-| New files | `git ls-files --others --exclude-standard` |
+| Base, merge base, commit and new files | `node <skill folder>/scripts/facts.mjs`, with the base of the panel after it |
+| The same without Node | `git merge-base <base of the panel> HEAD`, `git rev-parse --short=7 HEAD`, `git ls-files --others --exclude-standard` |
 | A file as it is on the base | `git show <merge base>:<path>` |
 | Tests | `node <skill folder>/scripts/record.mjs <run folder> <case id> -- <the repo's own command>`. It saves the facts and the output itself |
 | Tests, when that call is refused or Node is missing | The repo's own command alone, exactly as the repo writes it, when it is allowed. Then save the printed output with the file tool. The row says `log saved by the agent` |
