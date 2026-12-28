@@ -1151,7 +1151,8 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
     if (!RUNNER) { log('runner', 'no external runner is set on this machine (QE_RUNNER); skipped'); return; }
     let cases = caseList, code = {};
     // A preview and a cloud rebuild hold the commit, without the uncommitted changes.
-    if (CASES) { code = (await skillScript('version')).codeNow(DIR, ON === 'preview' || ON === 'cloud'); await reportPage(); }
+    const fixed = ON === 'preview' || ON === 'cloud', readCode = async () => { code = (await skillScript('version')).codeNow(DIR, fixed); };
+    if (CASES) { await readCode(); await reportPage(); }
     if (!CASES) {
       if (!runnerOn()) { log('runner', 'the runbook has no start command and port, or the level is self-contained; skipped'); return; }
       cases = [];
@@ -1312,15 +1313,18 @@ kill -- -$pid 2>/dev/null; sleep 2; kill -9 -- -$pid 2>/dev/null; true`, 300);
         if (row.result !== 'FLOW_PASSED') return verdictOf(row.second) ? [] : [{ c, kind: 'again', name: `${c.id}-again` }];
         return c.control && !verdictOf(row.control) ? [{ c, kind: 'control', name: `${c.id}-control` }] : [];
       };
-      // --only after a stop: a case that has its first result on this code needs only its second or control run.
-      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.code === code.code && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
+      // --only after a stop: a case that has its first result on this target and this code needs only its second or control run.
+      if (ONLY.length) for (const c of cases) { const o = old.find(x => x.id === c.id); if (o && !o.outdated && o.target === target && o.code === code.code && verdictOf(o)) { rows.push(o); if (!next(c).length) rows.pop(); } }
       const queue = cases.flatMap(next);
       unfinished = cases.map(c => c.id);
       if (rows.length) log('runner', `${rows.length} cases keep their verdict from the run that stopped`);
       for (const [i, job] of queue.entries()) {
         if (stopping) break;
-        if (i) await stillUp();
         const c = job.c;
+        // The source can change between two runs. Each first result names its own code, and only a run on the same code joins it.
+        if (CASES && !fixed) await readCode();
+        if (CASES && job.kind !== 'first' && rows.find(x => x.id === c.id).code !== code.code) { log('runner', `${c.id} has no ${job.kind === 'again' ? 'second' : 'control'} run · the code changed after its first run`); continue; }
+        if (i) await stillUp();
         if (CASES) log('runner', job.kind === 'first' ? `${c.id} runs ${WHERE[target]} · ${c.title || c.behavior}` : job.kind === 'again' ? `${c.id} runs a second time, to confirm what it showed` : `${c.id} runs with a wrong expected result, to show that the check can fail`);
         // <run> in a case becomes a short id, new in every attempt, so data a case creates never meets older data.
         const tag = crypto.randomBytes(3).toString('hex'), own = t => t.replaceAll('<run>', tag);
@@ -2128,7 +2132,7 @@ async function sameCommit() {
 // Everything that costs nothing, in order. No model call and no sandbox comes before these pass.
 async function freeChecks() {
   if (ONLY.length) {
-    const { codeNow, takeEarlierRun } = await skillScript('version');
+    const { uncommitted, takeEarlierRun } = await skillScript('version');
     // Never for a fork: a pull request could commit a run folder of its own.
     const from = UNTRUSTED ? '' : takeEarlierRun(RUN, ONLY);
     if (from) log('cases', `the plan and the earlier results come from the run of ${from}`);
@@ -2136,8 +2140,11 @@ async function freeChecks() {
     state.cases = runnerRows().map(caseLine);
     state.skipped = (Array.isArray(last.skipped) ? last.skipped : []).filter(x => x && !ONLY.includes(x.id));
     // A preview and a cloud rebuild hold the commit, so a rerun there would test the code without the fix.
-    const open = ON === 'preview' || ON === 'cloud' ? Object.keys(codeNow(DIR).code_files) : [];
-    if (open.length) throw notReady('uncommitted', `${open.slice(0, 3).join(', ')}${open.length > 3 ? ` and ${open.length - 3} more` : ''} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
+    const { changed: open, added } = ON === 'preview' || ON === 'cloud' ? uncommitted(DIR) : { changed: [], added: [] };
+    // Notes, logs and pictures are no source. Any other new file can be a part of the fix, so the user reads its name.
+    const maybe = added.filter(f => !/\.(md|txt|log|csv|tmp|bak|orig|pdf|zip|png|jpe?g|gif|webp|mp4|DS_Store)$/i.test(f)), some = l => `${l.slice(0, 3).join(', ')}${l.length > 3 ? ` and ${l.length - 3} more` : ''}`;
+    if (maybe.length) log('cases', `${some(maybe)} new and not in git, so not in ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'}. Commit first if the fix needs it`);
+    if (open.length) throw notReady('uncommitted', `${some(open)} not committed, so ${ON === 'preview' ? 'the preview' : 'the cloud sandbox'} would test ${SHA.slice(0, 7)} without it. Commit first, or run on this computer`);
   }
   const { list, skipped } = planCases();
   caseList = list; state.skipped = [...state.skipped, ...skipped];
@@ -2230,7 +2237,7 @@ async function runCases() {
   try { stages.cleanup(); } catch (e) { failed = failed || e; }
   if (failed) finish(1, `${failed instanceof NotReady ? failed.message : `stopped · ${firstLine(failed.message).slice(0, 300)}`}${state.sandbox ? ` · sandbox ${sandboxText()}` : ''}${goOn()}`);
   const count = f => state.cases.filter(c => inRun(c) && f(c.result)).length, s = Math.round((Date.now() - began) / 1000), cost = state.model && state.model.cost_usd;
-  finish(0, `done · ${count(r => r === 'FLOW_PASSED')} passed · ${count(r => r === 'FLOW_FAILED')} failed · ${count(r => r === 'UNSTABLE')} unstable · ${count(r => !['FLOW_PASSED', 'FLOW_FAILED', 'UNSTABLE'].includes(r))} not judged · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${typeof cost === 'number' ? `model ${cost.toFixed(2)} USD` : 'model cost not reported'} · sandbox ${sandboxText()}`);
+  finish(0, `done · ${count(r => r === 'FLOW_PASSED')} passed · ${count(r => r === 'FLOW_FAILED')} failed · ${count(r => r === 'UNSTABLE')} unstable · ${count(r => !['FLOW_PASSED', 'FLOW_FAILED', 'UNSTABLE'].includes(r))} not judged · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · ${typeof cost === 'number' ? `model ${cost.toFixed(2)} USD` : 'model cost not reported'} · sandbox ${sandboxText()}${goOn()}`);
 }
 
 if (CASES) await runCases();

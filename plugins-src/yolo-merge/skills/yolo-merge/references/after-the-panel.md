@@ -30,7 +30,7 @@ Repeat each chosen number with its bug type and `file:lines`, such as `1 missing
 ## 3. Fix and recheck
 
 1. Fix every item the user chose. Must-fix means confirmed hotspots and product defects. Test defects and review notes are optional and stay listed.
-2. Rebuild and rerun the scenarios that failed, under the same ids: a screen case with `--only S1` (`references/screen-targets.md`, section 5), a code case through `scripts/record.mjs`. Both keep every earlier result, also after a commit. Update only the entries that ran again in `plan.json`, run `scripts/report-page.mjs`, and print a full new panel. Name the cases whose results are from the older code.
+2. Rebuild and rerun the scenarios that failed, under the same ids: an AI Runner case with `--only S1` (`references/screen-targets.md`, section 5), a case of this agent's browser as in section 8 there, a code case through `scripts/record.mjs`. `--only` and `record.mjs` keep every earlier result, also after a commit. Update only the entries that ran again in `plan.json`, run `scripts/report-page.mjs`, and print a full new panel. Name the cases whose results are from the older code.
 3. Stop after three rounds, or the number the user gives, and show what is left.
 
 If a round adds a new problem, say so before you go on.

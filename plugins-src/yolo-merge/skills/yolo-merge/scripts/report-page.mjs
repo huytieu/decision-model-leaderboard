@@ -38,7 +38,9 @@ export function writeReport(dir) {
     const p = plan.find(x => String(x.id) === id) || {}, r = rows.find(x => String(x.id) === id), runs = r ? [] : records(dir, id), last = r || runs.at(-1);
     let state = r ? runnerState(r) : String(p.status || 'planned');
     if (state === 'planned') { state = 'not run yet'; waiting++; }
-    else if (!r && state === 'failed' && p.class) state = `failed · ${p.class}`;
+    if (!r && state === 'failed' && p.class) state = `failed · ${p.class}`;
+    // A result that no script recorded, such as one from the agent's own browser, names no code to compare.
+    if (!last && /^(passed|failed|unstable)$/.test(p.status)) state += ' · code version not recorded';
     if (isOld(last)) older++;
     // A case that ran again keeps its earlier results, each with its own pictures or log.
     const before = r ? list(r.earlier).map(x => ({ x, said: runnerState(x), files: list(x.steps).map(s => s.shot) }))

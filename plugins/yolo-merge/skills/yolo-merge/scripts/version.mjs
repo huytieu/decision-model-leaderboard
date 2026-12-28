@@ -5,25 +5,41 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const git = (at, ...a) => execFileSync('git', ['-C', at, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
+const run = (input, at, ...a) => execFileSync('git', ['-C', at, ...a], { input, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'ignore'] });
+const git = (...a) => run('', ...a);
 const names = t => t.split('\0').filter(Boolean);
 const rootOf = dir => git(dir, 'rev-parse', '--show-toplevel').trimEnd();
 const differs = (root, from) => names(git(root, 'diff', '--name-only', '--no-renames', '--no-ext-diff', '-z', from));
-// The skill's own files are not the code under test: .yolo-merge/ and test files with the yolo-merge prefix.
-const mine = f => f.startsWith('.yolo-merge/') || path.basename(f).startsWith('yolo-merge');
-// The content of a file as git names it, or null when it is gone.
-const blob = (root, f) => {
-  const st = fs.lstatSync(path.join(root, f), { throwIfNoEntry: false });
-  return st?.isFile() ? git(root, 'hash-object', '--', f).trim() : st?.isSymbolicLink() ? `link:${fs.readlinkSync(path.join(root, f))}` : null;
+// The skill's own files are not the code under test: .yolo-merge/, and a new test file with the yolo-merge prefix. A file
+// of the project that has such a name counts, because a commit already holds it.
+const mine = f => f.startsWith('.yolo-merge/');
+const probe = f => path.basename(f).startsWith('yolo-merge') && /test|spec|e2e/i.test(f);
+// The content of each file as git names it, or null when it is gone. One git call takes all names, one on each line, so a
+// name with a line break or a quote mark in front goes alone.
+const blobs = (root, files) => {
+  const all = new Map(), lines = [];
+  for (const f of files) {
+    const st = fs.lstatSync(path.join(root, f), { throwIfNoEntry: false });
+    if (!st?.isFile()) all.set(f, st?.isSymbolicLink() ? `link:${fs.readlinkSync(path.join(root, f))}` : null);
+    else if (/[\r\n]|^"/.test(f)) all.set(f, git(root, 'hash-object', '--', f).trim());
+    else lines.push(f);
+  }
+  if (lines.length) run(`${lines.join('\n')}\n`, root, 'hash-object', '--stdin-paths').trim().split('\n').forEach((h, i) => all.set(lines[i], h));
+  return all;
 };
 const treeOf = (root, commit) => new Map(names(git(root, 'ls-tree', '-r', '-z', commit)).map(l => { const [info, f] = l.split('\t'); return [f, info.split(' ')[2]]; }));
+
+// What the commit does not hold: tracked files that changed, and new files that git does not know yet.
+export function uncommitted(dir) {
+  const root = rootOf(dir), known = differs(root, 'HEAD').filter(f => !mine(f)), head = known.some(probe) ? treeOf(root, 'HEAD') : null;
+  return { root, changed: known.filter(f => !probe(f) || head.has(f)), added: names(git(root, 'ls-files', '-z', '--others', '--exclude-standard')).filter(f => !mine(f) && !probe(f)) };
+}
 
 // code: "a1b2c3d", or "a1b2c3d+1f3a9c2e" with uncommitted changes. code_files: the content of each file that is not as in that commit.
 export function codeNow(dir, committed = false) {
   try {
-    const root = rootOf(dir), head = git(root, 'rev-parse', '--short=7', 'HEAD').trim();
-    const changed = committed ? [] : [...differs(root, 'HEAD'), ...names(git(root, 'ls-files', '-z', '--others', '--exclude-standard'))].filter(f => !mine(f));
-    const code_files = Object.fromEntries([...new Set(changed)].sort().map(f => [f, blob(root, f)]));
+    const head = git(dir, 'rev-parse', '--short=7', 'HEAD').trim(), now = committed ? null : uncommitted(dir);
+    const code_files = now ? Object.fromEntries([...blobs(now.root, [...now.changed, ...now.added])].sort(([a], [b]) => (a < b ? -1 : 1))) : {};
     const text = JSON.stringify(code_files);
     return { code: text === '{}' ? head : `${head}+${createHash('sha256').update(text).digest('hex').slice(0, 8)}`, code_files };
   } catch { return { code: '', code_files: {} }; }
@@ -38,9 +54,10 @@ export function madeOnOlderCode(dir, x) {
   try {
     const at = code.split('+')[0], then = treeOf(root, at), head = treeOf(root, 'HEAD');
     if (code !== at && !x.code_files) return true;
-    return [...new Set([...differs(root, at), ...Object.keys(files)])].filter(f => !mine(f)).some(f => {
-      const was = Object.hasOwn(files, f) ? files[f] : then.get(f) ?? null, now = blob(root, f);
-      return was === null ? now !== null && head.has(f) : was !== now;
+    const now = blobs(root, new Set([...differs(root, at), ...Object.keys(files)].filter(f => !mine(f))));
+    return [...now].some(([f, is]) => {
+      const was = Object.hasOwn(files, f) ? files[f] : then.get(f) ?? null;
+      return was === null ? is !== null && head.has(f) && !probe(f) : was !== is;
     });
   } catch { return true; } // a commit that this repo no longer holds
 }
