@@ -79,7 +79,7 @@ function parseHunks(files) {
       const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(l);
       if (m) {
         flush();
-        const start = +m[1], len = m[2] === undefined ? 1 : +m[2];
+        const start = Math.max(1, +m[1]), len = m[2] === undefined ? 1 : +m[2];
         cur = { file: f.filename, start, end: Math.max(start, start + len - 1), header: l, body: [] };
       } else if (cur) cur.body.push(l);
     }
