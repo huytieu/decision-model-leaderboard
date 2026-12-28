@@ -139,8 +139,25 @@ async function judge(call, { repo, number, title, body, base, isPrivate }, { env
   return { result, out, notes, files, handoff: learned.handoff };
 }
 
+// Two quick pushes give two reviews of one pull request at the same time. Only the review that started last writes to the
+// conversation, and writes go one after another, so there is one summary comment and it shows the newest verdict.
+const newest = new Map(), writing = new Map(); // repo#number -> the last review started, the last write
+function writeInTurn(key, me, write) {
+  const p = (writing.get(key) || Promise.resolve()).then(() => (newest.get(key) === me ? write() : { skipped: 'a newer review writes' }))
+    .catch(e => ({ error: String(e.message).slice(0, 120) }))
+    .finally(() => { if (writing.get(key) === p) writing.delete(key); });
+  writing.set(key, p);
+  return p;
+}
+
 const STRICT = { success: 0, neutral: 1, failure: 2 };
 async function reviewAndReport(call, pr, deps) {
+  const key = `${pr.repo}#${pr.number}`, me = {};
+  newest.set(key, me);
+  try { return await runReview(call, pr, deps, write => writeInTurn(key, me, write)); } finally { if (newest.get(key) === me) newest.delete(key); }
+}
+
+async function runReview(call, pr, deps, inTurn) {
   const { repo, number, sha, base, isPrivate } = pr;
   const check = await call('POST', `/repos/${repo}/check-runs`, { name: CHECK_NAME, head_sha: sha, status: 'in_progress', started_at: new Date().toISOString(), output: { title: 'Reviewing', summary: 'A decision model is reading the diff.' } });
   try {
@@ -166,8 +183,7 @@ async function reviewAndReport(call, pr, deps) {
     }
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: shown.conclusion, completed_at: new Date().toISOString(), output: { title: shown.title, summary: shown.summary, annotations: shown.annotations.slice(0, 50) } });
     // Conversation output is best effort: installs without pull_requests: write still get the check.
-    const convo = await postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes, partly: out.title === PARTLY })
-      .catch(e => ({ error: String(e.message).slice(0, 120) }));
+    const convo = await inTurn(() => postConversation(call, { repo, number, sha, result, files, checkUrl: check.html_url, handoff, notes, partly: out.title === PARTLY, app: check.app && check.app.slug }));
     return { repo, number, conclusion: shown.conclusion, convo };
   } catch (e) {
     await call('PATCH', `/repos/${repo}/check-runs/${check.id}`, { status: 'completed', conclusion: 'neutral', completed_at: new Date().toISOString(), output: { title: 'Review unavailable', summary: 'The review did not finish. Comment `/yolo` or push again to retry.\n\n' + FOOTER_LINK } }).catch(() => {});
