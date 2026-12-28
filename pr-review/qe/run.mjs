@@ -1793,10 +1793,10 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     if (codeless(readPlan())) { state.failfirst = {}; state.failfirst_error = {}; state.failfirst_note = 'no code scenarios'; log('failfirst', 'no code scenarios'); return; }
     const tar = path.join(os.tmpdir(), `qe-base-${state.base.slice(0, 7)}.tgz`), old = fs.mkdtempSync(path.join(os.tmpdir(), 'qe-base-'));
     atExit.add(() => fs.rmSync(old, { recursive: true, force: true }));
-    // The base commit goes through the same secret check as the head. An archive of the commit alone would carry them all.
-    sh('bash', ['-c', `set -o pipefail; git -C ${q(DIR)} archive ${q(state.base)} | tar -xf - -C ${q(old)}`]);
-    const { files, left } = shipCommit(DIR, state.base, old, SHIP_ALLOW);
+    // The base commit goes through the same secret check as the head.
+    const { files, left, missing } = shipCommit(DIR, state.base, old, SHIP_ALLOW);
     if (left.length) log('failfirst', `not sent, looks like a secret: ${left.join(', ')}`);
+    if (missing.length) log('failfirst', `the base commit runs without the files of these submodules, because this checkout does not have them: ${missing.join(', ')}`);
     sh('tar', ['--no-xattrs', '-czf', tar, '-C', old, '--null', '--no-recursion', '-T', '-'], { input: files.map(f => `./${f}\0`).join('') });
     sh('boat', ['scp', tar, `${id}:/home/user/base.tgz`]);
     fs.rmSync(tar, { force: true });
@@ -1843,11 +1843,12 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     const driver = args.fullapp_driver || '.yolo-merge/fullapp.mjs';
     if (!fs.existsSync(inRepo(driver))) throw new Error(`no driver at ${driver}`);
     if (UNTRUSTED) inRepo(args.fullapp_cwd || '.');
-    // The app ships without .yolo-merge, so the runbook's fullapp* files go over now. Node resolves
-    // @playwright/test from the script's own folder, so the driver also goes into fullapp_cwd.
+    // The files of .yolo-merge that git tracks went over with the app. The runbook's fullapp* files go over again, because they
+    // can be new here and not in git yet. One that was kept out as a secret stays out. Node resolves @playwright/test from the
+    // script's own folder, so the driver also goes into fullapp_cwd.
     const cwd = q(`/home/user/app/${args.fullapp_cwd || '.'}`);
     bexec(id, 'mkdir -p /home/user/app/.yolo-merge');
-    for (const f of fs.readdirSync(inRepo('.yolo-merge')).filter(f => /^fullapp/.test(f) && fs.statSync(inRepo(path.join('.yolo-merge', f))).isFile())) sh('boat', ['scp', inRepo(path.join('.yolo-merge', f)), `${id}:/home/user/app/.yolo-merge/${f}`]);
+    for (const f of fs.readdirSync(inRepo('.yolo-merge')).filter(f => /^fullapp/.test(f) && !(state.left_out || []).includes(`.yolo-merge/${f}`) && fs.statSync(inRepo(path.join('.yolo-merge', f))).isFile())) sh('boat', ['scp', inRepo(path.join('.yolo-merge', f)), `${id}:/home/user/app/.yolo-merge/${f}`]);
     sh('boat', ['scp', inRepo(driver), `${id}:/home/user/app/${args.fullapp_cwd || '.'}/.yolo-merge-fullapp.mjs`]);
     // fullapp_start runs as a boat background process (exec --detach). Boat keeps it and every child alive after
     // the call returns, and --kill stops all of them. A shell started with nohup lost its esbuild child mid-run.
