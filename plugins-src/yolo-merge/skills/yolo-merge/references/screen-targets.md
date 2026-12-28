@@ -25,7 +25,7 @@ Take the first row that holds. One run uses one target.
 | Order | Target | Word | Holds when |
 |---|---|---|---|
 | 0 | The one the user named | any below | Its own row holds. If not, say why and stop. Never move to another target |
-| 1 | Preview | `preview` | The finder (section 3) says `proved` with one address, and that address answers. The `cases` command checks that; without AI Runner, open it in the browser |
+| 1 | Preview | `preview` | The finder (section 3) says `proved` with one address, or says `confirm` and the user said yes to one address. That address answers. The `cases` command checks that; without AI Runner, open it in the browser |
 | 2 | This computer | `here` | An engine from section 1 runs here, the start command and port are known, and the code is the user's own or got a yes |
 | 3 | Cloud rebuild | `cloud` | AI Runner starts here, `boat` is ready, and the user said yes |
 | 4 | This computer, runner in the cloud | `tunnel` | AI Runner cannot start here but the app runs here, or the user asks for it. Always after a yes |
@@ -34,7 +34,7 @@ Take the first row that holds. One run uses one target.
 - The agent's browser is an engine for rows 1 and 2. So an AI Runner that does not start moves to row 4 only when there is no browser here either.
 - Start command and port: flags come from `.yolo-merge/env.yml` at the head, else from the repo's own files.
 - Uncommitted changes rule out a preview and a cloud rebuild, because both hold a commit. Only a user who names `cloud` gets it anyway, and the question says which files are left out.
-- A preview that is proved but does not answer: take the next row and print why. The user named it: stop.
+- A proved or confirmed preview that does not answer: take the next row and print why. The user named it: stop.
 
 A target that needs a yes is asked about first. Offer only words that can work: never `here` for a fork, no `cloud` without AI Runner. The `cases` command prints where the cases run, then a line for each case. Without AI Runner, print that line yourself: `yolo-merge QE · Screen cases run on this computer · this agent's browser · 3 cases`. The `because` row of the QE panel gives the real reason for the target, such as `3 uncommitted files are in no preview`.
 
@@ -42,22 +42,27 @@ A target that needs a yes is asked about first. Offer only words that can work: 
 
 One read-only command: `node <skill folder>/scripts/find-preview.mjs <repo>`. It prints JSON and always exits 0. When this checkout is on no branch, add the number of the pull request after `<repo>`. Without Node, print `? preview not looked at`, take the next row, and treat the code as `not proved yours`.
 
-Fields: `state` (`proved`, `pending`, `none`, or `unknown` when it could not look: `gh` is missing, cannot read this repo, or has no sign-in on its host), `previews` (`url`, `source`, `name`, `built_from`; several: ask which one), `refused` (every address it dropped, with `why`), `whose` (`yours`, `another author`, `fork`, `not proved yours`) and `why` (one line for the panel).
+Fields: `state` (`proved`, `confirm`, `pending`, `none`, or `unknown` when it could not look: `gh` is missing, cannot read this repo, or has no sign-in on its host), `previews` (`url`, `source`, `name`, `built_from`, `proof`; several: ask which one), `confirm` (`url`, `source`, `name`, `doubt`), `refused` (every address it dropped, with `why`), `whose` (`yours`, `another author`, `fork`, `not proved yours`) and `why` (one line for the panel).
+
+A preview needs two facts: it was built from the head commit, and it was made for this pull request alone.
 
 | Proof it accepts | Condition |
 |---|---|
-| Deployment | `sha` equals the head commit, the newest state is `success`, and the name or address carries a preview mark |
-| Commit status, from any service | On the head commit, state `success`, and the host name holds this pull request's number after `pr`, `pull`, `preview` or `review`, such as `pr-42.` or `deploy-preview-42--` |
-| Cloudflare comment | Written by the exact bot account, names the head commit, says success and says no failure |
-| Railway comment | Exactly one successful Railway deployment of the head commit and exactly one address in the bot's comment |
+| Deployment | `sha` equals the head commit, the newest state is `success`, and one of these holds: GitHub lists the environment as temporary; the Vercel app wrote the environment `Preview` and the address is on `vercel.app`; or the environment and its address both carry this pull request's number, such as `pr-42` |
+| Commit status | On the head commit, state `success`, and Netlify's own address for this pull request: `deploy-preview-<number>--<site>.netlify.app` |
+| Cloudflare comment | Written by the exact bot account, names the head commit, says success and says no failure. The project's own address, with nothing before the project name, is the live site and proves nothing |
+| Railway comment | Exactly one successful Railway deployment of the head commit that passes the deployment row, and exactly one address in the bot's comment |
 
-It refuses uncommitted files, a checkout that is not at the head commit, another commit, a build that failed or still runs, any name or host with `production`, or with a word that ends in `prod` or `live`, `github-pages`, the repo's homepage host, a host's dashboard, a name with no preview mark, and any comment from another account. A preview mark is `preview`, the whole word `review`, or `pr` with this pull request's number.
+It refuses uncommitted files, a checkout that is not at the head commit, another commit, a build that failed or still runs, any environment with production in its name or flag, the repo's homepage host, a host's dashboard, and any comment from another account.
 
 - `unknown`: print `? preview not looked at` with `why`, then take the next row. It does not mean that there is no pull request.
-- `pending`: run the code cases first, look once more, then take the next row. Do not poll.
-- After the last case on a preview, run the finder again. If the state is not `proved` with the same address, print `? OUTDATED · the pull request moved during the run` and count no result.
+- `confirm`: nothing proves that the address is a preview. Ask once for each address, and the default is no: `Is <url> the test copy of this pull request, and not a live site? <doubt>. It comes from <source>, "<name>". "yes" or "no"`. On a no, or with nobody there, do not open the address and take the next row. A yes counts for this address on this commit only.
+- `pending`: run the code cases first, look once more, then take the next row. Do not poll. When the second look is still `pending` and `confirm` holds an address, ask about it as above.
+- After the last case on a preview, run the finder again. If the same address is no longer under `previews`, or under `confirm` when the user confirmed it, print `? OUTDATED · the pull request moved during the run` and count no result.
 
 ## 4. Whose code and what it may do
+
+The Preview column is for a proved address. A confirmed one already had its question, so `yours` and `another author` need no second one. A fork needs both answers.
 
 | `whose` | Preview | This computer | Cloud |
 |---|---|---|---|
@@ -132,7 +137,7 @@ node <clone>/pr-review/qe/run.mjs cases --on here --dir <repo> --start "<command
 node <clone>/pr-review/qe/run.mjs cases --on cloud --dir <repo> --start "<command>" --port <port> --setup "<command>" --allow <level>
 node <clone>/pr-review/qe/run.mjs cases --on tunnel --dir <repo> --port <port> --allow <level>
 ```
-`<address>` is `previews[0].url` from the finder. `<level>` comes from section 4. The command reads `health` and `version` from the base `env.yml` itself. Add `--build "<command>"` from the head one to the `cloud` line when set. To run cases again, add `--only S1,S3` with their ids. On a new commit it first takes the plan and the results from the newest earlier run of this branch. A preview or a cloud rebuild needs the fix committed. It leaves the results of the other cases in place, puts the new pictures in a new folder and keeps the old result of each case under `earlier`. Never rewrite `plan.json` or the case ids for a rerun. `--probe only` does the free checks and starts no sandbox and no model. Exit 0 means every allowed case has a result, 1 that it stopped, 2 wrong flags, 130 a signal.
+`<address>` is `previews[0].url` from the finder, or the address that the user confirmed. `<level>` comes from section 4. The command reads `health` and `version` from the base `env.yml` itself. Add `--build "<command>"` from the head one to the `cloud` line when set. To run cases again, add `--only S1,S3` with their ids. On a new commit it first takes the plan and the results from the newest earlier run of this branch. A preview or a cloud rebuild needs the fix committed. It leaves the results of the other cases in place, puts the new pictures in a new folder and keeps the old result of each case under `earlier`. Never rewrite `plan.json` or the case ids for a rerun. `--probe only` does the free checks and starts no sandbox and no model. Exit 0 means every allowed case has a result, 1 that it stopped, 2 wrong flags, 130 a signal.
 When the command prints `waiting for the tunnel`, copy its `boat forward` command into this card:
 ```
 ╭─ Your step 1 of 1: open the tunnel
