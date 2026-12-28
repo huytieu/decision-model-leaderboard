@@ -76,7 +76,7 @@ Every reply with a panel starts with the line `yolo-merge · Checked 14 files ·
 - **Must look:** the owner in CODEOWNERS, else the knowledge it takes, else `nobody in particular`. Look up CI only for a pull request that the user named.
 - `To reach YOLO` is for NO YOLO only, with `approve  repo rule deep: <glob>` when a rule holds the verdict up. Files nobody read: `│ ? not read  3 files: <names>`. No subagent: `checked by the agent in this chat`.
 - At most 78 characters a line: break onto the next `│` line, never cut a command or a line range. No emoji. Keep each panel's first words.
-- While `.yolo-merge/runs/` does not exist, the code block starts with `yolo-merge · first run in this repo · no account and no setup needed` and `Sends nothing to another service. Extras: say "set up yolo-merge".`
+- When `facts.mjs` prints `first run  yes`, the code block starts with `yolo-merge · first run in this repo · no account and no setup needed` and `Sends nothing to another service. Extras: say "set up yolo-merge".`
 Save the panel as `.yolo-merge/runs/<short commit>/panel.txt`, with `*` in `.yolo-merge/runs/.gitignore`. Run `node <skill folder>/scripts/cited.mjs <that file>`: it prints the code of each place. Correct each place that does not show the fault, then print the panel. If the push check is on, record the verdict (`references/push-check.md`, section 3).
 ## 4. Act on it
 - After the panel add one sentence at most: `next: merge when you are ready` for YOLO, else the question in `references/after-the-panel.md`, section 1. Offer to test it. Start the QE pass only when the user asks for tests, and never edit code without a yes.

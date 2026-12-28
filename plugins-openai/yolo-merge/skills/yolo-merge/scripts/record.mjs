@@ -7,6 +7,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { codeVersion } from './version.mjs';
 
 const [dir, id, dash, cmd, ...args] = process.argv.slice(2);
 if (!dir || !/^[A-Za-z0-9][\w.-]*$/.test(id || '') || dash !== '--' || !cmd) {
@@ -23,8 +24,10 @@ fs.mkdirSync(out, { recursive: true });
 let n = '';
 while (fs.existsSync(path.join(out, `${id}${n}.json`))) n = n ? `-${Number(n.slice(1)) + 1}` : '-2';
 const name = `${id}${n}`, logFile = path.join(out, `${name}.log`);
-const facts = { id, command: [cmd, ...args], folder: process.cwd(), commit: git('rev-parse', 'HEAD'), uncommitted_files: changed(status()), started: new Date().toISOString() };
+const facts = { id, command: [cmd, ...args], folder: process.cwd(), commit: git('rev-parse', 'HEAD'), uncommitted_files: changed(status()), code: codeVersion(process.cwd()), started: new Date().toISOString() };
 
+// The user reads this line while the command runs. It is not part of the log.
+console.log(`yolo-merge QE · Code case ${id} runs on this computer · ${[cmd, ...args].join(' ').slice(0, 120)}`);
 const log = fs.openSync(logFile, 'w'), hash = createHash('sha256');
 const started = Date.now();
 const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] });
