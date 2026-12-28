@@ -850,18 +850,27 @@ function headBack(id) {
   delete state.sandbox.base_at_app; save();
 }
 // For a stage that works on the head after failfirst. The setup and the build of the base can also change what is outside the
-// app folder, such as a system-wide package, so the head's own run once more, and only when a stage needs them.
+// app folder, such as a system-wide package, so the head's own run once more, and only when a stage needs them. They run in a
+// copy. A setup can work only once, or stop half way, and then the head's folder comes back as it was.
 function headReady(id) {
   headBack(id);
   if (!state.sandbox || !state.sandbox.base_installed) return;
   log('env', 'setting this pull request up again, because the base commit was set up in the same sandbox');
-  const r = install(id, 'true', DIR, APP_AT, args, 'env', HOST_INSTALL ? listOf(args.node_dirs) : []);
-  envLog('setup of this commit again', r.out);
-  if (r.code !== 0) throw new Error('this pull request could not be set up again after the base commit, see evidence/env-setup.log');
-  if (args.build && !(state.build_failed && !state.build_failed.repaired)) {
-    const b = bexec(id, buildIn(APP_AT, args.build), 1800);
-    envLog('build of this commit again', b.out);
-    if (b.code !== 0) throw new Error('this pull request could not be built again after the base commit, see evidence/env-setup.log');
+  state.sandbox.base_at_app = true; save();
+  let failed = '';
+  const step = (what, r) => { envLog(`${what} of this commit again`, r.out); if (r.code !== 0) failed = what; return r.code === 0; };
+  if (step('copy', bexec(id, `cd /home/user; mv ${APP_AT} ${HEAD_AT} && cp -a ${HEAD_AT} ${APP_AT}`, 1800))
+    && step('setup', install(id, 'true', DIR, APP_AT, args, 'env', HOST_INSTALL ? listOf(args.node_dirs) : []))
+    && args.build && !(state.build_failed && !state.build_failed.repaired)) step('build', bexec(id, buildIn(APP_AT, args.build), 1800));
+  if (failed) {
+    headBack(id);
+    const note = `the ${failed} of this pull request did not work a second time after the base commit, so the later stages used its folder from before`;
+    log('env', `${note}, see evidence/env-setup.log`);
+    state.failfirst_note = [state.failfirst_note, note].filter(Boolean).join('; ');
+  } else {
+    // The folder from before goes away by a rename first, so nothing is left at HEAD_AT when a file cannot be deleted.
+    bexec(id, `old=$(mktemp -d /home/user/old-XXXXXX) && mv ${HEAD_AT} "$old/" && rm -rf "$old"`, 600);
+    delete state.sandbox.base_at_app; save();
   }
   delete state.sandbox.base_installed; save();
 }
@@ -1076,7 +1085,8 @@ function baseRun(id, old, files, broke) {
   const plan = readPlan(), specs = plan.run_command ? [] : QE_SPECS(), notes = [];
   const skip = reason => { log('failfirst', `${reason}; fail-first skipped`); state.failfirst_note = reason; };
   headBack(id); // a run that was stopped in the middle of this stage
-  state.sandbox.base_at_app = true; save();
+  // Ending the processes can also end a service that the head's setup started, so from here the head needs its setup again.
+  Object.assign(state.sandbox, { base_at_app: true, base_installed: true }); save();
   const moved = bexec(id, `cd /home/user; ${stopInApp}; mv ${APP_AT} ${HEAD_AT}`, 120);
   envLog(`base ${state.base.slice(0, 7)}`, moved.out);
   if (moved.code !== 0) return skip('the base commit could not take the place of the head');
@@ -1085,7 +1095,6 @@ function baseRun(id, old, files, broke) {
   // the base commit, or a second time, the base gets a copy of the head's folder, packages included. tar -m then makes every
   // source file newer than what the head built, so a build tool that compares times builds again.
   const dirs = HOST_INSTALL ? listOf(args.node_dirs) : [], text = f => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
-  state.sandbox.base_installed = true; save();
   const setup = install(id, `mkdir ${APP_AT} && cd ${APP_AT} && tar -xzf ../base.tgz${dirs.length ? ` && if [ -f ${APP_AT}-nm.tgz ]; then ${hostPackages(APP_AT, dirs)}; fi` : ''}`, old, APP_AT, args, 'failfirst', dirs, files);
   envLog('setup of the base commit', setup.out);
   const changed = dirs.filter(d => text(path.join(old, d, 'package-lock.json')) !== text(path.join(DIR, d, 'package-lock.json')));
@@ -1803,6 +1812,11 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
     // The head did not build. The same command on the base commit tells whether this change broke it. Code tests often need no
     // build, so with a run_command a base commit that does not build still runs them.
     const broke = state.build_failed && !state.build_failed.repaired ? state.build_failed : null;
+    // One failure can be bad luck, so the head builds once more before this change gets the blame. That comes first, while the
+    // sandbox is still as the head's setup left it. It gets no blame when a file that only this commit has was kept out.
+    let second = '';
+    if (broke && (state.left_out || []).every(f => left.includes(f))) { headReady(id); second = bexec(id, `if ${buildIn(APP_AT, args.build)}; then echo head-build=ok; else echo head-build=failed; fi`, 1800).out; }
+    if (second) envLog('build of this commit, second time', second);
     Object.assign(state, { failfirst: {}, failfirst_error: {}, failfirst_note: 'the base commit was not tested to the end' });
     let onBase;
     try { onBase = baseRun(id, old, files, broke); }
@@ -1811,14 +1825,9 @@ Known from earlier runs here: ${JSON.stringify(state.learned || [])}`;
       try { headBack(id); } catch (e) { log('failfirst', e.message); } // the next stage that needs the head tries again, and stops when it cannot
     }
     if (!broke) return;
-    // One failure can be bad luck, so the head builds once more before this change gets the blame. It gets none when a file
-    // that only this commit has was kept out of the sandbox.
-    let second = '';
-    if (onBase === 'ok' && (state.left_out || []).every(f => left.includes(f))) { headReady(id); second = bexec(id, `if ${buildIn(APP_AT, args.build)}; then echo head-build=ok; else echo head-build=failed; fi`, 1800).out; }
     const again = (/^head-build=(ok|failed)$/m.exec(second) || [])[1] || '';
-    if (second) envLog('build of this commit, second time', second);
     if (again === 'failed' && !broke.error) broke.error = toolError(second).replace(/[`<>|]/g, ' ');
-    broke.base = onBase === 'failed' ? 'fails' : again === 'failed' ? 'builds' : 'unknown';
+    broke.base = onBase === 'failed' ? 'fails' : onBase === 'ok' && again === 'failed' ? 'builds' : 'unknown';
     log('failfirst', `the build on the base commit: ${onBase || 'not run'}${again ? `, on this commit again: ${again}` : ''}`);
   },
 
