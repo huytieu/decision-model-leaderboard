@@ -9,7 +9,7 @@ const run = (input, at, ...a) => execFileSync('git', ['-C', at, ...a], { input, 
 const git = (...a) => run('', ...a);
 const names = t => t.split('\0').filter(Boolean);
 const rootOf = dir => git(dir, 'rev-parse', '--show-toplevel').trimEnd();
-const differs = (root, from) => names(git(root, 'diff', '--name-only', '--no-renames', '--no-ext-diff', '-z', from));
+const differs = (root, from) => names(git(root, 'diff', '--name-only', '--no-renames', '--no-ext-diff', '--ignore-submodules=untracked', '-z', from));
 // The branch that this one merges into: { ref, guessed }, or null. Without a name it is the branch that a remote calls its
 // default. A branch can have a copy here, on origin and, in a fork, on upstream. A copy that is only behind another one is
 // stale, and a diff against it shows other people's work. push-check.mjs is installed alone, so it holds its own copy.
@@ -35,13 +35,16 @@ export function findBase(dir, named) {
 // of the project that has such a name counts, because a commit already holds it.
 const mine = f => f.startsWith('.yolo-merge/');
 const probe = f => path.basename(f).startsWith('yolo-merge') && /test|spec|e2e/i.test(f);
+// A submodule is its commit, as in the tree, plus its own edits when it has some.
+const submodule = at => { const edits = git(at, 'diff', 'HEAD', '--binary', '--no-ext-diff', '--no-color', '--ignore-submodules=untracked', '--submodule=diff'); return git(at, 'rev-parse', 'HEAD').trim() + (edits && `+${createHash('sha256').update(edits).digest('hex').slice(0, 8)}`); };
 // The content of each file as git names it, or null when it is gone. One git call takes all names, one on each line, so a
 // name with a line break or a quote mark in front goes alone.
 const blobs = (root, files) => {
   const all = new Map(), lines = [];
   for (const f of files) {
     const st = fs.lstatSync(path.join(root, f), { throwIfNoEntry: false });
-    if (!st?.isFile()) all.set(f, st?.isSymbolicLink() ? `link:${fs.readlinkSync(path.join(root, f))}` : null);
+    if (st?.isDirectory() && fs.existsSync(path.join(root, f, '.git'))) all.set(f, submodule(path.join(root, f)));
+    else if (!st?.isFile()) all.set(f, st?.isSymbolicLink() ? `link:${fs.readlinkSync(path.join(root, f))}` : null);
     else if (/[\r\n]|^"/.test(f)) all.set(f, git(root, 'hash-object', '--', f).trim());
     else lines.push(f);
   }
