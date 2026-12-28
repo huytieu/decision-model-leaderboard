@@ -9,13 +9,16 @@ const FE_DIR = /(^|\/)(frontend|web|webapp|client|ui)\//i;
 // Order matters: a file's own type beats its folder, and anything unplaced is backend.
 const LANES = [
   ['test', f => /(^|\/)(tests?|__tests__|__snapshots__|spec|e2e|cypress|playwright)\/|\.snap$|\.(test|spec)\.[a-z]+$|_test\.(go|py)$|(^|\/)test_[^/]+\.py$/i.test(f)],
-  ['frontend', f => /\.(css|scss|sass|less|html|vue|svelte|jsx|tsx|astro)$/i.test(f)],
-  ['docs', f => /\.(md|mdx|rst|adoc)$/i.test(f) || /(^|\/)\.github\/(?!workflows\/|actions\/)/i.test(f)],
+  ['frontend', f => /\.(css|scss|sass|less|html|vue|svelte|jsx|tsx|astro|mdx)$/i.test(f)],
+  ['docs', f => /\.(md|rst|adoc)$/i.test(f) || /(^|\/)\.github\/(?!workflows\/|actions\/)/i.test(f)],
   ['contract', f => /\.(proto|graphql|gql|avsc)$/i.test(f) || /(^|\/)(openapi|swagger|asyncapi)[^/]*\.(ya?ml|json)$/i.test(f)],
   ['data', f => /(^|\/)(migrations?|migrate|liquibase|flyway|alembic|changelogs?)\//i.test(f) || /\.sql$/i.test(f)],
   ['frontend', f => FE_DIR.test(f) && /\.(m?[jt]s|json|ya?ml)$/i.test(f)],
   ['config', f => /(^|\/)\.github\/|(^|\/)(dockerfile[^/]*|docker-compose[^/]*|\.env[^/]*)$|\.(tf|ya?ml|toml)$|(^|\/)(helm|k8s|deploy|infra)\//i.test(f)],
 ];
+
+// A diff line that starts with an HTML tag: the file draws a screen, whatever its template language (Blade, ERB, Twig, JSX in .js).
+const MARKUP = /^[ +-]\s*<\/?(html|head|body|main|nav|header|footer|section|article|aside|div|span|p|a|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|form|fieldset|input|select|textarea|button|label|img|svg|dialog)(\s|\/?>|$)/m;
 
 function laneOf(file) {
   if (SKIP.test(file)) return null;
@@ -29,7 +32,7 @@ const ROUTES = {
   backend: { label: 'Backend only', playbook: 'playbook-backend', does: 'every caller of the changed code, a contract diff, old clients and data, deploy order' },
   full: { label: 'Full flow', playbook: 'playbook-full-flow', does: 'both playbooks, then the seam between front and back end and journeys across the stack' },
   test: { label: 'Tests only', playbook: 'qe-playbook', does: 'run the new tests and prove each one can fail' },
-  docs: { label: 'Docs only', playbook: null, does: 'no test run' },
+  docs: { label: 'Docs only', playbook: null, does: 'no test run, unless a program reads a changed file, such as a prompt or a skill' },
 };
 
 function qeRoute(files) {
@@ -39,7 +42,8 @@ function qeRoute(files) {
     if (!name) continue;
     const lane = laneOf(name);
     if (lane) (byLane[lane] = byLane[lane] || []).push(name);
-    else skipped.push(name);
+    if (lane === 'backend' && f.patch && MARKUP.test(f.patch)) (byLane.frontend = byLane.frontend || []).push(name); // both, the wider route
+    if (!lane) skipped.push(name);
   }
   const has = l => !!byLane[l];
   if (skipped.length && Object.keys(byLane).every(l => l === 'test' || l === 'docs')) byLane.backend = skipped;
